@@ -51,6 +51,6 @@ POSTGRES_PASSWORD=admin \
 POSTGRES_DBNAME=jotti \
 JWT_SECRET=test-secret \
 RELAY_AUTH_TOKEN=test-relay-token \
-go test -tags=integration -count=1 -race -p 1 "${run_args[@]}" "${test_pkgs[@]}"
+go test -tags=integration -count=1 -shuffle=on -race -p 1 "${run_args[@]}" "${test_pkgs[@]}"
 
 info "Integration tests passed."

@@ -46,7 +46,7 @@ status: ## Status aller Dev-Container anzeigen
 # Tests
 
 test: ## Backend Unit-Tests ausführen
-	cd backend && go test -race ./...
+	cd backend && go test -race -shuffle=on ./...
 
 test-frontend: ## Frontend Tests ausführen
 	cd frontend && pnpm test
@@ -80,10 +80,11 @@ fuzz: ## Fuzz-Targets länger laufen lassen (je Target 90s; kein CI-Dauerlauf)
 # Linting
 
 # goimports is a tool of backend/go.mod; go.work makes it the one pin for every Go module.
-# $(goimports-check) fails when goimports would rewrite a file below the current directory.
-goimports-check = if [ -n "$$(go tool goimports -l .)" ]; then echo "Go files are not properly formatted:"; go tool goimports -l .; exit 1; fi
+# $(goimports-check) fails when goimports would rewrite a file below the current directory,
+# or fails itself. golangci-lint skips files of another GOOS (*_windows.go), so it stays.
+goimports-check = ( out=$$(go tool goimports -l .) && { [ -z "$$out" ] || { echo "Go files are not properly formatted:"; echo "$$out"; exit 1; }; } )
 # $(go-module-check) is the gate of one Go module, run in its directory; CI runs it through the check-* targets.
-go-module-check = go mod verify && go mod tidy -diff && golangci-lint run && $(goimports-check) && go vet ./... && go test -count=1 -race ./... && go build -o /dev/null ./...
+go-module-check = go mod verify && go mod tidy -diff && golangci-lint run && $(goimports-check) && go vet ./... && go test -count=1 -race -shuffle=on ./... && go build -o /dev/null ./...
 
 lint-backend: ## Backend Linting (go vet + goimports)
 	cd backend && go vet ./... && $(goimports-check)

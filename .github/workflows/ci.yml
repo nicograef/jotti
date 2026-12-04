@@ -178,7 +178,7 @@ jobs:
         run: go build -v ./...
 
       - name: Test
-        run: go test -count=1 -v -race -coverprofile=coverage.out ./...
+        run: go test -count=1 -shuffle=on -v -race -coverprofile=coverage.out ./...
 
       - name: Report test coverage
         run: |
@@ -314,7 +314,7 @@ jobs:
         run: go vet ./...
 
       - name: Test
-        run: go test -count=1 ./...
+        run: go test -count=1 -shuffle=on ./...
 
   einzeldatei-ci:
     needs: changes
@@ -701,7 +701,7 @@ jobs:
           JWT_SECRET: test-secret
           RELAY_AUTH_TOKEN: test-relay-token
         # -p 1: see scripts/test-integration.sh.
-        run: go test -tags=integration -count=1 -v -race -p 1 ./...
+        run: go test -tags=integration -count=1 -shuffle=on -v -race -p 1 ./...
 
   # Upgrade-path harness: a database migrated and filled with the previous
   # release's images must survive the upgrade to the current checkout (migrate
