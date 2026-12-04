@@ -11,6 +11,7 @@ import (
 	"github.com/nicograef/jotti/backend/api/kasse/tischgeschaeft/application"
 	"github.com/nicograef/jotti/backend/api/middleware"
 	"github.com/nicograef/jotti/backend/db"
+	"github.com/nicograef/jotti/backend/domain/event"
 	"github.com/nicograef/jotti/backend/domain/kasse"
 	dom "github.com/nicograef/jotti/backend/domain/produkt"
 	"github.com/nicograef/jotti/backend/domain/steuer"
@@ -49,8 +50,38 @@ const (
 	stornoBody     = `{"stornoId":"0b6a3f1e-2c4d-4e5f-8a9b-1c2d3e4f5a6b","tischId":1,` + positionRef + `,"kommentar":"Reklamation"}`
 )
 
-// Each row is a request the handler must refuse: a body the schema rejects, or a
-// domain error and the status and wire code it maps to, raised by the state it arranges.
+// bucht writes evt into the journal as the first event of its stream.
+func bucht(t *testing.T, journal *repotest.KassenjournalRepo, evt event.Event, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatalf("arrange event: %v", err)
+	}
+	evt.Version = 1
+	journal.AddEvent(evt)
+}
+
+// pommes is one Pommes as Tisch 1 booked it, under a PositionID that positionRef does not name.
+var pommes = kasse.Position{PositionID: "11111111-1111-4111-8111-111111111111", VarianteID: 2, ProduktName: "Pommes", VarianteName: "Pommes",
+	Kategorie: string(dom.EssenKategorie), Steuersatz: string(steuer.ErmaessigtSteuersatz), EinzelpreisCents: 300, Menge: 1}
+
+// zahlungGebucht books Zahlung 0b6a… of one Pommes at Tisch 1.
+func zahlungGebucht(t *testing.T, journal *repotest.KassenjournalRepo) {
+	t.Helper()
+	evt, err := kasse.NewZahlungKassiertEvent(kasse.TischSessionSubject(1, 1), "0b6a3f1e-2c4d-4e5f-8a9b-1c2d3e4f5a6b", 1, "Test User", []kasse.Position{pommes}, 300, "")
+	bucht(t, journal, evt, err)
+}
+
+// rueckgabeGebucht books a pure Rückgabe 2222… of two Pommes at Tisch 1.
+func rueckgabeGebucht(t *testing.T, journal *repotest.KassenjournalRepo) {
+	t.Helper()
+	zwei := pommes
+	zwei.Menge = 2
+	evt, err := kasse.NewPfandZurueckgegebenEvent(kasse.PfandrueckgabeSubject(1, "22222222-2222-4222-8222-222222222222"), "22222222-2222-4222-8222-222222222222", 1, 1, "Test User", []kasse.Position{zwei}, "")
+	bucht(t, journal, evt, err)
+}
+
+// Each row is a request the handler must refuse: a body the schema rejects, or a domain error and
+// the status and wire code it maps to, raised by the state it arranges or vorher books.
 func TestCommandHandler_Abweisungen(t *testing.T) {
 	aufnehmen := (*CommandHandler).BestellungAufnehmenHandler
 	umbuchen := (*CommandHandler).BestellungUmbuchenHandler
@@ -61,27 +92,34 @@ func TestCommandHandler_Abweisungen(t *testing.T) {
 		body       string
 		wantStatus int
 		wantCode   string
+		vorher     func(*testing.T, *repotest.KassenjournalRepo)
 	}{
-		{"aufnehmen: Konflikt", aufnehmen, db.ErrConflict, bestellungBody, http.StatusConflict, "conflict"},
-		{"aufnehmen: Produkt unbekannt", aufnehmen, nil, strings.Replace(bestellungBody, `"produktId":1,"varianteId":1`, `"produktId":9,"varianteId":9`, 1), http.StatusBadRequest, "produkt_not_found"},
-		{"aufnehmen: Bestell-ID keine UUID", aufnehmen, nil, `{"bestellungId":"nicht-eine-uuid","tischId":1,"positionen":[{"produktId":1,"varianteId":1,"menge":1}],"kommentar":""}`, http.StatusBadRequest, "validation_error"},
-		{"aufnehmen: Positionskommentar über 100 Zeichen", aufnehmen, nil, `{"bestellungId":"6f9619ff-8b86-d011-b42d-00cf4fc964ff","tischId":1,"positionen":[{"produktId":1,"varianteId":1,"menge":1,"kommentar":"` + strings.Repeat("ä", 101) + `"}],"kommentar":""}`, http.StatusBadRequest, "validation_error"},
-		{"aufnehmen: Menge über 999", aufnehmen, nil, `{"bestellungId":"6f9619ff-8b86-d011-b42d-00cf4fc964ff","tischId":1,"positionen":[{"produktId":1,"varianteId":1,"menge":1000}],"kommentar":""}`, http.StatusBadRequest, "validation_error"},
-		{"kassieren: ohne Zahlungs-ID", (*CommandHandler).ZahlungKassierenHandler, nil, `{"tischId":1,` + positionRef + `,"kommentar":""}`, http.StatusBadRequest, "validation_error"},
-		{"kassieren: Pfand ohne Rückgabe-ID", (*CommandHandler).ZahlungKassierenHandler, nil, `{"zahlungId":"0b6a3f1e-2c4d-4e5f-8a9b-1c2d3e4f5a6b","tischId":1,` + positionRef + `,"kommentar":"","pfand":{` + pfandPosition + `}}`, http.StatusBadRequest, "validation_error"},
-		{"stornieren: ohne Storno-ID", (*CommandHandler).StornierungErteilenHandler, nil, `{"tischId":1,` + positionRef + `,"kommentar":"Reklamation"}`, http.StatusBadRequest, "validation_error"},
-		{"stornieren: Kommentar zu kurz", (*CommandHandler).StornierungErteilenHandler, nil, `{"stornoId":"0b6a3f1e-2c4d-4e5f-8a9b-1c2d3e4f5a6b","tischId":1,` + positionRef + `,"kommentar":"ab"}`, http.StatusBadRequest, "validation_error"},
-		{"stornieren: Kommentar leer", (*CommandHandler).StornierungErteilenHandler, nil, `{"stornoId":"0b6a3f1e-2c4d-4e5f-8a9b-1c2d3e4f5a6b","tischId":1,` + positionRef + `,"kommentar":""}`, http.StatusBadRequest, "validation_error"},
-		{"stornieren: ohne Kommentar", (*CommandHandler).StornierungErteilenHandler, nil, `{"stornoId":"0b6a3f1e-2c4d-4e5f-8a9b-1c2d3e4f5a6b","tischId":1,` + positionRef + `}`, http.StatusBadRequest, "validation_error"},
-		{"umbuchen: gleicher Tisch", umbuchen, nil, `{"umbuchungId":"0b6a3f1e-2c4d-4e5f-8a9b-1c2d3e4f5a6b","quellTischId":1,"zielTischId":1,` + positionRef + `}`, http.StatusBadRequest, "umbuchung_gleicher_tisch"},
+		{"aufnehmen: Konflikt", aufnehmen, db.ErrConflict, bestellungBody, http.StatusConflict, "conflict", nil},
+		{"aufnehmen: Produkt unbekannt", aufnehmen, nil, strings.Replace(bestellungBody, `"produktId":1,"varianteId":1`, `"produktId":9,"varianteId":9`, 1), http.StatusBadRequest, "produkt_not_found", nil},
+		{"aufnehmen: Bestell-ID keine UUID", aufnehmen, nil, `{"bestellungId":"nicht-eine-uuid","tischId":1,"positionen":[{"produktId":1,"varianteId":1,"menge":1}],"kommentar":""}`, http.StatusBadRequest, "validation_error", nil},
+		{"aufnehmen: Positionskommentar über 100 Zeichen", aufnehmen, nil, `{"bestellungId":"6f9619ff-8b86-d011-b42d-00cf4fc964ff","tischId":1,"positionen":[{"produktId":1,"varianteId":1,"menge":1,"kommentar":"` + strings.Repeat("ä", 101) + `"}],"kommentar":""}`, http.StatusBadRequest, "validation_error", nil},
+		{"aufnehmen: Menge über 999", aufnehmen, nil, `{"bestellungId":"6f9619ff-8b86-d011-b42d-00cf4fc964ff","tischId":1,"positionen":[{"produktId":1,"varianteId":1,"menge":1000}],"kommentar":""}`, http.StatusBadRequest, "validation_error", nil},
+		{"kassieren: ohne Zahlungs-ID", (*CommandHandler).ZahlungKassierenHandler, nil, `{"tischId":1,` + positionRef + `,"kommentar":""}`, http.StatusBadRequest, "validation_error", nil},
+		{"kassieren: Pfand ohne Rückgabe-ID", (*CommandHandler).ZahlungKassierenHandler, nil, `{"zahlungId":"0b6a3f1e-2c4d-4e5f-8a9b-1c2d3e4f5a6b","tischId":1,` + positionRef + `,"kommentar":"","pfand":{` + pfandPosition + `}}`, http.StatusBadRequest, "validation_error", nil},
+		{"kassieren: Zahlungs-ID mit anderen Positionen gebucht", (*CommandHandler).ZahlungKassierenHandler, nil, zahlungBody, http.StatusConflict, "vorgang_abweichend", zahlungGebucht},
+		{"kassieren: Rückgabe-ID mit anderer Menge gebucht", (*CommandHandler).ZahlungKassierenHandler, nil, `{"zahlungId":"0b6a3f1e-2c4d-4e5f-8a9b-1c2d3e4f5a6b","tischId":1,` + positionRef + `,"kommentar":"","pfand":{"rueckgabeId":"22222222-2222-4222-8222-222222222222",` + pfandPosition + `}}`, http.StatusConflict, "pfandrueckgabe_abweichend", rueckgabeGebucht},
+		{"stornieren: ohne Storno-ID", (*CommandHandler).StornierungErteilenHandler, nil, `{"tischId":1,` + positionRef + `,"kommentar":"Reklamation"}`, http.StatusBadRequest, "validation_error", nil},
+		{"stornieren: Kommentar zu kurz", (*CommandHandler).StornierungErteilenHandler, nil, `{"stornoId":"0b6a3f1e-2c4d-4e5f-8a9b-1c2d3e4f5a6b","tischId":1,` + positionRef + `,"kommentar":"ab"}`, http.StatusBadRequest, "validation_error", nil},
+		{"stornieren: Kommentar leer", (*CommandHandler).StornierungErteilenHandler, nil, `{"stornoId":"0b6a3f1e-2c4d-4e5f-8a9b-1c2d3e4f5a6b","tischId":1,` + positionRef + `,"kommentar":""}`, http.StatusBadRequest, "validation_error", nil},
+		{"stornieren: ohne Kommentar", (*CommandHandler).StornierungErteilenHandler, nil, `{"stornoId":"0b6a3f1e-2c4d-4e5f-8a9b-1c2d3e4f5a6b","tischId":1,` + positionRef + `}`, http.StatusBadRequest, "validation_error", nil},
+		{"umbuchen: gleicher Tisch", umbuchen, nil, `{"umbuchungId":"0b6a3f1e-2c4d-4e5f-8a9b-1c2d3e4f5a6b","quellTischId":1,"zielTischId":1,` + positionRef + `}`, http.StatusBadRequest, "umbuchung_gleicher_tisch", nil},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(tt.body))
 			req = req.WithContext(context.WithValue(context.WithValue(req.Context(), middleware.UserIDKey, 1), middleware.UserNameKey, "Test User"))
 			rec := httptest.NewRecorder()
+			journal := repotest.NewKassenjournalRepoWithWriteErr(nil, tt.writeErr)
+			if tt.vorher != nil {
+				tt.vorher(t, journal)
+			}
 
-			tt.handler(&CommandHandler{Command: newCommand(repotest.NewKassenjournalRepoWithWriteErr(nil, tt.writeErr))}).ServeHTTP(rec, req)
+			tt.handler(&CommandHandler{Command: newCommand(journal)}).ServeHTTP(rec, req)
 
 			if rec.Code != tt.wantStatus {
 				t.Fatalf("expected status %d, got %d: %s", tt.wantStatus, rec.Code, rec.Body.String())

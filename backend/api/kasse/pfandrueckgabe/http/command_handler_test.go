@@ -2,6 +2,7 @@ package http
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -17,7 +18,10 @@ import (
 	"github.com/nicograef/jotti/backend/repository/repotest"
 )
 
-const rueckgabeID = "22222222-2222-4222-8222-222222222222"
+const (
+	rueckgabeID   = "22222222-2222-4222-8222-222222222222"
+	stornierungID = "11111111-1111-4111-8111-111111111111"
+)
 
 // newServices runs the real Command and Query over one Kassenjournal: Kassensitzung 1 is open and
 // Glaspfand (1/1) is the only Produkt.
@@ -42,9 +46,33 @@ func requestWithUser(body string) *http.Request {
 	return req.WithContext(ctx)
 }
 
-// Each row is a request the handler must refuse: a body the schema rejects, or a
-// validation error.
+// rueckgabe books Rückgabe rueckgabeID of two Glas at the Direktverkauf.
+func rueckgabe(t *testing.T, command application.Command, _ *repotest.KassenjournalRepo) {
+	t.Helper()
+	if err := command.PfandZurueckgeben(context.Background(), 1, "Test User", rueckgabeID, 0, []enrichment.PositionInput{{ProduktID: 1, VarianteID: 1, Menge: 2}}, ""); err != nil {
+		t.Fatalf("arrange Pfandrückgabe: %v", err)
+	}
+}
+
+// rueckgabeStorniert books Rückgabe rueckgabeID and Stornierung stornierungID of one Glas.
+func rueckgabeStorniert(t *testing.T, command application.Command, journal *repotest.KassenjournalRepo) {
+	t.Helper()
+	rueckgabe(t, command, journal)
+	gebucht, _, err := journal.GetPfandrueckgabe(context.Background(), rueckgabeID)
+	var data kasse.PfandZurueckgegebenV1Data
+	if err != nil || json.Unmarshal(gebucht.Data, &data) != nil {
+		t.Fatalf("read arranged Pfandrückgabe: %v", err)
+	}
+	positionen := []kasse.PositionRef{{PositionID: data.Positionen[0].PositionID, Menge: 1}}
+	if err := command.PfandrueckgabeStornieren(context.Background(), 2, "Leitung", stornierungID, rueckgabeID, positionen, "Falsch gezählt"); err != nil {
+		t.Fatalf("arrange Stornierung: %v", err)
+	}
+}
+
+// Each row is a request the handler must refuse: a body the schema rejects, or a domain error and
+// the status and wire code it maps to, raised by the state vorher books.
 func TestCommandHandler_Abweisungen(t *testing.T) {
+	zurueckgeben := (*CommandHandler).PfandZurueckgebenHandler
 	stornieren := (*CommandHandler).PfandrueckgabeStornierenHandler
 	tests := []struct {
 		name       string
@@ -52,17 +80,23 @@ func TestCommandHandler_Abweisungen(t *testing.T) {
 		body       string
 		wantStatus int
 		wantCode   string
+		vorher     func(*testing.T, application.Command, *repotest.KassenjournalRepo)
 	}{
-		{"stornieren: Stornierungs-ID gleich Rückgabe-ID", stornieren, `{"stornierungId":"22222222-2222-4222-8222-222222222222","rueckgabeId":"22222222-2222-4222-8222-222222222222","positionen":[{"positionId":"33333333-3333-4333-8333-333333333333","menge":1}],"kommentar":"Falsch gezählt"}`, http.StatusBadRequest, "validation_error"},
-		{"stornieren: Kommentar zu kurz", stornieren, `{"stornierungId":"11111111-1111-4111-8111-111111111111","rueckgabeId":"22222222-2222-4222-8222-222222222222","positionen":[{"positionId":"33333333-3333-4333-8333-333333333333","menge":1}],"kommentar":"ab"}`, http.StatusBadRequest, "validation_error"},
-		{"stornieren: Kommentar leer", stornieren, `{"stornierungId":"11111111-1111-4111-8111-111111111111","rueckgabeId":"22222222-2222-4222-8222-222222222222","positionen":[{"positionId":"33333333-3333-4333-8333-333333333333","menge":1}],"kommentar":""}`, http.StatusBadRequest, "validation_error"},
-		{"stornieren: ohne Kommentar", stornieren, `{"stornierungId":"11111111-1111-4111-8111-111111111111","rueckgabeId":"22222222-2222-4222-8222-222222222222","positionen":[{"positionId":"33333333-3333-4333-8333-333333333333","menge":1}]}`, http.StatusBadRequest, "validation_error"},
+		{"zurückgeben: Rückgabe-ID mit anderer Menge gebucht", zurueckgeben, `{"rueckgabeId":"22222222-2222-4222-8222-222222222222","tischId":0,"positionen":[{"produktId":1,"varianteId":1,"menge":1}]}`, http.StatusConflict, "pfandrueckgabe_abweichend", rueckgabe},
+		{"stornieren: Storno-ID mit anderen Positionen gebucht", stornieren, `{"stornierungId":"11111111-1111-4111-8111-111111111111","rueckgabeId":"22222222-2222-4222-8222-222222222222","positionen":[{"positionId":"33333333-3333-4333-8333-333333333333","menge":1}],"kommentar":"Falsch gezählt"}`, http.StatusConflict, "pfandrueckgabe_abweichend", rueckgabeStorniert},
+		{"stornieren: Stornierungs-ID gleich Rückgabe-ID", stornieren, `{"stornierungId":"22222222-2222-4222-8222-222222222222","rueckgabeId":"22222222-2222-4222-8222-222222222222","positionen":[{"positionId":"33333333-3333-4333-8333-333333333333","menge":1}],"kommentar":"Falsch gezählt"}`, http.StatusBadRequest, "validation_error", nil},
+		{"stornieren: Kommentar zu kurz", stornieren, `{"stornierungId":"11111111-1111-4111-8111-111111111111","rueckgabeId":"22222222-2222-4222-8222-222222222222","positionen":[{"positionId":"33333333-3333-4333-8333-333333333333","menge":1}],"kommentar":"ab"}`, http.StatusBadRequest, "validation_error", nil},
+		{"stornieren: Kommentar leer", stornieren, `{"stornierungId":"11111111-1111-4111-8111-111111111111","rueckgabeId":"22222222-2222-4222-8222-222222222222","positionen":[{"positionId":"33333333-3333-4333-8333-333333333333","menge":1}],"kommentar":""}`, http.StatusBadRequest, "validation_error", nil},
+		{"stornieren: ohne Kommentar", stornieren, `{"stornierungId":"11111111-1111-4111-8111-111111111111","rueckgabeId":"22222222-2222-4222-8222-222222222222","positionen":[{"positionId":"33333333-3333-4333-8333-333333333333","menge":1}]}`, http.StatusBadRequest, "validation_error", nil},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
 
-			command, _, _ := newServices()
+			command, _, journal := newServices()
+			if tt.vorher != nil {
+				tt.vorher(t, command, journal)
+			}
 			tt.handler(&CommandHandler{Command: command}).ServeHTTP(rec, requestWithUser(tt.body))
 
 			if rec.Code != tt.wantStatus {
