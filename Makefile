@@ -2,7 +2,7 @@
 
 # Every documented target stands in exactly one CLASS_* list, and `make help` prints the
 # lists as its sections. A target in none prints under UNCLASSIFIED. Every listed target is phony.
-CLASS_developer := init hooks up up-attached down restart logs status \
+CLASS_developer := init hooks push-gate up up-attached down restart logs status \
 	test test-frontend test-integration test-tse-live test-tse-live-setup test-all test-e2e fuzz \
 	lint-backend lint-backend-full lint-frontend lint-e2e lint-website lint fmt-backend fmt-frontend fmt-repo fmt \
 	build-backend build-relay build-resolver build-local-proxy build-starter-windows build-relay-windows \
@@ -23,8 +23,13 @@ CLASS_production := prod-init prod-up prod-update prod-down prod-logs prod-backu
 init: ## .env erzeugen (idempotent, sichere Secrets)
 	./scripts/init-env.sh
 
-hooks: ## Git-Hooks aus .githooks aktivieren (pre-push: check-repo und check-format)
-	git config core.hooksPath .githooks
+# The link is absolute: run it from the main checkout, since a removed worktree would leave it dangling.
+hooks: ## pre-push-Hook installieren (verlinkt scripts/pre-push.sh; der Hook ruft make push-gate)
+	@hook="$$(git rev-parse --path-format=absolute --git-common-dir)/hooks/pre-push"; \
+	src="$$(git rev-parse --show-toplevel)/scripts/pre-push.sh"; \
+	mkdir -p "$$(dirname "$$hook")" && ln -sf "$$src" "$$hook" && echo "hooks: $$hook -> $$src"
+
+push-gate: check-repo check-format ## Gate vor jedem Push (die Repo-Gates des CI-Jobs repo-checks)
 
 up: ## Dev-Stack starten (docker compose, detached)
 	docker compose up --build -d
