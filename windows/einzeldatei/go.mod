@@ -12,7 +12,7 @@ require (
 	github.com/caddy-dns/acmedns v0.7.0
 	github.com/caddyserver/caddy/v2 v2.11.9
 	github.com/golang-migrate/migrate/v4 v4.20.1
-	github.com/jackc/pgx/v5 v5.12.0
+	github.com/jackc/pgx/v5 v5.13.0
 	github.com/mholt/caddy-ratelimit v0.1.0
 	github.com/nicograef/jotti/backend v0.0.0-00010101000000-000000000000
 	github.com/nicograef/jotti/reverse-proxy v0.0.0-00010101000000-000000000000
