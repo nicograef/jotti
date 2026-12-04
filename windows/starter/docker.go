@@ -61,8 +61,9 @@ func dockerOSType(ctx context.Context) (string, error) {
 	return strings.TrimSpace(string(out)), nil
 }
 
+// Docker Desktop outlives the starter, so a cancelled ctx must not kill it.
 func startDockerDesktop(ctx context.Context) error {
-	return exec.CommandContext(ctx, core.DockerDesktopPath).Start()
+	return exec.CommandContext(context.WithoutCancel(ctx), core.DockerDesktopPath).Start()
 }
 
 func waitForDockerDaemon(ctx context.Context, timeout time.Duration) bool {
