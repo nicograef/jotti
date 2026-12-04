@@ -12,16 +12,18 @@ Non-goals: `docs/produktbeschreibung.md` (product scope) and `docs/anforderungen
 - Domain terms are German in code too (Bestellung, Zahlung, Ausgabe, Stornierung, Tisch, Position); infrastructure code (auth, config, DB) is English. `docs/language.md` maps each term per layer.
 - Every API endpoint is POST; the only exception is `GET /health`.
 - Money is an `int` in cents, never a float.
-- Kasse operations are event-sourced. The `kassenjournal` table is append-only: never update or delete a row. The projection `tisch_sessions` and the CRUD entity `kassensitzungen` change in the same transaction.
+- Kasse operations are event-sourced. The `kassenjournal` table is append-only: application code never updates or deletes a row. Database triggers block update, delete and truncate. The projection `tisch_sessions` and the CRUD entity `kassensitzungen` change in the same transaction.
 - Master data (users, products, tables) is CRUD with soft deletes via `status = 'deleted'`.
 - Both sides validate with schemas: `zog` in the backend, Zod in the frontend.
-- The frontend has no global state store, only React hooks and singletons.
+- The frontend has no global client-state store. Server state lives in the TanStack Query cache, the rest in React hooks and singletons.
 - The frontend calls the API only through the backend classes, never through `fetch()`. Each uses the `BackendClient` interface from `frontend/src/lib/Backend.ts`.
 - The backend filters, aggregates and shapes data; the frontend shows what it gets.
-- Domain structs (`backend/domain/`) carry no `json` tags. Those belong on response DTOs in `api/<domain>/http/` and on event data structs only.
+- Domain structs (`backend/domain/`) carry no `json` tags. Those belong on API request and response types and on event data structs.
 - `backend/sqlc/dbgen/` is generated and never edited; run `make sqlc` after a query change.
-- Ask before adding a dependency or changing the Docker or reverse-proxy configuration.
+- Adding a dependency or changing the Docker or reverse-proxy configuration needs my approval. A plan that names the change is that approval.
 - No secrets or passwords in the code.
+- In doc sweeps only `docs/leitfaden/` is protected; its cross-page duplicates are intentional.
+- Every Markdown file outside `docs/leitfaden/` gets the delete-by-default bar. Legal texts (LICENSE, TERMS, CLA, SERVICE) are tidied, never deleted.
 - Within the repo, club data (names, e-mails, messages) lives only in the gitignored `.crm/`. Maintain field feedback with the `crm` skill; `make crm` regenerates `docs/feldfeedback.md` and runs the private-data gate.
 
 ## Freeze discipline
@@ -62,3 +64,4 @@ make up                           # dev stack via docker compose, frontend on ht
 - `make check`: the gate without integration tests; its vulnerability scans need the network.
 - `make verify`: the full gate; it starts its own Postgres on port 5432.
 - `make lint` after a code change.
+- Each module has its own check target (`make help`); run it for the touched modules, `make check` before landing.

@@ -57,6 +57,8 @@ Ausweg. jotti bietet dort die Sekundäraktion „Stattdessen neue TSE anlegen" a
 In LIVE gibt es diesen Ausweg nicht; dort helfen der PUK-Reset, die verwahrte PIN
 oder der fiskaly-Support.
 
+<!-- Settled: this v0.14.0 block stays. -->
+
 **TSE unter v0.14.0 eingerichtet?** jotti v0.14.0 hat beim Einrichten eine leere
 TSE-Seriennummer gespeichert. Im DSFinV-K-Export bliebe dadurch das Pflichtfeld
 `TSE_SERIAL` leer (die Exportprüfung meldet das als Verstoß).

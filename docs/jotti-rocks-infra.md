@@ -27,6 +27,8 @@ Reverse-Proxy ist das Caddy-Image aus `reverse-proxy/Dockerfile` im Ziel `rocks`
 Self-Hosting-Image plus Website. Es startet direkt mit der statischen
 `reverse-proxy/Caddyfile.rocks` und liefert Website und Demo-App selbst aus.
 
+<!-- Settled: the demo is the author's staging environment, not a hosted offer, so TERMS.md "kein SaaS" stands. -->
+
 `make rocks-up` erstellt den Proxy neu und übernimmt so Änderungen am Caddyfile.
 
 Caddy holt und erneuert die Zertifikate aller vier Hosts selbst per HTTP-01. Sie liegen im

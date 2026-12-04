@@ -18,6 +18,8 @@ Diese Nutzungsbedingungen regeln die kostenlose Nutzung der Software „jotti" d
 
 ## § 2 Berechtigte Organisationen
 
+<!-- Settled: this section agrees with LICENSE §3; charitable status must be verifiable, but no proof is submitted. -->
+
 (1) Die kostenlose Nutzung steht Organisationen ohne Gewinnerzielungsabsicht offen, die in einem öffentlichen Register eingetragen sind — insbesondere eingetragenen Vereinen (e.V.), gemeinnützigen Stiftungen, gGmbH und gUG. Ohne eigene Eintragung berechtigt sind:
 
 1. Untergliederungen einer solchen Organisation, etwa die Ortsgruppe eines eingetragenen Landesverbands. Die Untergliederung schließt die Nutzungsvereinbarung im eigenen Namen.
