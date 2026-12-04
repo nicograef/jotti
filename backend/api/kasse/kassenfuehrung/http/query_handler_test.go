@@ -1,28 +1,26 @@
 package http
 
 import (
-	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	"github.com/nicograef/jotti/backend/domain/kasse"
+	"github.com/nicograef/jotti/backend/api/kasse/kassenfuehrung/application"
+	"github.com/nicograef/jotti/backend/repository/repotest"
 )
 
-// mockQuery answers the active session; the nil embedded interface panics on any other call, so a
-// rejected body that still reaches the query fails the test.
-type mockQuery struct {
-	query
-	aktive *kasse.Kassensitzung
-}
-
-func (m *mockQuery) GetAktiveKassensitzung(context.Context) (*kasse.Kassensitzung, error) {
-	return m.aktive, nil
+// newQueryHandler runs the real Query without an active Kassensitzung: a rejected body that still
+// reached it would answer 200.
+func newQueryHandler() *QueryHandler {
+	return &QueryHandler{Query: application.Query{
+		KassenjournalRepo:   repotest.NewKassenjournalRepo(nil, nil),
+		KassensitzungenRepo: repotest.NewKassensitzungenRepo(nil, nil),
+	}}
 }
 
 func TestGetAktiveKassensitzungHandler_KeineOffeneSitzung_ReturnsNull(t *testing.T) {
-	handler := &QueryHandler{Query: &mockQuery{}}
+	handler := newQueryHandler()
 
 	req := httptest.NewRequest(http.MethodPost, "/get-aktive-kassensitzung", nil)
 	rec := httptest.NewRecorder()
@@ -38,7 +36,7 @@ func TestGetAktiveKassensitzungHandler_KeineOffeneSitzung_ReturnsNull(t *testing
 }
 
 func TestGetKassenbestandHandler_InvalidNr(t *testing.T) {
-	handler := &QueryHandler{Query: &mockQuery{}}
+	handler := newQueryHandler()
 
 	body := `{"kassensitzungNr":0}`
 	req := httptest.NewRequest(http.MethodPost, "/get-kassenbestand", strings.NewReader(body))
@@ -53,7 +51,7 @@ func TestGetKassenbestandHandler_InvalidNr(t *testing.T) {
 }
 
 func TestGetGeldtransitListeHandler_InvalidNr(t *testing.T) {
-	handler := &QueryHandler{Query: &mockQuery{}}
+	handler := newQueryHandler()
 
 	body := `{"kassensitzungNr":0}`
 	req := httptest.NewRequest(http.MethodPost, "/get-geldtransit-liste", strings.NewReader(body))
