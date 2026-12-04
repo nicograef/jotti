@@ -16,8 +16,9 @@ import {
 import type { MouseEvent } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router'
 
-import { useFehlgeschlageneDruckauftraege } from '@/admin/settings/hooks'
-import { useTSEAmpel } from '@/admin/tse/hooks'
+import { useFehlgeschlageneDruckauftraege } from '@/admin/components/druck/hooks'
+import { useAktiveKassensitzung } from '@/admin/components/kasse/hooks'
+import { useTSEAmpel } from '@/admin/components/tse/hooks'
 import { Wortmarke } from '@/components/common/Wortmarke'
 import { useTheme } from '@/components/theme-provider'
 import {
@@ -37,7 +38,6 @@ import { AuthSingleton } from '@/lib/Auth'
 import { formatUhrzeit } from '@/lib/utils'
 
 import { StatusDot, type StatusDotZustand } from './components/StatusDot'
-import { useAktiveKassensitzung } from './kasse/hooks'
 
 interface NavItem {
   title: string

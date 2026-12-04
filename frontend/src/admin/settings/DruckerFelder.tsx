@@ -1,11 +1,13 @@
 import { Check } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 
+import {
+  type Bonmodus,
+  validateDruckerIp,
+} from '@/admin/components/druck/DruckstationBackend'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
-
-import { type Bonmodus, validateDruckerIp } from './DruckstationBackend'
 
 // Welche Kacheln ein Drucker zeigt, sagt `optionen` des Aufrufers.
 const BONMODUS_OPTIONEN: { wert: Bonmodus; titel: string; hinweis: string }[] =

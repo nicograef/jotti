@@ -3,13 +3,13 @@ import { cleanup, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { AktiveKassensitzung } from '@/admin/kasse/KasseBackend'
-import { TSE_TEST_WARNUNG } from '@/admin/tse/tseAmpel'
+import type { AktiveKassensitzung } from '@/admin/components/kasse/KasseBackend'
+import type { LiveReportingData } from '@/admin/components/reporting/types'
+import { TSE_TEST_WARNUNG } from '@/admin/components/tse/tseAmpel'
 import { FakeBackend } from '@/test/FakeBackend'
 import { renderWithBackend } from '@/test/render'
 
 import { AdminDashboardPage } from './AdminDashboardPage'
-import type { LiveReportingData } from './types'
 
 vi.mock('react-router', () => ({
   NavLink: ({ children, to }: { children?: ReactNode; to: string }) => (

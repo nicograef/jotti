@@ -46,6 +46,13 @@ export const SteuersatzSchema = z.enum([
   Steuersatz.KOMBI,
 ])
 
+export const STEUERSATZ_LABEL: Record<Steuersatz, string> = {
+  regel: 'Regelsteuersatz (19 %)',
+  ermaessigt: 'Ermäßigter Steuersatz (7 %)',
+  befreit: 'Steuerbefreit (0 %)',
+  kombi: 'Kombi (70/30)',
+}
+
 export const ProduktIdSchema = z.number().int().min(1)
 export const VarianteIdSchema = z.number().int().min(1)
 

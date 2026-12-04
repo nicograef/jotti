@@ -160,7 +160,7 @@ Pfand ist beim Verkauf eine eigene Position eines Pfand-Produkts. Es kommt aus d
 
 ## Reporting (Read Model)
 
-Jeder Typ existiert als Go-Struct (`domain/reporting/`) und als Zod-Schema `<Typ>Schema` in `frontend/src/admin/reporting/types.ts`. Einen abgeleiteten TS-Typ exportiert die Datei nur, wo ein Import ihn braucht. Ausnahme: `ProduktStatistikZeile` gibt es nur im Backend. `Breakdowns` steckt in `types.ts` als Inline-Objekt ohne eigenen Typnamen. Aggregations- und Zuordnungsregeln → [handbuch.md §7.2](handbuch.md#72-admin-ansichten-reporting).
+Jeder Typ existiert als Go-Struct (`domain/reporting/`) und als Zod-Schema `<Typ>Schema` in `frontend/src/admin/components/reporting/types.ts`. Einen abgeleiteten TS-Typ exportiert die Datei nur, wo ein Import ihn braucht. Ausnahme: `ProduktStatistikZeile` gibt es nur im Backend. `Breakdowns` steckt in `types.ts` als Inline-Objekt ohne eigenen Typnamen. Aggregations- und Zuordnungsregeln → [handbuch.md §7.2](handbuch.md#72-admin-ansichten-reporting).
 
 | Begriff                | Bedeutung                                                                                                                                                 |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |

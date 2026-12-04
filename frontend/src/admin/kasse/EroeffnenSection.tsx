@@ -4,8 +4,13 @@ import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
-import { useTSEKonfiguration, useTSEStatus } from '@/admin/tse/hooks'
-import { istTestUmgebung, TSE_TEST_WARNUNG } from '@/admin/tse/tseAmpel'
+import { kasseBackend } from '@/admin/components/kasse/hooks'
+import { KassensitzungEroeffnenSchema } from '@/admin/components/kasse/KasseBackend'
+import { useTSEKonfiguration, useTSEStatus } from '@/admin/components/tse/hooks'
+import {
+  istTestUmgebung,
+  TSE_TEST_WARNUNG,
+} from '@/admin/components/tse/tseAmpel'
 import { EuroField, TextField } from '@/components/common/FormFields'
 import {
   AlertDialog,
@@ -27,9 +32,6 @@ import {
 } from '@/components/ui/card'
 import { FieldGroup } from '@/components/ui/field'
 import { useActionSubmit } from '@/hooks/use-action-submit'
-
-import { kasseBackend } from './hooks'
-import { KassensitzungEroeffnenSchema } from './KasseBackend'
 
 type FormData = z.infer<typeof KassensitzungEroeffnenSchema>
 

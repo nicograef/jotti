@@ -1,15 +1,18 @@
 import { MinusCircle, PlusCircle } from 'lucide-react'
 import { useState } from 'react'
 
+import {
+  useGeldtransitListe,
+  useKassenbestand,
+} from '@/admin/components/kasse/hooks'
+import {
+  type GeldtransitBuchung,
+  type GeldtransitRichtung,
+} from '@/admin/components/kasse/Kassensitzung'
 import { Button } from '@/components/ui/button'
 import { formatEuro, formatUhrzeit } from '@/lib/utils'
 
 import { GeldtransitDialog } from './GeldtransitDialog'
-import { useGeldtransitListe, useKassenbestand } from './hooks'
-import {
-  type GeldtransitBuchung,
-  type GeldtransitRichtung,
-} from './Kassensitzung'
 
 function AufschluesselungKachel({
   label,

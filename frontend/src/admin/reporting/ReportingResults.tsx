@@ -1,7 +1,11 @@
 import { Printer } from 'lucide-react'
 
-import { STEUERSATZ_LABEL } from '@/admin/products/Produkt'
+import type {
+  AbgeschlosseneSitzung,
+  ReportingData,
+} from '@/admin/components/reporting/types'
 import { Button } from '@/components/ui/button'
+import { STEUERSATZ_LABEL } from '@/lib/produktSchemas'
 import {
   formatDatumLang,
   formatEuro,
@@ -12,7 +16,6 @@ import {
 import { AbrechnungAufschluesselung } from './AbrechnungAufschluesselung'
 import { StornoItem } from './StornoItem'
 import { StornoMarker } from './StornoServicekraft'
-import type { AbgeschlosseneSitzung, ReportingData } from './types'
 import { formatServicekraft } from './utils'
 import { VerkaufStatistik } from './VerkaufStatistik'
 

@@ -4,9 +4,12 @@ import { NavLink } from 'react-router'
 import { toast } from 'sonner'
 
 import { StatusDot } from '@/admin/components/StatusDot'
+import { useTSEStatus } from '@/admin/components/tse/hooks'
+import {
+  istTestUmgebung,
+  TSE_TEST_WARNUNG,
+} from '@/admin/components/tse/tseAmpel'
 import { WarnKarte } from '@/admin/components/WarnKarte'
-import { useTSEStatus } from '@/admin/tse/hooks'
-import { istTestUmgebung, TSE_TEST_WARNUNG } from '@/admin/tse/tseAmpel'
 import { LadefehlerAlert } from '@/components/common/LadefehlerAlert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'

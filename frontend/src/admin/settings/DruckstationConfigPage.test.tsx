@@ -3,16 +3,16 @@ import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import type {
+  DruckstationConfig,
+  FehlgeschlagenerDruckauftrag,
+} from '@/admin/components/druck/DruckstationBackend'
+import type { Zusatzdrucker } from '@/admin/components/druck/ZusatzdruckerBackend'
 import { at } from '@/test/at'
 import { FakeBackend } from '@/test/FakeBackend'
 import { renderWithBackend } from '@/test/render'
 
-import type {
-  DruckstationConfig,
-  FehlgeschlagenerDruckauftrag,
-} from './DruckstationBackend'
 import { DruckstationConfigPage } from './DruckstationConfigPage'
-import type { Zusatzdrucker } from './ZusatzdruckerBackend'
 
 vi.mock('sonner', () => ({
   toast: {

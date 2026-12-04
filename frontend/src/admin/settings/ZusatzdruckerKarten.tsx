@@ -5,6 +5,14 @@ import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
+import type { Bonmodus } from '@/admin/components/druck/DruckstationBackend'
+import { useZusatzdrucker } from '@/admin/components/druck/hooks'
+import {
+  type ProduktAuswahl,
+  type Zusatzdrucker,
+  ZUSATZDRUCKER_BONMODI,
+  ZusatzdruckerNameSchema,
+} from '@/admin/components/druck/ZusatzdruckerBackend'
 import { NameField } from '@/components/common/FormFields'
 import { LadefehlerAlert } from '@/components/common/LadefehlerAlert'
 import {
@@ -38,15 +46,7 @@ import { useActionSubmit } from '@/hooks/use-action-submit'
 import { useFormActionSubmit } from '@/hooks/use-form-action-submit'
 
 import { BonmodusOptionen, DruckerIpFeld } from './DruckerFelder'
-import type { Bonmodus } from './DruckstationBackend'
-import { useZusatzdrucker } from './hooks'
 import { ProduktAuswahlDialog } from './ProduktAuswahlDialog'
-import {
-  type ProduktAuswahl,
-  type Zusatzdrucker,
-  ZUSATZDRUCKER_BONMODI,
-  ZusatzdruckerNameSchema,
-} from './ZusatzdruckerBackend'
 
 const AnlegenSchema = z.object({ name: ZusatzdruckerNameSchema })
 type AnlegenDaten = z.infer<typeof AnlegenSchema>

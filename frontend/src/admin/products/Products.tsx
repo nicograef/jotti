@@ -1,10 +1,10 @@
 import { Package } from 'lucide-react'
 
+import type { DruckstationConfig } from '@/admin/components/druck/DruckstationBackend'
 import { EmptyState } from '@/components/common/EmptyState'
 import type { Produkt } from '@/lib/produktSchemas'
 
 import { HinweisKarte } from '../components/HinweisKarte'
-import type { DruckstationConfig } from '../settings/DruckstationBackend'
 import { groupProdukteByKategorie, kategorieZusatz } from './productGrouping'
 import { ProductItem } from './ProductItem'
 

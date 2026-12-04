@@ -4,9 +4,14 @@ import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { LIVE_REPORTING_KEY } from '@/admin/reporting/hooks'
-import type { OffenerTisch } from '@/admin/reporting/types'
-import { TSE_KONFIGURATION_KEY, TSE_STATUS_KEY } from '@/admin/tse/hooks'
+import type { AktiveKassensitzung } from '@/admin/components/kasse/KasseBackend'
+import type { GeldtransitBuchung } from '@/admin/components/kasse/Kassensitzung'
+import { LIVE_REPORTING_KEY } from '@/admin/components/reporting/hooks'
+import type { OffenerTisch } from '@/admin/components/reporting/types'
+import {
+  TSE_KONFIGURATION_KEY,
+  TSE_STATUS_KEY,
+} from '@/admin/components/tse/hooks'
 import { BackendError } from '@/lib/Backend'
 import { VorgangsRegisterSingleton } from '@/lib/VorgangsRegister'
 import { at } from '@/test/at'
@@ -15,8 +20,6 @@ import { renderWithBackend } from '@/test/render'
 
 import { EroeffnenSection } from './EroeffnenSection'
 import { KasseAbschliessenSection } from './KasseAbschliessenSection'
-import type { AktiveKassensitzung } from './KasseBackend'
-import type { GeldtransitBuchung } from './Kassensitzung'
 import { KassensitzungPage } from './KassensitzungPage'
 
 vi.mock('sonner', () => ({

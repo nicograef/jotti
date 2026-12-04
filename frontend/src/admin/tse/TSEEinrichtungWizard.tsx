@@ -1,5 +1,11 @@
 import { useState } from 'react'
 
+import { checkTSESetup, useTSEEinrichtung } from '@/admin/components/tse/hooks'
+import {
+  type TSEEinrichtenErgebnis,
+  type TSESetupBefund,
+  type Umgebung,
+} from '@/admin/components/tse/TSEBackend'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -21,17 +27,11 @@ import { useOffenerVorgang } from '@/hooks/use-offener-vorgang'
 import { BackendError } from '@/lib/Backend'
 
 import { ErgebnisSchritt, UnvollstaendigSchritt } from './ErgebnisSchritt'
-import { checkTSESetup, useTSEEinrichtung } from './hooks'
 import {
   SETUP_FEHLER,
   unvollstaendigAnzeigen,
   ZUGANGSDATEN_FEHLER,
 } from './setupFehler'
-import {
-  type TSEEinrichtenErgebnis,
-  type TSESetupBefund,
-  type Umgebung,
-} from './TSEBackend'
 import { TSSListe, UmgebungAnzeige } from './TSSAnzeige'
 import { UebernahmeSchritt } from './UebernahmeSchritt'
 

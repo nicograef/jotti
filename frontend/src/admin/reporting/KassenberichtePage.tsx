@@ -2,7 +2,12 @@ import { Building2, Download, FileText } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink } from 'react-router'
 
-import { useAktiveKassensitzung } from '@/admin/kasse/hooks'
+import { useAktiveKassensitzung } from '@/admin/components/kasse/hooks'
+import {
+  useAbgeschlosseneKassensitzungen,
+  useDsfinvkExport,
+  useReport,
+} from '@/admin/components/reporting/hooks'
 import { LadefehlerAlert } from '@/components/common/LadefehlerAlert'
 import { Button } from '@/components/ui/button'
 import {
@@ -15,11 +20,6 @@ import {
 import { Spinner } from '@/components/ui/spinner'
 
 import { AdminPageHeader } from '../components/AdminPageHeader'
-import {
-  useAbgeschlosseneKassensitzungen,
-  useDsfinvkExport,
-  useReport,
-} from './hooks'
 import { ReportingResults } from './ReportingResults'
 import { SitzungsListe } from './SitzungsListe'
 

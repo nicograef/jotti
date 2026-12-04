@@ -2,6 +2,7 @@ import { Ban, ChevronDown, LayoutDashboard, RefreshCw } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { NavLink } from 'react-router'
 
+import type { LiveReportingData } from '@/admin/components/reporting/types'
 import { LadefehlerAlert } from '@/components/common/LadefehlerAlert'
 import { Button } from '@/components/ui/button'
 import {
@@ -31,7 +32,6 @@ import { AbrechnungAufschluesselung } from './AbrechnungAufschluesselung'
 import { StornoItem } from './StornoItem'
 import { StornoAggregat, StornoMarker } from './StornoServicekraft'
 import { SummaryCard } from './SummaryCard'
-import type { LiveReportingData } from './types'
 import { formatServicekraft } from './utils'
 import { VerkaufStatistik } from './VerkaufStatistik'
 

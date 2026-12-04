@@ -4,12 +4,12 @@ import type { ComponentProps } from 'react'
 import type { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import type { DruckstationConfig } from '@/admin/components/druck/DruckstationBackend'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import type { Produkt } from '@/lib/produktSchemas'
 import { FakeBackend } from '@/test/FakeBackend'
 import { renderWithBackend } from '@/test/render'
 
-import type { DruckstationConfig } from '../settings/DruckstationBackend'
 import { EditProductDialog } from './EditProductDialog'
 import { NewProductDialog } from './NewProductDialog'
 import { Products } from './Products'

@@ -1,10 +1,13 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import type {
+  AbgeschlosseneSitzung,
+  ReportingData,
+} from '@/admin/components/reporting/types'
 import { at } from '@/test/at'
 
 import { ReportingResults } from './ReportingResults'
-import type { AbgeschlosseneSitzung, ReportingData } from './types'
 
 const reportingResult: ReportingData = {
   metadaten: {

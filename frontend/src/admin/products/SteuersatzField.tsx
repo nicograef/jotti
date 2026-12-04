@@ -10,9 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Steuersatz } from '@/lib/produktSchemas'
-
-import { STEUERSATZ_LABEL } from './Produkt'
+import { Steuersatz, STEUERSATZ_LABEL } from '@/lib/produktSchemas'
 
 export function SteuersatzField<AllFormFields extends FieldValues>({
   form,

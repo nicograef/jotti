@@ -1,16 +1,15 @@
 import { useState } from 'react'
 
+import { useTSEKonfiguration } from '@/admin/components/tse/hooks'
+import {
+  type TSEEinrichtenErgebnis,
+  type TSEVerbindungStatus,
+} from '@/admin/components/tse/TSEBackend'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useActionSubmit } from '@/hooks/use-action-submit'
 import { useOffenerVorgang } from '@/hooks/use-offener-vorgang'
-
-import { useTSEKonfiguration } from './hooks'
-import {
-  type TSEEinrichtenErgebnis,
-  type TSEVerbindungStatus,
-} from './TSEBackend'
 
 export function ErgebnisSchritt({
   ergebnis,

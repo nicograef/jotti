@@ -5,9 +5,15 @@ import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
+import { kasseBackend, useKassenbestand } from '@/admin/components/kasse/hooks'
+import {
+  KasseAbschliessenSchema,
+  type KassenabschlussErgebnis,
+  SignaturenAusstehendDetailsSchema,
+} from '@/admin/components/kasse/KasseBackend'
+import { useLiveReporting } from '@/admin/components/reporting/hooks'
+import type { LiveReportingData } from '@/admin/components/reporting/types'
 import { WarnKarte } from '@/admin/components/WarnKarte'
-import { useLiveReporting } from '@/admin/reporting/hooks'
-import type { LiveReportingData } from '@/admin/reporting/types'
 import { EuroField } from '@/components/common/FormFields'
 import {
   AlertDialog,
@@ -30,12 +36,6 @@ import {
   formatEuroMitVorzeichen,
 } from '@/lib/utils'
 
-import { kasseBackend, useKassenbestand } from './hooks'
-import {
-  KasseAbschliessenSchema,
-  type KassenabschlussErgebnis,
-  SignaturenAusstehendDetailsSchema,
-} from './KasseBackend'
 import { ZaehlhilfeDialog } from './ZaehlhilfeDialog'
 
 function abschlussErfolgMeldung(ergebnis: KassenabschlussErgebnis): string {

@@ -3,13 +3,6 @@ import { z } from 'zod'
 import { createNameSchema } from '@/lib/nameSchema'
 import { Kategorie, Steuersatz } from '@/lib/produktSchemas'
 
-export const STEUERSATZ_LABEL: Record<Steuersatz, string> = {
-  regel: 'Regelsteuersatz (19 %)',
-  ermaessigt: 'Ermäßigter Steuersatz (7 %)',
-  befreit: 'Steuerbefreit (0 %)',
-  kombi: 'Kombi (70/30)',
-}
-
 // Die Anzeigereihenfolge selbst liefert das Backend fertig sortiert; das
 // Frontend kennt sie nicht als Wert.
 export const Richtung = {

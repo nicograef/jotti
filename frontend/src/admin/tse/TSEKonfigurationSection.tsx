@@ -3,6 +3,12 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
+import { useTSEKonfiguration } from '@/admin/components/tse/hooks'
+import {
+  type TSEKonfigurationSpeichern,
+  TSEKonfigurationSpeichernSchema,
+  type TSEVerbindungStatus,
+} from '@/admin/components/tse/TSEBackend'
 import { TextField } from '@/components/common/FormFields'
 import { LadefehlerAlert } from '@/components/common/LadefehlerAlert'
 import {
@@ -27,13 +33,7 @@ import {
 import { useActionSubmit } from '@/hooks/use-action-submit'
 import { useFormActionSubmit } from '@/hooks/use-form-action-submit'
 
-import { useTSEKonfiguration } from './hooks'
 import { ZUGANGSDATEN_FEHLER } from './setupFehler'
-import {
-  type TSEKonfigurationSpeichern,
-  TSEKonfigurationSpeichernSchema,
-  type TSEVerbindungStatus,
-} from './TSEBackend'
 
 // Speichern und Leeren scheitern am selben Backend-Guard: offene Kassensitzung
 // oder unterbrochener Abschluss.

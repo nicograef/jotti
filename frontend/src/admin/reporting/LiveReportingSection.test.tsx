@@ -3,8 +3,9 @@ import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import type { LiveReportingData } from '@/admin/components/reporting/types'
+
 import { LiveReportingSection } from './LiveReportingSection'
-import type { LiveReportingData } from './types'
 
 vi.mock('react-router', () => ({
   NavLink: ({ children, to }: { children?: ReactNode; to: string }) => (

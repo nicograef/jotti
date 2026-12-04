@@ -1,8 +1,11 @@
 import { ChevronDown } from 'lucide-react'
 
 import { StatusDot } from '@/admin/components/StatusDot'
-import { useTSEAmpel, useTSEStoerungen } from '@/admin/tse/hooks'
-import type { TSESignaturQueue, TSEStoerung } from '@/admin/tse/TSEBackend'
+import { useTSEAmpel, useTSEStoerungen } from '@/admin/components/tse/hooks'
+import type {
+  TSESignaturQueue,
+  TSEStoerung,
+} from '@/admin/components/tse/TSEBackend'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Collapsible,

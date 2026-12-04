@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
+import type { DruckstationConfig } from '@/admin/components/druck/DruckstationBackend'
 import type { Produkt } from '@/lib/produktSchemas'
 import { at } from '@/test/at'
 
-import type { DruckstationConfig } from '../settings/DruckstationBackend'
 import {
   gemeinsamerSteuersatz,
   groupProdukteByKategorie,

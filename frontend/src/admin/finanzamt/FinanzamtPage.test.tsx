@@ -4,17 +4,17 @@ import type { ReactNode } from 'react'
 import type { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { TSE_TEST_WARNUNG } from '@/admin/components/tse/tseAmpel'
+import type {
+  TSESignaturQueue,
+  TSEStatus,
+  TSEStoerung,
+} from '@/admin/components/tse/TSEBackend'
 import { BackendError } from '@/lib/Backend'
 import type { Handler } from '@/test/FakeBackend'
 import { FakeBackend } from '@/test/FakeBackend'
 import { renderWithBackend } from '@/test/render'
 
-import { TSE_TEST_WARNUNG } from '../tse/tseAmpel'
-import type {
-  TSESignaturQueue,
-  TSEStatus,
-  TSEStoerung,
-} from '../tse/TSEBackend'
 import type { Betreiber, Kassenidentitaet } from './BetreiberBackend'
 import { FinanzamtPage } from './FinanzamtPage'
 

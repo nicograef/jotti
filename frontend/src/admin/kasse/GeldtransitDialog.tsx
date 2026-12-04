@@ -4,6 +4,9 @@ import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
+import { kasseBackend } from '@/admin/components/kasse/hooks'
+import { GeldtransitBuchenSchema } from '@/admin/components/kasse/KasseBackend'
+import type { GeldtransitRichtung } from '@/admin/components/kasse/Kassensitzung'
 import { EuroField, TextField } from '@/components/common/FormFields'
 import { Button } from '@/components/ui/button'
 import {
@@ -18,10 +21,6 @@ import {
 import { FieldGroup } from '@/components/ui/field'
 import { useFormActionSubmit } from '@/hooks/use-form-action-submit'
 import { useOffenerVorgang } from '@/hooks/use-offener-vorgang'
-
-import { kasseBackend } from './hooks'
-import { GeldtransitBuchenSchema } from './KasseBackend'
-import type { GeldtransitRichtung } from './Kassensitzung'
 
 const FormDataSchema = GeldtransitBuchenSchema.pick({
   betragCents: true,

@@ -1,10 +1,9 @@
 import { NavLink } from 'react-router'
 
+import type { AktiveKassensitzung } from '@/admin/components/kasse/KasseBackend'
+import type { AbgeschlosseneSitzung } from '@/admin/components/reporting/types'
 import { StatusDot } from '@/admin/components/StatusDot'
-import type { AktiveKassensitzung } from '@/admin/kasse/KasseBackend'
 import { cn, formatDatumKurz, formatEuro } from '@/lib/utils'
-
-import type { AbgeschlosseneSitzung } from './types'
 
 export function SitzungsListe({
   sitzungen,

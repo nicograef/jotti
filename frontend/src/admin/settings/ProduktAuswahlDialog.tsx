@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import type { ProduktAuswahl } from '@/admin/components/druck/ZusatzdruckerBackend'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -16,8 +17,6 @@ import {
 } from '@/components/ui/dialog'
 import { useActionSubmit } from '@/hooks/use-action-submit'
 import { KATEGORIE_LABEL } from '@/lib/produktSchemas'
-
-import type { ProduktAuswahl } from './ZusatzdruckerBackend'
 
 // Antippen ordnet zu; ein Produkt dieses Druckers ist gesperrt.
 export function ProduktAuswahlDialog({

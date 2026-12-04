@@ -2,6 +2,18 @@ import { Printer } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import {
+  beschreibeFehlBons,
+  type Bonmodus,
+  type DruckstationConfig,
+  type FehlgeschlagenerDruckauftrag,
+  type Kategorie,
+  STATION_KATEGORIE_LABEL,
+} from '@/admin/components/druck/DruckstationBackend'
+import {
+  useDruckstationen,
+  useFehlgeschlageneDruckauftraege,
+} from '@/admin/components/druck/hooks'
 import { LadefehlerAlert } from '@/components/common/LadefehlerAlert'
 import {
   AlertDialog,
@@ -21,15 +33,6 @@ import { formatAnzahl, formatUhrzeit } from '@/lib/utils'
 import { AdminPageHeader } from '../components/AdminPageHeader'
 import { WarnKarte } from '../components/WarnKarte'
 import { BonmodusOptionen, DruckerIpFeld } from './DruckerFelder'
-import {
-  beschreibeFehlBons,
-  type Bonmodus,
-  type DruckstationConfig,
-  type FehlgeschlagenerDruckauftrag,
-  type Kategorie,
-  STATION_KATEGORIE_LABEL,
-} from './DruckstationBackend'
-import { useDruckstationen, useFehlgeschlageneDruckauftraege } from './hooks'
 import { ZusatzdruckerAbschnitt } from './ZusatzdruckerKarten'
 
 const KATEGORIE_BESCHREIBUNG: Record<Kategorie, string> = {

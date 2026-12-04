@@ -1,11 +1,14 @@
-import { useAktiveKassensitzung, useKassenbestand } from '@/admin/kasse/hooks'
-import { beschreibeFehlBons } from '@/admin/settings/DruckstationBackend'
-import { useFehlgeschlageneDruckauftraege } from '@/admin/settings/hooks'
-import { useTSEAmpel } from '@/admin/tse/hooks'
-import { TSE_TEST_WARNUNG } from '@/admin/tse/tseAmpel'
+import { beschreibeFehlBons } from '@/admin/components/druck/DruckstationBackend'
+import { useFehlgeschlageneDruckauftraege } from '@/admin/components/druck/hooks'
+import {
+  useAktiveKassensitzung,
+  useKassenbestand,
+} from '@/admin/components/kasse/hooks'
+import { useLiveReporting } from '@/admin/components/reporting/hooks'
+import { useTSEAmpel } from '@/admin/components/tse/hooks'
+import { TSE_TEST_WARNUNG } from '@/admin/components/tse/tseAmpel'
 import { formatAnzahl, formatEuro, formatUhrzeit } from '@/lib/utils'
 
-import { useLiveReporting } from './hooks'
 import { LiveReportingSection } from './LiveReportingSection'
 import { UebersichtStatusZeile } from './UebersichtStatusZeile'
 

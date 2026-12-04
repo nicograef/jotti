@@ -1,9 +1,8 @@
 import { Fragment } from 'react'
 
+import type { ProduktStatistik } from '@/admin/components/reporting/types'
 import { KATEGORIE_LABEL } from '@/lib/produktSchemas'
 import { formatEuro, formatPositionName } from '@/lib/utils'
-
-import type { ProduktStatistik } from './types'
 
 // Die Reporting-Antwort trägt die Kategorie als freien String — auch einen, den
 // dieses Frontend nicht kennt. Daher die String-Sicht auf die geteilten Labels

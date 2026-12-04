@@ -3,6 +3,13 @@ import { Check } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 
 import { AdminPageHeader } from '@/admin/components/AdminPageHeader'
+import {
+  GELDTRANSIT_LISTE_KEY,
+  KASSENBESTAND_KEY,
+  useAktiveKassensitzung,
+  useKassenbestand,
+} from '@/admin/components/kasse/hooks'
+import type { AktiveKassensitzung } from '@/admin/components/kasse/KasseBackend'
 import { WarnKarte } from '@/admin/components/WarnKarte'
 import { LadefehlerAlert } from '@/components/common/LadefehlerAlert'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -10,14 +17,7 @@ import { useEintritt } from '@/hooks/use-eintritt'
 import { cn, formatDatumLang, formatEuro } from '@/lib/utils'
 
 import { EroeffnenSection } from './EroeffnenSection'
-import {
-  GELDTRANSIT_LISTE_KEY,
-  KASSENBESTAND_KEY,
-  useAktiveKassensitzung,
-  useKassenbestand,
-} from './hooks'
 import { KasseAbschliessenSection } from './KasseAbschliessenSection'
-import type { AktiveKassensitzung } from './KasseBackend'
 import { LaufenderBetriebSection } from './LaufenderBetriebSection'
 
 type StepState = 'done' | 'active' | 'inactive'

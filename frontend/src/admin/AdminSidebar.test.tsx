@@ -3,15 +3,15 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import type { TSESignaturQueue } from '@/admin/tse/TSEBackend'
+import type { FehlgeschlagenerDruckauftrag } from '@/admin/components/druck/DruckstationBackend'
+import type { AktiveKassensitzung } from '@/admin/components/kasse/KasseBackend'
+import type { TSESignaturQueue } from '@/admin/components/tse/TSEBackend'
 import { ThemeProvider } from '@/components/theme-provider'
 import { SidebarProvider } from '@/components/ui/sidebar'
 import { FakeBackend } from '@/test/FakeBackend'
 import { renderWithBackend } from '@/test/render'
 
 import { AdminSidebar } from './AdminSidebar'
-import type { AktiveKassensitzung } from './kasse/KasseBackend'
-import type { FehlgeschlagenerDruckauftrag } from './settings/DruckstationBackend'
 
 // Storage key of the ThemeProvider; a stored theme wins over the system theme.
 const THEME_STORAGE_KEY = 'vite-ui-theme'

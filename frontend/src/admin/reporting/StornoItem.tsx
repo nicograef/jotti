@@ -1,8 +1,8 @@
+import type { StornierungDetail } from '@/admin/components/reporting/types'
 import { Badge } from '@/components/ui/badge'
 import { Item, ItemContent } from '@/components/ui/item'
 import { formatEuro, formatPositionName, formatUhrzeit } from '@/lib/utils'
 
-import type { StornierungDetail } from './types'
 import { formatServicekraft } from './utils'
 
 // Genannt wird zuerst, wen der Storno betrifft; wer ihn ausgelöst hat, folgt

@@ -1,5 +1,11 @@
 import { useState } from 'react'
 
+import { useTSEEinrichtung } from '@/admin/components/tse/hooks'
+import {
+  type TSEEinrichtenErgebnis,
+  type TSSBefund,
+  type Umgebung,
+} from '@/admin/components/tse/TSEBackend'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -12,13 +18,7 @@ import { Label } from '@/components/ui/label'
 import { useActionSubmit } from '@/hooks/use-action-submit'
 import { useOffenerVorgang } from '@/hooks/use-offener-vorgang'
 
-import { useTSEEinrichtung } from './hooks'
 import { SETUP_FEHLER, unvollstaendigAnzeigen } from './setupFehler'
-import {
-  type TSEEinrichtenErgebnis,
-  type TSSBefund,
-  type Umgebung,
-} from './TSEBackend'
 
 export function UebernahmeSchritt({
   apiKey,

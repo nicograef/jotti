@@ -1,11 +1,10 @@
 import { toast } from 'sonner'
 
-import type { BackendError } from '@/lib/Backend'
-
 import {
   type TSEEinrichtenErgebnis,
   unvollstaendigeEinrichtung,
-} from './TSEBackend'
+} from '@/admin/components/tse/TSEBackend'
+import type { BackendError } from '@/lib/Backend'
 
 // Fehlermeldungen der fiskaly-Einrichtung, geteilt von den Wizard-Schritten.
 export const ZUGANGSDATEN_FEHLER = {

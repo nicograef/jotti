@@ -80,7 +80,7 @@
     },
     // Ratchet: value only shrinks
     {
-      "files": ["src/admin/tse/tseAmpel.ts"],
+      "files": ["src/admin/components/tse/tseAmpel.ts"],
       "rules": {
         "complexity": ["error", 16]
       }

@@ -3,16 +3,16 @@ import userEvent from '@testing-library/user-event'
 import type { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type {
+  TSEEinrichtenErgebnis,
+  TSESetupBefund,
+  TSEVerbindungStatus,
+} from '@/admin/components/tse/TSEBackend'
 import { BackendError } from '@/lib/Backend'
 import { VorgangsRegisterSingleton } from '@/lib/VorgangsRegister'
 import { FakeBackend } from '@/test/FakeBackend'
 import { renderWithBackend } from '@/test/render'
 
-import type {
-  TSEEinrichtenErgebnis,
-  TSESetupBefund,
-  TSEVerbindungStatus,
-} from './TSEBackend'
 import { TSEEinrichtungWizard } from './TSEEinrichtungWizard'
 
 vi.mock('sonner', () => ({

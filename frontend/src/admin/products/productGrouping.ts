@@ -1,17 +1,16 @@
 import {
+  type DruckstationConfig,
+  STATION_KATEGORIE_LABEL,
+} from '@/admin/components/druck/DruckstationBackend'
+import {
   type Kategorie,
   KATEGORIE_LABEL,
   KATEGORIE_ORDER,
   type Produkt,
   type Steuersatz,
+  STEUERSATZ_LABEL,
 } from '@/lib/produktSchemas'
 import { formatAnzahl } from '@/lib/utils'
-
-import {
-  type DruckstationConfig,
-  STATION_KATEGORIE_LABEL,
-} from '../settings/DruckstationBackend'
-import { STEUERSATZ_LABEL } from './Produkt'
 
 interface ProduktGruppe {
   kategorie: Kategorie

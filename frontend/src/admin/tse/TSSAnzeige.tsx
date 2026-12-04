@@ -1,7 +1,9 @@
+import {
+  type TSSBefund,
+  type Umgebung,
+} from '@/admin/components/tse/TSEBackend'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
-
-import { type TSSBefund, type Umgebung } from './TSEBackend'
 
 export function UmgebungAnzeige({ umgebung }: { umgebung: Umgebung }) {
   if (umgebung === 'LIVE') {
