@@ -7,6 +7,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/nicograef/jotti/backend/domain/event"
 	"github.com/nicograef/jotti/backend/domain/kasse"
+	"github.com/nicograef/jotti/backend/domain/produkt"
+	"github.com/nicograef/jotti/backend/domain/steuer"
 )
 
 // The Beleg fixtures add one printable Vorgang each to a Kassenjournal fake and return its IDs.
@@ -14,7 +16,7 @@ import (
 
 // cola is the Position every Beleg fixture sells: one 0,5l Cola at 3,50 €, Regelsteuersatz.
 func cola(menge int) kasse.Position {
-	return kasse.Position{VarianteID: 1, ProduktName: "Cola", VarianteName: "0,5l", Kategorie: "getraenk", Steuersatz: "regel", EinzelpreisCents: 350, Menge: menge}
+	return kasse.Position{VarianteID: 1, ProduktName: "Cola", VarianteName: "0,5l", Kategorie: string(produkt.GetraenkKategorie), Steuersatz: string(steuer.RegelSteuersatz), EinzelpreisCents: 350, Menge: menge}
 }
 
 // mustEvent wraps an event constructor's results and fails the test on its error.
@@ -85,7 +87,7 @@ func AddPfandrueckgabeMitStorno(t testing.TB, journal *KassenjournalRepo, zNr in
 	rueckgabeID, stornierungID = uuid.NewString(), uuid.NewString()
 	subject := kasse.PfandrueckgabeSubject(zNr, rueckgabeID)
 	rueckgabe := mustEvent(t)(kasse.NewPfandZurueckgegebenEvent(subject, rueckgabeID, 0, 1, "Test User", []kasse.Position{{
-		VarianteID: 2, ProduktName: "Pfand", VarianteName: "Glas", Kategorie: "sonstiges", Steuersatz: "regel", EinzelpreisCents: 200, Menge: 2,
+		VarianteID: 2, ProduktName: "Pfand", VarianteName: "Glas", Kategorie: string(produkt.SonstigesKategorie), Steuersatz: string(steuer.RegelSteuersatz), EinzelpreisCents: 200, Menge: 2,
 	}}, ""))
 	var data kasse.PfandZurueckgegebenV1Data
 	if err := json.Unmarshal(rueckgabe.Data, &data); err != nil {
