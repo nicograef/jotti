@@ -5,16 +5,19 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/nicograef/jotti/backend/api/stammdaten/user/application"
+	"github.com/nicograef/jotti/backend/repository/repotest"
 )
 
-// mockCommand panics through its nil embedded interface on any call, so a rejected
-// body that still reaches the command fails the test.
-type mockCommand struct {
-	command
+// newHandler runs the real Command over an empty fake: a rejected body that still
+// reached it would create or miss a user instead of answering 400 validation_error.
+func newHandler() *CommandHandler {
+	return &CommandHandler{Command: application.Command{UserRepo: repotest.NewUserRepo(nil, nil)}}
 }
 
 func TestCreateUserHandler_InvalidInput(t *testing.T) {
-	handler := &CommandHandler{Command: &mockCommand{}}
+	handler := newHandler()
 
 	body := `{"name":"ab","username":"INVALID","role":"admin"}`
 	req := httptest.NewRequest(http.MethodPost, "/admin/create-user", strings.NewReader(body))
@@ -29,7 +32,7 @@ func TestCreateUserHandler_InvalidInput(t *testing.T) {
 }
 
 func TestUpdateUserHandler_InvalidInput(t *testing.T) {
-	handler := &CommandHandler{Command: &mockCommand{}}
+	handler := newHandler()
 
 	body := `{"id":0,"name":"ab","username":"INVALID","role":"admin"}`
 	req := httptest.NewRequest(http.MethodPost, "/admin/update-user", strings.NewReader(body))

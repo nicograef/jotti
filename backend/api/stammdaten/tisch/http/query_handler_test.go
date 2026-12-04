@@ -1,27 +1,24 @@
 package http
 
 import (
-	"context"
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	"github.com/nicograef/jotti/backend/api/stammdaten/tisch/application"
 	dom "github.com/nicograef/jotti/backend/domain/tisch"
+	"github.com/nicograef/jotti/backend/repository/repotest"
 )
 
-type mockQuery struct{}
-
-func (mockQuery) GetAllTische(context.Context) ([]application.TischMitSaldo, error) {
-	return []application.TischMitSaldo{
-		{Tisch: dom.Tisch{ID: 1, Name: "Tisch 1", Status: dom.ActiveStatus}, SaldoCents: 9850},
-		{Tisch: dom.Tisch{ID: 2, Name: "Tisch 2", Status: dom.ActiveStatus}, SaldoCents: 0},
-	}, nil
-}
-
 func TestGetAllTischeHandler_Success(t *testing.T) {
-	handler := &QueryHandler{Query: mockQuery{}}
+	repo := repotest.NewTischRepo([]dom.Tisch{
+		{ID: 1, Name: "Tisch 1", Status: dom.ActiveStatus},
+		{ID: 2, Name: "Tisch 2", Status: dom.ActiveStatus},
+	}, nil)
+	repo.SetOffenerSaldo(1, 9850)
+	handler := &QueryHandler{Query: application.Query{TischRepo: repo}}
 
 	req := httptest.NewRequest(http.MethodPost, "/get-all-tische", nil)
 	rec := httptest.NewRecorder()
@@ -44,13 +41,11 @@ func TestGetAllTischeHandler_Success(t *testing.T) {
 		t.Fatalf("failed to decode response body: %v", err)
 	}
 
-	if len(body.Tische) != 2 {
-		t.Fatalf("expected 2 tische, got %d", len(body.Tische))
+	saldi := map[int]int{}
+	for _, t := range body.Tische {
+		saldi[t.ID] = t.SaldoCents
 	}
-	if body.Tische[0].SaldoCents != 9850 {
-		t.Errorf("expected tisch %d saldoCents=9850, got %d", body.Tische[0].ID, body.Tische[0].SaldoCents)
-	}
-	if body.Tische[1].SaldoCents != 0 {
-		t.Errorf("expected tisch %d saldoCents=0, got %d", body.Tische[1].ID, body.Tische[1].SaldoCents)
+	if want := map[int]int{1: 9850, 2: 0}; !maps.Equal(saldi, want) {
+		t.Errorf("expected saldoCents per tisch %v, got %v", want, saldi)
 	}
 }

@@ -1,23 +1,19 @@
 package http
 
 import (
-	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 	"time"
 
+	"github.com/nicograef/jotti/backend/api/stammdaten/betreiber/application"
 	"github.com/nicograef/jotti/backend/domain/betreiber"
+	"github.com/nicograef/jotti/backend/repository/repotest"
 )
 
-type mockQuery struct {
-	betreiber betreiber.Betreiber
-	err       error
-}
-
-func (m *mockQuery) GetBetreiber(_ context.Context) (betreiber.Betreiber, error) {
-	return m.betreiber, m.err
+func newQueryHandler(b betreiber.Betreiber) *QueryHandler {
+	return &QueryHandler{Query: application.Query{BetreiberRepo: repotest.NewBetreiberRepo(&b, nil)}}
 }
 
 func decodeBetreiberResponse(t *testing.T, rec *httptest.ResponseRecorder) betreiberResponse {
@@ -30,14 +26,14 @@ func decodeBetreiberResponse(t *testing.T, rec *httptest.ResponseRecorder) betre
 }
 
 func TestGetBetreiberHandler_ElsterNichtGemeldet(t *testing.T) {
-	handler := &QueryHandler{Query: &mockQuery{betreiber: betreiber.Betreiber{
+	handler := newQueryHandler(betreiber.Betreiber{
 		Vereinsname:      "Musterverein e.V.",
 		Strasse:          "Musterstraße 1",
 		Plz:              "12345",
 		Ort:              "Musterstadt",
 		ElsterGemeldetAm: nil,
 		UpdatedAt:        time.Date(2026, 7, 1, 10, 0, 0, 0, time.UTC),
-	}}}
+	})
 
 	req := httptest.NewRequest(http.MethodPost, "/get-betreiber", nil)
 	rec := httptest.NewRecorder()
@@ -60,12 +56,12 @@ func TestGetBetreiberHandler_ElsterNichtGemeldet(t *testing.T) {
 }
 
 func TestGetBetreiberHandler_Unvollstaendig(t *testing.T) {
-	handler := &QueryHandler{Query: &mockQuery{betreiber: betreiber.Betreiber{
+	handler := newQueryHandler(betreiber.Betreiber{
 		Vereinsname: "Musterverein e.V.",
 		Strasse:     "Musterstraße 1",
 		Ort:         "Musterstadt",
 		UpdatedAt:   time.Date(2026, 7, 1, 10, 0, 0, 0, time.UTC),
-	}}}
+	})
 
 	req := httptest.NewRequest(http.MethodPost, "/get-betreiber", nil)
 	rec := httptest.NewRecorder()
@@ -82,13 +78,13 @@ func TestGetBetreiberHandler_Unvollstaendig(t *testing.T) {
 
 func TestGetBetreiberHandler_ElsterGemeldet(t *testing.T) {
 	gemeldet := time.Date(2026, 7, 12, 0, 0, 0, 0, time.UTC)
-	handler := &QueryHandler{Query: &mockQuery{betreiber: betreiber.Betreiber{
+	handler := newQueryHandler(betreiber.Betreiber{
 		Vereinsname:      "Musterverein e.V.",
 		Strasse:          "Musterstraße 1",
 		Plz:              "12345",
 		Ort:              "Musterstadt",
 		ElsterGemeldetAm: &gemeldet,
-	}}}
+	})
 
 	req := httptest.NewRequest(http.MethodPost, "/get-betreiber", nil)
 	rec := httptest.NewRecorder()
