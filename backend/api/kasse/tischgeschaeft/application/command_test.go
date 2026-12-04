@@ -34,7 +34,7 @@ func newTestCommandWithEventMock(tables []tisch.Tisch, eventMock *repotest.Kasse
 		EventRepo:           eventMock,
 		ProduktRepo:         repotest.NewProduktRepo(nil, db.ErrNotFound),
 		KassensitzungenRepo: repotest.NewKassensitzungenRepo(testOpenKS, nil),
-		DruckstationRepo:    &mockDruckstationRepo{},
+		DruckstationRepo:    repotest.NewDruckstationRepo(nil, nil, nil),
 	}
 }
 
@@ -72,33 +72,6 @@ var testInactiveTisch = tisch.Tisch{
 	Status:    tisch.InactiveStatus,
 	CreatedAt: time.Now().UTC(),
 	UpdatedAt: time.Now().UTC(),
-}
-
-type mockDruckstationRepo struct {
-	konfig        map[string]druckstation.Druckstation
-	zusatzdrucker map[int]druckstation.Zusatzdrucker // keyed by VarianteID
-	err           error
-}
-
-func (m *mockDruckstationRepo) GetKonfigurierteDruckstationen(_ context.Context) (map[string]druckstation.Druckstation, error) {
-	if m.err != nil {
-		return nil, m.err
-	}
-	return m.konfig, nil
-}
-
-// GetZusatzdruckerJeVariante answers only the requested Varianten, like the repository.
-func (m *mockDruckstationRepo) GetZusatzdruckerJeVariante(_ context.Context, varianteIDs []int) (map[int]druckstation.Zusatzdrucker, error) {
-	if m.err != nil {
-		return nil, m.err
-	}
-	result := map[int]druckstation.Zusatzdrucker{}
-	for _, id := range varianteIDs {
-		if zd, ok := m.zusatzdrucker[id]; ok {
-			result[id] = zd
-		}
-	}
-	return result, nil
 }
 
 func TestBestellungAufnehmen_KasseNichtGeoeffnet(t *testing.T) {
@@ -146,9 +119,9 @@ func TestBestellungAufnehmen_EnqueueArbeitsbonDruckauftraege(t *testing.T) {
 	productMock.AddVariante(testProduct.ID, testVariant)
 
 	eventMock := repotest.NewKassenjournalRepo(nil, nil)
-	stationMock := &mockDruckstationRepo{konfig: map[string]druckstation.Druckstation{
+	stationMock := repotest.NewDruckstationRepo(map[string]druckstation.Druckstation{
 		"getraenk": {DruckerIP: "192.168.1.50", Bonmodus: "pro_position"},
-	}}
+	}, nil, nil)
 
 	command := newTestCommandWithEventMock([]tisch.Tisch{testActiveTisch}, eventMock)
 	command.ProduktRepo = productMock
@@ -184,14 +157,11 @@ func TestBestellungAufnehmen_DrucktAmZusatzdrucker(t *testing.T) {
 	eventMock := repotest.NewKassenjournalRepo(nil, nil)
 	command := newTestCommandWithEventMock([]tisch.Tisch{testActiveTisch}, eventMock)
 	command.ProduktRepo = productMock
-	command.DruckstationRepo = &mockDruckstationRepo{
-		konfig: map[string]druckstation.Druckstation{
-			"getraenk": {DruckerIP: "192.168.1.50", Bonmodus: "pro_position"},
-		},
-		zusatzdrucker: map[int]druckstation.Zusatzdrucker{
-			testVariant.ID: {ID: 1, Name: "Bar", DruckerIP: "192.168.1.61", Bonmodus: "pro_position"},
-		},
-	}
+	command.DruckstationRepo = repotest.NewDruckstationRepo(map[string]druckstation.Druckstation{
+		"getraenk": {DruckerIP: "192.168.1.50", Bonmodus: "pro_position"},
+	}, map[int]druckstation.Zusatzdrucker{
+		testVariant.ID: {ID: 1, Name: "Bar", DruckerIP: "192.168.1.61", Bonmodus: "pro_position"},
+	}, nil)
 
 	inputs := []enrichment.PositionInput{{ProduktID: testProduct.ID, VarianteID: testVariant.ID, Menge: 2}}
 	if err := command.BestellungAufnehmen(ctx, 1, "Test User", "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab", 1, inputs, ""); err != nil {
@@ -220,9 +190,9 @@ func TestBestellungAufnehmen_PfandOhneArbeitsbon(t *testing.T) {
 	eventMock := repotest.NewKassenjournalRepo(nil, nil)
 	command := newTestCommandWithEventMock([]tisch.Tisch{testActiveTisch}, eventMock)
 	command.ProduktRepo = productMock
-	command.DruckstationRepo = &mockDruckstationRepo{konfig: map[string]druckstation.Druckstation{
+	command.DruckstationRepo = repotest.NewDruckstationRepo(map[string]druckstation.Druckstation{
 		"getraenk": {DruckerIP: "192.168.1.50", Bonmodus: "pro_position"},
-	}}
+	}, nil, nil)
 
 	inputs := []enrichment.PositionInput{
 		{ProduktID: testProduct.ID, VarianteID: testVariant.ID, Menge: 2},

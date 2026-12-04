@@ -82,15 +82,6 @@ func TestGetTischState_NoState(t *testing.T) {
 	}
 }
 
-type favoritMock struct {
-	ids []int
-	err error
-}
-
-func (m favoritMock) GetByUser(_ context.Context, _ int) ([]int, error) {
-	return m.ids, m.err
-}
-
 // GetMeineTischeState liest Name + Session der Favoriten über einen Batch (kein N+1)
 // und liefert die Views in Favoriten-Reihenfolge; ein Favorit ohne Session erhält
 // eine Null-Session.
@@ -111,7 +102,7 @@ func TestGetMeineTischeState_BatchInFavoriteOrder(t *testing.T) {
 	query := Query{
 		TischRepo:           repotest.NewTischRepo(nil, nil),
 		EventRepo:           eventMock,
-		FavoritRepo:         favoritMock{ids: []int{7, 3}},
+		FavoritRepo:         repotest.NewFavoritRepo(map[int][]int{99: {7, 3}}, nil),
 		KassensitzungenRepo: sitzungMock,
 	}
 
@@ -159,7 +150,7 @@ func TestGetMeineTischeState_SkipsUnresolvableFavorit(t *testing.T) {
 	query := Query{
 		TischRepo:           repotest.NewTischRepo(nil, nil),
 		EventRepo:           eventMock,
-		FavoritRepo:         favoritMock{ids: []int{7, 42, 3}},
+		FavoritRepo:         repotest.NewFavoritRepo(map[int][]int{99: {7, 42, 3}}, nil),
 		KassensitzungenRepo: sitzungMock,
 	}
 
@@ -197,7 +188,7 @@ func TestGetMeineTischeState_AllFavoritenUnresolvable(t *testing.T) {
 	query := Query{
 		TischRepo:           repotest.NewTischRepo(nil, nil),
 		EventRepo:           eventMock,
-		FavoritRepo:         favoritMock{ids: []int{42, 43}},
+		FavoritRepo:         repotest.NewFavoritRepo(map[int][]int{1: {42, 43}}, nil),
 		KassensitzungenRepo: sitzungMock,
 	}
 

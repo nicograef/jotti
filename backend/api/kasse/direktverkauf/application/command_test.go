@@ -107,33 +107,6 @@ func (s *spyEventRepo) GetPfandrueckgabeStornierung(_ context.Context, _ string)
 	return event.Event{}, false, nil
 }
 
-type mockDruckstationRepo struct {
-	konfig        map[string]druckstation.Druckstation
-	zusatzdrucker map[int]druckstation.Zusatzdrucker // keyed by VarianteID
-	err           error
-}
-
-func (m *mockDruckstationRepo) GetKonfigurierteDruckstationen(_ context.Context) (map[string]druckstation.Druckstation, error) {
-	if m.err != nil {
-		return nil, m.err
-	}
-	return m.konfig, nil
-}
-
-// GetZusatzdruckerJeVariante answers only the requested Varianten, like the repository.
-func (m *mockDruckstationRepo) GetZusatzdruckerJeVariante(_ context.Context, varianteIDs []int) (map[int]druckstation.Zusatzdrucker, error) {
-	if m.err != nil {
-		return nil, m.err
-	}
-	result := map[int]druckstation.Zusatzdrucker{}
-	for _, id := range varianteIDs {
-		if zd, ok := m.zusatzdrucker[id]; ok {
-			result[id] = zd
-		}
-	}
-	return result, nil
-}
-
 func newProductMock() produktRepo {
 	productMock := repotest.NewProduktRepo([]produkt.Produkt{testProduct}, nil)
 	productMock.AddVariante(testProduct.ID, testVariant)
@@ -145,7 +118,7 @@ func newCommand(eventRepo eventRepo, ks *kasse.Kassensitzung) Command {
 		EventRepo:           eventRepo,
 		ProduktRepo:         newProductMock(),
 		KassensitzungenRepo: repotest.NewKassensitzungenRepo(ks, nil),
-		DruckstationRepo:    &mockDruckstationRepo{},
+		DruckstationRepo:    repotest.NewDruckstationRepo(nil, nil, nil),
 	}
 }
 
@@ -154,7 +127,7 @@ func newCommandWithDruckstationen(eventRepo eventRepo, ks *kasse.Kassensitzung, 
 		EventRepo:           eventRepo,
 		ProduktRepo:         newProductMock(),
 		KassensitzungenRepo: repotest.NewKassensitzungenRepo(ks, nil),
-		DruckstationRepo:    &mockDruckstationRepo{konfig: stationen},
+		DruckstationRepo:    repotest.NewDruckstationRepo(stationen, nil, nil),
 	}
 }
 
@@ -296,7 +269,7 @@ func TestDirektverkaufTaetigen_InactiveVariante(t *testing.T) {
 		EventRepo:           spy,
 		ProduktRepo:         productMock,
 		KassensitzungenRepo: repotest.NewKassensitzungenRepo(testOpenKS, nil),
-		DruckstationRepo:    &mockDruckstationRepo{},
+		DruckstationRepo:    repotest.NewDruckstationRepo(nil, nil, nil),
 	}
 
 	inputs := []enrichment.PositionInput{
@@ -318,7 +291,7 @@ func TestDirektverkaufTaetigen_ProduktNotFound(t *testing.T) {
 		EventRepo:           spy,
 		ProduktRepo:         repotest.NewProduktRepo([]produkt.Produkt{}, nil),
 		KassensitzungenRepo: repotest.NewKassensitzungenRepo(testOpenKS, nil),
-		DruckstationRepo:    &mockDruckstationRepo{},
+		DruckstationRepo:    repotest.NewDruckstationRepo(nil, nil, nil),
 	}
 
 	err := command.DirektverkaufTaetigen(context.Background(), 1, "Test User", "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", testInputs, "", nil)
@@ -387,14 +360,11 @@ func TestDirektverkaufTaetigen_AbholbonModeQueuesExactlyOneAuftrag(t *testing.T)
 func TestDirektverkaufTaetigen_DrucktAmZusatzdrucker(t *testing.T) {
 	spy := &spyEventRepo{}
 	command := newCommand(spy, testOpenKS)
-	command.DruckstationRepo = &mockDruckstationRepo{
-		konfig: map[string]druckstation.Druckstation{
-			string(testProduct.Kategorie): {DruckerIP: "192.168.1.50", Bonmodus: "pro_bestellung"},
-		},
-		zusatzdrucker: map[int]druckstation.Zusatzdrucker{
-			testVariant.ID: {ID: 1, Name: "Bar", DruckerIP: "192.168.1.61", Bonmodus: "pro_bestellung"},
-		},
-	}
+	command.DruckstationRepo = repotest.NewDruckstationRepo(map[string]druckstation.Druckstation{
+		string(testProduct.Kategorie): {DruckerIP: "192.168.1.50", Bonmodus: "pro_bestellung"},
+	}, map[int]druckstation.Zusatzdrucker{
+		testVariant.ID: {ID: 1, Name: "Bar", DruckerIP: "192.168.1.61", Bonmodus: "pro_bestellung"},
+	}, nil)
 
 	if err := command.DirektverkaufTaetigen(context.Background(), 1, "Test User", "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab", testInputs, "", nil); err != nil {
 		t.Fatalf("expected no error, got %v", err)

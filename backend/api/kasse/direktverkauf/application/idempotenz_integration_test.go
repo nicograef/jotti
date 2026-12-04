@@ -9,6 +9,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/nicograef/jotti/backend/repository/repotest"
 	"github.com/nicograef/jotti/backend/repository/repotest/dbreset"
 
 	"github.com/google/uuid"
@@ -63,7 +64,7 @@ func setupDVIntegration(t *testing.T) (ctx context.Context, cmd Command, db *sql
 		EventRepo:           kassenjournal_repo.NewRepository(db),
 		ProduktRepo:         produkt_repo.NewRepository(db),
 		KassensitzungenRepo: kassensitzungen_repo.NewRepository(db),
-		DruckstationRepo:    &mockDruckstationRepo{},
+		DruckstationRepo:    repotest.NewDruckstationRepo(nil, nil, nil),
 	}
 	return
 }

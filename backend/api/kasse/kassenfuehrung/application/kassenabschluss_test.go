@@ -33,8 +33,8 @@ func TestKasseAbschliessen_OhneDifferenz(t *testing.T) {
 	cmd := Command{
 		KassenjournalRepo:   journalMock,
 		KassensitzungenRepo: repotest.NewKassensitzungenRepo(testOpenKS, nil),
-		TSERepo:             tseGateMock{},
-		DruckauftragRepo:    &fakeDruckauftraege{},
+		TSERepo:             repotest.NewTSERepo(nil),
+		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
 
 	_, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000)
@@ -64,8 +64,8 @@ func TestKasseAbschliessen_MitDifferenz(t *testing.T) {
 	cmd := Command{
 		KassenjournalRepo:   journalMock,
 		KassensitzungenRepo: repotest.NewKassensitzungenRepo(testOpenKS, nil),
-		TSERepo:             tseGateMock{},
-		DruckauftragRepo:    &fakeDruckauftraege{},
+		TSERepo:             repotest.NewTSERepo(nil),
+		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
 
 	_, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 49500) // Ist = 495 EUR, Differenz = 500
@@ -91,33 +91,15 @@ func TestKasseAbschliessen_MitDifferenz(t *testing.T) {
 	}
 }
 
-// fakeDruckauftraege holds the number of failed Druckaufträge the Tagesabschluss discards.
-// A set err makes the discard fail and leaves the count unchanged.
-type fakeDruckauftraege struct {
-	fehlgeschlagen int64
-	err            error
-	versuche       int
-}
-
-func (f *fakeDruckauftraege) DiscardAlleFehlgeschlagenen(context.Context) (int64, error) {
-	f.versuche++
-	if f.err != nil {
-		return 0, f.err
-	}
-	verworfen := f.fehlgeschlagen
-	f.fehlgeschlagen = 0
-	return verworfen, nil
-}
-
 func TestKasseAbschliessen_RaeumtFehlgeschlageneDruckauftraegeAuf(t *testing.T) {
 	ctx := context.Background()
 	journalMock := repotest.NewKassenjournalRepo(nil, nil)
 	journalMock.SetKassenbestand(50000) // Soll = Ist
-	cleaner := &fakeDruckauftraege{fehlgeschlagen: 2}
+	cleaner := repotest.NewDruckauftragRepo(2, nil)
 	cmd := Command{
 		KassenjournalRepo:   journalMock,
 		KassensitzungenRepo: repotest.NewKassensitzungenRepo(testOpenKS, nil),
-		TSERepo:             tseGateMock{},
+		TSERepo:             repotest.NewTSERepo(nil),
 		DruckauftragRepo:    cleaner,
 	}
 
@@ -125,8 +107,8 @@ func TestKasseAbschliessen_RaeumtFehlgeschlageneDruckauftraegeAuf(t *testing.T) 
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
-	if cleaner.fehlgeschlagen != 0 {
-		t.Errorf("expected the failed Druckaufträge to be discarded, %d remain", cleaner.fehlgeschlagen)
+	if cleaner.Fehlgeschlagen() != 0 {
+		t.Errorf("expected the failed Druckaufträge to be discarded, %d remain", cleaner.Fehlgeschlagen())
 	}
 
 	events, err := journalMock.ReadEventsBySubject(ctx, kasse.KassensitzungSubject(testOpenKS.ZNr))
@@ -145,12 +127,12 @@ func TestKasseAbschliessen_CleanerFehlerBleibtBestEffort(t *testing.T) {
 	ctx := context.Background()
 	journalMock := repotest.NewKassenjournalRepo(nil, nil)
 	journalMock.SetKassenbestand(50000) // Soll = Ist
-	cleaner := &fakeDruckauftraege{fehlgeschlagen: 2, err: fmt.Errorf("cleanup kaputt")}
+	cleaner := repotest.NewDruckauftragRepo(2, fmt.Errorf("cleanup kaputt"))
 	sitzungMock := repotest.NewKassensitzungenRepo(testOpenKS, nil)
 	cmd := Command{
 		KassenjournalRepo:   journalMock,
 		KassensitzungenRepo: sitzungMock,
-		TSERepo:             tseGateMock{},
+		TSERepo:             repotest.NewTSERepo(nil),
 		DruckauftragRepo:    cleaner,
 	}
 
@@ -158,8 +140,8 @@ func TestKasseAbschliessen_CleanerFehlerBleibtBestEffort(t *testing.T) {
 	if err != nil {
 		t.Fatalf("expected Abschluss to stay successful despite cleaner error, got %v", err)
 	}
-	if cleaner.versuche != 1 {
-		t.Errorf("expected one discard attempt, got %d", cleaner.versuche)
+	if cleaner.DiscardVersuche() != 1 {
+		t.Errorf("expected one discard attempt, got %d", cleaner.DiscardVersuche())
 	}
 	// The cleaner error must not reach the named return err. The mock status proves the defer reset did not run.
 	assertSitzungStatus(t, sitzungMock, kasse.KassensitzungWirdAbgeschlossen)
@@ -215,8 +197,8 @@ func TestKasseAbschliessen_TagesabschlussMitEchtenSummen(t *testing.T) {
 	cmd := Command{
 		KassenjournalRepo:   journalMock,
 		KassensitzungenRepo: repotest.NewKassensitzungenRepo(testOpenKS, nil),
-		TSERepo:             tseGateMock{},
-		DruckauftragRepo:    &fakeDruckauftraege{},
+		TSERepo:             repotest.NewTSERepo(nil),
+		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
 
 	_, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000)
@@ -261,8 +243,8 @@ func TestKasseAbschliessen_TischSaldoSperre(t *testing.T) {
 	cmd := Command{
 		KassenjournalRepo:   journalMock,
 		KassensitzungenRepo: repotest.NewKassensitzungenRepo(testOpenKS, nil),
-		TSERepo:             tseGateMock{},
-		DruckauftragRepo:    &fakeDruckauftraege{},
+		TSERepo:             repotest.NewTSERepo(nil),
+		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
 
 	_, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000)
@@ -299,8 +281,8 @@ func TestKasseAbschliessen_SetztBarriere(t *testing.T) {
 	cmd := Command{
 		KassenjournalRepo:   journalMock,
 		KassensitzungenRepo: sitzungMock,
-		TSERepo:             tseGateMock{},
-		DruckauftragRepo:    &fakeDruckauftraege{},
+		TSERepo:             repotest.NewTSERepo(nil),
+		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
 
 	if _, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000); err != nil {
@@ -321,8 +303,8 @@ func TestKasseAbschliessen_FehlerSetztStatusZurueck(t *testing.T) {
 	cmd := Command{
 		KassenjournalRepo:   journalMock,
 		KassensitzungenRepo: sitzungMock,
-		TSERepo:             tseGateMock{},
-		DruckauftragRepo:    &fakeDruckauftraege{},
+		TSERepo:             repotest.NewTSERepo(nil),
+		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
 
 	if _, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000); err == nil {
@@ -345,8 +327,8 @@ func TestKasseAbschliessen_KonfliktSetztStatusNichtZurueck(t *testing.T) {
 	cmd := Command{
 		KassenjournalRepo:   journalMock,
 		KassensitzungenRepo: sitzungMock,
-		TSERepo:             tseGateMock{},
-		DruckauftragRepo:    &fakeDruckauftraege{},
+		TSERepo:             repotest.NewTSERepo(nil),
+		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
 
 	if _, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000); !errors.Is(err, ErrConflict) {
@@ -365,8 +347,8 @@ func TestKasseAbschliessen_DeadlockMapsToKonflikt(t *testing.T) {
 	cmd := Command{
 		KassenjournalRepo:   journalMock,
 		KassensitzungenRepo: sitzungMock,
-		TSERepo:             tseGateMock{},
-		DruckauftragRepo:    &fakeDruckauftraege{},
+		TSERepo:             repotest.NewTSERepo(nil),
+		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
 
 	if _, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000); !errors.Is(err, ErrConflict) {
@@ -384,8 +366,8 @@ func TestKasseAbschliessen_WiederanlaufImZwischenstatus(t *testing.T) {
 	cmd := Command{
 		KassenjournalRepo:   journalMock,
 		KassensitzungenRepo: repotest.NewKassensitzungenRepo(imAbschluss, nil),
-		TSERepo:             tseGateMock{},
-		DruckauftragRepo:    &fakeDruckauftraege{},
+		TSERepo:             repotest.NewTSERepo(nil),
+		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
 
 	if _, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000); err != nil {
@@ -431,8 +413,8 @@ func TestKasseAbschliessen_WiederanlaufSchreibtKeinenZweitenKassensturz(t *testi
 	cmd := Command{
 		KassenjournalRepo:   journalMock,
 		KassensitzungenRepo: repotest.NewKassensitzungenRepo(testOpenKS, nil),
-		TSERepo:             tseGateMock{},
-		DruckauftragRepo:    &fakeDruckauftraege{},
+		TSERepo:             repotest.NewTSERepo(nil),
+		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
 
 	if _, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 49500); err != nil {
@@ -506,8 +488,8 @@ func TestKasseAbschliessen_WiederanlaufMitZwischenbuchungBrichtAb(t *testing.T) 
 	cmd := Command{
 		KassenjournalRepo:   journalMock,
 		KassensitzungenRepo: repotest.NewKassensitzungenRepo(testOpenKS, nil),
-		TSERepo:             tseGateMock{},
-		DruckauftragRepo:    &fakeDruckauftraege{},
+		TSERepo:             repotest.NewTSERepo(nil),
+		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
 
 	if _, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 49500); !errors.Is(err, ErrBuchungenNachKassensturz) {
@@ -544,8 +526,8 @@ func TestKasseAbschliessen_KorruptesEventBrichtAbschlussAb(t *testing.T) {
 	cmd := Command{
 		KassenjournalRepo:   journalMock,
 		KassensitzungenRepo: repotest.NewKassensitzungenRepo(testOpenKS, nil),
-		TSERepo:             tseGateMock{},
-		DruckauftragRepo:    &fakeDruckauftraege{},
+		TSERepo:             repotest.NewTSERepo(nil),
+		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
 
 	_, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000)

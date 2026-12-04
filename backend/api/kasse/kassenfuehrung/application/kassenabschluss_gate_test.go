@@ -46,7 +46,7 @@ func TestCheckSignaturGate(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			cmd := Command{TSERepo: tseGateMock{staende: tc.staende, stoerung: tc.stoerung}}
+			cmd := Command{TSERepo: tseGate(tc.staende, tc.stoerung)}
 			gate, err := cmd.checkSignaturGate(ctx, 1)
 			if err != nil {
 				t.Fatalf("expected no error, got %v", err)
@@ -74,11 +74,11 @@ func TestKasseAbschliessen_GateTagOhneTSE(t *testing.T) {
 	cmd := Command{
 		KassenjournalRepo:   journalMock,
 		KassensitzungenRepo: repotest.NewKassensitzungenRepo(testOpenKS, nil),
-		DruckauftragRepo:    &fakeDruckauftraege{},
-		TSERepo: tseGateMock{staende: []tse.SignaturauftragStand{
+		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
+		TSERepo: tseGate([]tse.SignaturauftragStand{
 			{Status: tse.StatusTSENichtKonfiguriert, ErstelltAm: now},
 			{Status: tse.StatusTSENichtKonfiguriert, ErstelltAm: now},
-		}},
+		}, nil),
 	}
 
 	ergebnis, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000)

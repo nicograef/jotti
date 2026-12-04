@@ -25,51 +25,13 @@ var testOpenKS = &kasse.Kassensitzung{
 	UpdatedAt: time.Now().UTC(),
 }
 
-type settingsMock struct {
-	vereinsname  string
-	betreiberErr error
-}
-
-func (m settingsMock) GetBetreiber(_ context.Context) (betreiber.Betreiber, error) {
-	if m.betreiberErr != nil {
-		return betreiber.Betreiber{}, m.betreiberErr
-	}
-	return betreiber.Betreiber{
-		Vereinsname: m.vereinsname,
-		Strasse:     "Teststraße 1",
-		Plz:         "12345",
-		Ort:         "Teststadt",
-		UpdatedAt:   time.Now(),
-	}, nil
-}
-
-// tseGateMock speist das Kassenabschluss-Gate: die noch nicht erledigten
-// Signatur-Stände der Sitzung und der aktive Störungszeitraum (Nullwert lässt
-// das Gate durch) sowie die TSE-Konfiguration für die Eröffnungs-Warnung.
-type tseGateMock struct {
-	staende  []tse.SignaturauftragStand
-	stoerung *tse.Stoerung
-	err      error
-	tse      tse.Konfiguration
-	tseErr   error
-}
-
-func (m tseGateMock) GetOffeneSignaturauftragStaendeFuerKassensitzung(_ context.Context, _ int) ([]tse.SignaturauftragStand, error) {
-	return m.staende, m.err
-}
-
-func (m tseGateMock) GetAktiveTSEStoerung(_ context.Context) (*tse.Stoerung, error) {
-	return m.stoerung, nil
-}
-
-func (m tseGateMock) GetTSEKonfiguration(_ context.Context) (tse.Konfiguration, error) {
-	if m.tseErr != nil {
-		return tse.Konfiguration{}, m.tseErr
-	}
-	if !m.tse.IstKonfiguriert() {
-		return tse.Konfiguration{}, db.ErrNotFound
-	}
-	return m.tse, nil
+// tseGate is a TSE fake for the Kassenabschluss gate: the session's open Signaturaufträge and the
+// active Störung.
+func tseGate(staende []tse.SignaturauftragStand, stoerung *tse.Stoerung) *repotest.TSERepo {
+	repo := repotest.NewTSERepo(nil)
+	repo.SetOffeneAuftraege(staende)
+	repo.SetAktiveStoerung(stoerung)
+	return repo
 }
 
 func newTestCommand(ks *kasse.Kassensitzung) Command {
@@ -78,9 +40,9 @@ func newTestCommand(ks *kasse.Kassensitzung) Command {
 	return Command{
 		KassenjournalRepo:   journalMock,
 		KassensitzungenRepo: sitzungMock,
-		BetreiberRepo:       settingsMock{vereinsname: "TestVerein"},
-		TSERepo:             tseGateMock{},
-		DruckauftragRepo:    &fakeDruckauftraege{},
+		BetreiberRepo:       repotest.NewBetreiberRepo(&betreiber.Betreiber{Vereinsname: "TestVerein", Strasse: "Teststraße 1", Plz: "12345", Ort: "Teststadt", UpdatedAt: time.Now()}, nil),
+		TSERepo:             repotest.NewTSERepo(nil),
+		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
 }
 
@@ -122,7 +84,7 @@ func TestKassensitzungEroeffnen_BetreiberNichtKonfiguriert(t *testing.T) {
 	cmd := Command{
 		KassenjournalRepo:   repotest.NewKassenjournalRepo(nil, nil),
 		KassensitzungenRepo: repotest.NewKassensitzungenRepo(nil, nil),
-		BetreiberRepo:       settingsMock{betreiberErr: db.ErrNotFound},
+		BetreiberRepo:       repotest.NewBetreiberRepo(nil, nil),
 	}
 
 	_, err := cmd.KassensitzungEroeffnen(ctx, 1, "Admin", "Vereinsfest 2026", 10000)
@@ -136,7 +98,7 @@ func TestKassensitzungEroeffnen_BetreiberDatabaseError(t *testing.T) {
 	cmd := Command{
 		KassenjournalRepo:   repotest.NewKassenjournalRepo(nil, nil),
 		KassensitzungenRepo: repotest.NewKassensitzungenRepo(nil, nil),
-		BetreiberRepo:       settingsMock{betreiberErr: db.ErrDatabase},
+		BetreiberRepo:       repotest.NewBetreiberRepo(nil, db.ErrDatabase),
 	}
 
 	_, err := cmd.KassensitzungEroeffnen(ctx, 1, "Admin", "Vereinsfest 2026", 10000)
@@ -222,7 +184,7 @@ func TestGeldtransitBuchen_WirdAbgeschlossen(t *testing.T) {
 func TestKassensitzungEroeffnen_OhneTSE_LoggtWarnung(t *testing.T) {
 	var logbuf bytes.Buffer
 	ctx := logging.WithContext(context.Background(), logging.New(&logbuf))
-	cmd := newTestCommand(nil) // settingsMock ohne TSE-Konfiguration
+	cmd := newTestCommand(nil) // TSE-Fake ohne Konfiguration
 
 	zNr, err := cmd.KassensitzungEroeffnen(ctx, 1, "Admin", "Vereinsfest 2026", 10000)
 	if err != nil {

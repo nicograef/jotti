@@ -10,6 +10,7 @@ import (
 	"github.com/nicograef/jotti/backend/domain/kasse"
 	"github.com/nicograef/jotti/backend/repository/kassenjournal_repo"
 	"github.com/nicograef/jotti/backend/repository/kassensitzungen_repo"
+	"github.com/nicograef/jotti/backend/repository/repotest"
 	"github.com/nicograef/jotti/backend/repository/tse_repo"
 )
 
@@ -22,7 +23,7 @@ func TestKasseAbschliessen_ZaehltEchteBuchungen(t *testing.T) {
 		KassenjournalRepo:   repo,
 		KassensitzungenRepo: kassensitzungen_repo.NewRepository(db),
 		TSERepo:             tse_repo.NewRepository(db),
-		DruckauftragRepo:    &fakeDruckauftraege{},
+		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
 
 	bezahlteBestellungAmTisch(ctx, t, db, userID, 350)

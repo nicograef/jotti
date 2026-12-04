@@ -15,6 +15,7 @@ import (
 	"github.com/nicograef/jotti/backend/domain/kasse"
 	"github.com/nicograef/jotti/backend/repository/kassenjournal_repo"
 	"github.com/nicograef/jotti/backend/repository/kassensitzungen_repo"
+	"github.com/nicograef/jotti/backend/repository/repotest"
 	"github.com/nicograef/jotti/backend/repository/tse_repo"
 )
 
@@ -57,7 +58,7 @@ func TestKasseAbschliessen_RetryNachTeilfehler_KeinZweiterKassensturz(t *testing
 		KassenjournalRepo:   failing,
 		KassensitzungenRepo: kassensitzungen_repo.NewRepository(db),
 		TSERepo:             tse_repo.NewRepository(db),
-		DruckauftragRepo:    &fakeDruckauftraege{},
+		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
 
 	// Soll-Bestand ist 0 (keine Buchungen); Ist-Bestand 500 erzwingt eine
@@ -123,7 +124,7 @@ func TestKasseAbschliessen_RetryNachZwischenbuchung_BrichtAb(t *testing.T) {
 		KassenjournalRepo:   failing,
 		KassensitzungenRepo: kassensitzungen_repo.NewRepository(db),
 		TSERepo:             tse_repo.NewRepository(db),
-		DruckauftragRepo:    &fakeDruckauftraege{},
+		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
 
 	// Soll-Bestand ist 0 (keine Buchungen); Ist-Bestand 500 erzwingt eine
@@ -250,7 +251,7 @@ func TestKasseAbschliessen_RetryNachTischzahlung_BrichtAb(t *testing.T) {
 		KassenjournalRepo:   failing,
 		KassensitzungenRepo: kassensitzungen_repo.NewRepository(db),
 		TSERepo:             tse_repo.NewRepository(db),
-		DruckauftragRepo:    &fakeDruckauftraege{},
+		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
 
 	// Soll-Bestand ist 0 (keine Buchungen); Ist-Bestand 500 erzwingt eine
@@ -287,7 +288,7 @@ func TestKasseAbschliessen_RetryNachDifferenzbuchung_LaeuftDurch(t *testing.T) {
 		KassenjournalRepo:   failing,
 		KassensitzungenRepo: kassensitzungen_repo.NewRepository(db),
 		TSERepo:             tse_repo.NewRepository(db),
-		DruckauftragRepo:    &fakeDruckauftraege{},
+		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
 
 	if _, err := cmd.KasseAbschliessen(ctx, userID, "test", 500); err == nil {

@@ -13,6 +13,7 @@ import (
 	"github.com/nicograef/jotti/backend/domain/tse"
 	"github.com/nicograef/jotti/backend/repository/kassenjournal_repo"
 	"github.com/nicograef/jotti/backend/repository/kassensitzungen_repo"
+	"github.com/nicograef/jotti/backend/repository/repotest"
 	"github.com/nicograef/jotti/backend/repository/tse_repo"
 )
 
@@ -21,7 +22,7 @@ func gateCommand(db *sql.DB) Command {
 		KassenjournalRepo:   kassenjournal_repo.NewRepository(db),
 		KassensitzungenRepo: kassensitzungen_repo.NewRepository(db),
 		TSERepo:             tse_repo.NewRepository(db),
-		DruckauftragRepo:    &fakeDruckauftraege{},
+		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
 }
 
