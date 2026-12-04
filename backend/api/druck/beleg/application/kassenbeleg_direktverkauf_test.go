@@ -38,41 +38,39 @@ func TestKassenbelegDrucken_Direktverkauf_ExactlyOneAuftrag(t *testing.T) {
 	eventMock := repotest.NewKassenjournalRepo(nil, nil)
 	eventMock.AddEvent(verkaufEvent)
 
-	auftragMock := &mockDruckauftragRepo{}
-	betreiberMock := &mockBetreiberRepo{
-		betreiber: betreiber.Betreiber{
-			Vereinsname: "SV Musterstadt",
-			Strasse:     "Musterstrasse 1",
-			Plz:         "12345",
-			Ort:         "Musterstadt",
-			UpdatedAt:   time.Now(),
-		},
-	}
+	auftragMock := repotest.NewDruckauftragRepo(0, nil)
+	betreiberMock := repotest.NewBetreiberRepo(&betreiber.Betreiber{
+		Vereinsname: "SV Musterstadt",
+		Strasse:     "Musterstrasse 1",
+		Plz:         "12345",
+		Ort:         "Musterstadt",
+		UpdatedAt:   time.Now(),
+	}, nil)
 
 	command := Command{
 		EventRepo:           eventMock,
 		KassensitzungenRepo: repotest.NewKassensitzungenRepo(testOpenKS, nil),
-		DruckstationRepo:    &mockDruckstationRepo{konfig: kassenbelegStationen},
+		DruckstationRepo:    repotest.NewDruckstationRepo(kassenbelegStationen, nil, nil),
 		BetreiberRepo:       betreiberMock,
 		DruckauftragRepo:    auftragMock,
-		TSERepo:             &mockTSEAuftragRepo{},
+		TSERepo:             tseMitAuftraegen(nil),
 	}
 
 	if _, err := command.KassenbelegDrucken(ctx, KassenbelegDruckenCommand{VerkaufID: verkaufID}); err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
 
-	if len(auftragMock.enqueued) != 1 {
-		t.Fatalf("expected exactly 1 enqueued auftrag, got %d", len(auftragMock.enqueued))
+	if len(auftragMock.Eingereiht()) != 1 {
+		t.Fatalf("expected exactly 1 enqueued auftrag, got %d", len(auftragMock.Eingereiht()))
 	}
-	if auftragMock.enqueued[0].BonArt != "kassenbeleg" {
-		t.Errorf("expected bon_art kassenbeleg, got %s", auftragMock.enqueued[0].BonArt)
+	if auftragMock.Eingereiht()[0].BonArt != "kassenbeleg" {
+		t.Errorf("expected bon_art kassenbeleg, got %s", auftragMock.Eingereiht()[0].BonArt)
 	}
-	if !strings.HasPrefix(auftragMock.enqueued[0].Referenz, "direktverkauf-getaetigt:") {
-		t.Errorf("expected direktverkauf-getaetigt referenz, got %s", auftragMock.enqueued[0].Referenz)
+	if !strings.HasPrefix(auftragMock.Eingereiht()[0].Referenz, "direktverkauf-getaetigt:") {
+		t.Errorf("expected direktverkauf-getaetigt referenz, got %s", auftragMock.Eingereiht()[0].Referenz)
 	}
 
-	payload, err := base64.StdEncoding.DecodeString(auftragMock.enqueued[0].Payload)
+	payload, err := base64.StdEncoding.DecodeString(auftragMock.Eingereiht()[0].Payload)
 	if err != nil {
 		t.Fatalf("expected base64 payload, got decode error: %v", err)
 	}
@@ -86,10 +84,10 @@ func TestKassenbelegDrucken_Direktverkauf_NichtGefunden(t *testing.T) {
 	command := Command{
 		EventRepo:           repotest.NewKassenjournalRepo(nil, nil),
 		KassensitzungenRepo: repotest.NewKassensitzungenRepo(testOpenKS, nil),
-		BetreiberRepo:       &mockBetreiberRepo{},
-		DruckstationRepo:    &mockDruckstationRepo{},
-		DruckauftragRepo:    &mockDruckauftragRepo{},
-		TSERepo:             &mockTSEAuftragRepo{},
+		BetreiberRepo:       repotest.NewBetreiberRepo(&betreiber.Betreiber{}, nil),
+		DruckstationRepo:    repotest.NewDruckstationRepo(nil, nil, nil),
+		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
+		TSERepo:             tseMitAuftraegen(nil),
 	}
 
 	_, err := command.KassenbelegDrucken(ctx, KassenbelegDruckenCommand{VerkaufID: uuid.New().String()})
@@ -118,7 +116,7 @@ func TestKassenbelegDrucken_Direktverkauf_MitSignaturAmAuftrag(t *testing.T) {
 	eventMock := repotest.NewKassenjournalRepo(nil, nil)
 	eventMock.AddEvent(verkaufEvent) // Event-ID 1
 
-	tseRepo := &mockTSEAuftragRepo{staende: map[int]tse.SignaturauftragStand{
+	tseRepo := tseMitAuftraegen(map[int]tse.SignaturauftragStand{
 		1: {Status: tse.StatusErledigt, ErstelltAm: time.Date(2026, 6, 10, 19, 0, 0, 0, time.UTC), Signatur: &tse.Signatur{
 			TransaktionNummer: 4001,
 			SignaturZaehler:   99,
@@ -128,13 +126,13 @@ func TestKassenbelegDrucken_Direktverkauf_MitSignaturAmAuftrag(t *testing.T) {
 			Signatur:          "SIG-DIREKTVERKAUF",
 			QRCodeData:        "V0;DIREKTVERKAUF",
 		}},
-	}}
+	})
 
-	auftragMock := &mockDruckauftragRepo{}
+	auftragMock := repotest.NewDruckauftragRepo(0, nil)
 	command := Command{
 		EventRepo:           eventMock,
 		KassensitzungenRepo: repotest.NewKassensitzungenRepo(testOpenKS, nil),
-		DruckstationRepo:    &mockDruckstationRepo{konfig: kassenbelegStationen},
+		DruckstationRepo:    repotest.NewDruckstationRepo(kassenbelegStationen, nil, nil),
 		BetreiberRepo:       belegTestBetreiberMock(),
 		DruckauftragRepo:    auftragMock,
 		TSERepo:             tseRepo,
@@ -143,11 +141,11 @@ func TestKassenbelegDrucken_Direktverkauf_MitSignaturAmAuftrag(t *testing.T) {
 	if _, err := command.KassenbelegDrucken(ctx, KassenbelegDruckenCommand{VerkaufID: verkaufID}); err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
-	if len(auftragMock.enqueued) != 1 {
-		t.Fatalf("expected exactly 1 enqueued auftrag, got %d", len(auftragMock.enqueued))
+	if len(auftragMock.Eingereiht()) != 1 {
+		t.Fatalf("expected exactly 1 enqueued auftrag, got %d", len(auftragMock.Eingereiht()))
 	}
 
-	payload, err := base64.StdEncoding.DecodeString(auftragMock.enqueued[0].Payload)
+	payload, err := base64.StdEncoding.DecodeString(auftragMock.Eingereiht()[0].Payload)
 	if err != nil {
 		t.Fatalf("expected base64 payload, got decode error: %v", err)
 	}
@@ -200,7 +198,7 @@ func TestKassenbelegDrucken_DirektverkaufStorno_DruckbarAlsStornobeleg(t *testin
 	eventMock.AddEvent(stornoEvent)  // Event-ID 2
 
 	// Die Signatur des Storno-Vorgangs liegt am quittierten Auftrag.
-	tseRepo := &mockTSEAuftragRepo{staende: map[int]tse.SignaturauftragStand{
+	tseRepo := tseMitAuftraegen(map[int]tse.SignaturauftragStand{
 		2: {Status: tse.StatusErledigt, ErstelltAm: time.Date(2026, 6, 10, 19, 20, 0, 0, time.UTC), Signatur: &tse.Signatur{
 			TransaktionNummer: 4003,
 			SignaturZaehler:   101,
@@ -210,13 +208,13 @@ func TestKassenbelegDrucken_DirektverkaufStorno_DruckbarAlsStornobeleg(t *testin
 			Signatur:          "SIG-STORNO",
 			QRCodeData:        "V0;STORNO",
 		}},
-	}}
+	})
 
-	auftragMock := &mockDruckauftragRepo{}
+	auftragMock := repotest.NewDruckauftragRepo(0, nil)
 	command := Command{
 		EventRepo:           eventMock,
 		KassensitzungenRepo: repotest.NewKassensitzungenRepo(testOpenKS, nil),
-		DruckstationRepo:    &mockDruckstationRepo{konfig: kassenbelegStationen},
+		DruckstationRepo:    repotest.NewDruckstationRepo(kassenbelegStationen, nil, nil),
 		BetreiberRepo:       belegTestBetreiberMock(),
 		DruckauftragRepo:    auftragMock,
 		TSERepo:             tseRepo,
@@ -226,14 +224,14 @@ func TestKassenbelegDrucken_DirektverkaufStorno_DruckbarAlsStornobeleg(t *testin
 		t.Fatalf("expected no error, got %v", err)
 	}
 
-	if len(auftragMock.enqueued) != 1 {
-		t.Fatalf("expected exactly 1 enqueued auftrag, got %d", len(auftragMock.enqueued))
+	if len(auftragMock.Eingereiht()) != 1 {
+		t.Fatalf("expected exactly 1 enqueued auftrag, got %d", len(auftragMock.Eingereiht()))
 	}
-	if !strings.HasPrefix(auftragMock.enqueued[0].Referenz, "direktverkauf-storniert:") {
-		t.Errorf("expected direktverkauf-storniert referenz, got %s", auftragMock.enqueued[0].Referenz)
+	if !strings.HasPrefix(auftragMock.Eingereiht()[0].Referenz, "direktverkauf-storniert:") {
+		t.Errorf("expected direktverkauf-storniert referenz, got %s", auftragMock.Eingereiht()[0].Referenz)
 	}
 
-	payload, err := base64.StdEncoding.DecodeString(auftragMock.enqueued[0].Payload)
+	payload, err := base64.StdEncoding.DecodeString(auftragMock.Eingereiht()[0].Payload)
 	if err != nil {
 		t.Fatalf("expected base64 payload, got decode error: %v", err)
 	}
@@ -270,9 +268,9 @@ func TestKassenbelegDrucken_DirektverkaufStorno_NichtGefunden(t *testing.T) {
 		EventRepo:           eventMock,
 		KassensitzungenRepo: repotest.NewKassensitzungenRepo(testOpenKS, nil),
 		BetreiberRepo:       belegTestBetreiberMock(),
-		DruckstationRepo:    &mockDruckstationRepo{konfig: kassenbelegStationen},
-		DruckauftragRepo:    &mockDruckauftragRepo{},
-		TSERepo:             &mockTSEAuftragRepo{},
+		DruckstationRepo:    repotest.NewDruckstationRepo(kassenbelegStationen, nil, nil),
+		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
+		TSERepo:             tseMitAuftraegen(nil),
 	}
 
 	_, err = command.KassenbelegDrucken(ctx, KassenbelegDruckenCommand{VerkaufID: verkaufID, StornierungID: uuid.New().String()})

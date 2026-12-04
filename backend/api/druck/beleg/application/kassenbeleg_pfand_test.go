@@ -17,8 +17,8 @@ func TestKassenbelegDrucken_Pfandrueckgabe_NegativeBetraege(t *testing.T) {
 	}
 
 	got := pfandBelegPayload(t, auftragMock)
-	if auftragMock.enqueued[0].Referenz != "pfand-zurueckgegeben:1" {
-		t.Errorf("referenz = %q", auftragMock.enqueued[0].Referenz)
+	if auftragMock.Eingereiht()[0].Referenz != "pfand-zurueckgegeben:1" {
+		t.Errorf("referenz = %q", auftragMock.Eingereiht()[0].Referenz)
 	}
 	for _, check := range []string{"KASSENBELEG", "Bon-Nr: 1", "-2,00 x 2 = -4,00 EUR", "GESAMT: -4,00 EUR"} {
 		if !strings.Contains(got, check) {
@@ -40,8 +40,8 @@ func TestKassenbelegDrucken_PfandStorno_DruckbarAlsStornobeleg(t *testing.T) {
 	}
 
 	got := pfandBelegPayload(t, auftragMock)
-	if auftragMock.enqueued[0].Referenz != "pfandrueckgabe-storniert:2" {
-		t.Errorf("referenz = %q", auftragMock.enqueued[0].Referenz)
+	if auftragMock.Eingereiht()[0].Referenz != "pfandrueckgabe-storniert:2" {
+		t.Errorf("referenz = %q", auftragMock.Eingereiht()[0].Referenz)
 	}
 	for _, check := range []string{"STORNOBELEG", "Bon-Nr: 2", "Storno zu Bon-Nr: 1", "2,00 x 1 = 2,00 EUR", "GESAMT: 2,00 EUR"} {
 		if !strings.Contains(got, check) {

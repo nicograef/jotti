@@ -45,7 +45,7 @@ func TestKassenbelegDrucken_MitSignaturAmAuftrag_ContainsTSEBlock(t *testing.T) 
 	eventMock.AddEvent(zahlungEvent) // Event-ID 1
 
 	// Die Signatur liegt am quittierten Auftrag — die einzige Signaturquelle.
-	tseRepo := &mockTSEAuftragRepo{staende: map[int]tse.SignaturauftragStand{
+	tseRepo := tseMitAuftraegen(map[int]tse.SignaturauftragStand{
 		1: {Status: tse.StatusErledigt, ErstelltAm: time.Date(2026, 6, 10, 18, 0, 0, 0, time.UTC), Signatur: &tse.Signatur{
 			TransaktionNummer: 3001,
 			SignaturZaehler:   77,
@@ -55,23 +55,21 @@ func TestKassenbelegDrucken_MitSignaturAmAuftrag_ContainsTSEBlock(t *testing.T) 
 			Signatur:          "SIG-XYZ",
 			QRCodeData:        "V0;XYZ",
 		}},
-	}}
+	})
 
-	auftragMock := &mockDruckauftragRepo{}
-	betreiberMock := &mockBetreiberRepo{
-		betreiber: betreiber.Betreiber{
-			Vereinsname: "SV Musterstadt",
-			Strasse:     "Musterstrasse 1",
-			Plz:         "12345",
-			Ort:         "Musterstadt",
-			UpdatedAt:   time.Now(),
-		},
-	}
+	auftragMock := repotest.NewDruckauftragRepo(0, nil)
+	betreiberMock := repotest.NewBetreiberRepo(&betreiber.Betreiber{
+		Vereinsname: "SV Musterstadt",
+		Strasse:     "Musterstrasse 1",
+		Plz:         "12345",
+		Ort:         "Musterstadt",
+		UpdatedAt:   time.Now(),
+	}, nil)
 
 	command := Command{
 		EventRepo:           eventMock,
 		KassensitzungenRepo: repotest.NewKassensitzungenRepo(testOpenKS, nil),
-		DruckstationRepo:    &mockDruckstationRepo{konfig: kassenbelegStationen},
+		DruckstationRepo:    repotest.NewDruckstationRepo(kassenbelegStationen, nil, nil),
 		BetreiberRepo:       betreiberMock,
 		DruckauftragRepo:    auftragMock,
 		TSERepo:             tseRepo,
@@ -85,11 +83,11 @@ func TestKassenbelegDrucken_MitSignaturAmAuftrag_ContainsTSEBlock(t *testing.T) 
 		t.Errorf("expected status eingereiht, got %q", status)
 	}
 
-	if len(auftragMock.enqueued) != 1 {
-		t.Fatalf("expected exactly 1 enqueued auftrag, got %d", len(auftragMock.enqueued))
+	if len(auftragMock.Eingereiht()) != 1 {
+		t.Fatalf("expected exactly 1 enqueued auftrag, got %d", len(auftragMock.Eingereiht()))
 	}
 
-	payload, err := base64.StdEncoding.DecodeString(auftragMock.enqueued[0].Payload)
+	payload, err := base64.StdEncoding.DecodeString(auftragMock.Eingereiht()[0].Payload)
 	if err != nil {
 		t.Fatalf("expected base64 payload, got decode error: %v", err)
 	}
@@ -148,15 +146,15 @@ func TestKassenbelegDrucken_AusstehendDannEingereiht(t *testing.T) {
 	eventMock.AddEvent(zahlungEvent) // Event-ID 1
 
 	// Auftrag existiert, aber der Worker hat noch nicht quittiert.
-	tseRepo := &mockTSEAuftragRepo{staende: map[int]tse.SignaturauftragStand{
+	tseRepo := tseMitAuftraegen(map[int]tse.SignaturauftragStand{
 		1: {Status: tse.StatusOffen, ErstelltAm: time.Now().UTC()},
-	}}
+	})
 
-	auftragMock := &mockDruckauftragRepo{}
+	auftragMock := repotest.NewDruckauftragRepo(0, nil)
 	command := Command{
 		EventRepo:           eventMock,
 		KassensitzungenRepo: repotest.NewKassensitzungenRepo(testOpenKS, nil),
-		DruckstationRepo:    &mockDruckstationRepo{konfig: kassenbelegStationen},
+		DruckstationRepo:    repotest.NewDruckstationRepo(kassenbelegStationen, nil, nil),
 		BetreiberRepo:       belegTestBetreiberMock(),
 		DruckauftragRepo:    auftragMock,
 		TSERepo:             tseRepo,
@@ -169,12 +167,12 @@ func TestKassenbelegDrucken_AusstehendDannEingereiht(t *testing.T) {
 	if status != BelegStatusAusstehend {
 		t.Errorf("expected status ausstehend, got %q", status)
 	}
-	if len(auftragMock.enqueued) != 0 {
-		t.Errorf("expected no druckauftrag while signature is pending, got %d", len(auftragMock.enqueued))
+	if len(auftragMock.Eingereiht()) != 0 {
+		t.Errorf("expected no druckauftrag while signature is pending, got %d", len(auftragMock.Eingereiht()))
 	}
 
 	// Der Worker quittiert — der nächste Abruf liefert den Beleg mit Signatur.
-	tseRepo.staende[1] = tse.SignaturauftragStand{Status: tse.StatusErledigt, ErstelltAm: time.Date(2026, 6, 10, 18, 10, 0, 0, time.UTC), Signatur: &tse.Signatur{
+	tseRepo.SetAuftragZuEvent(1, tse.SignaturauftragStand{Status: tse.StatusErledigt, ErstelltAm: time.Date(2026, 6, 10, 18, 10, 0, 0, time.UTC), Signatur: &tse.Signatur{
 		TransaktionNummer: 3002,
 		SignaturZaehler:   78,
 		TSESeriennummer:   "SW-TSE-SN-0043",
@@ -182,7 +180,7 @@ func TestKassenbelegDrucken_AusstehendDannEingereiht(t *testing.T) {
 		LogTimeEnd:        time.Date(2026, 6, 10, 18, 10, 3, 0, time.UTC),
 		Signatur:          "SIG-NACHGEHOLT",
 		QRCodeData:        "V0;NACHGEHOLT",
-	}}
+	}})
 
 	status, err = command.KassenbelegDrucken(ctx, KassenbelegDruckenCommand{TischID: testActiveTisch.ID, ZahlungID: eventData.ZahlungID})
 	if err != nil {
@@ -191,11 +189,11 @@ func TestKassenbelegDrucken_AusstehendDannEingereiht(t *testing.T) {
 	if status != BelegStatusEingereiht {
 		t.Errorf("expected status eingereiht, got %q", status)
 	}
-	if len(auftragMock.enqueued) != 1 {
-		t.Fatalf("expected exactly 1 enqueued auftrag, got %d", len(auftragMock.enqueued))
+	if len(auftragMock.Eingereiht()) != 1 {
+		t.Fatalf("expected exactly 1 enqueued auftrag, got %d", len(auftragMock.Eingereiht()))
 	}
 
-	payload, err := base64.StdEncoding.DecodeString(auftragMock.enqueued[0].Payload)
+	payload, err := base64.StdEncoding.DecodeString(auftragMock.Eingereiht()[0].Payload)
 	if err != nil {
 		t.Fatalf("expected base64 payload, got decode error: %v", err)
 	}
@@ -217,7 +215,7 @@ func TestKassenbelegDrucken_VerspaeteteSignatur_TraegtNachsigniertVermerk(t *tes
 	eventMock, zahlungID := belegZahlungFixture(t)
 
 	// Auftrag um 18:00:00 erstellt, Signatur erst gegen 18:07 quittiert.
-	tseRepo := &mockTSEAuftragRepo{staende: map[int]tse.SignaturauftragStand{
+	tseRepo := tseMitAuftraegen(map[int]tse.SignaturauftragStand{
 		1: {Status: tse.StatusErledigt, ErstelltAm: time.Date(2026, 6, 10, 18, 0, 0, 0, time.UTC), Signatur: &tse.Signatur{
 			TransaktionNummer: 3005,
 			SignaturZaehler:   80,
@@ -227,9 +225,9 @@ func TestKassenbelegDrucken_VerspaeteteSignatur_TraegtNachsigniertVermerk(t *tes
 			Signatur:          "SIG-VERSPAETET",
 			QRCodeData:        "V0;VERSPAETET",
 		}},
-	}}
+	})
 
-	auftragMock := &mockDruckauftragRepo{}
+	auftragMock := repotest.NewDruckauftragRepo(0, nil)
 	command := belegTestCommand(eventMock, tseRepo, auftragMock)
 
 	status, err := command.KassenbelegDrucken(ctx, KassenbelegDruckenCommand{TischID: testActiveTisch.ID, ZahlungID: zahlungID})
@@ -239,11 +237,11 @@ func TestKassenbelegDrucken_VerspaeteteSignatur_TraegtNachsigniertVermerk(t *tes
 	if status != BelegStatusEingereiht {
 		t.Errorf("expected status eingereiht, got %q", status)
 	}
-	if len(auftragMock.enqueued) != 1 {
-		t.Fatalf("expected exactly 1 enqueued auftrag, got %d", len(auftragMock.enqueued))
+	if len(auftragMock.Eingereiht()) != 1 {
+		t.Fatalf("expected exactly 1 enqueued auftrag, got %d", len(auftragMock.Eingereiht()))
 	}
 
-	payload, err := base64.StdEncoding.DecodeString(auftragMock.enqueued[0].Payload)
+	payload, err := base64.StdEncoding.DecodeString(auftragMock.Eingereiht()[0].Payload)
 	if err != nil {
 		t.Fatalf("expected base64 payload, got decode error: %v", err)
 	}
@@ -263,11 +261,11 @@ func TestKassenbelegDrucken_AusfallEndstatus_BelegMitAusfallvermerk(t *testing.T
 	ctx := context.Background()
 	eventMock, zahlungID := belegZahlungFixture(t)
 
-	tseRepo := &mockTSEAuftragRepo{staende: map[int]tse.SignaturauftragStand{
+	tseRepo := tseMitAuftraegen(map[int]tse.SignaturauftragStand{
 		1: {Status: tse.StatusFehlgeschlagen, ErstelltAm: time.Now().UTC().Add(-2 * time.Minute)},
-	}}
+	})
 
-	auftragMock := &mockDruckauftragRepo{}
+	auftragMock := repotest.NewDruckauftragRepo(0, nil)
 	command := belegTestCommand(eventMock, tseRepo, auftragMock)
 
 	status, err := command.KassenbelegDrucken(ctx, KassenbelegDruckenCommand{TischID: testActiveTisch.ID, ZahlungID: zahlungID})
@@ -277,11 +275,11 @@ func TestKassenbelegDrucken_AusfallEndstatus_BelegMitAusfallvermerk(t *testing.T
 	if status != BelegStatusEingereiht {
 		t.Errorf("expected status eingereiht, got %q", status)
 	}
-	if len(auftragMock.enqueued) != 1 {
-		t.Fatalf("expected exactly 1 enqueued auftrag, got %d", len(auftragMock.enqueued))
+	if len(auftragMock.Eingereiht()) != 1 {
+		t.Fatalf("expected exactly 1 enqueued auftrag, got %d", len(auftragMock.Eingereiht()))
 	}
 
-	payload, err := base64.StdEncoding.DecodeString(auftragMock.enqueued[0].Payload)
+	payload, err := base64.StdEncoding.DecodeString(auftragMock.Eingereiht()[0].Payload)
 	if err != nil {
 		t.Fatalf("expected base64 payload, got decode error: %v", err)
 	}
@@ -306,18 +304,16 @@ func TestKassenbelegDrucken_OffenBeiAktiverStoerung_BelegMitAusfallvermerk(t *te
 	ctx := context.Background()
 	eventMock, zahlungID := belegZahlungFixture(t)
 
-	tseRepo := &mockTSEAuftragRepo{
-		staende: map[int]tse.SignaturauftragStand{
-			1: {Status: tse.StatusOffen, ErstelltAm: time.Now().UTC().Add(-3 * time.Minute)},
-		},
-		stoerung: &tse.Stoerung{
-			Beginn:     time.Now().UTC().Add(-time.Minute),
-			GrundArt:   tse.StoerungGrundRueckstand,
-			Fehlertext: "Signaturaufträge im Rückstand",
-		},
-	}
+	tseRepo := tseMitAuftraegen(map[int]tse.SignaturauftragStand{
+		1: {Status: tse.StatusOffen, ErstelltAm: time.Now().UTC().Add(-3 * time.Minute)},
+	})
+	tseRepo.SetAktiveStoerung(&tse.Stoerung{
+		Beginn:     time.Now().UTC().Add(-time.Minute),
+		GrundArt:   tse.StoerungGrundRueckstand,
+		Fehlertext: "Signaturaufträge im Rückstand",
+	})
 
-	auftragMock := &mockDruckauftragRepo{}
+	auftragMock := repotest.NewDruckauftragRepo(0, nil)
 	command := belegTestCommand(eventMock, tseRepo, auftragMock)
 
 	status, err := command.KassenbelegDrucken(ctx, KassenbelegDruckenCommand{TischID: testActiveTisch.ID, ZahlungID: zahlungID})
@@ -327,11 +323,11 @@ func TestKassenbelegDrucken_OffenBeiAktiverStoerung_BelegMitAusfallvermerk(t *te
 	if status != BelegStatusEingereiht {
 		t.Errorf("expected status eingereiht, got %q", status)
 	}
-	if len(auftragMock.enqueued) != 1 {
-		t.Fatalf("expected exactly 1 enqueued auftrag, got %d", len(auftragMock.enqueued))
+	if len(auftragMock.Eingereiht()) != 1 {
+		t.Fatalf("expected exactly 1 enqueued auftrag, got %d", len(auftragMock.Eingereiht()))
 	}
 
-	payload, err := base64.StdEncoding.DecodeString(auftragMock.enqueued[0].Payload)
+	payload, err := base64.StdEncoding.DecodeString(auftragMock.Eingereiht()[0].Payload)
 	if err != nil {
 		t.Fatalf("expected base64 payload, got decode error: %v", err)
 	}
