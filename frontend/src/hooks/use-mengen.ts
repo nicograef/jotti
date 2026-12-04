@@ -21,6 +21,7 @@ export function useMengen<K extends string | number>(
   max?: (key: K) => number,
 ): MengenSteuerung<K> {
   const [mengen, setMengen] = useState<Record<K, number>>(
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an empty record holds no key yet
     () => ({}) as Record<K, number>,
   )
 
@@ -45,6 +46,7 @@ export function useMengen<K extends string | number>(
   }
 
   const reset = () => {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an empty record holds no key yet
     setMengen({} as Record<K, number>)
   }
 

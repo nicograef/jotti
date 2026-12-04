@@ -35,6 +35,7 @@ export async function resetAndSeed(
     response.ok(),
     `reset-and-seed muss erfolgreich sein (Status ${response.status().toString()})`,
   ).toBeTruthy()
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the API answers untyped JSON
   const antwort = (await response.json()) as SeedAntwort
   return {
     admin: { ...antwort.admin, startseite: STARTSEITE_ADMIN },

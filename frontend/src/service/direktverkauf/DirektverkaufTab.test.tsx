@@ -197,6 +197,7 @@ describe('DirektverkaufTab', () => {
       fake,
     )
 
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the screen renders exactly these two buttons
     const [bratwurst, glas] = screen.getAllByRole('button', {
       name: 'Variante hinzufügen',
     }) as [HTMLElement, HTMLElement]
@@ -221,6 +222,7 @@ describe('DirektverkaufTab', () => {
       expect(fake.bodies('service/direktverkauf-taetigen')).toHaveLength(2)
     })
 
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- FakeBackend records request bodies untyped
     const [erster, zweiter] = fake.bodies('service/direktverkauf-taetigen') as [
       { verkaufId: string },
       { verkaufId: string; positionen: unknown; pfand?: unknown },

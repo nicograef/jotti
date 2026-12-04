@@ -88,6 +88,7 @@ export function useVorgang<K extends string | number>(
 }
 
 function ohneSchluessel<T extends object>(objekt: T, keys: string[]): T {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.fromEntries loses the object type
   return Object.fromEntries(
     Object.entries(objekt).filter(([key]) => !keys.includes(key)),
   ) as T

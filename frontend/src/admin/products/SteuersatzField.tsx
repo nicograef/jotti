@@ -19,6 +19,7 @@ export function SteuersatzField<AllFormFields extends FieldValues>({
   const id = useId()
   return (
     <Controller
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- react-hook-form cannot narrow a field name of the generic form
       name={'steuersatz' as Path<{ steuersatz: Steuersatz } & AllFormFields>}
       control={form.control}
       render={({ field, fieldState }) => (

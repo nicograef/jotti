@@ -26,6 +26,7 @@ export class FakeBackend implements BackendClient {
   public respond(endpoint: string, response: unknown): this {
     this.handlers.set(
       endpoint,
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a function response is the handler
       typeof response === 'function' ? (response as Handler) : () => response,
     )
     return this
@@ -60,6 +61,7 @@ export class FakeBackend implements BackendClient {
 
     const response: unknown = await handler(body)
     if (!responseSchema) {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an endpoint without response schema answers no body
       return {} as TResponse
     }
 

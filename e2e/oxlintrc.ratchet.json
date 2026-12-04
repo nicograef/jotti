@@ -3,20 +3,6 @@
   "overrides": [
     // Ratchet: value only shrinks
     {
-      "files": ["support/seed.ts"],
-      "rules": {
-        "typescript/no-unsafe-type-assertion": "off"
-      }
-    },
-    // Ratchet: value only shrinks
-    {
-      "files": ["tests/admin-druckstationen-verwalten.spec.ts"],
-      "rules": {
-        "typescript/no-unsafe-type-assertion": "off"
-      }
-    },
-    // Ratchet: value only shrinks
-    {
       "files": ["website/screenshots.mjs"],
       "rules": {
         "max-statements": ["error", 80]

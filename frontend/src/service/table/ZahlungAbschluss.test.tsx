@@ -73,8 +73,10 @@ function backend(): FakeBackend {
 }
 
 const zahlungen = (fake: FakeBackend) =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- FakeBackend records request bodies untyped
   fake.bodies('service/zahlung-kassieren') as ZahlungKassieren[]
 const rueckgaben = (fake: FakeBackend) =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- FakeBackend records request bodies untyped
   fake.bodies('service/pfand-zurueckgeben') as { rueckgabeId: string }[]
 
 // Die feste Spalte (variant="spalte") ist container-neutral testbar: kein

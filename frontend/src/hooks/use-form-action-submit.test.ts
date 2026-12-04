@@ -12,6 +12,7 @@ vi.mock('sonner', () => ({
 }))
 
 function createFormMock() {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the test needs only setError of the form
   return {
     setError: vi.fn<UseFormReturn['setError']>(),
   } as unknown as UseFormReturn

@@ -29,6 +29,7 @@ async function offeneDruckauftraege(
     response.ok(),
     `Relay-Poll muss erfolgreich sein (Status ${response.status().toString()})`,
   ).toBeTruthy()
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the API answers untyped JSON
   return ((await response.json()) as { auftraege: Druckauftrag[] }).auftraege
 }
 

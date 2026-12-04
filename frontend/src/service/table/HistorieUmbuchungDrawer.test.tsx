@@ -160,6 +160,7 @@ describe('HistorieUmbuchungDrawer', () => {
     await umbuchen(2)
 
     const [erster, wiederholung] = erste(
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- FakeBackend records request bodies untyped
       fake.bodies('service/bestellung-umbuchen') as { umbuchungId: string }[],
       2,
     )

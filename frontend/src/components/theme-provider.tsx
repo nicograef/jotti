@@ -25,6 +25,7 @@ const ThemeProviderContext = createContext<ThemeProviderState>(initialState)
 export function ThemeProvider({ children }: ThemeProviderProps) {
   const [theme, setTheme] = useState<Theme>(() => {
     const stored = localStorage.getItem(THEME_STORAGE_KEY)
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- localStorage holds the theme this provider wrote
     return (stored ?? 'system') as Theme
   })
 

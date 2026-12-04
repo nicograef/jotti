@@ -159,6 +159,7 @@ describe('HistorieStornierungDrawer beim Senden', () => {
     await user.click(screen.getByRole('button', { name: /hinzufügen/ }))
     await senden(3)
 
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- FakeBackend records request bodies untyped
     const bodies = fake.bodies('serviceleitung/stornierung-erteilen') as {
       stornoId: string
     }[]

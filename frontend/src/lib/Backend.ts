@@ -162,6 +162,7 @@ export class Backend implements BackendClient {
     await this.throwIfNotOk(response)
 
     if (!responseSchema) {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an endpoint without response schema answers no body
       return {} as TResponse
     }
 

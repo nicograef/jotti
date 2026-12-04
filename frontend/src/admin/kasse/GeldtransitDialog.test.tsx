@@ -59,9 +59,12 @@ function fehlschlagDannErfolg(): FakeBackend {
 }
 
 function geldtransitIds(fake: FakeBackend): unknown[] {
-  return fake
-    .bodies('admin/geldtransit-buchen')
-    .map((body) => (body as { geldtransitId: unknown }).geldtransitId)
+  return (
+    fake
+      .bodies('admin/geldtransit-buchen')
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- FakeBackend records request bodies untyped
+      .map((body) => (body as { geldtransitId: unknown }).geldtransitId)
+  )
 }
 
 describe('GeldtransitDialog', () => {

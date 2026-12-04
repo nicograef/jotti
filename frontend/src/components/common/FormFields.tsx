@@ -41,6 +41,7 @@ export function NameField<AllFormFields extends FieldValues>({
   const id = useId()
   return (
     <Controller
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- react-hook-form cannot narrow a field name of the generic form
       name={'name' as Path<{ name: string } & AllFormFields>}
       control={form.control}
       render={({ field, fieldState }) => (
@@ -71,6 +72,7 @@ export function UsernameField<AllFormFields extends FieldValues>({
   const id = useId()
   return (
     <Controller
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- react-hook-form cannot narrow a field name of the generic form
       name={'username' as Path<{ username: string } & AllFormFields>}
       control={form.control}
       render={({ field, fieldState }) => (
@@ -106,6 +108,7 @@ function PasswordInput<AllFormFields extends FieldValues>({
 
   return (
     <Controller
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- react-hook-form cannot narrow a field name of the generic form
       name={'password' as Path<{ password: string } & AllFormFields>}
       control={form.control}
       render={({ field, fieldState }) => (
@@ -171,6 +174,7 @@ export function OTPField<AllFormFields extends FieldValues>({
   return (
     <Controller
       name={
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- react-hook-form cannot narrow a field name of the generic form
         'onetimePassword' as Path<{ onetimePassword: string } & AllFormFields>
       }
       control={form.control}
@@ -228,6 +232,7 @@ export function EuroField<TField extends FieldValues>({
       control={form.control}
       render={({ field, fieldState }) => (
         <EuroFieldControl
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the euro control binds the cents field of any form
           field={field as ControllerRenderProps}
           fieldState={fieldState}
           id={`form-${name}`}
@@ -255,6 +260,7 @@ function EuroFieldControl({
   placeholder?: string | undefined
   className?: string | undefined
 }) {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the euro field holds cents
   const cents = field.value as number
   const [display, setDisplay] = useState<string>(() => centsToDisplay(cents))
   const lastEmitted = useRef<number>(cents)

@@ -112,6 +112,7 @@ describe('Tische', () => {
     const section = weitere.closest('div')
     expect(section).not.toBeNull()
     expect(
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the not-null expectation above guards it
       within(section as HTMLElement).getByText('Eingang'),
     ).toBeInTheDocument()
   })

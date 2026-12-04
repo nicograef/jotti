@@ -28,6 +28,7 @@ export function useFormActionSubmit<TFieldValues extends FieldValues>({
   for (const [code, feldMeldungen] of Object.entries(fieldErrorsByCode)) {
     if (!feldMeldungen) continue
     onCode[code] = () => {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.keys loses the key type of the field messages
       for (const field of Object.keys(feldMeldungen) as Path<TFieldValues>[]) {
         const message = feldMeldungen[field]
         if (typeof message === 'string' && message.length > 0) {

@@ -10,6 +10,7 @@ export function PriceField<AllFormFields extends FieldValues>({
   return (
     <EuroField
       form={form}
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- react-hook-form cannot narrow a field name of the generic form
       name={'preisCents' as FieldPath<{ preisCents: number } & AllFormFields>}
       label="Preis"
       placeholder={placeholder ?? 'Preis in Euro (z.B. 4,50)'}

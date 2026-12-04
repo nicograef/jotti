@@ -177,6 +177,7 @@ describe('DirektverkaufPage', () => {
       expect(direktverkaufTaetigen).toHaveBeenCalledTimes(2)
     })
 
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- FakeBackend records request bodies untyped
     const [erster, wiederholung] = fake.bodies(
       'service/direktverkauf-taetigen',
     ) as [
@@ -221,6 +222,7 @@ describe('DirektverkaufPage', () => {
       expect(pfandZurueckgeben).toHaveBeenCalledTimes(2)
     })
 
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- FakeBackend records request bodies untyped
     const [erster, wiederholung] = fake.bodies(
       'service/pfand-zurueckgeben',
     ) as [{ rueckgabeId: string }, { rueckgabeId: string }]
@@ -292,6 +294,7 @@ describe('DirektverkaufPage', () => {
     )
     await senden(3)
 
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- FakeBackend records request bodies untyped
     const bodies = fake.bodies('serviceleitung/direktverkauf-stornieren') as {
       stornierungId: string
     }[]

@@ -106,6 +106,7 @@ describe('PfandrueckgabenAbschnitt', () => {
     ])
     const bodies = fake.bodies('serviceleitung/pfandrueckgabe-stornieren')
     expect(bodies).toHaveLength(1)
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- FakeBackend records request bodies untyped
     const { stornierungId: gesendeteId, ...rest } = bodies[0] as Record<
       string,
       unknown
@@ -169,6 +170,7 @@ describe('PfandrueckgabenAbschnitt', () => {
     await erteilen(3)
 
     const [erster, wiederholung, andereAuswahl] = erste(
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- FakeBackend records request bodies untyped
       fake.bodies('serviceleitung/pfandrueckgabe-stornieren') as {
         stornierungId: string
         positionen: unknown
@@ -225,6 +227,7 @@ describe('PfandrueckgabenAbschnitt', () => {
     await stornoErteilen(2)
 
     const [erster, wiederholung] = erste(
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- FakeBackend records request bodies untyped
       fake.bodies('serviceleitung/pfandrueckgabe-stornieren') as {
         stornierungId: string
       }[],

@@ -125,6 +125,7 @@ describe('BestellungAbschluss (Spalte)', () => {
       ),
     )
     const bestellungen = () =>
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- FakeBackend records request bodies untyped
       fake.bodies('service/bestellung-aufnehmen') as BestellungAufnehmen[]
 
     await user.click(aufnehmen())
@@ -208,6 +209,7 @@ describe('BestellungAbschluss (Positionskommentar)', () => {
       expect(fake.bodies('service/bestellung-aufnehmen')).toHaveLength(1)
     })
     const [body] = erste(
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- FakeBackend records request bodies untyped
       fake.bodies('service/bestellung-aufnehmen') as BestellungAufnehmen[],
       1,
     )
@@ -227,6 +229,7 @@ describe('BestellungAbschluss (Positionskommentar)', () => {
     )
     renderWithBackend(<TabHarness />, fake)
     const bestellungen = () =>
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- FakeBackend records request bodies untyped
       fake.bodies('service/bestellung-aufnehmen') as BestellungAufnehmen[]
 
     await waehleBratwurstUndPommes(user)

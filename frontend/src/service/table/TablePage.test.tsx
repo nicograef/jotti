@@ -375,6 +375,7 @@ describe('TablePage', () => {
       expect(bestellungAufnehmen).toHaveBeenCalledTimes(2)
     })
 
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- FakeBackend records request bodies untyped
     const [erster, wiederholung] = fake.bodies(
       'service/bestellung-aufnehmen',
     ) as [
@@ -421,6 +422,7 @@ describe('TablePage', () => {
       expect(pfandZurueckgeben).toHaveBeenCalledTimes(2)
     })
 
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- FakeBackend records request bodies untyped
     const [erster, wiederholung] = fake.bodies(
       'service/pfand-zurueckgeben',
     ) as [{ rueckgabeId: string }, { rueckgabeId: string }]

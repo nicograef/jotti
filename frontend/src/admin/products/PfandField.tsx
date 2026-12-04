@@ -16,6 +16,7 @@ export function PfandField<AllFormFields extends FieldValues>({
   const id = useId()
   return (
     <Controller
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- react-hook-form cannot narrow a field name of the generic form
       name={'pfand' as Path<{ pfand: boolean } & AllFormFields>}
       control={form.control}
       render={({ field }) => (

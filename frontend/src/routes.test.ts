@@ -29,6 +29,7 @@ describe('ServiceTableGuard', () => {
   })
 
   it('redirects to table selection for invalid tischId', () => {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the guard reads only params
     const result = ServiceTableGuard({
       params: { tischId: 'abc' },
     } as never)
@@ -39,6 +40,7 @@ describe('ServiceTableGuard', () => {
   it('allows valid positive integer tischId and persists Tischservice', () => {
     ServiceDirektverkaufLoader()
 
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the guard reads only params
     const result = ServiceTableGuard({
       params: { tischId: '12' },
     } as never)

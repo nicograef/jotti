@@ -10,13 +10,6 @@
     },
     // Ratchet: value only shrinks
     {
-      "files": ["src/admin/kasse/GeldtransitDialog.test.tsx"],
-      "rules": {
-        "typescript/no-unsafe-type-assertion": "off"
-      }
-    },
-    // Ratchet: value only shrinks
-    {
       "files": ["src/admin/kasse/KassensitzungPage.tsx"],
       "rules": {
         "complexity": ["error", 17]
@@ -24,51 +17,9 @@
     },
     // Ratchet: value only shrinks
     {
-      "files": ["src/admin/products/CategoryField.tsx"],
-      "rules": {
-        "typescript/no-unsafe-type-assertion": "off"
-      }
-    },
-    // Ratchet: value only shrinks
-    {
-      "files": ["src/admin/products/PfandField.tsx"],
-      "rules": {
-        "typescript/no-unsafe-type-assertion": "off"
-      }
-    },
-    // Ratchet: value only shrinks
-    {
-      "files": ["src/admin/products/PfandVarianteField.tsx"],
-      "rules": {
-        "typescript/no-unsafe-type-assertion": "off"
-      }
-    },
-    // Ratchet: value only shrinks
-    {
-      "files": ["src/admin/products/PriceField.tsx"],
-      "rules": {
-        "typescript/no-unsafe-type-assertion": "off"
-      }
-    },
-    // Ratchet: value only shrinks
-    {
-      "files": ["src/admin/products/SteuersatzField.tsx"],
-      "rules": {
-        "typescript/no-unsafe-type-assertion": "off"
-      }
-    },
-    // Ratchet: value only shrinks
-    {
       "files": ["src/admin/reporting/AdminDashboardPage.tsx"],
       "rules": {
         "complexity": ["error", 20]
-      }
-    },
-    // Ratchet: value only shrinks
-    {
-      "files": ["src/admin/tables/Tische.test.tsx"],
-      "rules": {
-        "typescript/no-unsafe-type-assertion": "off"
       }
     },
     // Ratchet: value only shrinks
@@ -87,128 +38,9 @@
     },
     // Ratchet: value only shrinks
     {
-      "files": ["src/admin/users/RoleField.tsx"],
-      "rules": {
-        "typescript/no-unsafe-type-assertion": "off"
-      }
-    },
-    // Ratchet: value only shrinks
-    {
-      "files": ["src/components/common/FormFields.tsx"],
-      "rules": {
-        "typescript/no-unsafe-type-assertion": "off"
-      }
-    },
-    // Ratchet: value only shrinks
-    {
-      "files": ["src/components/theme-provider.tsx"],
-      "rules": {
-        "typescript/no-unsafe-type-assertion": "off"
-      }
-    },
-    // Ratchet: value only shrinks
-    {
-      "files": ["src/hooks/use-form-action-submit.test.ts"],
-      "rules": {
-        "typescript/no-unsafe-type-assertion": "off"
-      }
-    },
-    // Ratchet: value only shrinks
-    {
-      "files": ["src/hooks/use-form-action-submit.ts"],
-      "rules": {
-        "typescript/no-unsafe-type-assertion": "off"
-      }
-    },
-    // Ratchet: value only shrinks
-    {
-      "files": ["src/hooks/use-mengen.ts"],
-      "rules": {
-        "typescript/no-unsafe-type-assertion": "off"
-      }
-    },
-    // Ratchet: value only shrinks
-    {
-      "files": ["src/hooks/use-vorgang.ts"],
-      "rules": {
-        "typescript/no-unsafe-type-assertion": "off"
-      }
-    },
-    // Ratchet: value only shrinks
-    {
-      "files": ["src/lib/Backend.ts"],
-      "rules": {
-        "typescript/no-unsafe-type-assertion": "off"
-      }
-    },
-    // Ratchet: value only shrinks
-    {
-      "files": ["src/routes.test.ts"],
-      "rules": {
-        "typescript/no-unsafe-type-assertion": "off"
-      }
-    },
-    // Ratchet: value only shrinks
-    {
-      "files": ["src/service/direktverkauf/DirektverkaufAbschluss.test.tsx"],
-      "rules": {
-        "typescript/no-unsafe-type-assertion": "off"
-      }
-    },
-    // Ratchet: value only shrinks
-    {
-      "files": ["src/service/direktverkauf/DirektverkaufPage.test.tsx"],
-      "rules": {
-        "typescript/no-unsafe-type-assertion": "off"
-      }
-    },
-    // Ratchet: value only shrinks
-    {
-      "files": ["src/service/direktverkauf/DirektverkaufTab.test.tsx"],
-      "rules": {
-        "typescript/no-unsafe-type-assertion": "off"
-      }
-    },
-    // Ratchet: value only shrinks
-    {
       "files": ["src/service/kassieren/KassierAbschluss.tsx"],
       "rules": {
         "complexity": ["error", 17]
-      }
-    },
-    // Ratchet: value only shrinks
-    {
-      "files": ["src/service/pfand/PfandrueckgabenAbschnitt.test.tsx"],
-      "rules": {
-        "typescript/no-unsafe-type-assertion": "off"
-      }
-    },
-    // Ratchet: value only shrinks
-    {
-      "files": ["src/service/table/BestellungAbschluss.test.tsx"],
-      "rules": {
-        "typescript/no-unsafe-type-assertion": "off"
-      }
-    },
-    // Ratchet: value only shrinks
-    {
-      "files": ["src/service/table/HistorieStornierungDrawer.test.tsx"],
-      "rules": {
-        "typescript/no-unsafe-type-assertion": "off"
-      }
-    },
-    // Ratchet: value only shrinks
-    {
-      "files": ["src/service/table/HistorieUmbuchungDrawer.test.tsx"],
-      "rules": {
-        "typescript/no-unsafe-type-assertion": "off"
-      }
-    },
-    // Ratchet: value only shrinks
-    {
-      "files": ["src/service/table/TablePage.test.tsx"],
-      "rules": {
-        "typescript/no-unsafe-type-assertion": "off"
       }
     },
     // Ratchet: value only shrinks
@@ -223,27 +55,6 @@
       "files": ["src/service/table/TableSelectionPage.tsx"],
       "rules": {
         "complexity": ["error", 16]
-      }
-    },
-    // Ratchet: value only shrinks
-    {
-      "files": ["src/service/table/ZahlungAbschluss.test.tsx"],
-      "rules": {
-        "typescript/no-unsafe-type-assertion": "off"
-      }
-    },
-    // Ratchet: value only shrinks
-    {
-      "files": ["src/test/FakeBackend.ts"],
-      "rules": {
-        "typescript/no-unsafe-type-assertion": "off"
-      }
-    },
-    // Ratchet: value only shrinks
-    {
-      "files": ["src/test/matchers.ts"],
-      "rules": {
-        "typescript/no-unsafe-type-assertion": "off"
       }
     }
   ]

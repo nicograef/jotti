@@ -274,6 +274,7 @@ describe('DirektverkaufAbschluss (Spalte)', () => {
       ),
     )
     const verkaeufe = () =>
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- FakeBackend records request bodies untyped
       fake.bodies('service/direktverkauf-taetigen') as DirektverkaufTaetigen[]
 
     await user.click(abschliessen())
@@ -359,6 +360,7 @@ describe('DirektverkaufAbschluss (Positionskommentar)', () => {
       expect(fake.bodies('service/direktverkauf-taetigen')).toHaveLength(1)
     })
     const [body] = erste(
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- FakeBackend records request bodies untyped
       fake.bodies('service/direktverkauf-taetigen') as DirektverkaufTaetigen[],
       1,
     )
