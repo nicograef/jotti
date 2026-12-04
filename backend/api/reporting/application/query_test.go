@@ -23,9 +23,9 @@ func tischSessions(zNr int, sessions ...kasse.TischSession) *repotest.Kassenjour
 	return journal
 }
 
-// offeneSitzung is a KassensitzungenRepo fake with Kassensitzung zNr open.
-func offeneSitzung(zNr int) *repotest.KassensitzungenRepo {
-	return repotest.NewKassensitzungenRepo(&kasse.Kassensitzung{ZNr: zNr, Status: kasse.KassensitzungOffen}, nil)
+// offeneSitzung is a KassensitzungenRepo fake with Kassensitzung testKassensitzungNr open.
+func offeneSitzung() *repotest.KassensitzungenRepo {
+	return repotest.NewKassensitzungenRepo(&kasse.Kassensitzung{ZNr: testKassensitzungNr, Status: kasse.KassensitzungOffen}, nil)
 }
 
 const testKassensitzungNr = 1
@@ -45,7 +45,7 @@ func TestGetReporting_HappyPath(t *testing.T) {
 		Stornierungen:       []reporting.StornierungDetail{},
 	}
 
-	q := Query{ReportingRepo: &repotest.ReportingRepo{Data: expected}, KassensitzungenRepo: offeneSitzung(testKassensitzungNr)}
+	q := Query{ReportingRepo: &repotest.ReportingRepo{Data: expected}, KassensitzungenRepo: offeneSitzung()}
 
 	result, err := q.GetReporting(context.Background(), testKassensitzungNr)
 	if err != nil {
@@ -76,7 +76,7 @@ func TestGetReporting_BerechnetUmsatzProSteuersatz(t *testing.T) {
 		},
 	}
 
-	q := Query{ReportingRepo: &repotest.ReportingRepo{Data: data}, KassensitzungenRepo: offeneSitzung(testKassensitzungNr)}
+	q := Query{ReportingRepo: &repotest.ReportingRepo{Data: data}, KassensitzungenRepo: offeneSitzung()}
 
 	result, err := q.GetReporting(context.Background(), testKassensitzungNr)
 	if err != nil {
@@ -120,7 +120,7 @@ func TestGetReporting_UmsatzProSteuersatzRechnetJeZeile(t *testing.T) {
 		},
 	}
 
-	q := Query{ReportingRepo: &repotest.ReportingRepo{Data: data}, KassensitzungenRepo: offeneSitzung(testKassensitzungNr)}
+	q := Query{ReportingRepo: &repotest.ReportingRepo{Data: data}, KassensitzungenRepo: offeneSitzung()}
 
 	result, err := q.GetReporting(context.Background(), testKassensitzungNr)
 	if err != nil {
@@ -185,7 +185,7 @@ func TestGetReporting_AggregiertAbrechnungProServicekraft(t *testing.T) {
 		},
 	}
 
-	q := Query{ReportingRepo: &repotest.ReportingRepo{Data: data}, KassensitzungenRepo: offeneSitzung(testKassensitzungNr)}
+	q := Query{ReportingRepo: &repotest.ReportingRepo{Data: data}, KassensitzungenRepo: offeneSitzung()}
 
 	result, err := q.GetReporting(context.Background(), testKassensitzungNr)
 	if err != nil {
@@ -253,7 +253,7 @@ func TestGetReporting_SummeAbzugebenEntsprichtTischservice(t *testing.T) {
 		Stornierungen:   stornierungen,
 	}
 
-	q := Query{ReportingRepo: &repotest.ReportingRepo{Data: data}, KassensitzungenRepo: offeneSitzung(testKassensitzungNr)}
+	q := Query{ReportingRepo: &repotest.ReportingRepo{Data: data}, KassensitzungenRepo: offeneSitzung()}
 
 	result, err := q.GetReporting(context.Background(), testKassensitzungNr)
 	if err != nil {
@@ -301,7 +301,7 @@ func TestGetReporting_ZeigtServicekraftMitNurZugeordnetenStornos(t *testing.T) {
 		},
 	}
 
-	q := Query{ReportingRepo: &repotest.ReportingRepo{Data: data}, KassensitzungenRepo: offeneSitzung(testKassensitzungNr)}
+	q := Query{ReportingRepo: &repotest.ReportingRepo{Data: data}, KassensitzungenRepo: offeneSitzung()}
 
 	result, err := q.GetReporting(context.Background(), testKassensitzungNr)
 	if err != nil {
@@ -388,7 +388,7 @@ func TestGetReporting_ReichtProduktStatistikDurch(t *testing.T) {
 	}
 	q := Query{
 		ReportingRepo:       &repotest.ReportingRepo{ProduktStatistik: zeilen},
-		KassensitzungenRepo: offeneSitzung(testKassensitzungNr),
+		KassensitzungenRepo: offeneSitzung(),
 	}
 
 	result, err := q.GetReporting(context.Background(), testKassensitzungNr)
