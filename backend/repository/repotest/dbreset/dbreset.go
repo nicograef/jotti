@@ -38,9 +38,18 @@ func ResetDB(t testing.TB, db *sql.DB) {
 	t.Helper()
 	// Background, not t.Context(): cleanup functions call ResetDB after t.Context() is cancelled.
 	ctx := context.Background()
+	// One transaction: a failing DELETE rolls back the trigger disable with it.
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatalf("reset: begin: %v", err)
+	}
 	for _, stmt := range resetStmts {
-		if _, err := db.ExecContext(ctx, stmt); err != nil {
+		if _, err := tx.ExecContext(ctx, stmt); err != nil {
+			_ = tx.Rollback()
 			t.Fatalf("reset %q: %v", stmt, err)
 		}
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatalf("reset: commit: %v", err)
 	}
 }
