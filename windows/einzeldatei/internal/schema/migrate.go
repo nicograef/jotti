@@ -59,7 +59,10 @@ func Migrate(ctx context.Context, dsn string, src fs.FS) error {
 		return nil
 	case <-ctx.Done():
 		m.GracefulStop <- true
-		<-done
+		// The run stops after its current migration; a failure in that one still counts.
+		if err := <-done; err != nil && !errors.Is(err, migrate.ErrNoChange) {
+			return errors.Join(ctx.Err(), err)
+		}
 		return ctx.Err()
 	}
 }

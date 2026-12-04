@@ -8,7 +8,7 @@
 # adds the website, and runs the bundled Caddy directly on the static Caddyfile.rocks.
 # The build context is the repository root; Dockerfile.dockerignore limits it.
 
-FROM caddy:2.11.7-builder AS caddy-builder
+FROM caddy:2.11.9-builder AS caddy-builder
 
 RUN xcaddy build \
   --with github.com/caddy-dns/acmedns@v0.7.0 \
@@ -26,12 +26,13 @@ RUN go mod download
 COPY reverse-proxy/ ./
 RUN go build -o /go/bin/jotti-reverse-proxy .
 
-FROM node:24-alpine AS app-builder
+# Node 26 ships no corepack: npm installs the pnpm that packageManager pins, the one pnpm pin.
+FROM node:26-alpine AS app-builder
 
 WORKDIR /app
 
 COPY frontend/package.json frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml ./
-RUN corepack enable \
+RUN npm install -g "$(node -p 'require("./package.json").packageManager.split("+")[0]')" \
   && pnpm install --frozen-lockfile
 
 COPY frontend/ ./
@@ -41,12 +42,12 @@ COPY frontend/ ./
 ARG VERSION=dev
 RUN VERSION="${VERSION}" pnpm build
 
-FROM node:24-alpine AS website-builder
+FROM node:26-alpine AS website-builder
 
 WORKDIR /app
 
 COPY website/package.json website/pnpm-lock.yaml website/pnpm-workspace.yaml ./
-RUN corepack enable \
+RUN npm install -g "$(node -p 'require("./package.json").packageManager.split("+")[0]')" \
   && pnpm install --frozen-lockfile
 
 # Astro reads docs/ as ../docs relative to the project root (/app).
@@ -54,7 +55,7 @@ COPY website/ ./
 COPY docs/ /docs/
 RUN pnpm build
 
-FROM caddy:2.11.7 AS app
+FROM caddy:2.11.9 AS app
 
 COPY --from=caddy-builder /usr/bin/caddy /usr/bin/caddy
 COPY --from=proxy-builder /go/bin/jotti-reverse-proxy /usr/local/bin/jotti-reverse-proxy

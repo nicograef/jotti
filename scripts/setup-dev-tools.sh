@@ -61,7 +61,7 @@ installed_mod_version() {
 
 # CI's golangci-lint steps read GOLANGCI_LINT_VERSION from this line, so a green CI
 # and a green `make verify` run one golangci-lint.
-GOLANGCI_LINT_VERSION="v2.14.0"
+GOLANGCI_LINT_VERSION="v2.15.0"
 info "Ensuring golangci-lint ($GOLANGCI_LINT_VERSION) is available..."
 
 # A version match alone is not enough for golangci-lint: compare the Go version

@@ -27,7 +27,7 @@ Phase 6 ist das Go/Stop-Gate: Alle späteren Phasen hängen davon ab. Es entsche
   Hinein kommen die gekürzten Postgres-Binaries als `postgres.zip`, der App-Build als `app/` und die Migrationen als `migrations/`.
   `windows/einzeldatei/assets — FS` bettet `all:files` ein; das eingecheckte `files/.gitkeep` hält `make check-einzeldatei` ohne Assets lauffähig.
 - **Pins.** `scripts/einzeldatei-assets.sh` pinnt `POSTGRES_WINDOWS_VERSION` (17.11) mit SHA-256; `scripts/check-pins.sh` gleicht sie mit dem `postgres:`-Tag ab.
-  golang-migrate v4.20.1 wie `database/migrate/Dockerfile`; Caddy v2.11.7, `caddy-dns/acmedns` v0.7.0 und `mholt/caddy-ratelimit` v0.1.0 wie `reverse-proxy/Dockerfile`.
+  golang-migrate v4.20.1 wie `database/migrate/Dockerfile`; Caddy v2.11.9, `caddy-dns/acmedns` v0.7.0 und `mholt/caddy-ratelimit` v0.1.0 wie `reverse-proxy/Dockerfile`.
   `check-pins.sh` gleicht auch die Caddy-Versionen ab.
 - **Ablage.** Der Programmordner `%ProgramFiles%\jotti\<version>\` hält `jotti.exe`, `postgres\` und `app\`, behalten werden die aktuelle und die vorige Version.
   Das Datenverzeichnis kommt aus `core.StateDir()` (`%PROGRAMDATA%\jotti`).
