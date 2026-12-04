@@ -31,7 +31,7 @@ concurrency:
 jobs:
   # A same-repo PR skips it and every area job: the push run already checked the commit.
   changes:
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork }}
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -502,7 +502,7 @@ jobs:
   # actionlint, zizmor and the repo-wide Prettier check. Always-on: every gate reads the whole
   # tree, so no area narrows it correctly.
   repo-checks:
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork }}
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -568,7 +568,7 @@ jobs:
   # applies new gitleaks rules to the old commits. Reviewed false positives carry their
   # fingerprint in .gitleaksignore.
   secrets:
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork }}
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

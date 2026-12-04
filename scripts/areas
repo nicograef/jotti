@@ -26,7 +26,7 @@ frontend frontend/* .node-version .prettierrc .prettierignore oxlintrc.base.json
 website website/* docs/+([!/]).md docs/leitfaden/* TERMS.md reverse-proxy/Dockerfile* .node-version .prettierrc .prettierignore oxlintrc.base.json
 
 # The restore drill in upgrade-path runs make init, which reads .env.example.
-database database/* docker-compose.prod.yml scripts/prod-backup-verify.sh scripts/lib.sh .env.example
+database database/* docker-compose.prod.yml scripts/prod-backup-verify.sh scripts/lib.sh .env.example scripts/init-env.sh
 scripts scripts/* .shellcheckrc
 
 # Everything the E2E stack builds from, plus the suite itself.
