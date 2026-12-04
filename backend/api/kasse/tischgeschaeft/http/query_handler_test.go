@@ -7,43 +7,47 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
+	"github.com/nicograef/jotti/backend/api/kasse/enrichment"
 	"github.com/nicograef/jotti/backend/api/kasse/tischgeschaeft/application"
 	"github.com/nicograef/jotti/backend/api/middleware"
 	"github.com/nicograef/jotti/backend/domain/kasse"
 	"github.com/nicograef/jotti/backend/domain/tisch"
+	"github.com/nicograef/jotti/backend/repository/repotest"
 )
 
-type mockQuery struct {
-	tisch    tisch.Tisch
-	order    kasse.Bestellung
-	position kasse.Position
-	balance  int
-	err      error
-}
-
-func (m mockQuery) GetTischHistorie(ctx context.Context, tischID int) ([]kasse.HistorieEintrag, error) {
-	return []kasse.HistorieEintrag{{Art: kasse.HistorieEintragBestellung, Bestellung: &m.order}}, m.err
-}
-
-func (m mockQuery) GetTischState(ctx context.Context, tischID int, userID int) (application.TischStateView, error) {
-	return application.TischStateView{
-		SaldoCents:           m.balance,
-		UnbezahltePositionen: []application.UnbezahltePosition{{Position: m.position, Eigene: true}},
-	}, m.err
-}
-
-func (m mockQuery) GetAktiveTischeMitFavoriten(_ context.Context, _ int) ([]tisch.AktiverTischMitFavorit, error) {
-	return nil, m.err
-}
-
-func (m mockQuery) GetMeineTischeState(_ context.Context, _ int) ([]application.TischStateView, error) {
-	return []application.TischStateView{{
-		TischID:              m.tisch.ID,
-		TischName:            m.tisch.Name,
-		SaldoCents:           m.balance,
-		UnbezahltePositionen: []application.UnbezahltePosition{{Position: m.position, Eigene: true}},
-	}}, m.err
+// newQuery runs the real Query over Tisch 1, a Favorit of user 7. bestellen has user 7 order one
+// Bratwurst through the real Command and projects the Tisch session like the repository does.
+func newQuery(t *testing.T, bestellen bool) application.Query {
+	t.Helper()
+	ctx := context.Background()
+	journal := repotest.NewKassenjournalRepo(nil, nil)
+	journal.SetTischName(1, "Tisch 1")
+	if bestellen {
+		positionen := []enrichment.PositionInput{{ProduktID: 1, VarianteID: 1, Menge: 2}}
+		if err := newCommand(journal).BestellungAufnehmen(ctx, 7, "Test User", "6f9619ff-8b86-d011-b42d-00cf4fc964ff", 1, positionen, ""); err != nil {
+			t.Fatalf("arrange Bestellung: %v", err)
+		}
+		subject := kasse.TischSessionSubject(1, 1)
+		events, err := journal.ReadEventsBySubject(ctx, subject)
+		if err != nil {
+			t.Fatalf("read Bestellung: %v", err)
+		}
+		session := kasse.TischSession{Subject: subject, TischID: 1, KassensitzungNr: 1}
+		for _, evt := range events {
+			if session, err = kasse.ApplyEvent(session, evt); err != nil {
+				t.Fatalf("project Bestellung: %v", err)
+			}
+		}
+		journal.SetTischSession(subject, session)
+	}
+	return application.Query{
+		TischRepo:           repotest.NewTischRepo([]tisch.Tisch{{ID: 1, Name: "Tisch 1", Status: tisch.ActiveStatus}}, nil),
+		EventRepo:           journal,
+		FavoritRepo:         repotest.NewFavoritRepo(map[int][]int{7: {1}}, nil),
+		KassensitzungenRepo: repotest.NewKassensitzungenRepo(&kasse.Kassensitzung{ZNr: 1, Status: kasse.KassensitzungOffen, CreatedAt: time.Now().UTC()}, nil),
+	}
 }
 
 func TestToStornierungExposesBarRueckgabe(t *testing.T) {
@@ -71,23 +75,7 @@ func TestToStornierungExposesBarRueckgabe(t *testing.T) {
 func TestPositionResponsesIncludeSteuersatz(t *testing.T) {
 	t.Parallel()
 
-	testPosition := kasse.Position{
-		PositionID:       "123e4567-e89b-42d3-a456-426614174000",
-		VarianteID:       10,
-		ProduktName:      "Apfelschorle",
-		VarianteName:     "0,5l",
-		Kategorie:        "getraenk",
-		Steuersatz:       "regel",
-		EinzelpreisCents: 350,
-		Menge:            2,
-	}
-
-	handler := &QueryHandler{Query: mockQuery{
-		tisch:    tisch.Tisch{ID: 1, Name: "Tisch 1"},
-		order:    kasse.Bestellung{Positionen: []kasse.Position{testPosition}},
-		position: testPosition,
-		balance:  700,
-	}}
+	handler := &QueryHandler{Query: newQuery(t, true)}
 
 	t.Run("get-tisch-state", func(t *testing.T) {
 		body := []byte(`{"tischId":1}`)
@@ -173,11 +161,10 @@ func TestGetTischStateHandler_Fehler(t *testing.T) {
 	tests := []struct {
 		name       string
 		body       string
-		queryErr   error
 		wantStatus int
 		wantCode   string
 	}{
-		{name: "unbekannter Tisch", body: `{"tischId":99}`, queryErr: application.ErrTischNotFound, wantStatus: http.StatusBadRequest, wantCode: "tisch_not_found"},
+		{name: "unbekannter Tisch", body: `{"tischId":99}`, wantStatus: http.StatusBadRequest, wantCode: "tisch_not_found"},
 		{name: "tischId 0", body: `{"tischId":0}`, wantStatus: http.StatusBadRequest, wantCode: "validation_error"},
 	}
 
@@ -185,7 +172,7 @@ func TestGetTischStateHandler_Fehler(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			handler := &QueryHandler{Query: mockQuery{err: tt.queryErr}}
+			handler := &QueryHandler{Query: newQuery(t, false)}
 			req := httptest.NewRequest(http.MethodPost, "/get-tisch-state", bytes.NewReader([]byte(tt.body)))
 			req = req.WithContext(context.WithValue(req.Context(), middleware.UserIDKey, 7))
 			rec := httptest.NewRecorder()
