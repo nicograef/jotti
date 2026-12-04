@@ -589,6 +589,88 @@ jobs:
       - name: gitleaks
         run: gitleaks git --redact --no-banner .
 
+  # A push scans only when Go or node code changed; advisories change without a code change,
+  # so the weekly run scans every module.
+  vuln-scan-go:
+    needs: changes
+    if: ${{ (needs.changes.outputs.backend == 'true') || (needs.changes.outputs.resolver == 'true') || (needs.changes.outputs.proxy == 'true') || (needs.changes.outputs.windows == 'true') || (needs.changes.outputs.einzeldatei == 'true') || (needs.changes.outputs.ci == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # windows/relay and windows/starter have no dependencies and no go.sum, so the module
+        # cache cannot resolve cache-dependency-path; they run without it, as windows-ci does.
+        include:
+          - { module: backend, cache: true }
+          - { module: resolver, cache: true }
+          - { module: reverse-proxy, cache: true }
+          - { module: windows/relay, cache: false }
+          - { module: windows/starter, cache: false }
+          - { module: windows/einzeldatei, cache: true }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: ${{ matrix.module }}/go.mod
+          cache: ${{ matrix.cache }}
+          cache-dependency-path: ${{ matrix.module }}/go.sum
+
+      # Fails only on vulnerabilities reachable from this module's code; backend/go.mod holds
+      # the govulncheck pin.
+      - name: govulncheck
+        env:
+          MODULE: ${{ matrix.module }}
+        run: make check-govulncheck GO_MODULES="$MODULE"
+
+  vuln-scan-npm:
+    needs: changes
+    if: ${{ (needs.changes.outputs.frontend == 'true') || (needs.changes.outputs.website == 'true') || (needs.changes.outputs.ci == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        project:
+          - frontend
+          - website
+    defaults:
+      run:
+        working-directory: ./${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: ${{ matrix.project }}/package.json
+          run_install: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: 'pnpm'
+          cache-dependency-path: ${{ matrix.project }}/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Blocking: production dependencies only, red from "high" upward. For frontend this is
+      # what ships in the browser bundle; for website, the build chain of the static site.
+      - name: pnpm audit (prod, high and above)
+        working-directory: .
+        env:
+          PROJECT: ${{ matrix.project }}
+        run: make check-audit AUDIT_PROJECTS="$PROJECT"
+
+      # Informational: the full audit including dev dependencies never fails the job.
+      - name: pnpm audit (full, informational)
+        if: ${{ always() }}
+        run: pnpm audit --audit-level high || true
+
   backend-integration-tests:
     needs: changes
     if: ${{ (needs.changes.outputs.backend == 'true') || (needs.changes.outputs.database == 'true') || (needs.changes.outputs.ci == 'true') }}
@@ -836,6 +918,8 @@ jobs:
       - shellcheck-ci
       - repo-checks
       - secrets
+      - vuln-scan-go
+      - vuln-scan-npm
       - backend-integration-tests
       - upgrade-path
       - e2e
