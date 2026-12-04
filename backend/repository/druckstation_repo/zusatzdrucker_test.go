@@ -22,7 +22,7 @@ type zusatzdruckerFixture struct {
 // integration packages share one database.
 func setupZusatzdrucker(t *testing.T) *zusatzdruckerFixture {
 	t.Helper()
-	database := dbtest.Open()
+	database := dbtest.Open(t.Context())
 	f := &zusatzdruckerFixture{repo: NewRepository(database), db: database}
 
 	t.Cleanup(func() {

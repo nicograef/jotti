@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
@@ -31,8 +32,8 @@ func render(t *testing.T, s *statusServer) string {
 
 func TestStatusPageGreen(t *testing.T) {
 	s := newTestStatusServer(t)
-	s.probeCert = func() certState { return certValid }
-	s.checkRebind = func() bool { return true }
+	s.probeCert = func(context.Context) certState { return certValid }
+	s.checkRebind = func(context.Context) bool { return true }
 
 	body := render(t, s)
 
@@ -52,8 +53,8 @@ func TestStatusPageGreen(t *testing.T) {
 
 func TestStatusPageShowsSetupHint(t *testing.T) {
 	s := newTestStatusServer(t)
-	s.probeCert = func() certState { return certValid }
-	s.checkRebind = func() bool { return true }
+	s.probeCert = func(context.Context) certState { return certValid }
+	s.checkRebind = func(context.Context) bool { return true }
 
 	body := render(t, s)
 
@@ -64,8 +65,8 @@ func TestStatusPageShowsSetupHint(t *testing.T) {
 
 func TestStatusPageFallbackWhileIssuing(t *testing.T) {
 	s := newTestStatusServer(t)
-	s.probeCert = func() certState { return certNone }
-	s.checkRebind = func() bool { return true }
+	s.probeCert = func(context.Context) certState { return certNone }
+	s.checkRebind = func(context.Context) bool { return true }
 
 	body := render(t, s)
 
@@ -82,8 +83,8 @@ func TestStatusPageFallbackWhileIssuing(t *testing.T) {
 
 func TestStatusPageRebindShowsGuideLink(t *testing.T) {
 	s := newTestStatusServer(t)
-	s.probeCert = func() certState { return certValid }
-	s.checkRebind = func() bool { return false }
+	s.probeCert = func(context.Context) certState { return certValid }
+	s.checkRebind = func(context.Context) bool { return false }
 
 	body := render(t, s)
 

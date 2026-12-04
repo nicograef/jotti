@@ -41,7 +41,7 @@ func TestCheckRebind(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := checkRebind("host.lokal.jotti.rocks", lan, func(context.Context, string) ([]netip.Addr, error) {
+			got := checkRebind(t.Context(), "host.lokal.jotti.rocks", lan, func(context.Context, string) ([]netip.Addr, error) {
 				return tt.addrs, tt.err
 			})
 			if got != tt.want {

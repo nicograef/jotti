@@ -45,7 +45,7 @@ func cleanDVDB(t *testing.T, db *sql.DB) {
 
 func setupDVIntegration(t *testing.T) (ctx context.Context, cmd Command, db *sql.DB, userID, ksNr, produktID, varianteID int) {
 	t.Helper()
-	db = dbtest.Open()
+	db = dbtest.Open(t.Context())
 	cleanDVDB(t, db)
 	t.Cleanup(func() {
 		cleanDVDB(t, db)

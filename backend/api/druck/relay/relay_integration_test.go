@@ -180,7 +180,7 @@ func setupTestEnv(t *testing.T) testEnv {
 	t.Setenv("JWT_SECRET", testJWTSecret)
 	t.Setenv("RELAY_AUTH_TOKEN", testRelayToken)
 
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 	t.Cleanup(func() {
 		if err := db.Close(); err != nil {
 			t.Logf("Testdatenbank schließen: %v", err)

@@ -21,7 +21,7 @@ import (
 // sql.DB for assertions against druckauftraege. Zusatzdrucker and the outbox start and end empty.
 func setup(t *testing.T) (application.Command, druckstation_repo.Repository, *sql.DB) {
 	t.Helper()
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 
 	reset := func() {
 		if _, err := db.Exec("DELETE FROM zusatzdrucker"); err != nil {

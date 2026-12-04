@@ -23,7 +23,7 @@ import (
 func katalog(t *testing.T) (repo produkt_repo.Repository, pommesID, pommesVarianteID, colaID, colaVarianteID int) {
 	t.Helper()
 
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 	clean(t, db)
 	t.Cleanup(func() {
 		clean(t, db)

@@ -55,7 +55,7 @@ func cleanSeedDB(t *testing.T, db *sql.DB) {
 // TestSeedExportBefundfrei runs seed, real DSFinV-K export and check: every seeded Kassensitzung's
 // archive must be free of findings. The seeder's fake TSE supplies realistic signature data.
 func TestSeedExportBefundfrei(t *testing.T) {
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 	cleanSeedDB(t, db)
 	t.Cleanup(func() { cleanSeedDB(t, db) })
 

@@ -133,7 +133,7 @@ func cleanLiveDB(t *testing.T, db *sql.DB) {
 func setupLiveUmgebung(t *testing.T, credentials tse.Credentials) *liveTestUmgebung {
 	t.Helper()
 
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 	cleanLiveDB(t, db)
 	t.Cleanup(func() {
 		cleanLiveDB(t, db)

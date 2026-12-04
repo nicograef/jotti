@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"crypto/tls"
 	"encoding/base64"
 	"encoding/json"
@@ -51,7 +52,7 @@ const writeTimeout = 10 * time.Second
 
 // druckFunc stellt einen einzelnen Auftrag zu; injizierbar, damit die Zyklus-Logik
 // ohne echte Drucker testbar ist.
-type druckFunc func(a DruckAuftrag) error
+type druckFunc func(ctx context.Context, a DruckAuftrag) error
 
 // meldeFunc meldet das Ergebnis eines Zyklus ans Backend; injizierbar für Tests.
 type meldeFunc func(ergebnis zyklusErgebnis) error
@@ -153,13 +154,13 @@ func main() {
 		log.Printf("TLS-Zertifikatspruefung deaktiviert (selbstsigniert)")
 	}
 
-	quit := make(chan os.Signal, 1)
-	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
 
 	lastStatusLog := time.Now()
 
 	for {
-		auftraege, err := poll(client, config)
+		auftraege, err := poll(ctx, client, config)
 		switch {
 		case err != nil:
 			log.Printf("Fehler beim Poll: %v", err)
@@ -170,9 +171,9 @@ func main() {
 			}
 		default:
 			melde := func(ergebnis zyklusErgebnis) error {
-				return meldeErgebnis(client, ergebnis, config)
+				return meldeErgebnis(ctx, client, ergebnis, config)
 			}
-			ergebnis, meldeErr := fuehreZyklusAus(auftraege, druckeAuftrag, melde)
+			ergebnis, meldeErr := fuehreZyklusAus(ctx, auftraege, druckeAuftrag, melde)
 
 			for _, id := range ergebnis.gedruckteIDs {
 				log.Printf("Auftrag %d erfolgreich gedruckt", id)
@@ -190,7 +191,7 @@ func main() {
 		}
 
 		select {
-		case <-quit:
+		case <-ctx.Done():
 			log.Printf("Shutdown-Signal empfangen. Beende.")
 			return
 		case <-time.After(time.Duration(config.PollSeconds) * time.Second):
@@ -203,8 +204,8 @@ func waitForEnter() {
 	_, _ = bufio.NewReader(os.Stdin).ReadString('\n')
 }
 
-func fuehreZyklusAus(auftraege []DruckAuftrag, druck druckFunc, melde meldeFunc) (zyklusErgebnis, error) {
-	ergebnis := verarbeiteZyklus(auftraege, druck)
+func fuehreZyklusAus(ctx context.Context, auftraege []DruckAuftrag, druck druckFunc, melde meldeFunc) (zyklusErgebnis, error) {
+	ergebnis := verarbeiteZyklus(ctx, auftraege, druck)
 	if len(ergebnis.gedruckteIDs) == 0 && len(ergebnis.fehlversuche) == 0 {
 		return ergebnis, nil
 	}
@@ -214,7 +215,7 @@ func fuehreZyklusAus(auftraege []DruckAuftrag, druck druckFunc, melde meldeFunc)
 // verarbeiteZyklus gruppiert die Aufträge eines Polls nach Ziel-IP; die Gruppen
 // laufen parallel (ein toter Drucker blockiert keinen anderen), das Ergebnis ist
 // nach ID sortiert.
-func verarbeiteZyklus(auftraege []DruckAuftrag, druck druckFunc) zyklusErgebnis {
+func verarbeiteZyklus(ctx context.Context, auftraege []DruckAuftrag, druck druckFunc) zyklusErgebnis {
 	var (
 		mu       sync.Mutex
 		wg       sync.WaitGroup
@@ -225,7 +226,7 @@ func verarbeiteZyklus(auftraege []DruckAuftrag, druck druckFunc) zyklusErgebnis 
 		wg.Add(1)
 		go func(gruppe []DruckAuftrag) {
 			defer wg.Done()
-			gedruckte, fehler := verarbeiteGruppe(gruppe, druck)
+			gedruckte, fehler := verarbeiteGruppe(ctx, gruppe, druck)
 
 			mu.Lock()
 			defer mu.Unlock()
@@ -247,10 +248,10 @@ func verarbeiteZyklus(auftraege []DruckAuftrag, druck druckFunc) zyklusErgebnis 
 // verarbeiteGruppe stellt die Aufträge einer Ziel-IP in ID-Reihenfolge zu — genau
 // ein Versuch pro Auftrag. Beim ersten Fehler bricht die Gruppe ab: die übrigen
 // bleiben offen und werden im nächsten Zyklus erneut versucht.
-func verarbeiteGruppe(gruppe []DruckAuftrag, druck druckFunc) ([]int, *fehlversuch) {
+func verarbeiteGruppe(ctx context.Context, gruppe []DruckAuftrag, druck druckFunc) ([]int, *fehlversuch) {
 	var gedruckteIDs []int
 	for _, a := range gruppe {
-		if err := druck(a); err != nil {
+		if err := druck(ctx, a); err != nil {
 			return gedruckteIDs, &fehlversuch{ID: a.ID, Fehler: err.Error()}
 		}
 		gedruckteIDs = append(gedruckteIDs, a.ID)
@@ -268,14 +269,14 @@ func gruppiereNachIP(auftraege []DruckAuftrag) map[string][]DruckAuftrag {
 	return gruppen
 }
 
-func druckeAuftrag(a DruckAuftrag) error {
+func druckeAuftrag(ctx context.Context, a DruckAuftrag) error {
 	escposData, err := base64.StdEncoding.DecodeString(a.Payload)
 	if err != nil {
 		return fmt.Errorf("ungueltiges Base64: %w", err)
 	}
 	// Statusabfrage und Druckdaten teilen eine Verbindung: Drucker mit nur einem
 	// TCP-Slot können die zweite Verbindung sonst noch ablehnen.
-	conn, err := net.DialTimeout("tcp", a.ZielIP+":9100", dialTimeout)
+	conn, err := (&net.Dialer{Timeout: dialTimeout}).DialContext(ctx, "tcp", a.ZielIP+":9100")
 	if err != nil {
 		return fmt.Errorf("drucker %s: nicht erreichbar: %w", a.ZielIP, err)
 	}
@@ -294,9 +295,9 @@ func druckeUeber(conn net.Conn, ip string, escposData []byte) error {
 	return nil
 }
 
-func poll(client *http.Client, config RelayConfig) ([]DruckAuftrag, error) {
+func poll(ctx context.Context, client *http.Client, config RelayConfig) ([]DruckAuftrag, error) {
 	reqBody, _ := json.Marshal(pollRequest{Token: config.Token})
-	resp, err := client.Post(config.BackendURL+"/relay/poll", "application/json", bytes.NewReader(reqBody))
+	resp, err := postJSON(ctx, client, config.BackendURL+"/relay/poll", reqBody)
 	if err != nil {
 		return nil, err
 	}
@@ -318,7 +319,7 @@ func poll(client *http.Client, config RelayConfig) ([]DruckAuftrag, error) {
 // meldeErgebnis meldet Erfolge und Fehlversuche eines Zyklus in einem Request. Die
 // Fehlversuchs-Logik liegt im Backend (zählt hoch, markiert nach
 // druckauftrag_repo.MaxDruckversuche Versuchen als fehlgeschlagen).
-func meldeErgebnis(client *http.Client, ergebnis zyklusErgebnis, config RelayConfig) error {
+func meldeErgebnis(ctx context.Context, client *http.Client, ergebnis zyklusErgebnis, config RelayConfig) error {
 	gedruckteIDs := ergebnis.gedruckteIDs
 	if gedruckteIDs == nil {
 		gedruckteIDs = []int{}
@@ -333,13 +334,22 @@ func meldeErgebnis(client *http.Client, ergebnis zyklusErgebnis, config RelayCon
 		GedruckteIDs: gedruckteIDs,
 		Fehlversuche: fehlversuche,
 	})
-	resp, err := client.Post(config.BackendURL+"/relay/ergebnis", "application/json", bytes.NewReader(reqBody))
+	resp, err := postJSON(ctx, client, config.BackendURL+"/relay/ergebnis", reqBody)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = resp.Body.Close() }()
 
 	return pruefeRelayStatus(resp)
+}
+
+func postJSON(ctx context.Context, client *http.Client, url string, body []byte) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	return client.Do(req)
 }
 
 // pruefeRelayStatus übersetzt den HTTP-Status in einen Fehler. Einen falschen Token

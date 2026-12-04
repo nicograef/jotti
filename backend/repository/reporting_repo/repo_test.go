@@ -213,7 +213,7 @@ func produktPosition(varianteID int, produktName, varianteName, kategorie string
 // TestGetProduktStatistik_MengeUndUmsatzAufBestellbasis guards that payments, returns and direct-sale stornos leave
 // quantity and revenue untouched: both are order-based. See the GetProduktStatistik query in sqlc/queries/reporting.sql.
 func TestGetProduktStatistik_MengeUndUmsatzAufBestellbasis(t *testing.T) {
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
 	cleanDB(t, db)
 	defer cleanDB(t, db)
@@ -291,7 +291,7 @@ func TestGetProduktStatistik_MengeUndUmsatzAufBestellbasis(t *testing.T) {
 // TestGetProduktStatistik_UmbuchungZaehltNicht: a transfer changes neither quantity nor revenue, since the order
 // already counted the positions.
 func TestGetProduktStatistik_UmbuchungZaehltNicht(t *testing.T) {
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
 	cleanDB(t, db)
 	defer cleanDB(t, db)
@@ -328,7 +328,7 @@ func TestGetProduktStatistik_UmbuchungZaehltNicht(t *testing.T) {
 // TestGetReporting_ResolvesKlarnameIncludingSoftDeleted: the live LEFT JOIN resolves the current Klarname for active
 // and soft-deleted users, while the frozen username stays the authoritative identity.
 func TestGetReporting_ResolvesKlarnameIncludingSoftDeleted(t *testing.T) {
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
 	cleanDB(t, db)
 	defer cleanDB(t, db)
@@ -390,7 +390,7 @@ func TestGetReporting_ResolvesKlarnameIncludingSoftDeleted(t *testing.T) {
 // TestGetReporting_IncludesBeideStornoArten: the storno list and rate count the cash-relevant return
 // (stornierung-erteilt, Bar-Rückgabe) and the cash-neutral correction (bestellung-korrigiert).
 func TestGetReporting_IncludesBeideStornoArten(t *testing.T) {
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
 	cleanDB(t, db)
 	defer cleanDB(t, db)
@@ -450,7 +450,7 @@ func TestGetReporting_IncludesBeideStornoArten(t *testing.T) {
 // Returns must enter the gross rows as negative rows, or the VAT breakdown exceeds revenue and diverges from the
 // DSFinV-K export. Cash-neutral corrections carry no revenue and stay out.
 func TestGetReporting_UmsatzProSteuersatzZiehtWarenruecknahmeAb(t *testing.T) {
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
 	cleanDB(t, db)
 	defer cleanDB(t, db)
@@ -495,7 +495,7 @@ func TestGetReporting_UmsatzProSteuersatzZiehtWarenruecknahmeAb(t *testing.T) {
 // TestGetReporting_UmsatzProSteuersatzZiehtPfandrueckgabeAb: a Rückgabe lowers the Umsatz at the rate of the
 // Pfand product, its Stornierung restores it.
 func TestGetReporting_UmsatzProSteuersatzZiehtPfandrueckgabeAb(t *testing.T) {
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
 	cleanDB(t, db)
 	defer cleanDB(t, db)
@@ -556,7 +556,7 @@ func TestGetReporting_UmsatzProSteuersatzZiehtPfandrueckgabeAb(t *testing.T) {
 // TestGetReporting_ZaehltPfandrueckgaben: the report counts every return, at a table and at the counter, and nets
 // their cancellations. Cancellations of returns stay out of the storno figures.
 func TestGetReporting_ZaehltPfandrueckgaben(t *testing.T) {
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
 	cleanDB(t, db)
 	defer cleanDB(t, db)
@@ -607,7 +607,7 @@ func TestGetReporting_ZaehltPfandrueckgaben(t *testing.T) {
 // TestGetReporting_MetadatenAusJournalEvents: the report header projects opening and closing time, the closing user
 // (frozen user_name) and the count difference purely from journal events.
 func TestGetReporting_MetadatenAusJournalEvents(t *testing.T) {
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
 	cleanDB(t, db)
 	defer cleanDB(t, db)
@@ -652,7 +652,7 @@ func TestGetReporting_MetadatenAusJournalEvents(t *testing.T) {
 // TestGetReporting_MetadatenLeerOhneAbschlussEvents: an open session leaves the optional metadata empty instead of
 // failing the NULL scan.
 func TestGetReporting_MetadatenLeerOhneAbschlussEvents(t *testing.T) {
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
 	cleanDB(t, db)
 	defer cleanDB(t, db)
@@ -693,7 +693,7 @@ func TestGetReporting_MetadatenLeerOhneAbschlussEvents(t *testing.T) {
 // TestGetStornierungen_RuecknahmeTrifftDenKassierer: a return issued by the Serviceleitung names the cashier as
 // betroffen; the Serviceleitung stays the actor.
 func TestGetStornierungen_RuecknahmeTrifftDenKassierer(t *testing.T) {
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
 	cleanDB(t, db)
 	defer cleanDB(t, db)
@@ -729,7 +729,7 @@ func TestGetStornierungen_RuecknahmeTrifftDenKassierer(t *testing.T) {
 // TestGetStornierungen_JedeZahlungTrifftIhrenKassierer: a return over two cashiers' payments yields two events
 // (FIFO per payment), each naming only its own cashier.
 func TestGetStornierungen_JedeZahlungTrifftIhrenKassierer(t *testing.T) {
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
 	cleanDB(t, db)
 	defer cleanDB(t, db)
@@ -763,7 +763,7 @@ func TestGetStornierungen_JedeZahlungTrifftIhrenKassierer(t *testing.T) {
 // TestGetStornierungen_KorrekturNenntAlleBesteller: a correction over two orderers' positions lists each exactly once,
 // even with several positions per orderer.
 func TestGetStornierungen_KorrekturNenntAlleBesteller(t *testing.T) {
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
 	cleanDB(t, db)
 	defer cleanDB(t, db)
@@ -799,7 +799,7 @@ func TestGetStornierungen_KorrekturNenntAlleBesteller(t *testing.T) {
 // TestGetStornierungen_UmbenannteServicekraftErscheintEinmal: a rename mid-session leaves one user_id with two frozen
 // user_name values, and a correction over both orders must still name the person once.
 func TestGetStornierungen_UmbenannteServicekraftErscheintEinmal(t *testing.T) {
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
 	cleanDB(t, db)
 	defer cleanDB(t, db)
@@ -836,7 +836,7 @@ func TestGetStornierungen_UmbenannteServicekraftErscheintEinmal(t *testing.T) {
 // TestGetStornierungen_KorrekturUmgebuchterPositionFaelltAufAkteurZurueck: a transfer issues fresh position IDs
 // (kasse.NewBestellungUmgebuchtEvents) that no order carries, so their correction falls back to the actor.
 func TestGetStornierungen_KorrekturUmgebuchterPositionFaelltAufAkteurZurueck(t *testing.T) {
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
 	cleanDB(t, db)
 	defer cleanDB(t, db)
@@ -883,7 +883,7 @@ func TestGetStornierungen_KorrekturUmgebuchterPositionFaelltAufAkteurZurueck(t *
 // TestGetStornierungen_DirektverkaufStornoNenntDenVerkaeufer: a direct-sale storno by another user names the seller
 // as betroffen.
 func TestGetStornierungen_DirektverkaufStornoNenntDenVerkaeufer(t *testing.T) {
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
 	cleanDB(t, db)
 	defer cleanDB(t, db)
@@ -919,7 +919,7 @@ func TestGetStornierungen_DirektverkaufStornoNenntDenVerkaeufer(t *testing.T) {
 
 // The live dashboard's open total is the sum over the open tables it lists; a settled table counts for neither.
 func TestGetLiveReporting_OffeneSaldiSummiertOffeneTische(t *testing.T) {
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 	cleanDB(t, db)
 
 	userID := createUser(t, db, "Anna Müller", "anna", "active")

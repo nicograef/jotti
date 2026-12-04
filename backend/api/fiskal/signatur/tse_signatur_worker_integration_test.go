@@ -21,7 +21,7 @@ import (
 // While another session holds the advisory lock, the worker is refused without failing fast.
 // After release, the next tick's retry acquires it.
 func TestTSESignaturWorker_AdvisoryLock_ZweiteSessionHaeltLock(t *testing.T) {
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 	t.Cleanup(func() { _ = db.Close() })
 	ctx := context.Background()
 
@@ -135,7 +135,7 @@ type workerUmgebung struct {
 
 func setupWorkerUmgebung(t *testing.T) *workerUmgebung {
 	t.Helper()
-	database := dbtest.Open()
+	database := dbtest.Open(t.Context())
 	reset := func() {
 		for _, stmt := range []string{
 			"DELETE FROM tse_stoerungen",

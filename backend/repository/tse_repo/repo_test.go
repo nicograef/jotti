@@ -27,7 +27,7 @@ type testUmgebung struct {
 
 func setupRepository(t *testing.T) (Repository, *testUmgebung, func(t *testing.T)) {
 	t.Helper()
-	database := dbtest.Open()
+	database := dbtest.Open(t.Context())
 
 	reset := func(t *testing.T) {
 		t.Helper()

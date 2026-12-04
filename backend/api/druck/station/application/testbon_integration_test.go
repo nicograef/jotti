@@ -22,7 +22,7 @@ import (
 // werden auf den Default (leere IP) zurückgesetzt und die Outbox geleert.
 func setup(t *testing.T) (application.Command, *sql.DB, func()) {
 	t.Helper()
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 
 	resetStationen := func() {
 		if _, err := db.Exec("UPDATE druckstationen SET drucker_ip = '', bonmodus = 'pro_position' WHERE kategorie IN ('essen', 'getraenk', 'sonstiges')"); err != nil {

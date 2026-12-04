@@ -1,6 +1,7 @@
 package host
 
 import (
+	"context"
 	"fmt"
 	"os/exec"
 	"strconv"
@@ -18,11 +19,11 @@ type FirewallRule struct {
 // EnsureFirewallRule setzt die Regel idempotent. Ein Fehlschlag ist kein
 // Abbruchgrund — nur eine Warnung mit manuellem Hinweis. Meldet, ob die Regel
 // danach besteht.
-func EnsureFirewallRule(rule FirewallRule) bool {
-	if firewallRuleExists(rule.Name) {
+func EnsureFirewallRule(ctx context.Context, rule FirewallRule) bool {
+	if firewallRuleExists(ctx, rule.Name) {
 		return true
 	}
-	if err := exec.Command("netsh", addFirewallRuleArgs(rule)...).Run(); err != nil {
+	if err := exec.CommandContext(ctx, "netsh", addFirewallRuleArgs(rule)...).Run(); err != nil {
 		fmt.Printf("WARNUNG: Firewall-Regel konnte nicht automatisch gesetzt werden (%v). "+
 			"Bitte eingehende Verbindungen auf TCP %s manuell erlauben.\n", err, portList(rule.Ports, " und "))
 		return false
@@ -30,8 +31,8 @@ func EnsureFirewallRule(rule FirewallRule) bool {
 	return true
 }
 
-func firewallRuleExists(name string) bool {
-	return exec.Command("netsh", "advfirewall", "firewall", "show", "rule", "name="+name).Run() == nil
+func firewallRuleExists(ctx context.Context, name string) bool {
+	return exec.CommandContext(ctx, "netsh", "advfirewall", "firewall", "show", "rule", "name="+name).Run() == nil
 }
 
 func addFirewallRuleArgs(rule FirewallRule) []string {

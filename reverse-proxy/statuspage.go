@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/base64"
 	"html/template"
 	"log"
@@ -38,8 +39,8 @@ type statusServer struct {
 	greenURL    string
 	fallbackURL string
 	leStaging   bool
-	probeCert   func() certState
-	checkRebind func() bool
+	probeCert   func(context.Context) certState
+	checkRebind func(context.Context) bool
 }
 
 // newStatusServer leitet die Adressen aus der Config ab: ohne LAN-IP keine Adresse,
@@ -57,8 +58,8 @@ func newStatusServer(cfg statusConfig) *statusServer {
 		greenURL:    greenURL,
 		fallbackURL: fallbackURL,
 		leStaging:   cfg.leStaging,
-		probeCert:   func() certState { return probeCert(caddyHTTPSAddr, hostname) },
-		checkRebind: func() bool { return checkRebind(hostname, cfg.lanIP, systemLookupIP) },
+		probeCert:   func(ctx context.Context) certState { return probeCert(ctx, caddyHTTPSAddr, hostname) },
+		checkRebind: func(ctx context.Context) bool { return checkRebind(ctx, hostname, cfg.lanIP, systemLookupIP) },
 	}
 }
 
@@ -75,11 +76,11 @@ func (s *statusServer) listenAndServe() error {
 	return srv.ListenAndServe()
 }
 
-func (s *statusServer) currentView() statusView {
+func (s *statusServer) currentView(ctx context.Context) statusView {
 	in := statusInputs{greenURL: s.greenURL, fallbackURL: s.fallbackURL}
 	if s.greenURL != "" {
-		in.cert = s.probeCert()
-		in.rebindOK = s.checkRebind()
+		in.cert = s.probeCert(ctx)
+		in.rebindOK = s.checkRebind(ctx)
 	}
 	return decideStatus(in)
 }
@@ -89,7 +90,7 @@ func (s *statusServer) handle(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	data := s.pageData(s.currentView())
+	data := s.pageData(s.currentView(r.Context()))
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := statusTemplate.Execute(w, data); err != nil {
 		log.Printf("Status-Seite rendern: %v", err)

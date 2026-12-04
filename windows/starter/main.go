@@ -9,6 +9,7 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -28,14 +29,14 @@ const (
 )
 
 func main() {
-	code := run()
+	code := run(context.Background())
 	// Ein per Doppelklick gestartetes Konsolenfenster schliesst beim Exit sofort
 	// — bei Erfolg wie Fehler auf Enter warten, damit die Ausgabe lesbar bleibt.
 	waitForEnter()
 	os.Exit(code)
 }
 
-func run() int {
+func run(ctx context.Context) int {
 	fmt.Printf("jotti Starter %s\n\n", version)
 
 	composePath, err := resolveComposeFile()
@@ -57,11 +58,11 @@ func run() int {
 		// Reihenfolge bewusst: ensureDocker zuerst, weil der Secret-Read aus dem
 		// Volume einen laufenden Daemon braucht; danach die Host-.env spiegeln,
 		// damit `compose --env-file` sie interpolieren kann.
-		if msg := ensureDocker(); msg != "" {
+		if msg := ensureDocker(ctx); msg != "" {
 			fmt.Println(msg)
 			return 1
 		}
-		if err := materializeEnvFromVolume(envPath, envCandidateDirs(stateDir, filepath.Dir(composePath))); err != nil {
+		if err := materializeEnvFromVolume(ctx, envPath, envCandidateDirs(stateDir, filepath.Dir(composePath))); err != nil {
 			if errors.Is(err, errSecretFehltMitDaten) {
 				fmt.Println(core.DiagnoseSecretFehltMitDaten)
 			} else {
@@ -69,11 +70,11 @@ func run() int {
 			}
 			return 1
 		}
-		if msg := checkPorts(); msg != "" {
+		if msg := checkPorts(ctx); msg != "" {
 			fmt.Println(msg)
 			return 1
 		}
-		firewallOK = host.EnsureFirewallRule(host.FirewallRule{Name: "jotti", Ports: []int{80, 443}})
+		firewallOK = host.EnsureFirewallRule(ctx, host.FirewallRule{Name: "jotti", Ports: []int{80, 443}})
 	} else {
 		// Linux-Dev-Lauf: ohne Daemon-Garantie und ohne Volume bleibt die .env ordnerlokal.
 		created, err := core.MaterializeEnv(envPath, fileExists, writeEnvFile)
@@ -96,18 +97,18 @@ func run() int {
 
 	// Vor dem vollen `up` sichern: der Sicherungspunkt muss vor jeder
 	// schemaveraendernden Migration entstehen.
-	if err := maybeBackupBeforeUpdate(composePath, envPath, stateDir); err != nil {
+	if err := maybeBackupBeforeUpdate(ctx, composePath, envPath, stateDir); err != nil {
 		fmt.Printf("Automatisches Pre-Update-Backup fehlgeschlagen: %v\n", err)
 		return 1
 	}
 
-	lanIP := host.DetectLANIP()
-	if err := composeUp(composePath, envPath, lanIP); err != nil {
+	lanIP := host.DetectLANIP(ctx)
+	if err := composeUp(ctx, composePath, envPath, lanIP); err != nil {
 		fmt.Printf("Der jotti-Stack konnte nicht gestartet werden: %v\n", err)
 		return 1
 	}
 
-	if err := waitForHealth(); err != nil {
+	if err := waitForHealth(ctx); err != nil {
 		fmt.Printf("\n%v\n", err)
 		return 1
 	}
@@ -120,9 +121,9 @@ func run() int {
 
 	printSuccess(firewallOK)
 
-	printAdminCode()
+	printAdminCode(ctx)
 
-	host.NotifyIfUpdateAvailable(version)
+	host.NotifyIfUpdateAvailable(ctx, version)
 	return 0
 }
 

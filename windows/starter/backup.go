@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -31,9 +32,9 @@ const (
 // sobald core.ShouldBackup es verlangt: postgres hochfahren, zeitgestempelt ins
 // jotti-backups-Volume dumpen, auf keptBackups rotieren, auf den Host spiegeln.
 // Ein Fehler ist fatal — lieber nicht migrieren als ohne Sicherungspunkt migrieren.
-func maybeBackupBeforeUpdate(composePath, envPath, stateDir string) error {
+func maybeBackupBeforeUpdate(ctx context.Context, composePath, envPath, stateDir string) error {
 	lastVersion := readLastVersion(stateDir)
-	dataExists, err := volumeExists(postgresDataVolume)
+	dataExists, err := volumeExists(ctx, postgresDataVolume)
 	if err != nil {
 		return err
 	}
@@ -46,17 +47,17 @@ func maybeBackupBeforeUpdate(composePath, envPath, stateDir string) error {
 	} else {
 		fmt.Printf("Versionswechsel erkannt (%s -> %s) - sichere die Daten vor dem Update ...\n", lastVersion, version)
 	}
-	if err := runCompose(os.Environ(), composePath, envPath, "up", "-d", "--wait", "postgres"); err != nil {
+	if err := runCompose(ctx, os.Environ(), composePath, envPath, "up", "-d", "--wait", "postgres"); err != nil {
 		return fmt.Errorf("postgres fuer das Backup hochfahren fehlgeschlagen: %w", err)
 	}
 
 	name := dumpPrefix + time.Now().Format("20060102-150405") + dumpSuffix
-	if err := dumpDatabase(name); err != nil {
+	if err := dumpDatabase(ctx, name); err != nil {
 		return err
 	}
 	fmt.Printf("Backup erstellt: %s (im jotti-backups-Volume).\n", name)
 
-	if err := rotateBackups(keptBackups); err != nil {
+	if err := rotateBackups(ctx, keptBackups); err != nil {
 		// Rotation ist Hygiene, kein Grund den Start abzubrechen.
 		fmt.Printf("Hinweis: alte Backups konnten nicht rotiert werden (%v).\n", err)
 	}
@@ -64,7 +65,7 @@ func maybeBackupBeforeUpdate(composePath, envPath, stateDir string) error {
 	// Fehlschlag ist nur ein Hinweis, kein Startabbruch: der Dump im Volume existiert
 	// bereits.
 	hostDir := filepath.Join(stateDir, hostBackupDirName)
-	if err := mirrorBackupToHost(name, hostDir); err != nil {
+	if err := mirrorBackupToHost(ctx, name, hostDir); err != nil {
 		fmt.Printf("Hinweis: Backup konnte nicht nach %s gespiegelt werden (%v).\n", hostDir, err)
 	} else {
 		fmt.Printf("Backup zusaetzlich gesichert in: %s\n", hostDir)
@@ -85,8 +86,8 @@ func readLastVersion(stateDir string) string {
 // volumeExists meldet, ob ein benanntes Docker-Volume existiert. Ein fehlendes
 // Volume ist der regulaere "nein"-Fall; nur ein echter Docker-Fehler wird
 // durchgereicht.
-func volumeExists(name string) (bool, error) {
-	err := exec.Command("docker", "volume", "inspect", name).Run()
+func volumeExists(ctx context.Context, name string) (bool, error) {
+	err := exec.CommandContext(ctx, "docker", "volume", "inspect", name).Run()
 	if err == nil {
 		return true, nil
 	}
@@ -100,8 +101,8 @@ func volumeExists(name string) (bool, error) {
 // --clean --if-exists setzt DROP-Anweisungen voran, damit ein Restore die Objekte
 // sauber neu aufsetzt; die Rolle kommt aus core.PostgresUser — derselben Quelle wie
 // POSTGRES_USER in der .env.
-func dumpDatabase(name string) error {
-	out, err := exec.Command("docker", "exec", postgresContainer,
+func dumpDatabase(ctx context.Context, name string) error {
+	out, err := exec.CommandContext(ctx, "docker", "exec", postgresContainer,
 		"pg_dump", "--clean", "--if-exists", "-U", core.PostgresUser, "-d", "jotti",
 		"-f", backupDir+"/"+name).CombinedOutput()
 	if err != nil {
@@ -112,8 +113,8 @@ func dumpDatabase(name string) error {
 
 // rotateBackups loescht alle bis auf die neuesten keep Dumps. Gefiltert wird auf
 // jotti-*.sql, damit nichts anderes im Volume angetastet wird.
-func rotateBackups(keep int) error {
-	out, err := exec.Command("docker", "exec", postgresContainer, "ls", "-1", backupDir).Output()
+func rotateBackups(ctx context.Context, keep int) error {
+	out, err := exec.CommandContext(ctx, "docker", "exec", postgresContainer, "ls", "-1", backupDir).Output()
 	if err != nil {
 		return fmt.Errorf("auflisten der Backups fehlgeschlagen: %w", err)
 	}
@@ -125,7 +126,7 @@ func rotateBackups(keep int) error {
 		}
 	}
 	for _, name := range core.DumpsToDelete(names, keep) {
-		if err := exec.Command("docker", "exec", postgresContainer, "rm", "-f", backupDir+"/"+name).Run(); err != nil {
+		if err := exec.CommandContext(ctx, "docker", "exec", postgresContainer, "rm", "-f", backupDir+"/"+name).Run(); err != nil {
 			return fmt.Errorf("altes Backup %s loeschen fehlgeschlagen: %w", name, err)
 		}
 	}
@@ -134,7 +135,7 @@ func rotateBackups(keep int) error {
 
 // mirrorBackupToHost kopiert den frischen Dump per `docker cp` nach hostDir und
 // rotiert dort auf keptBackups Dateien.
-func mirrorBackupToHost(name, hostDir string) error {
+func mirrorBackupToHost(ctx context.Context, name, hostDir string) error {
 	if err := os.MkdirAll(hostDir, 0o750); err != nil {
 		return fmt.Errorf("Backup-Ordner %s anlegen fehlgeschlagen: %w", hostDir, err)
 	}
@@ -145,7 +146,7 @@ func mirrorBackupToHost(name, hostDir string) error {
 	plan := core.PlanBackupMirror(name, existing, keptBackups)
 
 	if plan.Copy != "" {
-		out, err := exec.Command("docker", "cp",
+		out, err := exec.CommandContext(ctx, "docker", "cp",
 			postgresContainer+":"+backupDir+"/"+plan.Copy, filepath.Join(hostDir, plan.Copy)).CombinedOutput()
 		if err != nil {
 			return fmt.Errorf("docker cp des Backups auf den Host fehlgeschlagen: %w: %s", err, strings.TrimSpace(string(out)))

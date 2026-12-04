@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"io"
 	"net"
@@ -224,7 +225,7 @@ func newFakePrinter(failIDs map[int]string) *fakePrinter {
 	}
 }
 
-func (f *fakePrinter) druck(a DruckAuftrag) error {
+func (f *fakePrinter) druck(_ context.Context, a DruckAuftrag) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.callsByIP[a.ZielIP] = append(f.callsByIP[a.ZielIP], a.ID)
@@ -244,7 +245,7 @@ func TestVerarbeiteZyklusGruppiertUndHaeltReihenfolge(t *testing.T) {
 	}
 	printer := newFakePrinter(nil)
 
-	ergebnis := verarbeiteZyklus(auftraege, printer.druck)
+	ergebnis := verarbeiteZyklus(t.Context(), auftraege, printer.druck)
 
 	if want := []int{1, 2, 3, 4, 5}; !reflect.DeepEqual(ergebnis.gedruckteIDs, want) {
 		t.Fatalf("gedruckteIDs: got %v, want %v", ergebnis.gedruckteIDs, want)
@@ -270,7 +271,7 @@ func TestVerarbeiteZyklusSkipNachErstfehler(t *testing.T) {
 	}
 	printer := newFakePrinter(map[int]string{1: "nicht erreichbar"})
 
-	ergebnis := verarbeiteZyklus(auftraege, printer.druck)
+	ergebnis := verarbeiteZyklus(t.Context(), auftraege, printer.druck)
 
 	if want := []int{4, 5}; !reflect.DeepEqual(ergebnis.gedruckteIDs, want) {
 		t.Fatalf("gedruckteIDs: got %v, want %v", ergebnis.gedruckteIDs, want)
@@ -295,7 +296,7 @@ func TestVerarbeiteGruppeFehlerInMitteUeberspringtRest(t *testing.T) {
 	}
 	printer := newFakePrinter(map[int]string{2: "senden fehlgeschlagen"})
 
-	gedruckte, fehler := verarbeiteGruppe(gruppe, printer.druck)
+	gedruckte, fehler := verarbeiteGruppe(t.Context(), gruppe, printer.druck)
 
 	if want := []int{1}; !reflect.DeepEqual(gedruckte, want) {
 		t.Fatalf("gedruckte: got %v, want %v", gedruckte, want)
@@ -323,7 +324,7 @@ func TestFuehreZyklusAusMeldetErfolgeUndFehlversuche(t *testing.T) {
 		return nil
 	}
 
-	ergebnis, err := fuehreZyklusAus(auftraege, printer.druck, melde)
+	ergebnis, err := fuehreZyklusAus(t.Context(), auftraege, printer.druck, melde)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -350,7 +351,7 @@ func TestFuehreZyklusAusOhneAuftraegeMeldetNicht(t *testing.T) {
 		return nil
 	}
 
-	ergebnis, err := fuehreZyklusAus(nil, printer.druck, melde)
+	ergebnis, err := fuehreZyklusAus(t.Context(), nil, printer.druck, melde)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -370,7 +371,7 @@ func TestFuehreZyklusAusGibtMeldefehlerWeiter(t *testing.T) {
 		return errors.New("backend nicht erreichbar")
 	}
 
-	_, err := fuehreZyklusAus(auftraege, printer.druck, melde)
+	_, err := fuehreZyklusAus(t.Context(), auftraege, printer.druck, melde)
 	if err == nil || !strings.Contains(err.Error(), "backend nicht erreichbar") {
 		t.Fatalf("expected melde error, got %v", err)
 	}
@@ -394,7 +395,7 @@ func captureServer(t *testing.T, status int, body string) (*httptest.Server, *st
 func TestPollSendetTokenUndLiestAuftraege(t *testing.T) {
 	srv, got := captureServer(t, http.StatusOK, `{"auftraege":[{"id":7,"zielIp":"10.0.0.9","payload":"AQI="}]}`)
 
-	auftraege, err := poll(srv.Client(), RelayConfig{BackendURL: srv.URL, Token: "relay-secret"})
+	auftraege, err := poll(t.Context(), srv.Client(), RelayConfig{BackendURL: srv.URL, Token: "relay-secret"})
 	if err != nil {
 		t.Fatalf("poll: %v", err)
 	}
@@ -431,7 +432,7 @@ func TestMeldeErgebnisSendetErfolgeUndFehlversuche(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			srv, got := captureServer(t, http.StatusOK, `{}`)
 
-			if err := meldeErgebnis(srv.Client(), tt.ergebnis, RelayConfig{BackendURL: srv.URL, Token: "relay-secret"}); err != nil {
+			if err := meldeErgebnis(t.Context(), srv.Client(), tt.ergebnis, RelayConfig{BackendURL: srv.URL, Token: "relay-secret"}); err != nil {
 				t.Fatalf("meldeErgebnis: %v", err)
 			}
 			if *got != tt.want {

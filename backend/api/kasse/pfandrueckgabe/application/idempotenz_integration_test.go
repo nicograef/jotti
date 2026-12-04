@@ -46,7 +46,7 @@ func cleanPfandDB(t *testing.T, db *sql.DB) {
 
 func setupPfandIntegration(t *testing.T) (ctx context.Context, cmd Command, db *sql.DB, userID, ksNr, produktID, varianteID int) {
 	t.Helper()
-	db = dbtest.Open()
+	db = dbtest.Open(t.Context())
 	cleanPfandDB(t, db)
 	t.Cleanup(func() {
 		cleanPfandDB(t, db)

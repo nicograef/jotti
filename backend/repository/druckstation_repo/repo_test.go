@@ -13,7 +13,7 @@ import (
 
 func setup(t *testing.T) (Repository, func(t *testing.T)) {
 	t.Helper()
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 
 	reset := func() {
 		// Reset to default state: leere drucker_ip; Bonmodus pro_position für

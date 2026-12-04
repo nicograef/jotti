@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -10,9 +11,14 @@ import (
 // registerWithACMEDNS registriert eine Installation bei acme-dns
 // (POST <baseURL>/register). Die vergebene UUID-Subdomain wird zur Install-ID; der
 // Aufruf ist offen (kein Auth). Die Antwort prüft ensureState vor dem Speichern.
-func registerWithACMEDNS(client *http.Client, baseURL string) (InstallState, error) {
+func registerWithACMEDNS(ctx context.Context, client *http.Client, baseURL string) (InstallState, error) {
 	url := strings.TrimRight(strings.TrimSpace(baseURL), "/") + "/register"
-	resp, err := client.Post(url, "application/json", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, nil)
+	if err != nil {
+		return InstallState{}, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := client.Do(req)
 	if err != nil {
 		return InstallState{}, err
 	}

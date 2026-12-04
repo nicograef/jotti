@@ -16,7 +16,7 @@ import (
 )
 
 func setup(t *testing.T) (Repository, func(t *testing.T)) {
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 
 	// Clean up in correct order due to foreign key constraints
 	_, err := db.Exec("DELETE FROM produkt_varianten")

@@ -31,7 +31,7 @@ func createTestUser(t *testing.T, repo Repository) user.User {
 }
 
 func setup(t *testing.T) (user.User, Repository, func(t *testing.T)) {
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 
 	_, err := db.Exec("DELETE FROM users")
 	if err != nil {

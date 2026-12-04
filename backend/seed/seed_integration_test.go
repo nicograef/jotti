@@ -84,7 +84,7 @@ func cleanSeedDB(t *testing.T, db *sql.DB) {
 }
 
 func TestSeedRun_ErstlaufUndGuard(t *testing.T) {
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 	cleanSeedDB(t, db)
 	t.Cleanup(func() { cleanSeedDB(t, db) })
 
@@ -399,7 +399,7 @@ func TestSeedRun_ErstlaufUndGuard(t *testing.T) {
 // TestResetAndSeed_LeertUndSeedetNeu checks that ResetAndSeed repeatedly empties the append-only tables and reseeds
 // without tripping the Kassenjournal guard, as POST /test/reset-and-seed relies on.
 func TestResetAndSeed_LeertUndSeedetNeu(t *testing.T) {
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 	cleanSeedDB(t, db)
 	t.Cleanup(func() { cleanSeedDB(t, db) })
 
@@ -477,7 +477,7 @@ func TestResetAndSeed_LeertUndSeedetNeu(t *testing.T) {
 // TestRun_GuardBeiEinzelnemKassenjournalEvent: an otherwise empty database with one
 // Kassenjournal event (no users, so no seed insert collides) is refused by the guard alone.
 func TestRun_GuardBeiEinzelnemKassenjournalEvent(t *testing.T) {
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 	cleanSeedDB(t, db)
 	t.Cleanup(func() { cleanSeedDB(t, db) })
 

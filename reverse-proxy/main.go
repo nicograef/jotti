@@ -5,6 +5,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log"
@@ -73,27 +74,28 @@ func dirExists(path string) bool {
 }
 
 func main() {
+	ctx := context.Background()
 	cfg, err := loadConfig(os.Getenv, dirExists)
 	if err != nil {
 		log.Fatalf("Konfiguration: %v", err)
 	}
 
 	if cfg.httpOnly {
-		runHTTPOnlyMode()
+		runHTTPOnlyMode(ctx)
 		return
 	}
 
 	if cfg.domain != "" {
-		runPublicMode(cfg)
+		runPublicMode(ctx, cfg)
 		return
 	}
 
-	runLANMode(cfg)
+	runLANMode(ctx, cfg)
 }
 
 // runPublicMode rendert und startet Caddy für den öffentlichen Self-Hoster-Stack:
 // eine Site für JOTTI_DOMAIN mit automatischem Let's-Encrypt-Zertifikat.
-func runPublicMode(cfg config) {
+func runPublicMode(ctx context.Context, cfg config) {
 	if cfg.email == "" {
 		log.Fatalf("Public-Mode (JOTTI_DOMAIN=%s): LETSENCRYPT_EMAIL muss gesetzt sein", cfg.domain)
 	}
@@ -114,27 +116,27 @@ func runPublicMode(cfg config) {
 	})
 	writeCaddyfileOrExit(caddyfilePath, caddyfile)
 
-	runCaddyOrExit()
+	runCaddyOrExit(ctx)
 }
 
 // runHTTPOnlyMode rendert und startet Caddy für die E2E-Testumgebung: Klartext-HTTP
 // auf :80, ohne TLS, ACME oder Status-Seite.
-func runHTTPOnlyMode() {
+func runHTTPOnlyMode(ctx context.Context) {
 	log.Printf("HTTP-Only-Mode aktiv (nur E2E) | Zugangsadresse: http://<host>")
 
 	caddyfile := caddyconf.RenderHTTPOnly()
 	writeCaddyfileOrExit(caddyfilePath, caddyfile)
 
-	runCaddyOrExit()
+	runCaddyOrExit(ctx)
 }
 
-func runLANMode(cfg config) {
+func runLANMode(ctx context.Context, cfg config) {
 	state, err := ensureState(stateDeps{
 		path:      statePath,
 		readFile:  os.ReadFile,
 		writeFile: os.WriteFile,
 		register: func() (InstallState, error) {
-			return registerWithACMEDNS(&http.Client{Timeout: registerTimeout}, cfg.acmeDNSURL)
+			return registerWithACMEDNS(ctx, &http.Client{Timeout: registerTimeout}, cfg.acmeDNSURL)
 		},
 	})
 	hasState := err == nil
@@ -187,7 +189,7 @@ func runLANMode(cfg config) {
 	}()
 	log.Printf("Status & Zugangsadresse: http://localhost:8484")
 
-	runCaddyOrExit()
+	runCaddyOrExit(ctx)
 }
 
 // caddyfileMode: nur für den Eigentümer lesbar — die LAN-Caddyfile trägt die
@@ -211,8 +213,8 @@ func writeCaddyfile(path, caddyfile string) error {
 	return os.Chmod(path, caddyfileMode)
 }
 
-func runCaddyOrExit() {
-	if err := runCaddy(caddyBin, caddyfilePath); err != nil {
+func runCaddyOrExit(ctx context.Context) {
+	if err := runCaddy(ctx, caddyBin, caddyfilePath); err != nil {
 		if exitErr, ok := errors.AsType[*exec.ExitError](err); ok {
 			os.Exit(exitErr.ExitCode())
 		}
@@ -222,8 +224,8 @@ func runCaddyOrExit() {
 
 // runCaddy startet Caddy als Kindprozess und reicht Terminationssignale durch;
 // Caddy ist der lang laufende Vordergrundprozess des Containers.
-func runCaddy(bin, configPath string) error {
-	cmd := exec.Command(bin, "run", "--config", configPath, "--adapter", "caddyfile")
+func runCaddy(ctx context.Context, bin, configPath string) error {
+	cmd := exec.CommandContext(ctx, bin, "run", "--config", configPath, "--adapter", "caddyfile")
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 

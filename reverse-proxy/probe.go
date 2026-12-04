@@ -19,9 +19,9 @@ const (
 // SNI, sodass Caddy das Wildcard-Zertifikat ausliefert. Verifiziert wird gegen die
 // System-Roots: nur eine öffentlich vertrauenswürdige Kette gilt als „grün"; ein
 // abgelaufenes Zertifikat wird als solches erkannt, alles andere ⇒ certNone.
-func probeCert(addr, serverName string) certState {
-	dialer := &net.Dialer{Timeout: certProbeTimeout}
-	conn, err := tls.DialWithDialer(dialer, "tcp", addr, &tls.Config{ServerName: serverName})
+func probeCert(ctx context.Context, addr, serverName string) certState {
+	dialer := &tls.Dialer{NetDialer: &net.Dialer{Timeout: certProbeTimeout}, Config: &tls.Config{ServerName: serverName}}
+	conn, err := dialer.DialContext(ctx, "tcp", addr)
 	if err != nil {
 		return classifyHandshakeError(err)
 	}
@@ -40,8 +40,8 @@ func classifyHandshakeError(err error) certState {
 // checkRebind meldet, ob der eigene Hostname über den System-Resolver (= Router)
 // auf die eigene LAN-IP auflöst. Tut er das nicht, greift vermutlich der
 // DNS-Rebind-Schutz des Routers — dann ist die grüne Adresse im WLAN unerreichbar.
-func checkRebind(hostname string, lanIP netip.Addr, lookup func(context.Context, string) ([]netip.Addr, error)) bool {
-	ctx, cancel := context.WithTimeout(context.Background(), rebindLookupTimeout)
+func checkRebind(ctx context.Context, hostname string, lanIP netip.Addr, lookup func(context.Context, string) ([]netip.Addr, error)) bool {
+	ctx, cancel := context.WithTimeout(ctx, rebindLookupTimeout)
 	defer cancel()
 
 	addrs, err := lookup(ctx, hostname)

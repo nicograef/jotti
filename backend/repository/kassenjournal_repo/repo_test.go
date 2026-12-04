@@ -267,7 +267,7 @@ func cleanDB(t *testing.T, db *sql.DB) {
 }
 
 func setup(t *testing.T) (int, int, Repository, func(t *testing.T)) {
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 
 	cleanDB(t, db)
 

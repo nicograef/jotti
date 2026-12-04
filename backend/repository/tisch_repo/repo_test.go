@@ -20,7 +20,7 @@ import (
 )
 
 func setup(t *testing.T) (Repository, func(t *testing.T)) {
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 
 	// tisch_favoriten trägt einen Fremdschlüssel auf tische und muss deshalb
 	// zuerst geleert werden.
@@ -241,7 +241,7 @@ func TestUpdateTischDB_NotFound(t *testing.T) {
 // It returns a kassenjournal_repo to write those events, a fresh user and an offene Kassensitzung.
 func setupSaldo(t *testing.T) (Repository, kassenjournal_repo.Repository, *sql.DB, int, int, func()) {
 	t.Helper()
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 
 	cleanSaldo(t, db)
 

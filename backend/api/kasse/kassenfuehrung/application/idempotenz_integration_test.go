@@ -38,7 +38,7 @@ func cleanKassenfuehrungDB(t *testing.T, db *sql.DB) {
 
 func setupKassenfuehrungIntegration(t *testing.T) (ctx context.Context, cmd Command, db *sql.DB, userID int) {
 	t.Helper()
-	db = dbtest.Open()
+	db = dbtest.Open(t.Context())
 	cleanKassenfuehrungDB(t, db)
 	t.Cleanup(func() {
 		cleanKassenfuehrungDB(t, db)

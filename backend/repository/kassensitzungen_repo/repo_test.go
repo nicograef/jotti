@@ -82,7 +82,7 @@ func insertEvent(t *testing.T, db *sql.DB, userID int, userName, eventType, subj
 // jeder Sitzungslisten-Eintrag den Gesamtumsatz und den Abschlusszeitpunkt aus dem
 // tagesabschluss-erstellt:v1-Event projiziert und die offene Sitzung ausblendet.
 func TestGetAbgeschlosseneKassensitzungen_MitUmsatzUndAbschlusszeit(t *testing.T) {
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
 	cleanDB(t, db)
 	defer cleanDB(t, db)
@@ -132,7 +132,7 @@ func TestGetAbgeschlosseneKassensitzungen_MitUmsatzUndAbschlusszeit(t *testing.T
 // GetOffeneKassensitzung liefert nil, wenn keine Sitzung offen ist: eine
 // abgeschlossene Sitzung ist keine offene.
 func TestGetOffeneKassensitzung_KeineOffene(t *testing.T) {
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
 	cleanDB(t, db)
 	defer cleanDB(t, db)

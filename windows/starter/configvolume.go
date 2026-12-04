@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -19,7 +20,7 @@ const configVolumePath = "/config/.env"
 const configHelperImage = "postgres:17.11"
 
 // errSecretFehltMitDaten signalisiert den Fail-Safe-Abbruch: vorhandene Daten, aber
-// nirgends ein Secret. run() gibt dafuer core.DiagnoseSecretFehltMitDaten aus statt
+// nirgends ein Secret. run(ctx) gibt dafuer core.DiagnoseSecretFehltMitDaten aus statt
 // der Sentinel-Meldung.
 var errSecretFehltMitDaten = errors.New("start abgebrochen: keine Zugangsdaten zu vorhandenen Daten gefunden")
 
@@ -29,12 +30,12 @@ var errSecretFehltMitDaten = errors.New("start abgebrochen: keine Zugangsdaten z
 // laufenden Daemon. Suchreihenfolge: Volume, dann localDirs; ein adoptierter Treffer
 // wird ins Volume geschrieben. Daten ohne Secret brechen den Start ab, statt sie
 // auszusperren.
-func materializeEnvFromVolume(envPath string, localDirs []string) error {
-	volumeContent, err := readConfigVolume()
+func materializeEnvFromVolume(ctx context.Context, envPath string, localDirs []string) error {
+	volumeContent, err := readConfigVolume(ctx)
 	if err != nil {
 		return err
 	}
-	dataExists, err := volumeExists(postgresDataVolume)
+	dataExists, err := volumeExists(ctx, postgresDataVolume)
 	if err != nil {
 		return err
 	}
@@ -43,7 +44,7 @@ func materializeEnvFromVolume(envPath string, localDirs []string) error {
 		return errSecretFehltMitDaten
 	}
 	if res.Seed {
-		if err := writeConfigVolume(res.Content); err != nil {
+		if err := writeConfigVolume(ctx, res.Content); err != nil {
 			return err
 		}
 		fmt.Println("Zugangsdaten im jotti-Datentresor gesichert.")
@@ -62,15 +63,15 @@ func readEnvCandidates(dirs []string) []string {
 
 // readConfigVolume liest die gespiegelte .env aus dem jotti-config-Volume. Leerer
 // String = kein Secret vorhanden; nur ein echter Docker-Fehler wird durchgereicht.
-func readConfigVolume() (string, error) {
-	exists, err := volumeExists(configVolume)
+func readConfigVolume(ctx context.Context) (string, error) {
+	exists, err := volumeExists(ctx, configVolume)
 	if err != nil {
 		return "", err
 	}
 	if !exists {
 		return "", nil // Volume fehlt → Erststart, ohne ein leeres Volume anzulegen
 	}
-	out, err := exec.Command("docker", "run", "--rm", "--entrypoint", "cat",
+	out, err := exec.CommandContext(ctx, "docker", "run", "--rm", "--entrypoint", "cat",
 		"-v", configVolume+":/config", configHelperImage, configVolumePath).Output()
 	if err != nil {
 		if _, ok := errors.AsType[*exec.ExitError](err); ok {
@@ -87,15 +88,15 @@ func readConfigVolume() (string, error) {
 // ("volume ... not created by Docker Compose"). Kein `external: true`: das wuerde
 // `down -v` verhindern und die Garantie brechen, dass das Secret die Daten nie
 // ueberlebt. Idempotent — Labels sind nach dem Anlegen unveraenderlich.
-func ensureConfigVolume() error {
-	exists, err := volumeExists(configVolume)
+func ensureConfigVolume(ctx context.Context) error {
+	exists, err := volumeExists(ctx, configVolume)
 	if err != nil {
 		return err
 	}
 	if exists {
 		return nil
 	}
-	out, err := exec.Command("docker", "volume", "create",
+	out, err := exec.CommandContext(ctx, "docker", "volume", "create",
 		"--label", "com.docker.compose.project="+composeProject,
 		"--label", "com.docker.compose.volume="+configVolumeKey,
 		configVolume).CombinedOutput()
@@ -105,11 +106,11 @@ func ensureConfigVolume() error {
 	return nil
 }
 
-func writeConfigVolume(content string) error {
-	if err := ensureConfigVolume(); err != nil {
+func writeConfigVolume(ctx context.Context, content string) error {
+	if err := ensureConfigVolume(ctx); err != nil {
 		return err
 	}
-	cmd := exec.Command("docker", "run", "--rm", "-i", "--entrypoint", "sh",
+	cmd := exec.CommandContext(ctx, "docker", "run", "--rm", "-i", "--entrypoint", "sh",
 		"-v", configVolume+":/config", configHelperImage, "-c", "cat > "+configVolumePath)
 	cmd.Stdin = strings.NewReader(content)
 	if out, err := cmd.CombinedOutput(); err != nil {

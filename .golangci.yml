@@ -239,8 +239,6 @@ linters:
         linters: [gocognit]
       - path: ^backend/db/db\.go$
         linters: [depguard]
-      - path: ^backend/db/dbtest/dbtest\.go$
-        linters: [noctx]
       - path: ^backend/db/db_test\.go$
         linters: [gocognit]
       - path: ^backend/domain/betreiber/betreiber\.go$
@@ -385,16 +383,8 @@ linters:
         linters: [gocognit]
       - path: ^resolver/main_test\.go$
         linters: [gocognit]
-      - path: ^reverse-proxy/main\.go$
-        linters: [noctx]
-      - path: ^reverse-proxy/probe\.go$
-        linters: [noctx]
-      - path: ^reverse-proxy/register\.go$
-        linters: [noctx]
       - path: ^windows/einzeldatei/internal/layout/layout_test\.go$
         linters: [gocognit]
-      - path: ^windows/einzeldatei/internal/postgres/cluster\.go$
-        linters: [noctx]
       - path: ^windows/einzeldatei/main\.go$
         linters: [contextcheck]
       - path: ^windows/einzeldatei/main\.go$
@@ -407,32 +397,10 @@ linters:
         linters: [errchkjson]
       - path: ^windows/relay/main\.go$
         linters: [gocognit]
-      - path: ^windows/relay/main\.go$
-        linters: [noctx]
       - path: ^windows/relay/main_test\.go$
         linters: [gocognit]
-      - path: ^windows/starter/admincode\.go$
-        linters: [noctx]
-      - path: ^windows/starter/backup\.go$
-        linters: [noctx]
-      - path: ^windows/starter/compose\.go$
-        linters: [noctx]
-      - path: ^windows/starter/configvolume\.go$
-        linters: [noctx]
-      - path: ^windows/starter/docker\.go$
-        linters: [noctx]
-      - path: ^windows/starter/host/firewall\.go$
-        linters: [noctx]
-      - path: ^windows/starter/host/lanip\.go$
-        linters: [noctx]
-      - path: ^windows/starter/host/ports\.go$
-        linters: [noctx]
-      - path: ^windows/starter/host/update\.go$
-        linters: [noctx]
       - path: ^windows/starter/main\.go$
         linters: [gocognit]
-      - path: ^windows/starter/ports\.go$
-        linters: [noctx]
 
 formatters:
   enable:

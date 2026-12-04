@@ -26,7 +26,7 @@ type einrichtungsUmgebung struct {
 
 func setupEinrichtung(t *testing.T) (Repository, *einrichtungsUmgebung, func(t *testing.T)) {
 	t.Helper()
-	database := dbtest.Open()
+	database := dbtest.Open(t.Context())
 
 	reset := func(t *testing.T) {
 		t.Helper()

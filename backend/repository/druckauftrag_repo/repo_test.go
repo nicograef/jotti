@@ -16,7 +16,7 @@ import (
 
 func setup(t *testing.T) (Repository, func(t *testing.T)) {
 	t.Helper()
-	database := dbtest.Open()
+	database := dbtest.Open(t.Context())
 
 	_, err := database.Exec("DELETE FROM druckauftraege")
 	if err != nil {

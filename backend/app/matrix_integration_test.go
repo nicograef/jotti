@@ -25,7 +25,7 @@ var alleRollen = []user.Role{user.AdminRole, user.ServiceleitungRole, user.Servi
 
 func setupMatrix(t *testing.T) (http.Handler, map[user.Role]string, func()) {
 	t.Helper()
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 
 	if _, err := db.Exec("DELETE FROM users"); err != nil {
 		t.Fatalf("users bereinigen: %v", err)

@@ -15,7 +15,7 @@ import (
 // TestComputeAbschlussSummen_AequivalenzMitSQLReporting guards that the Go closing sums (ComputeAbschlussSummen)
 // and the SQL aggregation (GetReportingStats via kj_extract_*) never diverge.
 func TestComputeAbschlussSummen_AequivalenzMitSQLReporting(t *testing.T) {
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
 	cleanDB(t, db)
 	defer cleanDB(t, db)

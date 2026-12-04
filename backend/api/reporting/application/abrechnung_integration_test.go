@@ -38,7 +38,7 @@ func cleanAbrechnungDB(t *testing.T, db *sql.DB) {
 
 func abrechnungSetup(t *testing.T) (*sql.DB, Query, int) {
 	t.Helper()
-	db := dbtest.Open()
+	db := dbtest.Open(t.Context())
 	cleanAbrechnungDB(t, db)
 	t.Cleanup(func() {
 		cleanAbrechnungDB(t, db)

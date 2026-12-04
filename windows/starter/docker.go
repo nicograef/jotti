@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os/exec"
 	"strings"
@@ -16,24 +17,24 @@ const dockerStartTimeout = 120 * time.Second
 
 // ensureDocker stellt den Docker-Daemon im Linux-Container-Modus sicher und
 // repariert haeufige Stoerungen selbst. Leerer String = Erfolg, sonst die Diagnose.
-func ensureDocker() string {
+func ensureDocker(ctx context.Context) string {
 	if _, err := exec.LookPath("docker"); err != nil {
 		return core.DiagnoseDockerCLIFehlt
 	}
 
-	osType, err := dockerOSType()
+	osType, err := dockerOSType(ctx)
 	if err != nil {
 		if ok, _ := fileExists(core.DockerDesktopPath); !ok {
 			return core.DiagnoseDockerNichtInstalliert
 		}
 		fmt.Println("Docker Desktop wird gestartet ...")
-		if err := startDockerDesktop(); err != nil {
+		if err := startDockerDesktop(ctx); err != nil {
 			return core.DiagnoseDockerStartFehlgeschlagen
 		}
-		if !waitForDockerDaemon(dockerStartTimeout) {
+		if !waitForDockerDaemon(ctx, dockerStartTimeout) {
 			return core.DiagnoseDockerStartFehlgeschlagen
 		}
-		osType, err = dockerOSType()
+		osType, err = dockerOSType(ctx)
 		if err != nil {
 			return core.DiagnoseDockerStartFehlgeschlagen
 		}
@@ -41,10 +42,10 @@ func ensureDocker() string {
 
 	if osType == "windows" {
 		fmt.Println("Docker laeuft im Windows-Container-Modus - schalte auf Linux-Container um ...")
-		if err := switchToLinuxEngine(); err != nil {
+		if err := switchToLinuxEngine(ctx); err != nil {
 			return core.DiagnoseEngineSwitchFehlgeschlagen
 		}
-		if osType, err = dockerOSType(); err != nil || osType == "windows" {
+		if osType, err = dockerOSType(ctx); err != nil || osType == "windows" {
 			return core.DiagnoseEngineSwitchFehlgeschlagen
 		}
 	}
@@ -52,23 +53,23 @@ func ensureDocker() string {
 	return ""
 }
 
-func dockerOSType() (string, error) {
-	out, err := exec.Command("docker", "info", "-f", "{{.OSType}}").Output()
+func dockerOSType(ctx context.Context) (string, error) {
+	out, err := exec.CommandContext(ctx, "docker", "info", "-f", "{{.OSType}}").Output()
 	if err != nil {
 		return "", err
 	}
 	return strings.TrimSpace(string(out)), nil
 }
 
-func startDockerDesktop() error {
-	return exec.Command(core.DockerDesktopPath).Start()
+func startDockerDesktop(ctx context.Context) error {
+	return exec.CommandContext(ctx, core.DockerDesktopPath).Start()
 }
 
-func waitForDockerDaemon(timeout time.Duration) bool {
+func waitForDockerDaemon(ctx context.Context, timeout time.Duration) bool {
 	fmt.Print("Warte auf den Docker-Daemon ")
 	deadline := time.Now().Add(timeout)
 	for time.Now().Before(deadline) {
-		if err := exec.Command("docker", "info").Run(); err == nil {
+		if err := exec.CommandContext(ctx, "docker", "info").Run(); err == nil {
 			fmt.Println(" bereit.")
 			return true
 		}
@@ -79,6 +80,6 @@ func waitForDockerDaemon(timeout time.Duration) bool {
 	return false
 }
 
-func switchToLinuxEngine() error {
-	return exec.Command(dockerCliPath, "-SwitchLinuxEngine").Run()
+func switchToLinuxEngine(ctx context.Context) error {
+	return exec.CommandContext(ctx, dockerCliPath, "-SwitchLinuxEngine").Run()
 }

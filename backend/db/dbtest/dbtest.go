@@ -3,6 +3,7 @@
 package dbtest
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"os"
@@ -15,7 +16,7 @@ import (
 // Open verbindet sich mit der Testdatenbank und beendet den Testprozess, wenn
 // keine Verbindung zustande kommt: ohne Datenbank ist kein Integrationstest
 // aussagekräftig.
-func Open() *sql.DB {
+func Open(ctx context.Context) *sql.DB {
 	host := envOrDefault("POSTGRES_HOST", "localhost")
 	port := envOrDefault("POSTGRES_PORT", "5432")
 	user := envOrDefault("POSTGRES_USER", "admin")
@@ -28,7 +29,7 @@ func Open() *sql.DB {
 		os.Exit(1)
 	}
 
-	err = db.Ping()
+	err = db.PingContext(ctx)
 	if err != nil {
 		fmt.Printf("Failed to ping Postgres: %v\n", err)
 		os.Exit(1)

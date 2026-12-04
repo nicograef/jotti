@@ -44,7 +44,7 @@ func cleanTischDB(t *testing.T, db *sql.DB) {
 
 func setupBestellungIntegration(t *testing.T) (ctx context.Context, cmd Command, db *sql.DB, userID, ksNr, tischID, produktID, varianteID int) {
 	t.Helper()
-	db = dbtest.Open()
+	db = dbtest.Open(t.Context())
 	cleanTischDB(t, db)
 	t.Cleanup(func() {
 		cleanTischDB(t, db)

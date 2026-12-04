@@ -1,6 +1,7 @@
 package host
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"net/http"
@@ -21,8 +22,8 @@ const (
 // hin. Jeder Fehler wird still verschluckt — der Check darf den Start nie stoeren.
 // Bewusst nur melden, nie automatisch aktualisieren (kein Auto-Update einer
 // laufenden Kasse).
-func NotifyIfUpdateAvailable(version string) {
-	latest, err := fetchLatestRelease(version)
+func NotifyIfUpdateAvailable(ctx context.Context, version string) {
+	latest, err := fetchLatestRelease(ctx, version)
 	if err != nil {
 		return
 	}
@@ -36,8 +37,8 @@ func NotifyIfUpdateAvailable(version string) {
 
 // fetchLatestRelease holt den tag_name des neuesten Releases. Der User-Agent ist
 // Pflicht — GitHub lehnt Requests ohne ab.
-func fetchLatestRelease(version string) (string, error) {
-	req, err := http.NewRequest(http.MethodGet, latestReleaseAPI, nil)
+func fetchLatestRelease(ctx context.Context, version string) (string, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, latestReleaseAPI, nil)
 	if err != nil {
 		return "", err
 	}

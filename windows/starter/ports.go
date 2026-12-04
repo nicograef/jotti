@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os/exec"
 	"strings"
@@ -10,16 +11,16 @@ import (
 
 // checkPorts prueft, ob 80/443 frei sind; leerer String = frei. Laeuft der eigene
 // reverse-proxy schon, ist die Belegung der Erfolgs-Fall und kein Fehlalarm.
-func checkPorts() string {
-	if reverseProxyRunning() {
+func checkPorts(ctx context.Context) string {
+	if reverseProxyRunning(ctx) {
 		fmt.Println("Der jotti-Stack laeuft bereits - Start ist idempotent.")
 		return ""
 	}
-	return host.CheckPorts([]int{80, 443})
+	return host.CheckPorts(ctx, []int{80, 443})
 }
 
-func reverseProxyRunning() bool {
-	out, err := exec.Command("docker", "inspect", "--format", "{{.State.Running}}", reverseProxyContainer).Output()
+func reverseProxyRunning(ctx context.Context) bool {
+	out, err := exec.CommandContext(ctx, "docker", "inspect", "--format", "{{.State.Running}}", reverseProxyContainer).Output()
 	if err != nil {
 		return false
 	}

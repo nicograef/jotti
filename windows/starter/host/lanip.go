@@ -1,6 +1,7 @@
 package host
 
 import (
+	"context"
 	"fmt"
 	"net"
 
@@ -9,8 +10,8 @@ import (
 
 // DetectLANIP ermittelt die LAN-IP fuer die Caddy-Konfiguration; ohne sie laeuft
 // der Start weiter, Caddy rendert dann nur die Fallback-Site.
-func DetectLANIP() string {
-	ip, err := core.SelectLANIP(outboundIP(), localInterfaces())
+func DetectLANIP(ctx context.Context) string {
+	ip, err := core.SelectLANIP(outboundIP(ctx), localInterfaces())
 	if err != nil {
 		fmt.Printf("Hinweis: LAN-IP konnte nicht ermittelt werden (%v) - die Zugangsadresse fuers WLAN "+
 			"erscheint erst, sobald eine LAN-IP erkannt wird.\n", err)
@@ -22,8 +23,8 @@ func DetectLANIP() string {
 
 // outboundIP liefert die IP des Default-Route-Interfaces ueber einen UDP-"Connect"
 // (es wird kein Paket gesendet).
-func outboundIP() string {
-	conn, err := net.Dial("udp", "1.1.1.1:80")
+func outboundIP(ctx context.Context) string {
+	conn, err := (&net.Dialer{}).DialContext(ctx, "udp", "1.1.1.1:80")
 	if err != nil {
 		return ""
 	}

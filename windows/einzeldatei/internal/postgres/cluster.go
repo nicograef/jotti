@@ -3,6 +3,7 @@
 package postgres
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -26,7 +27,7 @@ func (c Cluster) Initialized() bool {
 }
 
 // Init legt den Cluster mit ICU-Sortierung en-US und SCRAM-Anmeldung an.
-func (c Cluster) Init(user, password string) error {
+func (c Cluster) Init(ctx context.Context, user, password string) error {
 	pwfile, err := os.CreateTemp("", "jotti-pw-*")
 	if err != nil {
 		return err
@@ -39,7 +40,7 @@ func (c Cluster) Init(user, password string) error {
 	if err := pwfile.Close(); err != nil {
 		return err
 	}
-	return c.run("initdb",
+	return c.run(ctx, "initdb",
 		"-D", c.Data,
 		"-U", user,
 		"--pwfile="+pwfile.Name(),
@@ -53,24 +54,24 @@ func (c Cluster) Init(user, password string) error {
 
 // Start startet den Postmaster und wartet, bis er Verbindungen annimmt.
 // Einen verwaisten Postmaster, etwa nach einem abgestürzten Lauf, stoppt Start vorher mit -m fast.
-func (c Cluster) Start() error {
-	if c.Running() {
-		if err := c.Stop(); err != nil {
+func (c Cluster) Start(ctx context.Context) error {
+	if c.Running(ctx) {
+		if err := c.Stop(ctx); err != nil {
 			return fmt.Errorf("verwaisten Postmaster stoppen: %w", err)
 		}
 	}
 	opts := "-p " + strconv.Itoa(c.Port) + " -c listen_addresses=127.0.0.1"
-	return c.run("pg_ctl", "start", "-D", c.Data, "-w", "-t", "120", "-l", c.logFile(), "-o", opts)
+	return c.run(ctx, "pg_ctl", "start", "-D", c.Data, "-w", "-t", "120", "-l", c.logFile(), "-o", opts)
 }
 
 // Stop fährt den Postmaster mit -m fast herunter und wartet auf das Ende.
-func (c Cluster) Stop() error {
-	return c.run("pg_ctl", "stop", "-D", c.Data, "-m", "fast", "-w", "-t", "120")
+func (c Cluster) Stop(ctx context.Context) error {
+	return c.run(ctx, "pg_ctl", "stop", "-D", c.Data, "-m", "fast", "-w", "-t", "120")
 }
 
 // Running meldet, ob pg_ctl einen laufenden Postmaster für Data findet.
-func (c Cluster) Running() bool {
-	cmd := exec.Command(c.exe("pg_ctl"), "status", "-D", c.Data)
+func (c Cluster) Running(ctx context.Context) bool {
+	cmd := exec.CommandContext(ctx, c.exe("pg_ctl"), "status", "-D", c.Data)
 	return cmd.Run() == nil
 }
 
@@ -84,7 +85,7 @@ func (c Cluster) exe(name string) string {
 
 // run schreibt die Ausgabe in eine Datei statt in eine Pipe: Der Postmaster erbt die
 // Ausgabe-Handles von pg_ctl und hielte eine Pipe offen, bis er endet.
-func (c Cluster) run(name string, args ...string) error {
+func (c Cluster) run(ctx context.Context, name string, args ...string) error {
 	if err := os.MkdirAll(c.Logs, 0o750); err != nil {
 		return err
 	}
@@ -93,7 +94,7 @@ func (c Cluster) run(name string, args ...string) error {
 	if err != nil {
 		return err
 	}
-	cmd := exec.Command(c.exe(name), args...)
+	cmd := exec.CommandContext(ctx, c.exe(name), args...)
 	cmd.Stdout = out
 	cmd.Stderr = out
 	runErr := cmd.Run()

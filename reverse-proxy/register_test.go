@@ -18,7 +18,7 @@ func TestRegisterWithACMEDNS(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	state, err := registerWithACMEDNS(srv.Client(), srv.URL)
+	state, err := registerWithACMEDNS(t.Context(), srv.Client(), srv.URL)
 	if err != nil {
 		t.Fatalf("unerwarteter Fehler: %v", err)
 	}
@@ -34,7 +34,7 @@ func TestRegisterWithACMEDNSRejectsErrorStatus(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	if _, err := registerWithACMEDNS(srv.Client(), srv.URL); err == nil {
+	if _, err := registerWithACMEDNS(t.Context(), srv.Client(), srv.URL); err == nil {
 		t.Fatal("erwartete Fehler bei HTTP 429, bekam nil")
 	}
 }
