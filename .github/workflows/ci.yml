@@ -1,12 +1,19 @@
+# The `changes` job runs scripts/changed-areas.sh over scripts/areas, the map `make check` reads,
+# and each area job runs only when its area changed. A push diffs against its `before` commit.
+# The schedule and a manual dispatch run every area.
 name: CI
 
 # Every push on any branch, so a feature branch is measured while it is still a branch.
 on:
   push:
     branches: ['**']
-  # Public repo: a fork's push runs in the fork, so its PR needs this trigger.
+  # Public repo: a fork's push runs in the fork, so its PR needs this trigger. A same-repo PR's
+  # push has already run, so `changes`, `repo-checks` and `secrets` skip it, and the jobs behind them follow.
   pull_request:
     branches: [main]
+  # Advisories and gitleaks rules change without a code change; the schedule runs every area.
+  schedule:
+    - cron: '0 4 * * 1'
   # A full run of every job on one commit; make prod-release requires one on the tag commit.
   workflow_dispatch:
 
@@ -15,34 +22,37 @@ permissions:
   contents: read
 
 # The event name keeps a push run and a pull_request run from cancelling each other.
-# main keeps every run: the paths filter compares with the previous push, so a cancelled
-# run would hide its jobs behind a later green run.
+# main keeps every run: each push diffs against its own `before`, so a cancelled run
+# would leave its push unchecked.
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  # A same-repo PR skips it and every area job: the push run already checked the commit.
   changes:
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      backend: ${{ steps.changes.outputs.backend }}
-      frontend: ${{ steps.changes.outputs.frontend }}
-      database: ${{ steps.changes.outputs.database }}
-      resolver: ${{ steps.changes.outputs.resolver }}
-      proxy: ${{ steps.changes.outputs.proxy }}
-      windows: ${{ steps.changes.outputs.windows }}
-      einzeldatei: ${{ steps.changes.outputs.einzeldatei }}
-      website: ${{ steps.changes.outputs.website }}
-      scripts: ${{ steps.changes.outputs.scripts }}
-      e2e: ${{ steps.changes.outputs.e2e }}
-      # A dispatch run skips the paths filter and runs every job.
-      ci: ${{ github.event_name == 'workflow_dispatch' && 'true' || steps.changes.outputs.ci }}
+      backend: ${{ steps.areas.outputs.backend == 'true' }}
+      frontend: ${{ steps.areas.outputs.frontend == 'true' }}
+      database: ${{ steps.areas.outputs.database == 'true' }}
+      resolver: ${{ steps.areas.outputs.resolver == 'true' }}
+      proxy: ${{ steps.areas.outputs.proxy == 'true' }}
+      windows: ${{ steps.areas.outputs.windows == 'true' }}
+      einzeldatei: ${{ steps.areas.outputs.einzeldatei == 'true' }}
+      website: ${{ steps.areas.outputs.website == 'true' }}
+      scripts: ${{ steps.areas.outputs.scripts == 'true' }}
+      e2e: ${{ steps.areas.outputs.e2e == 'true' }}
+      ci: ${{ steps.areas.outputs.ci == 'true' }}
       golangci-lint: ${{ steps.lint-version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Full history puts the base commit and origin/main on disk for the diff.
+          fetch-depth: 0
       # scripts/setup-dev-tools.sh holds the pin, so CI and a dev machine run one golangci-lint.
       - name: Read the golangci-lint version
         id: lint-version
@@ -50,93 +60,16 @@ jobs:
           VERSION="$(sed -n 's/^GOLANGCI_LINT_VERSION="\(.*\)"$/\1/p' scripts/setup-dev-tools.sh)"
           [ -n "$VERSION" ] || { echo "No GOLANGCI_LINT_VERSION in scripts/setup-dev-tools.sh."; exit 1; }
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-      - name: Check for changes
-        if: ${{ github.event_name != 'workflow_dispatch' }}
-        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
-        id: changes
-        with:
-          filters: |
-            backend:
-              - 'backend/**'
-              - 'go.work'
-              - 'go.work.sum'
-              - 'scripts/setup-dev-tools.sh'
-              - '.golangci.yml'
-              - 'Makefile'
-            frontend:
-              - 'frontend/**'
-              - '.node-version'
-            database:
-              - 'database/**'
-              # the restore drill in upgrade-path
-              - 'docker-compose.prod.yml'
-              - 'scripts/prod-backup-verify.sh'
-              - 'scripts/lib.sh'
-            resolver:
-              - 'resolver/**'
-              - 'backend/go.mod'
-              - 'go.work'
-              - 'go.work.sum'
-              - 'scripts/setup-dev-tools.sh'
-              - '.golangci.yml'
-              - 'Makefile'
-            proxy:
-              - 'reverse-proxy/**'
-              - 'backend/go.mod'
-              - 'go.work'
-              - 'go.work.sum'
-              - 'scripts/setup-dev-tools.sh'
-              - '.golangci.yml'
-              - 'Makefile'
-            windows:
-              - 'windows/**'
-              # the starter's stack contract test reads them
-              - 'docker-compose.local.yml'
-              - 'docker-compose.release.yml'
-              - 'packaging/windows/**'
-              - 'backend/go.mod'
-              - 'go.work'
-              - 'go.work.sum'
-              - 'scripts/setup-dev-tools.sh'
-              - '.golangci.yml'
-              - 'Makefile'
-            # Everything jotti.exe embeds or builds from.
-            einzeldatei:
-              - 'windows/**'
-              - 'backend/**'
-              - 'reverse-proxy/**'
-              - 'frontend/**'
-              - 'database/migrations/**'
-              - 'scripts/einzeldatei-*.sh'
-              - '.node-version'
-              - 'go.work'
-              - 'go.work.sum'
-              - 'scripts/setup-dev-tools.sh'
-              - '.golangci.yml'
-              - 'Makefile'
-            website:
-              - 'website/**'
-              - 'docs/**'
-              - 'TERMS.md'
-              - 'Makefile'
-              - 'reverse-proxy/Dockerfile*'
-              - '.node-version'
-            scripts:
-              - 'scripts/**'
-            # Everything the E2E stack builds from, plus the suite itself.
-            e2e:
-              - 'e2e/**'
-              - 'docker-compose.e2e.yml'
-              - 'backend/**'
-              - 'frontend/**'
-              - 'database/**'
-              - 'reverse-proxy/**'
-              - '.node-version'
-              - 'scripts/e2e-stack.sh'
-              - 'scripts/lib.sh'
-              - 'Makefile'
-            ci:
-              - '.github/workflows/ci.yml'
+      # bash runs with pipefail, so a failing selector fails the job instead of selecting nothing.
+      - name: Select the changed areas
+        id: areas
+        shell: bash
+        env:
+          ALL: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ "$ALL" = true ]; then set -- --all; else set -- --base "$BASE"; fi
+          scripts/changed-areas.sh "$@" | sed 's/$/=true/' | tee -a "$GITHUB_OUTPUT"
 
   backend-ci:
     needs: changes
@@ -566,9 +499,10 @@ jobs:
         run: shellcheck -x scripts/*.sh
 
   # Repo-wide gates that belong to no single component: the check-*.sh scripts,
-  # actionlint, zizmor and the repo-wide Prettier check. Unconditional: every gate reads the whole
-  # tree, so no path filter narrows it correctly.
+  # actionlint, zizmor and the repo-wide Prettier check. Always-on: every gate reads the whole
+  # tree, so no area narrows it correctly.
   repo-checks:
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -630,9 +564,11 @@ jobs:
       - name: Check formatting
         run: make check-format
 
-  # Every push: a secret can land in any file. Reviewed false positives carry their
+  # Every push, fork PR and scheduled run: a secret can land in any file, and the weekly run
+  # applies new gitleaks rules to the old commits. Reviewed false positives carry their
   # fingerprint in .gitleaksignore.
   secrets:
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -880,3 +816,35 @@ jobs:
             e2e/playwright-report/
             e2e/test-results/
           retention-days: 7
+
+  # The one job a required check names: skipped jobs pass, a failed or cancelled one fails it.
+  ci-ok:
+    if: ${{ always() }}
+    needs:
+      - changes
+      - backend-ci
+      - backend-golangci
+      - resolver-ci
+      - local-proxy-ci
+      - windows-ci
+      - windows-native
+      - einzeldatei-ci
+      - einzeldatei-build
+      - einzeldatei-windows
+      - frontend-ci
+      - website-ci
+      - shellcheck-ci
+      - repo-checks
+      - secrets
+      - backend-integration-tests
+      - upgrade-path
+      - e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed or skipped
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: $RESULTS"
+          case " $RESULTS " in *" failure "*|*" cancelled "*) exit 1 ;; esac
