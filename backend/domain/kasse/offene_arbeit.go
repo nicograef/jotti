@@ -10,7 +10,7 @@ func IstEigenePosition(pos Position, userID int) bool {
 	return pos.BestellerUserID == userID
 }
 
-// AnzahlEigeneOffenePositionen: "offen" bedeutet "noch nicht kassiert" (siehe docs/decisions.md D01);
+// AnzahlEigeneOffenePositionen: "offen" bedeutet "noch nicht kassiert", jotti kennt keinen Ausgabe-Status;
 // der tischweite offene Saldo fließt bewusst nicht ein. Schichtübergabe ist implizit — kassiert
 // eine Kollegin eine eigene Position, verschwindet sie aus der Unbezahlt-Liste.
 func AnzahlEigeneOffenePositionen(session TischSession, userID int) int {

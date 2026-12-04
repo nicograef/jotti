@@ -347,7 +347,7 @@ func TestBuildSeedDaten_DirektverkaufFesteSubjects(t *testing.T) {
 	}
 }
 
-// TestBuildSeedDaten_PfandKennzeichenEingefroren prüft D20: Jede v2-Verkaufsposition trägt
+// TestBuildSeedDaten_PfandKennzeichenEingefroren: Jede v2-Verkaufsposition trägt
 // das Pfand-Kennzeichen ihres Produkts, obwohl die Bestellung es nicht mitführt.
 func TestBuildSeedDaten_PfandKennzeichenEingefroren(t *testing.T) {
 	s, daten := buildTestDaten(t)
@@ -377,7 +377,7 @@ func TestBuildSeedDaten_PfandKennzeichenEingefroren(t *testing.T) {
 	}
 }
 
-// TestBuildSeedDaten_AutoPfand prüft D23 wie der Warenkorb: Jede Bestellung und jeder Verkauf
+// TestBuildSeedDaten_AutoPfand prüft wie der Warenkorb: Jede Bestellung und jeder Verkauf
 // einer verknüpften Variante trägt ihr Pfand je Stück in genau einer Pfand-Position.
 func TestBuildSeedDaten_AutoPfand(t *testing.T) {
 	s, daten := buildTestDaten(t)

@@ -26,7 +26,7 @@ var direktverkaufGetaetigtV1DataSchema = z.Struct(z.Shape{
 	"Kommentar":         z.String().TestFunc(zeichen.Max(100)),
 })
 
-// DirektverkaufGetaetigtV2Data is v1 plus the Pfand flag and the optional Positionskommentar (D22)
+// DirektverkaufGetaetigtV2Data is v1 plus the Pfand flag and the optional Positionskommentar
 // per position. A reader that ignores both reads either version as DirektverkaufGetaetigtV1Data.
 type DirektverkaufGetaetigtV2Data struct {
 	VerkaufID         string                            `json:"verkaufId"`

@@ -2,8 +2,8 @@ import { useState } from 'react'
 
 import { type MengenSteuerung, useMengen } from './use-mengen'
 
-// Eine Auswahl samt Kommentaren und Idempotenz-Schlüssel des logischen Vorgangs
-// (D08). Die Seite hält alles, damit es das Aus- und Einhängen der
+// Eine Auswahl samt Kommentaren und Idempotenz-Schlüssel des logischen Vorgangs;
+// zurückgesetzt wird je Vorgang, nie beim Schließen. Die Seite hält alles, damit es das Aus- und Einhängen der
 // Tab-Inhalte übersteht: ein Retry trägt so denselben Inhalt und Schlüssel.
 export interface Vorgang<K extends string | number> {
   steuerung: MengenSteuerung<K>

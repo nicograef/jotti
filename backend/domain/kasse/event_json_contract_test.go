@@ -242,7 +242,7 @@ func TestEventContract_BestellungAufgenommenV1(t *testing.T) {
 	assertJSONKeyPresent(t, data, "kommentar")
 }
 
-// D22: the Positionskommentar is an additive optional key; an event without it keeps the frozen bytes.
+// The Positionskommentar is the one additive optional key in place of a new version; an event without it keeps the frozen bytes.
 func TestEventContract_BestellungAufgenommenV1_Positionskommentar(t *testing.T) {
 	const altLit = `{
 		"bestellungId":    "11111111-1111-4111-8111-111111111111",
@@ -572,7 +572,7 @@ func TestEventContract_DirektverkaufGetaetigtV2(t *testing.T) {
 	assertPosition(t, v1.Positionen[0])
 }
 
-// D22: the Positionskommentar is an additive optional key; an event without it keeps the frozen bytes.
+// The Positionskommentar is the one additive optional key in place of a new version; an event without it keeps the frozen bytes.
 func TestEventContract_DirektverkaufGetaetigtV2_Positionskommentar(t *testing.T) {
 	const altLit = `{
 		"verkaufId":         "88888888-8888-4888-8888-888888888888",

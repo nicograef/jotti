@@ -17,6 +17,7 @@
 #   auswerten  prints the values of <tsv> and fails when one is missing or over its threshold:
 #              groesse_bytes 120000000, erststart_s 60, folgestart_s 15,
 #              defender_echtzeitschutz not true, defender_funde over 0.
+#              Over the size threshold, trim the Postgres selection first; never compress.
 #
 # Environment:
 #   EINZELDATEI_TIMEOUT   seconds to wait for health, app and the Enter prompt, default 180

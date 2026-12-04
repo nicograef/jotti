@@ -29,7 +29,7 @@ const (
 )
 
 // Pfand marks the Varianten the Pfandrückgabe offers; Zahlung and Direktverkauf freeze it per
-// position, so a later change never touches a booked Vorgang (D20).
+// position, so a later change never touches a booked Vorgang.
 type Produkt struct {
 	ID         int
 	Name       string

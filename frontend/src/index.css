@@ -94,7 +94,7 @@
   /* olive-700, WCAG-AA-Text (4,5:1) auf der Disabled-Flaeche */
   --warn: oklch(0.769 0.188 70.08);
   /* amber-500, Warn-Flaeche fuer irreversible Routine-Bestaetigungen —
-     distinkt von destruktiv-Rot und primaer-Gruen (docs/decisions.md D04) */
+     distinkt von destruktiv-Rot und primaer-Gruen; nur fuer Aktionsflaechen, nie fuer Hinweiskarten */
   --warn-foreground: oklch(0.279 0.077 45.635);
   /* amber-950, dunkler Text auf der Warn-Flaeche: 7:1, WCAG AA/AAA */
   --border: oklch(0.93 0.007 106.5);
@@ -130,7 +130,8 @@
   /* olive-600, wie --ring */
 
   /* Spektral-Marke (Light) — wertidentisch aus website/src/styles/brand.css,
-     nur für Wortmarke, Glows, Skeletons und Hairlines. Die
+     nur an vier Stellen: Wortmarke, Glows, Skeletons und Hairlines; nie an der
+     Status-Ampel, damit jede Farbe eine Bedeutung behält. Die
      --sp-*-text-Varianten der Website haben in der App keinen Konsumenten. */
   --sp-red: #d24a2a;
   --sp-orange: #c8781e;

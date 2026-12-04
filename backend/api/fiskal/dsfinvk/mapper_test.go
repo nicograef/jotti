@@ -1124,7 +1124,7 @@ func TestMapPfandrueckgabeUndStorno(t *testing.T) {
 
 // TestMapPfandVerkaufTraegtGvTypPfand guards the Anhang C GV_TYP "Pfand" on the Pfand lines of a
 // v2 sale and of its Warenrücknahme, which takes the flag from the sale. A v1 sale carries no
-// flag, so its Pfand line stays "Umsatz" (D20).
+// flag, so its Pfand line stays "Umsatz".
 func TestMapPfandVerkaufTraegtGvTypPfand(t *testing.T) {
 	const (
 		zahlungID   = "e1e1e1e1-e1e1-4e1e-8e1e-e1e1e1e1e1e1"

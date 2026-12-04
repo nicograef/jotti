@@ -67,7 +67,7 @@ async function login(context, zugangsdaten) {
 }
 
 // Querformat-Tablet (≥ 1024 px): löst das zweispaltige Layout ab `lg` aus — den
-// Service-Split-Screen (siehe docs/decisions.md D08) und das Sidebar-Layout der
+// Service-Split-Screen mit dauerhafter Abschluss-Spalte und das Sidebar-Layout der
 // Admin-Motive. `produkte` (Tablet) und `produktverwaltung` (Desktop) zeigen
 // deshalb bewusst dasselbe Design auf zwei Geräteklassen.
 const tabletLandscape = {

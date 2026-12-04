@@ -689,7 +689,7 @@ func pfandVariantenIndex(produkte []produkt) map[int]bool {
 }
 
 // pfandZielIndex maps each linking variant to its Pfand variant and checks every link with the
-// production rule (D23).
+// production rule: a Pfand variant of the same tax rate, no Kombi.
 func pfandZielIndex(produkte []produkt) (map[int]int, error) {
 	katalog := make([]produktDomain.Produkt, len(produkte))
 	produktJeVariante := map[int]int{}

@@ -225,7 +225,7 @@ func createStationsAuftraegeFromData(
 }
 
 // unmarshalPositionenOhnePfand drops the Pfand positions: Pfand is money, not work for kitchen or bar, so no
-// Arbeitsbon or Abholbon lists it (D26).
+// Arbeitsbon or Abholbon lists it. The flag comes from master data; that reinterprets no event, as a Bon is no Beleg.
 func unmarshalPositionenOhnePfand(evt event.Event, pfandVarianten map[int]bool) (arbeitsbonDaten, bool) {
 	data, err := event.Decode[positionenMitKommentarEventData](evt)
 	if err != nil {

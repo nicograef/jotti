@@ -53,7 +53,7 @@ type variante struct {
 	Name       string
 	PreisCents int
 	Status     produktDomain.Status
-	// PfandVarianteID is the Pfand the cart adds per unit (D23); 0 means none.
+	// PfandVarianteID is the Pfand the cart adds per unit as a visible position; 0 means none.
 	PfandVarianteID int
 }
 
@@ -80,7 +80,7 @@ type druckstationKonfig struct {
 	Bonmodus  druckstation.Bonmodus
 }
 
-// zusatzdruckerKonfig ist ein Zusatzdrucker im Drehbuch (D24): Die Arbeitsbons der zugeordneten
+// zusatzdruckerKonfig ist ein Zusatzdrucker im Drehbuch: Die Arbeitsbons der zugeordneten
 // Produkte drucken dort statt an der Station ihrer Kategorie. Die ID vergibt die Datenbank.
 type zusatzdruckerKonfig struct {
 	Name      string
@@ -261,7 +261,7 @@ func pos(varianteID, menge int) bestellposten {
 	return bestellposten{VarianteID: varianteID, Menge: menge}
 }
 
-// kommentiert ist ein Bestellposten mit Positionskommentar (D22).
+// kommentiert ist ein Bestellposten mit Positionskommentar.
 func kommentiert(varianteID, menge int, kommentar string) bestellposten {
 	return bestellposten{VarianteID: varianteID, Menge: menge, Kommentar: kommentar}
 }
@@ -346,7 +346,8 @@ const (
 
 // demoSzenario liefert die Stammdaten und das vollständige 3-Tage-Drehbuch:
 // Freitag (ruhiger Eröffnungsabend) und Samstag (Haupttag) abgeschlossen,
-// Sonntag (aktueller Tag) offen.
+// Sonntag (aktueller Tag) offen. Es ist das einzige Drehbuch, damit jede E2E-Spec
+// aus demselben Zustand startet; einen anderen stellt die Spec selbst her.
 func demoSzenario() szenario {
 	return szenario{
 		Benutzer: []benutzer{

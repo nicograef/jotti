@@ -1,4 +1,5 @@
-// Two-column Service layout from lg (docs/decisions.md D07/D08), rendered only there; useIsMobile decides in the caller.
+// Two-column Service layout from lg, rendered only there: useIsMobile mounts each Abschluss in drawer or column, never both,
+// so its state and idempotency key exist once.
 // `h-full` takes the height from the page's height-bounded flex container, so header or tab height changes need no calc.
 export function ServiceSplitLayout({
   auswahl,

@@ -25,5 +25,5 @@ Danach werden die benötigten Größen in die Kopien übernommen.
 | `jotti-symbol.png`                      | Freigestelltes J, transparenter Hintergrund               | Website (`website/src/assets/`, importiert von `Landing.astro` und `LiveDemo.tsx`)      |
 
 Die Master hier und die Kopien unter `website/` tragen den Spektral-Verlauf, `frontend/public/icons/`
-das grüne `J`. Die Vier-Stellen-Regel ([D06](../docs/decisions.md)) deckt die Icon-Assets nicht ab.
+das grüne `J`. Die Vier-Stellen-Regel für Spektral im App-Frontend (`frontend/src/index.css`) deckt die Icon-Assets nicht ab.
 Wer die Master ungeprüft in alle Kopien schiebt, tauscht das App-Favicon aus.

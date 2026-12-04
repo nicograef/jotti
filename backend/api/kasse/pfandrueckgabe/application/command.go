@@ -34,8 +34,8 @@ type tischRepo interface {
 	GetTisch(ctx context.Context, id int) (tisch.Tisch, error)
 }
 
-// Command books the pure Pfandrückgabe and its Storno, a Vorgang of its own (D19). A Rückgabe
-// settled with a Zahlung or a Direktverkauf is written by those commands.
+// Command books the pure Pfandrückgabe and its Storno, a signed Vorgang with its own stream; the event type carries the
+// payout, prices stay positive. A Rückgabe settled with a Zahlung or a Direktverkauf is written by those commands.
 type Command struct {
 	EventRepo           eventRepo
 	ProduktRepo         produktRepo

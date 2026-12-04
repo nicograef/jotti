@@ -113,7 +113,8 @@ updates:
   # scripts/check-pins.sh requires one version per image across Dockerfiles and
   # compose files, so both ecosystems share one multi-ecosystem PR. Postgres is
   # ignored in both: its pins are bumped by hand across every place check-pins.sh
-  # reads (compose files, workflows, scripts, the Windows starter), see D15.
+  # reads (compose files, workflows, scripts, the Windows starter). Postgres stays on 17
+  # until a tested upgrade path exists for Linux and Windows.
   - package-ecosystem: 'docker'
     directories:
       - '/backend'

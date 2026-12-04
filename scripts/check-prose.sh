@@ -19,7 +19,7 @@ cd "$PROJECT_ROOT"
 
 ALLOWLIST="scripts/check-prose.allow"
 
-PATTERN='(bisher|bisherige[nrs]?|früher|frühere[nrs]?|frueher|fruehere[nrs]?|bislang|vormals|neuerdings|Phase [0-9]+|NEU[0-9]{2}|Muster [0-9]+|Befund #[0-9]*|Design-Handoff|design_handoff|Seit Version [0-9]+|Ab Version [0-9]+)'
+PATTERN='(bisher|bisherige[nrs]?|früher|frühere[nrs]?|frueher|fruehere[nrs]?|bislang|vormals|neuerdings|Phase [0-9]+|NEU[0-9]{2}|Muster [0-9]+|Befund #[0-9]*|Design-Handoff|design_handoff|Seit Version [0-9]+|Ab Version [0-9]+|D[0-9]{2})'
 
 PROSE_MAX_WORDS=20
 PROSE_MAX_PARA_LINES=3
@@ -224,7 +224,7 @@ for file in "${files[@]}"; do
   done
   [[ "$skip" -eq 1 ]] && continue
 
-  if hits="$(grep -inwE "$PATTERN" "$file" 2>/dev/null)"; then
+  if hits="$(grep -inwIE "$PATTERN" "$file" 2>/dev/null)"; then
     while IFS= read -r hit; do
       error "$file:$hit"
     done <<<"$hits"

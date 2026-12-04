@@ -24,7 +24,8 @@ const buttonVariants = cva(
         // a locked action carries no destructive affordance and must keep AA in dark mode.
         destructive:
           "bg-destructive/10 text-destructive shadow-xs hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 disabled:bg-disabled disabled:text-disabled-foreground dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
-        // Solid amber for irreversible but routine confirmations such as closing the Kasse (docs/decisions.md D04).
+        // Solid amber for irreversible but routine confirmations such as closing the Kasse, on trigger and AlertDialogAction.
+        // Each colour carries one meaning: destructive deletes, warn is irreversible routine, primary green is reversible.
         warn: "bg-warn text-warn-foreground shadow-xs hover:bg-warn/90 disabled:opacity-50",
         // Solid destructive fill for confirming irreversible deletions in an AlertDialog.
         // The --destructive-solid-foreground token carries its own AA contrast (light: white, dark: red-950).

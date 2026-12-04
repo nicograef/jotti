@@ -91,7 +91,7 @@ Sie läuft auf Windows 10 22H2 und Windows 11, nur auf x64.
 - Der LAN-Modus des Reverse-Proxy-Programms wird importierbar; Container und Einzeldatei erzeugen dieselbe Caddy-Konfiguration.
 - Einziger Unterschied der Konfiguration ist das Upstream-Ziel: Loopback statt Container-Name.
 - Das Relay bleibt ein reiner Transport und spricht das Backend über dieselben Relay-Endpunkte an.
-- D18 bleibt wahr: Caddy terminiert TLS, leitet die API weiter und liefert die App aus.
+- Es bleibt dabei: Caddy terminiert TLS, leitet die API weiter und liefert die App aus.
 - Programmordner und Datenverzeichnis sind getrennt; ein Update ersetzt nur den Programmordner.
 - Das Datenverzeichnis ist dasselbe, das heute Zugangsdaten und Backups hält.
 
@@ -107,7 +107,7 @@ Sie läuft auf Windows 10 22H2 und Windows 11, nur auf x64.
 - Migrationen laufen beim Start mit golang-migrate als Bibliothek, aus denselben eingebetteten Dateien und derselben Versionstabelle.
 - Schema, Freeze-Regeln, Schutz-Trigger, REVOKE, sqlc, Abfragen und Sperren bleiben genau, wie sie sind.
 - Append-only erzwingen dieselben Trigger wie auf jedem Server; es gibt keine zweite Schutzlogik.
-- Die Postgres-Version ist dieselbe 17.x wie in allen Compose-Stacks; die Pin-Prüfung liest auch sie (D15).
+- Die Postgres-Version ist dieselbe 17.x wie in allen Compose-Stacks; die Pin-Prüfung liest auch sie.
 
 ### TLS und grüne Adresse
 
@@ -168,7 +168,7 @@ Aus dem Starter wird die Einzeldatei selbst; ihr Manifest verlangt wie heute Adm
 - Mit ihm entfallen Starter, die Release-Compose-Datei und die Windows-Hilfsskripte.
 - `docker-compose.local.yml` bleibt für den LAN-Betrieb unter Linux mit `make local-up`.
 - Das eigenständige Relay bleibt für Server und für Drucker in einem anderen Netz.
-- Die Einzeldatei bekommt einen eigenen Prüf-Job oder tritt der Windows-Matrix bei, wie D13 es verlangt.
+- Die Einzeldatei bekommt einen eigenen Prüf-Job oder tritt der Windows-Matrix bei, wie die Gate-Regel in `AGENTS.md` es verlangt.
 
 ### Build und Release
 
@@ -209,9 +209,9 @@ Getestet wird äußeres Verhalten an öffentlichen Schnittstellen; erwartete Wer
 - Automatische Updates einer laufenden Kasse.
 - Tray-Symbol, MSI-Installer und Einträge im Startmenü.
 - Autostart beim Hochfahren des Rechners.
-- Ein Upgrade auf einen höheren Postgres-Major; D15 gilt unverändert.
+- Ein Upgrade auf einen höheren Postgres-Major; Postgres bleibt auf 17.
 - Laufende Backups außer Haus aus der Einzeldatei.
-- Hardware-TSE; D09 gilt unverändert.
+- Hardware-TSE, ein Nicht-Ziel in `docs/anforderungen.md`.
 - Eine grüne Adresse ohne Internet; der Resolver bleibt zentral.
 
 ## Further Notes
@@ -228,8 +228,7 @@ Vorgeschlagene Einträge für `docs/language.md`:
 Bei Umsetzung ändern sich Leitfaden Installation, Aktualisieren, Datenaufbewahrung und Fehlersuche sowie die Kurzanleitung.
 Ebenso ändern sich Systemüberblick der Verfahrensdokumentation und Betriebsteil des Handbuchs.
 
-Entfällt das Docker-ZIP, wird die Zahl der Compose-Dateien in D13 falsch und braucht eine Umformulierung.
-D15 erstreckt sich dann auch auf die eingebettete Postgres-Version.
+Der Postgres-Pin erstreckt sich auch auf die eingebettete Postgres-Version.
 
 Entscheidungen des Owners:
 

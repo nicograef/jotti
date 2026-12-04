@@ -12,8 +12,8 @@ import {
 
 // Zahlung = Geldbörse, nie ein Kartenterminal: jotti kann keine Kartenzahlung.
 //
-// Reporting-Copy nennt „pro Servicekraft" (R-04), nie eine Abrechnung pro Tisch
-// — siehe docs/decisions.md D02.
+// Reporting-Copy nennt „pro Servicekraft" (R-04), nie eine Abrechnung pro Tisch:
+// R-03 ist ein Nicht-Ziel (docs/anforderungen.md).
 
 interface Feature {
   Icon: LucideIcon

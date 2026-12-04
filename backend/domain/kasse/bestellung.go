@@ -59,14 +59,14 @@ type PositionV2EventData struct {
 }
 
 // KommentiertePositionEventData is the position of bestellung-aufgenommen:v1: the base form plus
-// the optional Positionskommentar, omitted when empty so a position without it keeps the frozen bytes (D22).
+// the optional Positionskommentar, omitted when empty so a position without it keeps the frozen bytes.
 type KommentiertePositionEventData struct {
 	PositionEventData
 	Kommentar string `json:"kommentar,omitempty"`
 }
 
 // KommentiertePositionV2EventData is the position of direktverkauf-getaetigt:v2: the v2 form plus
-// the optional Positionskommentar, omitted when empty (D22).
+// the optional Positionskommentar, omitted when empty. It reaches no Zahlung, TSE data or export.
 type KommentiertePositionV2EventData struct {
 	PositionV2EventData
 	Kommentar string `json:"kommentar,omitempty"`

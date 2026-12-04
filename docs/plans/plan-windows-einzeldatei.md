@@ -16,7 +16,7 @@ Phase 6 ist das Go/Stop-Gate: Alle späteren Phasen hängen davon ab. Es entsche
 - **Modul.** Neues Go-Modul `windows/einzeldatei` (`github.com/nicograef/jotti/windows/einzeldatei`, go 1.27.3), Programmdatei `jotti.exe`.
   Es steht in `go.work`. `replace` auf `../../backend`, `../../reverse-proxy`, `../starter` und `../relay` hält `go mod tidy` und govulncheck mit `GOWORK=off` lauffähig.
   Jede `replace`-Zeile kommt mit dem ersten Import ihres Moduls.
-- **D13.** Das Modul bekommt ein eigenes Ziel `check-einzeldatei`, einen eigenen CI-Job `einzeldatei-ci` und einen eigenen Pfadfilter `einzeldatei`.
+- **Eigenes Prüfziel.** Das Modul bekommt ein eigenes Ziel `check-einzeldatei`, einen eigenen CI-Job `einzeldatei-ci` und einen eigenen Pfadfilter `einzeldatei`.
   Der Matrix `windows-ci` tritt es nicht bei, weil sein Pfadfilter auch Backend, Proxy, Frontend und Migrationen umfasst.
 - **Keine Migration, keine Event- oder API-Änderung.** Schema, sqlc, Abfragen, Trigger und REVOKE bleiben unverändert.
   Der Plan belegt keine Nummer; die nächste freie ab 17 bleibt für die anderen Pläne.
@@ -26,7 +26,7 @@ Phase 6 ist das Go/Stop-Gate: Alle späteren Phasen hängen davon ab. Es entsche
 - **Assets.** `scripts/einzeldatei-assets.sh` füllt das gitignorierte `windows/einzeldatei/assets/files/`.
   Hinein kommen die gekürzten Postgres-Binaries als `postgres.zip`, der App-Build als `app/` und die Migrationen als `migrations/`.
   `windows/einzeldatei/assets — FS` bettet `all:files` ein; das eingecheckte `files/.gitkeep` hält `make check-einzeldatei` ohne Assets lauffähig.
-- **Pins.** `scripts/einzeldatei-assets.sh` pinnt `POSTGRES_WINDOWS_VERSION` (17.11) mit SHA-256; `scripts/check-pins.sh` gleicht sie mit dem `postgres:`-Tag ab (D15).
+- **Pins.** `scripts/einzeldatei-assets.sh` pinnt `POSTGRES_WINDOWS_VERSION` (17.11) mit SHA-256; `scripts/check-pins.sh` gleicht sie mit dem `postgres:`-Tag ab.
   golang-migrate v4.20.1 wie `database/migrate/Dockerfile`; Caddy v2.11.7, `caddy-dns/acmedns` v0.7.0 und `mholt/caddy-ratelimit` v0.1.0 wie `reverse-proxy/Dockerfile`.
   `check-pins.sh` gleicht auch die Caddy-Versionen ab.
 - **Ablage.** Der Programmordner `%ProgramFiles%\jotti\<version>\` hält `jotti.exe`, `postgres\` und `app\`, behalten werden die aktuelle und die vorige Version.
@@ -38,7 +38,7 @@ Phase 6 ist das Go/Stop-Gate: Alle späteren Phasen hängen davon ab. Es entsche
   initdb läuft mit `-E UTF8 --locale=C --locale-provider=icu --icu-locale=en-US --auth=scram-sha-256` und dem Benutzer und Passwort aus `.env`.
 - **Migrationen.** golang-migrate als Bibliothek mit `source/iofs` und `database/pgx/v5` nutzt dieselbe Tabelle `schema_migrations` wie das Migrate-Image.
 - **Caddy im Prozess.** `windows/einzeldatei/internal/proxy — Run()` adaptiert die erzeugte Caddyfile und lädt sie mit `caddy.Load`.
-  D18 gilt: Caddy terminiert TLS, leitet `/api/` weiter und liefert die App aus; nur Upstream, App-Wurzel und Speicherort unterscheiden sich vom Container.
+  Wie im Container terminiert Caddy TLS, leitet `/api/` weiter und liefert die App aus; nur Upstream, App-Wurzel und Speicherort unterscheiden sich vom Container.
   Die Einzeldatei nutzt nur die LAN-Konfiguration; Stufe 1 rendert sie ohne Install-State, also nur mit der Fallback-Site und interner CA.
 - **Dienst.** Der Windows-Dienst `jotti` startet manuell und läuft unter dem virtuellen Konto `NT SERVICE\jotti`.
   Sein Binary ist `<Programmordner>\jotti.exe dienst`. `golang.org/x/sys/windows/svc` und `svc/mgr` liefern Dienst und Registrierung.
@@ -81,7 +81,7 @@ Phase 6 ist das Go/Stop-Gate: Alle späteren Phasen hängen davon ab. Es entsche
 
 Entschieden von Nico am 7. November:
 
-- Caddy liefert die App auch in der Einzeldatei aus (D18 bleibt); neu bewertet wird das nur, wenn die Datei wegen Caddy über 120 MB kommt.
+- Caddy liefert die App auch in der Einzeldatei aus; neu bewertet wird das nur, wenn die Datei wegen Caddy über 120 MB kommt.
 - Nico hat keinen Windows-PC. Was nur ein echter PC prüft, deckt der Windows-Runner der CI ab, so weit er reicht:
   - Defender misst Phase 5 mit eingeschaltetem Echtzeitschutz; lässt er sich nicht einschalten, gilt das Kriterium als nicht messbar und das Gate fragt Nico.
   - Die Verzeichnisrechte aus #174 prüft ein Test auf dem Windows-Runner mit echten Rechten (`icacls`).
@@ -91,10 +91,10 @@ Entschieden von Nico am 7. November:
 - Für alle übrigen Fragen unten gilt die jeweilige Empfehlung.
 
 
-1. **D18 oder Backend liefert die App.** Der Plan behält Caddy (D18) und damit eine Proxy-Konfiguration für Container und Einzeldatei.
+1. **Caddy oder Backend liefert die App.** Der Plan behält Caddy und damit eine Proxy-Konfiguration für Container und Einzeldatei.
    Alternative: Das Backend liefert App und TLS selbst (certmagic mit acme-dns), Caddy entfällt in der Einzeldatei.
    Gewinn: geschätzt 20–30 MB weniger Dateigröße und eine Schicht weniger im Prozess (Schätzung, nicht gemessen).
-   Preis: Header, CSP, Rate-Limit und Fallback-CA gäbe es zweimal, in Caddyfile und Go, und sie liefen still auseinander; D18 bräche für Windows.
+   Preis: Header, CSP, Rate-Limit und Fallback-CA gäbe es zweimal, in Caddyfile und Go, und sie liefen still auseinander; Caddy wäre auf Windows nicht mehr der einzige Auslieferer.
    Empfehlung: Caddy behalten; neu entscheiden nur, wenn Phase 5 die 120 MB wegen Caddy reißt.
 2. **Runner ist kein Windows 10/11.** GitHub bietet für x64 nur Windows-Server-Images (`windows-2025`); die Messung läuft dort.
    Empfehlung: Nico prüft vor dem ersten Release mit `jotti.exe` einmal auf Windows 10 22H2 und Windows 11.
@@ -305,15 +305,15 @@ Entschieden von Nico am 7. November:
 ### Context
 
 - `/tmp/einzeldatei-messung/messung.tsv` aus dem Messlauf von Phase 5; Format `<schlüssel>\t<wert>` je Zeile.
-- `docs/decisions.md` — die nächste freie D-Nummer bei der Landung.
+- `scripts/einzeldatei-smoke.sh` — die Schwellen im Kopfkommentar.
 
 ### What to build
 
 - Das Gate entscheidet automatisch: Halten alle vier Messwerte ihre Schwelle, ist das Go. So hat Nico es am 7. November festgelegt.
 - Reißt ein Wert, versucht die Lane zuerst die Abhilfen des Plans, etwa die Postgres-Allowlist zu kürzen, und misst neu. Erst wenn danach noch ein Wert reißt, legt die Session Nico die Messwerte vor; Nico entscheidet dann Go oder Stop.
-- Die Session hängt das Ergebnis als Zeile an `docs/decisions.md` an.
+- Die Session hält das Ergebnis im Kopfkommentar von `scripts/einzeldatei-smoke.sh` fest.
   Bei Go: Der Windows-Weg ist die Einzeldatei mit eingebettetem Postgres 17, Caddy im Prozess und Windows-Dienst.
-  Bei Stop: kein Einzeldatei-Weg, begründet mit den gerissenen Schwellen. Dann landet nur diese Zeile; der Branch `plan/windows-einzeldatei` bleibt ungemergt stehen.
+  Bei Stop: kein Einzeldatei-Weg, begründet mit den gerissenen Schwellen. Dann landet nur dieser Kommentar; der Branch `plan/windows-einzeldatei` bleibt ungemergt stehen.
 
 ### Acceptance criteria
 
@@ -321,7 +321,7 @@ Entschieden von Nico am 7. November:
 - [x] Der erste Start erreicht die Anmeldeseite in höchstens 60 s: `LC_ALL=C awk -F'\t' '$1=="erststart_s"{f=1; exit !($2<=60)} END{if(!f) exit 1}' /tmp/einzeldatei-messung/messung.tsv`
 - [x] Ein späterer Start erreicht sie in höchstens 15 s: `LC_ALL=C awk -F'\t' '$1=="folgestart_s"{f=1; exit !($2<=15)} END{if(!f) exit 1}' /tmp/einzeldatei-messung/messung.tsv`
 - [x] Defender lief mit Echtzeitschutz und hat nichts gemeldet: `LC_ALL=C awk -F'\t' '$1=="defender_echtzeitschutz"&&$2=="true"{e=1} $1=="defender_funde"&&$2==0{f=1} END{exit !(e&&f)}' /tmp/einzeldatei-messung/messung.tsv`
-- [x] Das Ergebnis steht als Zeile in den Entscheidungen: `grep -n 'Einzeldatei' docs/decisions.md`
+- [x] Das Ergebnis steht im Kopfkommentar: `grep -n 'Postgres selection' scripts/einzeldatei-smoke.sh`
 
 ## Phase 7: LAN-Modus als importierbares Paket
 
@@ -545,7 +545,7 @@ Entschieden von Nico am 7. November:
 
 - `docs/leitfaden/installation.md`, `aktualisieren.md`, `aktualisieren-backups.md`, `datenaufbewahrung.md`, `fehlersuche.md`, `haeufige-fragen.md`, `veranstaltungstag.md` — nennen heute `jotti-start.exe` und Docker Desktop.
 - `packaging/windows/KURZANLEITUNG.md`, `docs/verfahrensdokumentation.md`, `docs/handbuch.md`, `docs/language.md`.
-- `docs/decisions.md` — D15 (Postgres-Pins), D13 (Compose-Dateien).
+- `.github/dependabot.yml`, `scripts/check-pins.sh` — Postgres-Pins; `AGENTS.md` — Gate (Compose-Dateien).
 - `.github/workflows/release.yml` — Windows-Assets.
 
 ### What to build
@@ -556,16 +556,16 @@ Entschieden von Nico am 7. November:
 - Die Kurzanleitung im ZIP verweist auf `jotti.exe` und die Übernahme.
 - Die Verfahrensdokumentation beschreibt im Systemüberblick die Einzeldatei; das Handbuch beschreibt im Betriebsteil Dienst, Datenverzeichnis und Backups.
 - `docs/language.md` bekommt Einzeldatei und Übernahme mit Definition und zu vermeidenden Wörtern aus dem PRD.
-- D15 wird umformuliert: Die Pins gelten auch für die eingebettete Postgres-Version, und weder Linux noch Windows hat einen Major-Upgrade-Pfad.
-  Die Zeile nennt keine Windows-Installationsart, damit Phase 14 sie nicht erneut ändern muss.
-- Code-Signatur nach Nicos Entscheidung, festgehalten als neue Entscheidungszeile:
+- Die Postgres-Kommentare in `.github/dependabot.yml` und `scripts/check-pins.sh` sagen: Die Pins gelten auch für die eingebettete Postgres-Version, und weder Linux noch Windows hat einen Major-Upgrade-Pfad.
+  Sie nennen keine Windows-Installationsart, damit Phase 14 sie nicht erneut ändern muss.
+- Code-Signatur nach Nicos Entscheidung, festgehalten als Kommentar in `.github/workflows/release.yml`:
   - Bei Kauf signiert `release.yml` `jotti-<version>.exe` mit dem Zertifikat aus einem Repository-Secret, bevor es angehängt wird.
   - Bei „unsigniert" erklärt der Leitfaden den SmartScreen-Dialog „Weitere Informationen", dann „Trotzdem ausführen".
 - Nach dem letzten Push startet `gh workflow run release.yml --ref <Branch>` den Probelauf.
 
 ### Acceptance criteria
 
-- [ ] Die Signatur-Entscheidung steht in den Entscheidungen: `grep -n 'Code-Signatur' docs/decisions.md`
+- [ ] Die Signatur-Entscheidung steht im Release-Workflow: `grep -n 'Code-Signatur' .github/workflows/release.yml`
 - [ ] Installation, Update, Aufbewahrung und Fehlersuche beschreiben `jotti.exe`: `for f in installation aktualisieren datenaufbewahrung fehlersuche; do grep -q 'jotti.exe' "docs/leitfaden/$f.md" || exit 1; done`
 - [ ] Doku-Gates, Links, Sprache und Format sind grün: `make check-repo check-format`
 - [ ] Die Website baut mit den geänderten Seiten: `make website-check`
@@ -581,7 +581,7 @@ Entschieden von Nico am 7. November:
 - `windows/starter` — ganzes Modul; `core` und `host` nutzt die Einzeldatei.
 - `Makefile — release-windows`, `build-starter-windows`, `starter-syso`, `check-starter`, `check`, `GO_MODULES`.
 - `.github/workflows/ci.yml — changes.windows`, `windows-ci`; `release.yml` — ZIP und Smoke-Test auf der Release-Compose; `security-scans.yml — vuln-scan-go`.
-- `scripts/check-compose-twins.sh`, `scripts/check-language.sh` (Regel 1b), `scripts/check-pins.sh`, `docs/decisions.md — D13`.
+- `scripts/check-compose-twins.sh`, `scripts/check-language.sh` (Regel 1b), `scripts/check-pins.sh`, `AGENTS.md` — Gate.
 
 ### What to build
 
@@ -591,7 +591,6 @@ Entschieden von Nico am 7. November:
 - Makefile: `release-windows`, `build-starter-windows`, `starter-syso` und `check-starter` entfallen; `GO_MODULES` und `check` folgen.
 - CI: `windows-ci` prüft nur noch `relay`, der Filter `windows` verliert Compose- und Packaging-Pfade, `security-scans.yml` verliert den Starter.
 - `release.yml` hängt nur noch `jotti-<version>.exe` an und testet die Images mit `docker-compose.local.yml` und `--no-build` nach Umtaggen (offene Frage 10).
-- D13 wird umformuliert: Das Beispiel für die Matrix nennt nur noch das Windows-Relay.
 - Leitfaden und Handbuch verlieren den Übergangsweg über das ZIP; die Übernahme bleibt beschrieben.
 - Nach dem letzten Push startet `gh workflow run release.yml --ref <Branch>` den Probelauf.
 

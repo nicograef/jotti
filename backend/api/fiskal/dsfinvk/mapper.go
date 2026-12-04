@@ -19,7 +19,7 @@ const (
 	bonTypSonstige   = "AVSonstige"   // Anhang B: other "anderer Vorgang" (Tagesabschluss), cash-neutral
 	gvTypUmsatz      = "Umsatz"       // Anhang C: realised revenue at line level
 	// Anhang C: the Pfand line of a sale and its Warenrücknahme. Only the v2 sale events carry the
-	// Pfand flag per position; v1 sale lines stay "Umsatz" (docs/decisions.md D20).
+	// Pfand flag per position; v1 sale lines stay "Umsatz", since master data would reinterpret old events.
 	gvTypPfand = "Pfand"
 	// Anhang C: Pfand paid out to the guest, a negative Entgeltminderung at the Pfand
 	// product's VAT rate (Tz. 4.2.5).

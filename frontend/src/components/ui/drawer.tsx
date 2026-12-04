@@ -1,5 +1,5 @@
-// Bottom sheet on Radix Dialog without vaul, whose scroll lock breaks the installed iOS PWA; its layout contract
-// binds below lg (docs/decisions.md D03). From lg it renders as a centred modal via lg: overrides (docs/decisions.md D08).
+// The app's only bottom sheet, on Radix Dialog without vaul: vaul's scrollTo(0, 0) breaks the installed iOS PWA. Below lg
+// max-h-[85dvh], safe-area padding, DrawerBody as sole scroller, no swipe or handle; changing it needs proof on a real iOS PWA.
 import * as React from 'react'
 import { Dialog as DrawerPrimitive } from 'radix-ui'
 

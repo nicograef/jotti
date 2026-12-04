@@ -51,7 +51,7 @@
   --color-brand-solid-hover: var(--brand-green-hover);
 }
 
-/* Bewegungs- und Verlaufs-Bausteine (siehe docs/decisions.md D05). Keyframes
+/* Bewegungs- und Verlaufs-Bausteine, durchgehend Progressive Enhancement. Keyframes
    stehen außerhalb der Layer (globaler Namespace); prefers-reduced-motion
    neutralisiert alle Animationen am Dateiende. */
 

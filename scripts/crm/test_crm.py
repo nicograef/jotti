@@ -127,7 +127,7 @@ TOPICS = {
             "title": "Kartenzahlung",
             "kind": "wunsch",
             "status": "abgelehnt",
-            "ref": "D03",
+            "ref": "#78",
             "mention": [
                 {"org": "zweiter-verein", "source": "gh:30", "on": dt.date(2026, 1, 12), "answered": True},
             ],
@@ -287,7 +287,7 @@ Wünsche, Fehlerberichte und Fragen aus den Mails und GitHub-Issues der Vereine,
 
 | Wunsch        | Vereine | Entscheidung |
 | ------------- | ------: | ------------ |
-| Kartenzahlung |       1 | D03          |
+| Kartenzahlung |       1 | #78          |
 
 ## Offen
 

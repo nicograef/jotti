@@ -31,7 +31,7 @@ Non-goals: `docs/produktbeschreibung.md` (product scope) and `docs/anforderungen
 Production instances hold data under a retention duty. Persisted data (the existing DB schema, event JSON) is never changed.
 
 - DB schema: changes only as a new additive migration `NN_<name>.up.sql`, numbered in sequence, forward-only, no down migrations. `01_initial.up.sql` is frozen. Rules and reasons: `database/migrations/README.md`.
-- Event formats: the event JSON contracts are frozen, guarded by `backend/domain/kasse/event_json_contract_test.go`. A change is a new event version (`:vN`). The only edit in place is an additive optional field omitted when empty, approved as a line in `docs/decisions.md`. Old events are never migrated or reinterpreted.
+- Event formats: the event JSON contracts are frozen, guarded by `backend/domain/kasse/event_json_contract_test.go`. A change is a new event version (`:vN`). The only edit in place is an additive optional field omitted when empty. It needs my approval and a case in the contract test. Old events are never migrated or reinterpreted.
 - Backend API: endpoints and formats may change when the frontend and the print relay follow in the same release. They ship together, so the API has no versions.
 
 ## Product conservatism
@@ -43,10 +43,8 @@ jotti stays minimal for volunteers who operate it under stress. A feature must j
   - recording what paper, a shout or trust already covers
   - configurability nobody asked for
   - features built in advance
-- Field feedback beats feature ideas. A feature the field exposes as ballast is a removal candidate. Precedent: D01 in `docs/decisions.md`.
+- Field feedback beats feature ideas. A feature the field exposes as ballast is a removal candidate. Precedent: the Ausgabe status, removed because nothing depended on it.
 - What meets a real need (compliance, field feedback, the core workflow) is built completely.
-- `docs/decisions.md` holds one line per binding decision. A line may be reworded, but its decision stays the same. A superseded line keeps its place and gets "ersetzt durch DNN". This file is the one exception to the current-state rule.
-- A decision line never carries a file path. It names the concept, so a rename or move cannot make it false.
 
 ## Start
 
@@ -65,3 +63,4 @@ make up                           # dev stack via docker compose, frontend on ht
 - `make verify`: the full gate; it starts its own Postgres on port 5432.
 - `make lint` after a code change.
 - Each module has its own check target (`make help`); run it for the touched modules, `make check` before landing.
+- Each Go module keeps its own `check-<module>` target and never `check-%`. In CI it gets its own job or joins a matrix with the same path filter. Every Compose file sets `name:`.

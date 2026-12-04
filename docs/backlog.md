@@ -34,6 +34,9 @@ Offene Produktentscheidungen und Folgekandidaten ohne Release-Bezug.
 
 ## Folgekandidaten
 
+- [ ] Frontend-Bezeichner der Domäne nach Regel 5 der Sprachkonventionen umbenennen, als ein Change, der nichts
+      anderes tut. Vorziehen, wenn ein fachlicher Change die Variantenliste oder die Produktverwaltung ohnehin
+      umschreibt.
 - [ ] `scripts/check-ui-labels.sh` prüft das Vorkommen zitierter Bedienelemente in `frontend/src`;
       ein Zitat, das nur als Bezeichner oder Kommentar vorkommt, läuft durch. Treffer in
       Bezeichnern und Kommentaren ausschließen — schärfer ginge es nur gegen gerenderte Texte.
@@ -43,8 +46,8 @@ Offene Produktentscheidungen und Folgekandidaten ohne Release-Bezug.
       abbilden; den unterscheidenden Fall deckt nur der Integrationstest. Abbildbar machen.
 - [ ] `tisch_sessions.unbezahlte_positionen` persistiert `[]kasse.Position` (ohne JSON-Tags,
       PascalCase-Schlüssel) als Projektion; außerhalb des Event-Vertragsgates, ein Umbenennen der
-      Felder wäre ein Bruch persistierter Daten. Guard ergänzen oder in `docs/decisions.md`
-      festhalten.
+      Felder wäre ein Bruch persistierter Daten. Guard ergänzen oder als Kommentar am
+      Projektionstyp festhalten.
 - [ ] `api/auth/http/command_handler.go` ruft `user.PasswordSchema.Required()` auf dem geteilten
       Paket-Schema auf (zog mutiert in place) — latente Falle, heute ohne Auswirkung. Eine Kopie
       verwenden.

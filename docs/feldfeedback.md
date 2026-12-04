@@ -20,24 +20,24 @@ Wünsche, Fehlerberichte und Fragen aus den Mails und GitHub-Issues der Vereine,
 
 ## Umgesetzt
 
-| Wunsch                                                  | Vereine | Umsetzung                                                                                                                            |
-| ------------------------------------------------------- | ------: | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Gläserpfand: Rückgabe und Verrechnung                   |       3 | [CHANGELOG.md](../CHANGELOG.md), [Belege und Steuersätze](leitfaden/belege-steuersaetze.md)                                          |
-| Erster Login dokumentiert                               |       2 | Leitfaden „Installation" und README                                                                                                  |
-| Reihenfolge von Produkten und Varianten festlegen       |       2 | S-01                                                                                                                                 |
-| Anfrageformular ohne Mailprogramm oder ohne Annahmesatz |       1 | Kopier-Fallback und Annahmesatz im Formular der Website                                                                              |
-| Ausgabe-Schritt streichen                               |       1 | D01                                                                                                                                  |
-| Ausgabestationen unabhängig von Produktkategorien       |       1 | Piepton entfernt, „Kein Bon" im Direktverkauf; Zusatzdrucker je Produkt (D24), [#146](https://github.com/nicograef/jotti/issues/146) |
-| Bedienung ohne lokales WLAN, Handys über Mobilfunk      |       1 | Leitfaden „Self-Hosting"                                                                                                             |
-| Bestellkommentar erscheint auf allen Arbeitsbons        |       1 | D22, [#145](https://github.com/nicograef/jotti/issues/145)                                                                           |
-| Direktverkauf ohne Tisch                                |       1 | K-24                                                                                                                                 |
-| Einzelbon pro Stück                                     |       1 | K-25 (Bonmodus am Abholbon)                                                                                                          |
-| Kategorie-Auswahl über der Produktliste                 |       1 | D10 (Kategorie-Pills)                                                                                                                |
-| Lange Produktnamen am Handy umbrechen                   |       1 | Q-01                                                                                                                                 |
-| Liste bewährter Bondrucker                              |       1 | Leitfaden „Installation"                                                                                                             |
-| Neuinstallation scheitert (Migration, pnpm 11)          |       1 | behoben                                                                                                                              |
-| README nannte nicht vorhandene Funktionen               |       1 | behoben                                                                                                                              |
-| Rückgeldberechnung                                      |       1 | K-10                                                                                                                                 |
+| Wunsch                                                  | Vereine | Umsetzung                                                                                                                      |
+| ------------------------------------------------------- | ------: | ------------------------------------------------------------------------------------------------------------------------------ |
+| Gläserpfand: Rückgabe und Verrechnung                   |       3 | [CHANGELOG.md](../CHANGELOG.md), [Belege und Steuersätze](leitfaden/belege-steuersaetze.md)                                    |
+| Erster Login dokumentiert                               |       2 | Leitfaden „Installation" und README                                                                                            |
+| Reihenfolge von Produkten und Varianten festlegen       |       2 | S-01                                                                                                                           |
+| Anfrageformular ohne Mailprogramm oder ohne Annahmesatz |       1 | Kopier-Fallback und Annahmesatz im Formular der Website                                                                        |
+| Ausgabe-Schritt streichen                               |       1 | Ausgabe-Status entfernt                                                                                                        |
+| Ausgabestationen unabhängig von Produktkategorien       |       1 | Piepton entfernt, „Kein Bon" im Direktverkauf; Zusatzdrucker je Produkt, [#146](https://github.com/nicograef/jotti/issues/146) |
+| Bedienung ohne lokales WLAN, Handys über Mobilfunk      |       1 | Leitfaden „Self-Hosting"                                                                                                       |
+| Bestellkommentar erscheint auf allen Arbeitsbons        |       1 | Positionskommentar, [#145](https://github.com/nicograef/jotti/issues/145)                                                      |
+| Direktverkauf ohne Tisch                                |       1 | K-24                                                                                                                           |
+| Einzelbon pro Stück                                     |       1 | K-25 (Bonmodus am Abholbon)                                                                                                    |
+| Kategorie-Auswahl über der Produktliste                 |       1 | Kategorie-Pills                                                                                                                |
+| Lange Produktnamen am Handy umbrechen                   |       1 | Q-01                                                                                                                           |
+| Liste bewährter Bondrucker                              |       1 | Leitfaden „Installation"                                                                                                       |
+| Neuinstallation scheitert (Migration, pnpm 11)          |       1 | behoben                                                                                                                        |
+| README nannte nicht vorhandene Funktionen               |       1 | behoben                                                                                                                        |
+| Rückgeldberechnung                                      |       1 | K-10                                                                                                                           |
 
 ## Abgelehnt
 
@@ -45,12 +45,12 @@ Wünsche, Fehlerberichte und Fragen aus den Mails und GitHub-Issues der Vereine,
 | ------------------------------------------- | ------: | ---------------------------------------------------------------------------------- |
 | Mehrtägiger Betrieb ganz ohne Internet      |       2 | Nicht-Ziel in [anforderungen.md](anforderungen.md)                                 |
 | Beleg per E-Mail statt Bondrucker           |       1 | Nicht-Ziel in [anforderungen.md](anforderungen.md)                                 |
-| Hardware-TSE gegen die laufenden TSE-Kosten |       1 | [D09](decisions.md)                                                                |
+| Hardware-TSE gegen die laufenden TSE-Kosten |       1 | [Nicht-Ziel](anforderungen.md#nicht-ziele)                                         |
 | Helferdeckel                                |       1 | Nicht-Ziel in [anforderungen.md](anforderungen.md)                                 |
 | Höchstmenge je Produkt mit Verkaufsstopp    |       1 | Nicht-Ziel in [anforderungen.md](anforderungen.md)                                 |
 | Laufende Bewirtung im Vereinsheim           |       1 | Nicht-Ziel in [anforderungen.md](anforderungen.md)                                 |
-| Nutzung in Österreich                       |       1 | [D16](decisions.md): erlaubt, aber nur mit deutschem Fiskalrecht und deutscher TSE |
-| Produktebene über der Variantenliste        |       1 | [D10](decisions.md)                                                                |
+| Nutzung in Österreich                       |       1 | [Nicht-Ziel](anforderungen.md#nicht-ziele): erlaubt, nur mit deutschem Fiskalrecht |
+| Produktebene über der Variantenliste        |       1 | [Nicht-Ziel](anforderungen.md#nicht-ziele)                                         |
 | Vereinslogo auf dem Bon                     |       1 | Nicht-Ziel in [anforderungen.md](anforderungen.md)                                 |
 
 ## Offen
@@ -67,18 +67,18 @@ Wünsche, Fehlerberichte und Fragen aus den Mails und GitHub-Issues der Vereine,
 
 ## Wiederkehrende Fragen
 
-| Frage                                                        | Vereine | Antwort steht in                                                      |
-| ------------------------------------------------------------ | ------: | --------------------------------------------------------------------- |
-| Braucht jotti am Fest Internet?                              |       3 | Leitfaden „Häufige Fragen"                                            |
-| Wo bekommen wir Zugangsdaten, Freigabe oder Lizenz?          |       3 | Leitfaden „Häufige Fragen", Website „Für Vereine"                     |
-| Dürfen Vereine aus Österreich oder der Schweiz jotti nutzen? |       2 | Leitfaden „Häufige Fragen", [D16](decisions.md)                       |
-| Nehmen wir die aktuelle Version oder warten wir auf 1.0?     |       2 | Leitfaden „Häufige Fragen"                                            |
-| Darf ein Partnerverein unsere Installation mitnutzen?        |       1 | Leitfaden „Häufige Fragen"                                            |
-| Gibt es eine Demo oder ein Testsystem?                       |       1 | Leitfaden „Häufige Fragen"                                            |
-| Läuft jotti bei schwachem Netz stabil?                       |       1 | Leitfaden „Häufige Fragen"                                            |
-| Was passiert bei Stromausfall?                               |       1 | Leitfaden „Häufige Fragen"                                            |
-| Welche Bondrucker passen?                                    |       1 | Leitfaden „Installation"                                              |
-| Welche Rechtsform gibt eine Ortsgruppe eines Verbands an?    |       1 | [TERMS.md § 2](../TERMS.md)                                           |
-| Wie aktualisieren wir jotti?                                 |       1 | Leitfaden „Aktualisieren"                                             |
-| Wie läuft ein mehrtägiges Fest?                              |       1 | Leitfaden „Der Veranstaltungstag"                                     |
-| Wie verhält sich jotti unter hoher Last?                     |       1 | Leitfaden „Häufige Fragen"; Messung offen in [backlog.md](backlog.md) |
+| Frage                                                        | Vereine | Antwort steht in                                                       |
+| ------------------------------------------------------------ | ------: | ---------------------------------------------------------------------- |
+| Braucht jotti am Fest Internet?                              |       3 | Leitfaden „Häufige Fragen"                                             |
+| Wo bekommen wir Zugangsdaten, Freigabe oder Lizenz?          |       3 | Leitfaden „Häufige Fragen", Website „Für Vereine"                      |
+| Dürfen Vereine aus Österreich oder der Schweiz jotti nutzen? |       2 | Leitfaden „Häufige Fragen", [Nicht-Ziel](anforderungen.md#nicht-ziele) |
+| Nehmen wir die aktuelle Version oder warten wir auf 1.0?     |       2 | Leitfaden „Häufige Fragen"                                             |
+| Darf ein Partnerverein unsere Installation mitnutzen?        |       1 | Leitfaden „Häufige Fragen"                                             |
+| Gibt es eine Demo oder ein Testsystem?                       |       1 | Leitfaden „Häufige Fragen"                                             |
+| Läuft jotti bei schwachem Netz stabil?                       |       1 | Leitfaden „Häufige Fragen"                                             |
+| Was passiert bei Stromausfall?                               |       1 | Leitfaden „Häufige Fragen"                                             |
+| Welche Bondrucker passen?                                    |       1 | Leitfaden „Installation"                                               |
+| Welche Rechtsform gibt eine Ortsgruppe eines Verbands an?    |       1 | [TERMS.md § 2](../TERMS.md)                                            |
+| Wie aktualisieren wir jotti?                                 |       1 | Leitfaden „Aktualisieren"                                              |
+| Wie läuft ein mehrtägiges Fest?                              |       1 | Leitfaden „Der Veranstaltungstag"                                      |
+| Wie verhält sich jotti unter hoher Last?                     |       1 | Leitfaden „Häufige Fragen"; Messung offen in [backlog.md](backlog.md)  |

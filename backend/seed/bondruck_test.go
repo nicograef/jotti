@@ -190,7 +190,7 @@ func TestBuildDruckauftraege_ReferenzenUndPayloads(t *testing.T) {
 		}
 	}
 
-	// D24: Die zugeordneten Produkte drucken ihre Arbeitsbons am Zusatzdrucker.
+	// Die zugeordneten Produkte drucken ihre Arbeitsbons am Zusatzdrucker.
 	if len(zusatzdruckerBons) == 0 {
 		t.Error("kein Zusatzdrucker im Drehbuch")
 	}

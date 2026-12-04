@@ -18,6 +18,8 @@ Fachbegriffe der Domäne mit ihrer Entsprechung in Go, TypeScript, JSON, API-Pfa
 | `VerschiebeProdukt`, `VerschiebeVariante` (Repository)                                                                            | Verschieben ist der unter „Reihenfolge" definierte Admin-Vorgang.                                                                                                           |
 | `SortiereVariantenAlphabetisch` (Repository und sqlc), `NormalisiereProduktReihenfolge`, `NormalisiereVarianteReihenfolge` (sqlc) | Sortieren ist der unter „Reihenfolge" definierte Admin-Vorgang.                                                                                                             |
 
+5. **Frontend-Bezeichner der Domäne sind deutsch.** Komponenten, Typen, Props, Handler, Dateinamen und Verzeichnisse im App-Frontend folgen Regel 1. Endpunkt-Pfade bleiben, wie sie sind, auch `/favorit-hinzufuegen` und `/favorit-entfernen`. Deutsche Endpunkt-Verben stehen für Vorgänge, die ein Kassenwart benennt; englische für Stammdaten-CRUD, Konfiguration, Queries und Benutzerverwaltung.
+
 ## Namenskonventionen pro Schicht
 
 | Schicht                   | Sprache  | Konvention                 | Beispiel                                                                       |
