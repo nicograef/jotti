@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "overrides": [
+    // Ratchet: value only shrinks
+    {
+      "files": ["src/components/AnfrageFormular.tsx"],
+      "rules": {
+        "complexity": ["error", 16]
+      }
+    }
+  ]
+}
