@@ -93,6 +93,35 @@ function renderSpalte(fake = backend()) {
   return { fake, verkaufAbgeschlossen }
 }
 
+function ErhaltenResetHarness() {
+  const [leer, setLeer] = useState(false)
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          setLeer((v) => !v)
+        }}
+      >
+        toggle
+      </button>
+      <DirektverkaufAbschlussHarness
+        pfandProdukte={[]}
+        pfandAusgezahlt={vi.fn<() => void>()}
+        variant="spalte"
+        receiptItems={leer ? [] : receiptItems}
+        positionen={leer ? [] : positionen}
+        totalCents={leer ? 0 : 700}
+        verkaufAbgeschlossen={vi.fn<() => void>()}
+        verkaufVerworfen={vi.fn<() => void>()}
+      />
+    </>
+  )
+}
+
+const abschliessen = () =>
+  screen.getByRole('button', { name: 'Verkauf abschließen' })
+
 describe('DirektverkaufAbschluss (Spalte)', () => {
   it('zeigt im Leerzustand einen Hinweis und deaktiviert den Aktionsbutton', () => {
     renderWithBackend(
@@ -221,32 +250,7 @@ describe('DirektverkaufAbschluss (Spalte)', () => {
   it('setzt Erhalten beim neuen Vorgang zurück (kein Übertrag)', async () => {
     const user = userEvent.setup()
 
-    function Harness() {
-      const [leer, setLeer] = useState(false)
-      return (
-        <>
-          <button
-            type="button"
-            onClick={() => {
-              setLeer((v) => !v)
-            }}
-          >
-            toggle
-          </button>
-          <DirektverkaufAbschlussHarness
-            pfandProdukte={[]}
-            pfandAusgezahlt={vi.fn<() => void>()}
-            variant="spalte"
-            receiptItems={leer ? [] : receiptItems}
-            positionen={leer ? [] : positionen}
-            totalCents={leer ? 0 : 700}
-            verkaufAbgeschlossen={vi.fn<() => void>()}
-            verkaufVerworfen={vi.fn<() => void>()}
-          />
-        </>
-      )
-    }
-    renderWithBackend(<Harness />, backend())
+    renderWithBackend(<ErhaltenResetHarness />, backend())
 
     await user.type(screen.getByLabelText('Erhalten'), '10,00')
     expect(screen.getByLabelText('Erhalten')).toHaveValue('10,00')
@@ -271,9 +275,6 @@ describe('DirektverkaufAbschluss (Spalte)', () => {
     )
     const verkaeufe = () =>
       fake.bodies('service/direktverkauf-taetigen') as DirektverkaufTaetigen[]
-
-    const abschliessen = () =>
-      screen.getByRole('button', { name: 'Verkauf abschließen' })
 
     await user.click(abschliessen())
     await waitFor(() => {

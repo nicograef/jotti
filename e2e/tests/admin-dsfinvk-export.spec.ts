@@ -43,7 +43,7 @@ test.describe('Admin lädt den DSFinV-K-Export herunter', () => {
       downloadPath,
       'Download muss eine lokale Datei erzeugen',
     ).toBeTruthy()
-    const archiv = await readFile(downloadPath ?? '')
+    const archiv = await readFile(downloadPath)
     expect(
       archiv.subarray(0, 4).toString('hex'),
       'Download muss ein ZIP-Archiv sein (Signatur PK, 0x03, 0x04)',

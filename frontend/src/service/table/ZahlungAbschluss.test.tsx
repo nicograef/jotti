@@ -316,20 +316,20 @@ describe('ZahlungAbschluss (Spalte)', () => {
     await hinzufuegen()
     await kassieren(4)
 
-    const [erste, mehrPfand, andereZahlung, neuesPfand] = zahlungen(fake).map(
+    const [erstes, mehrPfand, andereZahlung, neuesPfand] = zahlungen(fake).map(
       (zahlung) => zahlung.pfand,
     )
-    expect(erste?.positionen).toEqual([
+    expect(erstes?.positionen).toEqual([
       { produktId: 9, varianteId: 19, menge: 1 },
     ])
     expect(mehrPfand?.positionen).toEqual([
       { produktId: 9, varianteId: 19, menge: 2 },
     ])
-    expect(erste?.rueckgabeId).toMatch(UUID)
-    expect(mehrPfand?.rueckgabeId).toBe(erste?.rueckgabeId)
-    expect(andereZahlung?.rueckgabeId).toBe(erste?.rueckgabeId)
+    expect(erstes?.rueckgabeId).toMatch(UUID)
+    expect(mehrPfand?.rueckgabeId).toBe(erstes?.rueckgabeId)
+    expect(andereZahlung?.rueckgabeId).toBe(erstes?.rueckgabeId)
     expect(neuesPfand?.rueckgabeId).toMatch(UUID)
-    expect(neuesPfand?.rueckgabeId).not.toBe(erste?.rueckgabeId)
+    expect(neuesPfand?.rueckgabeId).not.toBe(erstes?.rueckgabeId)
   })
 
   // Die abgewiesene Rückgabe ist anders gebucht: Erst die geleerte Auswahl gibt
@@ -456,7 +456,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
 
   it('löst bei Doppelklick keinen zweiten Aufruf aus', async () => {
     const user = userEvent.setup()
-    let resolve: (antwort: object) => void = () => undefined
+    let resolve: ((antwort: object) => void) | undefined
     const { fake, zahlungKassiert } = renderSpalte(
       backend().respond(
         'service/zahlung-kassieren',
@@ -471,7 +471,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
     await user.click(button)
     // Der Loading-Guard deaktiviert den Button: kein zweiter Aufruf.
     await user.click(button)
-    resolve({})
+    resolve?.({})
 
     await waitFor(() => {
       expect(zahlungKassiert).toHaveBeenCalledTimes(1)

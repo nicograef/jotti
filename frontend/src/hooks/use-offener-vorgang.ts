@@ -8,7 +8,7 @@ import { VorgangsRegisterSingleton } from '@/lib/VorgangsRegister'
  */
 export function useOffenerVorgang(offen: boolean): void {
   useEffect(() => {
-    if (!offen) return
+    if (!offen) return undefined
     VorgangsRegisterSingleton.anmelden()
     return () => {
       VorgangsRegisterSingleton.abmelden()

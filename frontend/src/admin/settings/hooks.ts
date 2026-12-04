@@ -19,6 +19,14 @@ import {
 const druckstationBackend = new DruckstationBackend(BackendSingleton)
 const zusatzdruckerBackend = new ZusatzdruckerBackend(BackendSingleton)
 
+async function druckstationTestbonDrucken(kategorie: Kategorie) {
+  await druckstationBackend.testbonDrucken(kategorie)
+}
+
+async function zusatzdruckerTestbonDrucken(id: number) {
+  await zusatzdruckerBackend.testbonDrucken(id)
+}
+
 const DRUCKSTATIONEN_KEY = 'druckstationen'
 const FEHLGESCHLAGENE_DRUCKAUFTRAEGE_KEY = 'fehlgeschlagene-druckauftraege'
 const ZUSATZDRUCKER_KEY = 'zusatzdrucker'
@@ -46,17 +54,13 @@ export function useDruckstationen(): DruckstationenResult {
     await queryClient.invalidateQueries({ queryKey: [DRUCKSTATIONEN_KEY] })
   }
 
-  const testbonDrucken = async (kategorie: Kategorie) => {
-    await druckstationBackend.testbonDrucken(kategorie)
-  }
-
   return {
     druckstationen: data,
     isPending,
     isError,
     refetch,
     updateDruckstation,
-    testbonDrucken,
+    testbonDrucken: druckstationTestbonDrucken,
   }
 }
 
@@ -140,10 +144,6 @@ export function useZusatzdrucker(): ZusatzdruckerResult {
     await invalidate()
   }
 
-  const testbonDrucken = async (id: number) => {
-    await zusatzdruckerBackend.testbonDrucken(id)
-  }
-
   const produktZuordnen = async (
     produktId: number,
     zusatzdruckerId: number,
@@ -166,7 +166,7 @@ export function useZusatzdrucker(): ZusatzdruckerResult {
     anlegen,
     aendern,
     loeschen,
-    testbonDrucken,
+    testbonDrucken: zusatzdruckerTestbonDrucken,
     produktZuordnen,
     zuordnungEntfernen,
   }

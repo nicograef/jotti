@@ -20,7 +20,7 @@ const OVERLAY_CLASSES =
 // oft verschluckt.
 export function ErfolgsPop({ open, text, onDismiss }: ErfolgsPopProps) {
   useEffect(() => {
-    if (!open) return
+    if (!open) return undefined
     const timer = setTimeout(onDismiss, ANZEIGE_DAUER_MS)
     return () => {
       clearTimeout(timer)

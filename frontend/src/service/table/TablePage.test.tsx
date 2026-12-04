@@ -100,6 +100,10 @@ function renderPage(fake: FakeBackend = backend()) {
   return renderWithBackend(<TablePage />, fake)
 }
 
+function abbruch(): never {
+  throw new BackendError(400, 'test_fehler')
+}
+
 describe('TablePage', () => {
   // Schon eine der beiden Abfragen reicht für den Fehlerzustand.
   it.each(['service/get-tisch-state', 'service/get-tisch-historie'])(
@@ -135,9 +139,6 @@ describe('TablePage', () => {
   })
 
   it('lädt die Tischdaten über „Erneut versuchen" nach einem Fehler neu', async () => {
-    const abbruch = () => {
-      throw new BackendError(400, 'test_fehler')
-    }
     getTischState.mockImplementationOnce(abbruch).mockReturnValue(stammtisch)
     getTischHistorie.mockImplementationOnce(abbruch).mockReturnValue([])
     const user = userEvent.setup()

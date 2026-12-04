@@ -10,25 +10,26 @@ interface PfandrueckgabenAbschnittProps {
   onErfolg: (nachricht: string) => void
 }
 
+function stornieren(
+  rueckgabeId: string,
+  stornierungId: string,
+  positionen: PositionRef[],
+  kommentar: string,
+) {
+  return pfandBackend.pfandrueckgabeStornieren({
+    stornierungId,
+    rueckgabeId,
+    positionen,
+    kommentar,
+  })
+}
+
 export function PfandrueckgabenAbschnitt({
   tischId,
   onErfolg,
 }: PfandrueckgabenAbschnittProps) {
   const { historie, isPending, isError, refetch } =
     usePfandrueckgabeHistorie(tischId)
-
-  const stornieren = (
-    rueckgabeId: string,
-    stornierungId: string,
-    positionen: PositionRef[],
-    kommentar: string,
-  ) =>
-    pfandBackend.pfandrueckgabeStornieren({
-      stornierungId,
-      rueckgabeId,
-      positionen,
-      kommentar,
-    })
 
   if (isError) {
     return (

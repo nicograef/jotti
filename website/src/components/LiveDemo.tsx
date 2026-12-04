@@ -63,9 +63,10 @@ export default function LiveDemo() {
   // Startet einmalig ab 25 % Sichtbarkeit; unter reduced-motion kein Observer
   // und damit keine Auto-Demo.
   useEffect(() => {
-    if (reducedMotion) return
+    if (reducedMotion) return undefined
     const element = phoneRef.current
-    if (!element || typeof IntersectionObserver === 'undefined') return
+    if (!element || typeof IntersectionObserver === 'undefined')
+      return undefined
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -86,7 +87,7 @@ export default function LiveDemo() {
   // Pro (autoStatus, step) genau ein Timer; runNextStep ist no-op, falls
   // inzwischen gestoppt.
   useEffect(() => {
-    if (reducedMotion || state.autoStatus !== 'running') return
+    if (reducedMotion || state.autoStatus !== 'running') return undefined
     const timer = setTimeout(() => {
       setState((current) => runNextStep(current))
     }, stepDelayMs(state.step))

@@ -25,6 +25,10 @@ import {
 
 const tseBackend = new TSEBackend(BackendSingleton)
 
+function testTSEVerbindung(): Promise<TSEVerbindungStatus> {
+  return tseBackend.testTSEVerbindung()
+}
+
 export const TSE_KONFIGURATION_KEY = 'tse-konfiguration'
 export const TSE_STATUS_KEY = 'tse-status'
 const TSE_SIGNATUR_QUEUE_KEY = 'tse-signatur-queue'
@@ -60,10 +64,6 @@ export function useTSEKonfiguration(): TSEKonfigurationResult {
   const clearTSEKonfiguration = async () => {
     await tseBackend.clearTSEKonfiguration()
     await invalidiereTSE(queryClient)
-  }
-
-  const testTSEVerbindung = async (): Promise<TSEVerbindungStatus> => {
-    return tseBackend.testTSEVerbindung()
   }
 
   return {

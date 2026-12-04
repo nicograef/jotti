@@ -62,6 +62,9 @@ function renderSpalte(
   return { fake, bestellungAufgenommen }
 }
 
+const aufnehmen = () =>
+  screen.getByRole('button', { name: 'Bestellung aufnehmen' })
+
 describe('BestellungAbschluss (Spalte)', () => {
   it('zeigt im Leerzustand einen Hinweis und deaktiviert den Aktionsbutton', () => {
     renderWithBackend(
@@ -123,9 +126,6 @@ describe('BestellungAbschluss (Spalte)', () => {
     )
     const bestellungen = () =>
       fake.bodies('service/bestellung-aufnehmen') as BestellungAufnehmen[]
-
-    const aufnehmen = () =>
-      screen.getByRole('button', { name: 'Bestellung aufnehmen' })
 
     await user.click(aufnehmen())
     await waitFor(() => {
@@ -228,8 +228,6 @@ describe('BestellungAbschluss (Positionskommentar)', () => {
     renderWithBackend(<TabHarness />, fake)
     const bestellungen = () =>
       fake.bodies('service/bestellung-aufnehmen') as BestellungAufnehmen[]
-    const aufnehmen = () =>
-      screen.getByRole('button', { name: 'Bestellung aufnehmen' })
 
     await waehleBratwurstUndPommes(user)
     await user.click(aufnehmen())

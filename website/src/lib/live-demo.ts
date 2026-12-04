@@ -132,6 +132,10 @@ function applyStep(state: DemoState, step: DemoStep): DemoState {
       return { ...state, paid: true }
     case 'reset':
       return { ...state, cart: emptyCart, paid: false }
+    default: {
+      const unbekannt: never = step
+      throw new Error(`Unbekannter Demo-Schritt: ${JSON.stringify(unbekannt)}`)
+    }
   }
 }
 

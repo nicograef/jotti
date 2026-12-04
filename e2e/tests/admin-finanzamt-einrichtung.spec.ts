@@ -55,7 +55,11 @@ test.describe('Finanzamt-Einrichtung bleibt bei jeder Breite bedienbar', () => {
     for (const width of [1440, 1024]) {
       await page.setViewportSize({ width, height: 900 })
 
-      await erwarteVollstaendigImViewport(markieren, width, `Aktion ${width}px`)
+      await erwarteVollstaendigImViewport(
+        markieren,
+        width,
+        `Aktion ${width.toString()}px`,
+      )
       await expect(seriennummerFeld).toBeVisible()
       await expect(seriennummer).toBeVisible()
 
@@ -67,7 +71,10 @@ test.describe('Finanzamt-Einrichtung bleibt bei jeder Breite bedienbar', () => {
         `Seriennummer-Feld läuft bei ${width.toString()}px über (scrollWidth − clientWidth = ${feldUeberlauf.toString()})`,
       ).toBeLessThanOrEqual(1)
 
-      await erwarteKeinenHorizontalenUeberlauf(page, `Finanzamt ${width}px`)
+      await erwarteKeinenHorizontalenUeberlauf(
+        page,
+        `Finanzamt ${width.toString()}px`,
+      )
     }
 
     // Am schmalen Handy-Viewport (390px) darf die Seite nicht horizontal

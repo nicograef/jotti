@@ -61,9 +61,9 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
   const value = {
     theme,
     isDark,
-    setTheme: (theme: Theme) => {
-      localStorage.setItem(THEME_STORAGE_KEY, theme)
-      setTheme(theme)
+    setTheme: (neuesTheme: Theme) => {
+      localStorage.setItem(THEME_STORAGE_KEY, neuesTheme)
+      setTheme(neuesTheme)
     },
   }
 

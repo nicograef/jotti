@@ -133,21 +133,24 @@ describe('BestellungTab Aktionsleiste', () => {
 // Der Layout-Wechsel tauscht über den harten if(!isMobile)-Zweig ganze Teilbäume
 // aus. Der Korb liegt darüber und bleibt derselbe Vorgang — er darf sich im
 // Vorgangs-Register weder ein zweites Mal melden noch stehen bleiben.
+function bestellungUi() {
+  return (
+    <ServiceDock leiste={null}>
+      <BestellungHarness
+        tisch={tisch}
+        products={[testProdukt]}
+        productsLoading={false}
+        onErfolg={vi.fn<(nachricht: string) => void>()}
+      />
+    </ServiceDock>
+  )
+}
+
 describe('BestellungTab im Vorgangs-Register', () => {
   it('meldet den Korb über einen Layout-Wechsel hinweg genau einmal', async () => {
     const user = userEvent.setup()
     const wechsleBreite = beobachteBreakpoint()
-    const renderUi = () => (
-      <ServiceDock leiste={null}>
-        <BestellungHarness
-          tisch={tisch}
-          products={[testProdukt]}
-          productsLoading={false}
-          onErfolg={vi.fn<(nachricht: string) => void>()}
-        />
-      </ServiceDock>
-    )
-    const { rerender, unmount } = renderWithBackend(renderUi(), backend())
+    const { rerender, unmount } = renderWithBackend(bestellungUi(), backend())
 
     await user.click(
       screen.getByRole('button', { name: 'Variante hinzufügen' }),
@@ -155,7 +158,7 @@ describe('BestellungTab im Vorgangs-Register', () => {
     expect(VorgangsRegisterSingleton.anzahlOffen()).toBe(1)
 
     wechsleBreite(1024)
-    rerender(renderUi())
+    rerender(bestellungUi())
 
     expect(
       screen.getByRole('button', { name: 'Bestellung aufnehmen' }),

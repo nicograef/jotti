@@ -32,9 +32,9 @@ test.describe('Tab-Leiste bei offenem Drawer', () => {
 
     // Zeigergesteuert ist die Leiste ebenfalls tot (pointer-events: none).
     const pointerEvents = await page.evaluate(() => {
-      const tab = [...document.querySelectorAll('[role="tab"]')].find((t) =>
-        t.textContent?.includes('Kassieren'),
-      ) as HTMLElement | undefined
+      const tab = [
+        ...document.querySelectorAll<HTMLElement>('[role="tab"]'),
+      ].find((t) => t.textContent.includes('Kassieren'))
       return tab ? getComputedStyle(tab).pointerEvents : null
     })
     expect(pointerEvents).toBe('none')

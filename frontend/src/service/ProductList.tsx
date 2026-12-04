@@ -166,7 +166,7 @@ export function ProductListSkeleton() {
         <div key={`skeleton-gruppe-${gruppe.toString()}`}>
           <Skeleton className="mb-1 h-4 w-24" />
           <div>
-            {Array.from({ length: 2 }).map((_, zeile) => (
+            {Array.from({ length: 2 }).map((_eintrag, zeile) => (
               <div
                 key={`skeleton-zeile-${gruppe.toString()}-${zeile.toString()}`}
                 className="flex items-center justify-between gap-3 border-b py-2 last:border-b-0"

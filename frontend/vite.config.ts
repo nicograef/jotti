@@ -20,7 +20,7 @@ export default defineConfig({
     proxy: {
       '/api': {
         target: `http://${process.env.BACKEND_HOST ?? 'localhost'}:3000`,
-        rewrite: (path) => path.replace(/^\/api/, ''),
+        rewrite: (url) => url.replace(/^\/api/, ''),
       },
     },
   },

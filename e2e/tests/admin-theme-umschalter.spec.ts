@@ -36,8 +36,8 @@ test.describe('Theme-Umschalter (Admin-Sidebar)', () => {
     await page.mouse.move(0, 0)
     const rest = await page.evaluate(() => {
       const t = [...document.querySelectorAll('button')].find((b) =>
-        /Design wechseln/.test(b.textContent ?? ''),
-      ) as HTMLElement | null
+        b.textContent.includes('Design wechseln'),
+      )
       return {
         dataActive: t?.getAttribute('data-active'),
         bg: t ? getComputedStyle(t).backgroundColor : null,

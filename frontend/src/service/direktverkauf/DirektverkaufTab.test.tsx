@@ -269,7 +269,7 @@ describe('DirektverkaufTab mit Auto-Pfand', () => {
     const user = userEvent.setup()
     const fake = backend()
     // Bier (Getränke) verknüpft das Glaspfand (Sonstiges); nur die Getränke-Zeile ist sichtbar.
-    const bier: Produkt = {
+    const bierMitPfand: Produkt = {
       ...testProdukt,
       id: 2,
       name: 'Bier',
@@ -288,7 +288,7 @@ describe('DirektverkaufTab mit Auto-Pfand', () => {
     renderWithBackend(
       <DirektverkaufTabHarness
         pfandProdukte={[]}
-        products={[bier, pfandProdukt]}
+        products={[bierMitPfand, pfandProdukt]}
         productsLoading={false}
         onErfolg={vi.fn<(nachricht: string) => void>()}
       />,

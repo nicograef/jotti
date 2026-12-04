@@ -105,15 +105,15 @@ export function HistorieUmbuchungDrawer({
     await run(async () => {
       // Der Kommentar gehört nicht zum Schlüssel: wer ihn nach einer verlorenen
       // Antwort ändert, wiederholt dieselbe Umbuchung.
-      const positionen = toPositionRefs(selectedPositionen)
+      const positionRefs = toPositionRefs(selectedPositionen)
       await mitVersuchsSchluessel(
-        ['umbuchung', tisch.id, zielTischId, positionen],
+        ['umbuchung', tisch.id, zielTischId, positionRefs],
         (umbuchungId) =>
           tischBackend.bestellungUmbuchen({
             umbuchungId,
             quellTischId: tisch.id,
             zielTischId,
-            positionen,
+            positionen: positionRefs,
             benutzerKommentar: kommentar,
           }),
       )

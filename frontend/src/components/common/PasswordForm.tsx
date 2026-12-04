@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { NavLink, useNavigate } from 'react-router'
-import type z from 'zod'
+import type { z } from 'zod'
 
 import { Button } from '@/components/ui/button'
 import {

@@ -106,8 +106,11 @@ describe('PfandrueckgabenAbschnitt', () => {
     ])
     const bodies = fake.bodies('serviceleitung/pfandrueckgabe-stornieren')
     expect(bodies).toHaveLength(1)
-    const { stornierungId, ...rest } = bodies[0] as Record<string, unknown>
-    expect(stornierungId).toMatch(
+    const { stornierungId: gesendeteId, ...rest } = bodies[0] as Record<
+      string,
+      unknown
+    >
+    expect(gesendeteId).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
     )
     expect(rest).toEqual({

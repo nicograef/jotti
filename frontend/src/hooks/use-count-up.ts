@@ -12,12 +12,12 @@ export function useCountUp(ziel: number): number {
 
   useEffect(() => {
     const von = angezeigtRef.current
-    if (von === ziel) return
+    if (von === ziel) return undefined
     if (!animierbar()) {
       angezeigtRef.current = ziel
       // oxlint-disable-next-line react/set-state-in-effect -- without animation the target value must render at once
       setWert(ziel)
-      return
+      return undefined
     }
     const t0 = performance.now()
     const animation = { frame: 0 }

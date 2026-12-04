@@ -122,7 +122,7 @@ describe('ZahlungDrawer', () => {
 
   it('ignoriert Escape und Backdrop-Tap während des Submits und schließt nach Erfolg', async () => {
     const user = userEvent.setup()
-    let resolveSubmit: (antwort: object) => void = () => undefined
+    let resolveSubmit: ((antwort: object) => void) | undefined
     const { zahlungKassiert } = renderDrawer(
       () =>
         new Promise<object>((resolve) => {
@@ -150,7 +150,7 @@ describe('ZahlungDrawer', () => {
     })
     expect(screen.getByRole('dialog')).toBeInTheDocument()
 
-    resolveSubmit({})
+    resolveSubmit?.({})
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })

@@ -34,6 +34,7 @@ export async function erwarteBuendigeKategorieleisteImSplit(
   screen: string,
 ): Promise<void> {
   const messung = await kategorieChip.evaluate((start) => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- evaluate() serialises this callback into the page, so it cannot reach module scope
     const istScrollbar = (el: HTMLElement) => {
       const overflowY = getComputedStyle(el).overflowY
       return overflowY === 'auto' || overflowY === 'scroll'
@@ -98,7 +99,7 @@ export async function erwarteVollstaendigLesbarenNamen(
   const messung = await nameKnoten.evaluate((el) => ({
     scrollWidth: el.scrollWidth,
     clientWidth: el.clientWidth,
-    text: (el.textContent ?? '').trim(),
+    text: el.textContent.trim(),
   }))
 
   expect(messung.text, `${screen}: gemessener Knoten trägt den Namen`).toBe(

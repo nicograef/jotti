@@ -118,6 +118,10 @@ function zeilenmodell(item: TischHistorieEintrag): Zeilenmodell {
         positionen: toReceiptItems(item.positionen),
         totalPrice: item.gesamtStornierungCents,
       }
+    default: {
+      const unbekannt: never = item
+      throw new Error(`Unbekannte Historienart: ${JSON.stringify(unbekannt)}`)
+    }
   }
 }
 

@@ -87,9 +87,9 @@ export function DirektverkaufPage() {
   ) : (
     <>
       <VorgangHistorie
-        eintraege={historie.map((verkauf) => ({
-          ...verkauf,
-          id: verkauf.verkaufId,
+        eintraege={historie.map((eintrag) => ({
+          ...eintrag,
+          id: eintrag.verkaufId,
         }))}
         loading={historieLoading}
         bezeichnung="Verkauf"

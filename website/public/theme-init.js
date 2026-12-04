@@ -16,13 +16,13 @@ window.StarlightThemeProvider = (() => {
       : 'dark')
   document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark'
   return {
-    updatePickers(theme = storedTheme || 'auto') {
+    updatePickers(pickerTheme = storedTheme || 'auto') {
       document.querySelectorAll('starlight-theme-select').forEach((picker) => {
         const select = picker.querySelector('select')
-        if (select) select.value = theme
+        if (select) select.value = pickerTheme
         /** @type {HTMLTemplateElement | null} */
         const tmpl = document.querySelector('#theme-icons')
-        const newIcon = tmpl?.content.querySelector('.' + theme)
+        const newIcon = tmpl?.content.querySelector('.' + pickerTheme)
         if (newIcon) {
           const oldIcon = picker.querySelector('svg.label-icon')
           if (oldIcon) {

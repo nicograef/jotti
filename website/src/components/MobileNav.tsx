@@ -13,7 +13,7 @@ export default function MobileNav({ links }: { links: NavLink[] }) {
   const buttonRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
-    if (!open) return
+    if (!open) return undefined
     function onKeydown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         setOpen(false)

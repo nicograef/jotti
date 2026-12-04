@@ -328,6 +328,14 @@ describe('Produkt-Formulare', () => {
   })
 })
 
+async function oeffneNeueVariante(produktName: string) {
+  const user = userEvent.setup()
+  const zeile = screen.getByText(produktName).parentElement
+  if (zeile === null) throw new Error(`Zeile ${produktName} fehlt`)
+  await user.click(within(zeile).getByRole('button', { name: 'Variante' }))
+  return user
+}
+
 describe('Pfand-Verknüpfung', () => {
   const bier = produkt({
     id: 1,
@@ -352,14 +360,6 @@ describe('Pfand-Verknüpfung', () => {
     pfand: true,
     varianten: [variante({ id: 30, name: 'Teller', preisCents: 300 })],
   })
-
-  async function oeffneNeueVariante(produktName: string) {
-    const user = userEvent.setup()
-    const zeile = screen.getByText(produktName).parentElement
-    if (zeile === null) throw new Error(`Zeile ${produktName} fehlt`)
-    await user.click(within(zeile).getByRole('button', { name: 'Variante' }))
-    return user
-  }
 
   it('Pfand-Verknüpfung: ohne passende Pfand-Variante fehlt das Feld Pfand', async () => {
     renderProducts([bier, tellerpfand])

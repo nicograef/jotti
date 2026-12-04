@@ -165,7 +165,7 @@ async function captureApp() {
       .getByText('Bestellung wurde aufgenommen.')
       .first()
       .waitFor({ state: 'hidden' })
-      .catch(() => {})
+      .catch(() => undefined)
     await captureLightDark(phoneSLPage, 'stornierung')
     await phoneSL.close()
 
