@@ -21,7 +21,57 @@ linters:
     - forbidigo
     - exhaustive
     - nolintlint
+    - cyclop
+    - funlen
+    - gocognit
+    - noctx
+    - contextcheck
+    - sqlclosecheck
+    - rowserrcheck
+    - musttag
+    - errchkjson
+    - nilnil
+    - unparam
+    - depguard
   settings:
+    cyclop:
+      max-complexity: 15
+    funlen:
+      lines: -1
+      statements: 50
+    gocognit:
+      min-complexity: 20
+    depguard:
+      rules:
+        api-store:
+          files:
+            - '**/backend/api/**/*.go'
+            - '!**/deps.go'
+            - '!$test'
+          deny:
+            - pkg: github.com/nicograef/jotti/backend/repository
+              desc: the API reaches stores through interfaces it declares; deps.go wires them
+        generated-sql:
+          files:
+            - '**/backend/**/*.go'
+            - '!**/backend/repository/**'
+            - '!$test'
+          deny:
+            - pkg: github.com/nicograef/jotti/backend/sqlc/dbgen
+              desc: generated queries stay behind backend/repository
+        domain-core:
+          files:
+            - '**/backend/domain/**/*.go'
+            - '!$test'
+          deny:
+            - pkg: net/http
+              desc: the domain core knows no transport
+            - pkg: database/sql
+              desc: the domain core knows no storage
+            - pkg: github.com/nicograef/jotti/backend/api
+              desc: the domain core depends on nothing above it
+            - pkg: github.com/nicograef/jotti/backend/repository
+              desc: the domain core depends on nothing above it
     # An ignored member stands as an explicit empty case: a default would also
     # swallow every member added later.
     exhaustive:
@@ -43,6 +93,8 @@ linters:
       forbid:
         - pattern: 'KassensitzungenRepo\.GetOffeneKassensitzung$'
           msg: call KassensitzungenRepo.GetAktiveKassensitzung instead; GetOffeneKassensitzung misses the barrier status wird_abgeschlossen
+        - pattern: '^time\.Now$'
+          msg: the domain core takes its clock as an interface it declares
     gocritic:
       enabled-tags:
         - diagnostic
@@ -55,7 +107,7 @@ linters:
     rules:
       # Running a subprocess is these tools' job: the starter drives the docker CLI,
       # the proxy launches Caddy; the arguments come from their own configuration.
-      - path: ^(windows/starter|reverse-proxy)/
+      - path: ^(windows/starter|windows/einzeldatei|reverse-proxy)/
         linters: [gosec]
         text: G204
       # The Windows tools read their .env and state files from directories they compute.
@@ -70,6 +122,317 @@ linters:
       - path: _test\.go$
         linters: [gosec]
         text: G304
+      # Test requests stay on httptest.NewRequest.
+      - path: _test\.go$
+        linters: [noctx]
+      # The clock rule binds only the domain core's production code.
+      - path-except: ^backend/domain/
+        linters: [forbidigo]
+        text: time\.Now
+      - path: _test\.go$
+        linters: [forbidigo]
+        text: time\.Now
+      # Ratchet: existing violations. Entries only shrink; a new violation is fixed, never listed.
+      - path: ^backend/api/auth/application/command_test\.go$
+        linters: [gocognit]
+      - path: ^backend/api/auth/throttle/throttle_test\.go$
+        linters: [unparam]
+      - path: ^backend/api/druck/beleg/http/command_handler_test\.go$
+        linters: [gocognit]
+      - path: ^backend/api/druck/bondruck/application/escpos/formatter\.go$
+        linters: [unparam]
+      - path: ^backend/api/error_mapping_contract_test\.go$
+        linters: [gocognit]
+      - path: ^backend/api/fiskal/dsfinvk/mapper_test\.go$
+        linters: [cyclop]
+      - path: ^backend/api/fiskal/dsfinvk/mapper_test\.go$
+        linters: [gocognit]
+      - path: ^backend/api/fiskal/dsfinvk/mapper_test\.go$
+        linters: [unparam]
+      - path: ^backend/api/fiskal/setup/application/setup\.go$
+        linters: [cyclop]
+      - path: ^backend/api/fiskal/setup/application/setup\.go$
+        linters: [gocognit]
+      - path: ^backend/api/fiskal/setup/application/setup_test\.go$
+        linters: [gocognit]
+      - path: ^backend/api/fiskal/setup/http/command_handler\.go$
+        linters: [contextcheck]
+      - path: ^backend/api/fiskal/signatur/tse_rueckstand_watchdog\.go$
+        linters: [depguard]
+      - path: ^backend/api/fiskal/signatur/tse_signatur_worker\.go$
+        linters: [depguard]
+      - path: ^backend/api/fiskal/signatur/tse_signatur_worker_integration_test\.go$
+        linters: [cyclop]
+      - path: ^backend/api/fiskal/signatur/tse_signatur_worker_integration_test\.go$
+        linters: [gocognit]
+      - path: ^backend/api/fiskal/tse_live/tse_live_suite_test\.go$
+        linters: [cyclop]
+      - path: ^backend/api/fiskal/tse_live/tse_live_suite_test\.go$
+        linters: [funlen]
+      - path: ^backend/api/fiskal/tse_live/tse_live_suite_test\.go$
+        linters: [gocognit]
+      - path: ^backend/api/kasse/direktverkauf/application/command\.go$
+        linters: [depguard]
+      - path: ^backend/api/kasse/direktverkauf/application/command_test\.go$
+        linters: [contextcheck]
+      - path: ^backend/api/kasse/enrichment/enrichment_integration_test\.go$
+        linters: [unparam]
+      - path: ^backend/api/kasse/kassenfehler/kassenfehler\.go$
+        linters: [depguard]
+      - path: ^backend/api/kasse/kassenfuehrung/application/command\.go$
+        linters: [cyclop]
+      - path: ^backend/api/kasse/kassenfuehrung/application/command\.go$
+        linters: [funlen]
+      - path: ^backend/api/kasse/kassenfuehrung/application/command\.go$
+        linters: [gocognit]
+      - path: ^backend/api/kasse/kassenfuehrung/application/kassenabschluss_test\.go$
+        linters: [errchkjson]
+      - path: ^backend/api/kasse/pfandrueckgabe/application/idempotenz_integration_test\.go$
+        linters: [gocognit]
+      - path: ^backend/api/kasse/pfandrueckgabe/application/idempotenz_integration_test\.go$
+        linters: [nilnil]
+      - path: ^backend/api/kasse/tischgeschaeft/application/command\.go$
+        linters: [depguard]
+      - path: ^backend/api/kasse/tischgeschaeft/application/command_umbuchung_test\.go$
+        linters: [cyclop]
+      - path: ^backend/api/kasse/tischgeschaeft/application/command_umbuchung_test\.go$
+        linters: [funlen]
+      - path: ^backend/api/kasse/tischgeschaeft/application/command_umbuchung_test\.go$
+        linters: [gocognit]
+      - path: ^backend/api/kasse/tischgeschaeft/application/idempotenz_integration_test\.go$
+        linters: [gocognit]
+      - path: ^backend/api/kasse/tischgeschaeft/application/parallelzugriff_integration_test\.go$
+        linters: [cyclop]
+      - path: ^backend/api/kasse/tischgeschaeft/application/parallelzugriff_integration_test\.go$
+        linters: [funlen]
+      - path: ^backend/api/kasse/tischgeschaeft/application/parallelzugriff_integration_test\.go$
+        linters: [gocognit]
+      - path: ^backend/api/kasse/tischgeschaeft/application/query\.go$
+        linters: [depguard]
+      - path: ^backend/api/kasse/tischgeschaeft/http/query_handler_test\.go$
+        linters: [gocognit]
+      - path: ^backend/api/middleware/middleware\.go$
+        linters: [contextcheck]
+      - path: ^backend/api/middleware/middleware\.go$
+        linters: [gocognit]
+      - path: ^backend/api/reporting/application/query_export_konsistenz_test\.go$
+        linters: [funlen]
+      - path: ^backend/api/reporting/application/query\.go$
+        linters: [nilnil]
+      - path: ^backend/api/reporting/application/query_test\.go$
+        linters: [cyclop]
+      - path: ^backend/api/reporting/http/query_handler_test\.go$
+        linters: [cyclop]
+      - path: ^backend/api/reporting/http/query_handler_test\.go$
+        linters: [gocognit]
+      - path: ^backend/api/schema_grenzen_test\.go$
+        linters: [gocognit]
+      - path: ^backend/api/stammdaten/produkt/application/command_test\.go$
+        linters: [gocognit]
+      - path: ^backend/app/app\.go$
+        linters: [contextcheck]
+      - path: ^backend/app/matrix_integration_test\.go$
+        linters: [gocognit]
+      - path: ^backend/bootstrap/bootstrap_test\.go$
+        linters: [cyclop]
+      - path: ^backend/bootstrap/bootstrap_test\.go$
+        linters: [gocognit]
+      - path: ^backend/db/db\.go$
+        linters: [depguard]
+      - path: ^backend/db/dbtest/dbtest\.go$
+        linters: [noctx]
+      - path: ^backend/db/db_test\.go$
+        linters: [gocognit]
+      - path: ^backend/domain/betreiber/betreiber\.go$
+        linters: [forbidigo]
+      - path: ^backend/domain/event/event\.go$
+        linters: [forbidigo]
+      - path: ^backend/domain/kasse/direktverkauf_test\.go$
+        linters: [unparam]
+      - path: ^backend/domain/kasse/event_json_contract_test\.go$
+        linters: [cyclop]
+      - path: ^backend/domain/kasse/event_json_contract_test\.go$
+        linters: [gocognit]
+      - path: ^backend/domain/kasse/fiskalische_projektion\.go$
+        linters: [cyclop]
+      - path: ^backend/domain/kasse/fiskalische_projektion\.go$
+        linters: [funlen]
+      - path: ^backend/domain/kasse/fiskalische_projektion\.go$
+        linters: [gocognit]
+      - path: ^backend/domain/kasse/fixtures_test\.go$
+        linters: [unparam]
+      - path: ^backend/domain/kasse/historie\.go$
+        linters: [cyclop]
+      - path: ^backend/domain/kasse/historie\.go$
+        linters: [gocognit]
+      - path: ^backend/domain/kasse/pfandrueckgabe_test\.go$
+        linters: [cyclop]
+      - path: ^backend/domain/kasse/replay_fuzz_test\.go$
+        linters: [gocognit]
+      - path: ^backend/domain/kasse/storno_aufteilung\.go$
+        linters: [cyclop]
+      - path: ^backend/domain/kasse/storno_aufteilung\.go$
+        linters: [gocognit]
+      - path: ^backend/domain/kasse/tagesabschluss_summen\.go$
+        linters: [cyclop]
+      - path: ^backend/domain/kasse/tagesabschluss_summen\.go$
+        linters: [gocognit]
+      - path: ^backend/domain/kasse/tisch_session\.go$
+        linters: [cyclop]
+      - path: ^backend/domain/kasse/tisch_session\.go$
+        linters: [funlen]
+      - path: ^backend/domain/kasse/tisch_session\.go$
+        linters: [gocognit]
+      - path: ^backend/domain/kasse/tisch_session_test\.go$
+        linters: [funlen]
+      - path: ^backend/domain/produkt/produkt\.go$
+        linters: [forbidigo]
+      - path: ^backend/domain/produkt/variante\.go$
+        linters: [forbidigo]
+      - path: ^backend/domain/produkt/variante\.go$
+        linters: [gocognit]
+      - path: ^backend/domain/steuer/steuer_test\.go$
+        linters: [gocognit]
+      - path: ^backend/domain/tisch/tisch\.go$
+        linters: [forbidigo]
+      - path: ^backend/domain/tse/konfiguration\.go$
+        linters: [forbidigo]
+      - path: ^backend/domain/tse/stammdaten\.go$
+        linters: [forbidigo]
+      - path: ^backend/domain/user/user\.go$
+        linters: [forbidigo]
+      - path: ^backend/dsfinvkpruefung/indexxml\.go$
+        linters: [musttag]
+      - path: ^backend/internal/tools/checklanguage/main\.go$
+        linters: [cyclop]
+      - path: ^backend/internal/tools/checklanguage/main\.go$
+        linters: [gocognit]
+      - path: ^backend/repository/druckauftrag_repo/repo\.go$
+        linters: [gocognit]
+      - path: ^backend/repository/druckauftrag_repo/repo_test\.go$
+        linters: [cyclop]
+      - path: ^backend/repository/druckauftrag_repo/repo_test\.go$
+        linters: [gocognit]
+      - path: ^backend/repository/kassenjournal_repo/repo_test\.go$
+        linters: [cyclop]
+      - path: ^backend/repository/kassenjournal_repo/repo_test\.go$
+        linters: [funlen]
+      - path: ^backend/repository/kassenjournal_repo/repo_test\.go$
+        linters: [unparam]
+      - path: ^backend/repository/kassenjournal_repo/tisch_session\.go$
+        linters: [gocognit]
+      - path: ^backend/repository/kassenjournal_repo/tisch_session\.go$
+        linters: [musttag]
+      - path: ^backend/repository/kassenjournal_repo/write\.go$
+        linters: [cyclop]
+      - path: ^backend/repository/kassensitzungen_repo/repo\.go$
+        linters: [nilnil]
+      - path: ^backend/repository/produkt_repo/repo_test\.go$
+        linters: [gocognit]
+      - path: ^backend/repository/reporting_repo/repo_test\.go$
+        linters: [unparam]
+      - path: ^backend/repository/repotest/kassensitzungen\.go$
+        linters: [nilnil]
+      - path: ^backend/repository/tse_repo/fiskaly_client_test\.go$
+        linters: [cyclop]
+      - path: ^backend/repository/tse_repo/fiskaly_client_test\.go$
+        linters: [gocognit]
+      - path: ^backend/repository/tse_repo/fiskaly_setup_live_test\.go$
+        linters: [cyclop]
+      - path: ^backend/repository/tse_repo/fiskaly_setup_live_test\.go$
+        linters: [funlen]
+      - path: ^backend/repository/tse_repo/fiskaly_setup_live_test\.go$
+        linters: [gocognit]
+      - path: ^backend/repository/tse_repo/fiskaly_setup_test\.go$
+        linters: [cyclop]
+      - path: ^backend/repository/tse_repo/fiskaly_setup_test\.go$
+        linters: [gocognit]
+      - path: ^backend/repository/tse_repo/fiskaly_transport\.go$
+        linters: [cyclop]
+      - path: ^backend/repository/tse_repo/fiskaly_transport\.go$
+        linters: [gocognit]
+      - path: ^backend/repository/tse_repo/repo\.go$
+        linters: [nilnil]
+      - path: ^backend/seed/bondruck\.go$
+        linters: [gocognit]
+      - path: ^backend/seed/bondruck_test\.go$
+        linters: [cyclop]
+      - path: ^backend/seed/bondruck_test\.go$
+        linters: [funlen]
+      - path: ^backend/seed/bondruck_test\.go$
+        linters: [gocognit]
+      - path: ^backend/seed/engine_test\.go$
+        linters: [cyclop]
+      - path: ^backend/seed/engine_test\.go$
+        linters: [gocognit]
+      - path: ^backend/seed/faketse_test\.go$
+        linters: [cyclop]
+      - path: ^backend/seed/faketse_test\.go$
+        linters: [funlen]
+      - path: ^backend/seed/faketse_test\.go$
+        linters: [gocognit]
+      - path: ^backend/seed/seed_integration_test\.go$
+        linters: [cyclop]
+      - path: ^backend/seed/seed_integration_test\.go$
+        linters: [funlen]
+      - path: ^backend/seed/seed_integration_test\.go$
+        linters: [gocognit]
+      - path: ^backend/seed/writer\.go$
+        linters: [cyclop]
+      - path: ^backend/seed/writer\.go$
+        linters: [depguard]
+      - path: ^backend/seed/writer\.go$
+        linters: [gocognit]
+      - path: ^resolver/main_test\.go$
+        linters: [gocognit]
+      - path: ^reverse-proxy/main\.go$
+        linters: [noctx]
+      - path: ^reverse-proxy/probe\.go$
+        linters: [noctx]
+      - path: ^reverse-proxy/register\.go$
+        linters: [noctx]
+      - path: ^windows/einzeldatei/internal/layout/layout_test\.go$
+        linters: [gocognit]
+      - path: ^windows/einzeldatei/internal/postgres/cluster\.go$
+        linters: [noctx]
+      - path: ^windows/einzeldatei/main\.go$
+        linters: [contextcheck]
+      - path: ^windows/einzeldatei/main\.go$
+        linters: [cyclop]
+      - path: ^windows/einzeldatei/main\.go$
+        linters: [funlen]
+      - path: ^windows/einzeldatei/main\.go$
+        linters: [gocognit]
+      - path: ^windows/relay/main\.go$
+        linters: [errchkjson]
+      - path: ^windows/relay/main\.go$
+        linters: [gocognit]
+      - path: ^windows/relay/main\.go$
+        linters: [noctx]
+      - path: ^windows/relay/main_test\.go$
+        linters: [gocognit]
+      - path: ^windows/starter/admincode\.go$
+        linters: [noctx]
+      - path: ^windows/starter/backup\.go$
+        linters: [noctx]
+      - path: ^windows/starter/compose\.go$
+        linters: [noctx]
+      - path: ^windows/starter/configvolume\.go$
+        linters: [noctx]
+      - path: ^windows/starter/docker\.go$
+        linters: [noctx]
+      - path: ^windows/starter/host/firewall\.go$
+        linters: [noctx]
+      - path: ^windows/starter/host/lanip\.go$
+        linters: [noctx]
+      - path: ^windows/starter/host/ports\.go$
+        linters: [noctx]
+      - path: ^windows/starter/host/update\.go$
+        linters: [noctx]
+      - path: ^windows/starter/main\.go$
+        linters: [gocognit]
+      - path: ^windows/starter/ports\.go$
+        linters: [noctx]
 
 formatters:
   enable:

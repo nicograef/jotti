@@ -70,7 +70,7 @@ func (c Cluster) Stop() error {
 
 // Running meldet, ob pg_ctl einen laufenden Postmaster für Data findet.
 func (c Cluster) Running() bool {
-	cmd := exec.Command(c.exe("pg_ctl"), "status", "-D", c.Data) //nolint:gosec // G204: Pfade der eigenen Ablage
+	cmd := exec.Command(c.exe("pg_ctl"), "status", "-D", c.Data)
 	return cmd.Run() == nil
 }
 
@@ -93,7 +93,7 @@ func (c Cluster) run(name string, args ...string) error {
 	if err != nil {
 		return err
 	}
-	cmd := exec.Command(c.exe(name), args...) //nolint:gosec // G204: Pfade der eigenen Ablage
+	cmd := exec.Command(c.exe(name), args...)
 	cmd.Stdout = out
 	cmd.Stderr = out
 	runErr := cmd.Run()
