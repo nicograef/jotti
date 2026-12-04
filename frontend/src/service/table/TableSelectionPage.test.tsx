@@ -1,10 +1,12 @@
 import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { NavigateFunction } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BackendError } from '@/lib/Backend'
 import { VorgangsRegisterSingleton } from '@/lib/VorgangsRegister'
 import { signIn, signOut } from '@/test/auth'
+import type { Handler } from '@/test/FakeBackend'
 import { FakeBackend } from '@/test/FakeBackend'
 import { testUnbezahltePosition } from '@/test/fixtures'
 import { renderWithBackend } from '@/test/render'
@@ -12,7 +14,7 @@ import { renderWithBackend } from '@/test/render'
 import { TableSelectionPage } from './TableSelectionPage'
 import type { AktiverTischMitFavorit, TischSession } from './Tisch'
 
-const navigate = vi.fn()
+const navigate = vi.fn<NavigateFunction>()
 vi.mock('react-router', () => ({
   useNavigate: () => navigate,
 }))
@@ -49,8 +51,8 @@ function backend({
   meineTische = [],
   alleTische = [],
 }: {
-  meineTische?: TischSession[] | (() => unknown)
-  alleTische?: AktiverTischMitFavorit[] | (() => unknown)
+  meineTische?: TischSession[] | Handler
+  alleTische?: AktiverTischMitFavorit[] | Handler
 } = {}): FakeBackend {
   return new FakeBackend()
     .respond(
@@ -70,7 +72,7 @@ function renderPage(fake: FakeBackend) {
 
 function einmalFehler(danach: unknown) {
   return vi
-    .fn()
+    .fn<Handler>()
     .mockImplementationOnce(() => {
       throw new BackendError(400, 'test_fehler')
     })

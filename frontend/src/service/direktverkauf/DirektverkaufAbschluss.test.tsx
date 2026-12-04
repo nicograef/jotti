@@ -1,12 +1,14 @@
 import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { type ComponentProps, useState } from 'react'
+import type { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { useVorgang } from '@/hooks/use-vorgang'
 import type { Produkt } from '@/lib/produktSchemas'
 import { FakeBackend } from '@/test/FakeBackend'
 import { testProdukt } from '@/test/fixtures'
+import { anyUuid, UUID } from '@/test/matchers'
 import { renderWithBackend } from '@/test/render'
 
 import type { ReceiptPosition } from '../Receipt'
@@ -31,7 +33,10 @@ function DirektverkaufAbschlussHarness(
 }
 
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: {
+    success: vi.fn<typeof toast.success>(),
+    error: vi.fn<typeof toast.error>(),
+  },
 }))
 
 afterEach(() => {
@@ -42,8 +47,6 @@ const receiptItems: ReceiptPosition[] = [
   { id: '1', name: 'Bratwurst Normal', einzelpreisCents: 350, menge: 2 },
 ]
 const positionen = [{ produktId: 1, varianteId: 1, menge: 2 }]
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 const pfandProdukt: Produkt = {
   id: 9,
@@ -72,17 +75,17 @@ function backend(): FakeBackend {
 }
 
 function renderSpalte(fake = backend()) {
-  const verkaufAbgeschlossen = vi.fn()
+  const verkaufAbgeschlossen = vi.fn<() => void>()
   renderWithBackend(
     <DirektverkaufAbschlussHarness
       pfandProdukte={[]}
-      pfandAusgezahlt={vi.fn()}
+      pfandAusgezahlt={vi.fn<() => void>()}
       variant="spalte"
       receiptItems={receiptItems}
       positionen={positionen}
       totalCents={700}
       verkaufAbgeschlossen={verkaufAbgeschlossen}
-      verkaufVerworfen={vi.fn()}
+      verkaufVerworfen={vi.fn<() => void>()}
     />,
     fake,
   )
@@ -94,13 +97,13 @@ describe('DirektverkaufAbschluss (Spalte)', () => {
     renderWithBackend(
       <DirektverkaufAbschlussHarness
         pfandProdukte={[]}
-        pfandAusgezahlt={vi.fn()}
+        pfandAusgezahlt={vi.fn<() => void>()}
         variant="spalte"
         receiptItems={[]}
         positionen={[]}
         totalCents={0}
-        verkaufAbgeschlossen={vi.fn()}
-        verkaufVerworfen={vi.fn()}
+        verkaufAbgeschlossen={vi.fn<() => void>()}
+        verkaufVerworfen={vi.fn<() => void>()}
       />,
       backend(),
     )
@@ -114,7 +117,7 @@ describe('DirektverkaufAbschluss (Spalte)', () => {
   it('sends the Pfand return with table id 0', async () => {
     const user = userEvent.setup()
     const fake = backend()
-    const pfandAusgezahlt = vi.fn()
+    const pfandAusgezahlt = vi.fn<() => void>()
     renderWithBackend(
       <DirektverkaufAbschlussHarness
         variant="spalte"
@@ -122,8 +125,8 @@ describe('DirektverkaufAbschluss (Spalte)', () => {
         receiptItems={[]}
         positionen={[]}
         totalCents={0}
-        verkaufAbgeschlossen={vi.fn()}
-        verkaufVerworfen={vi.fn()}
+        verkaufAbgeschlossen={vi.fn<() => void>()}
+        verkaufVerworfen={vi.fn<() => void>()}
         pfandAusgezahlt={pfandAusgezahlt}
       />,
       fake,
@@ -139,8 +142,7 @@ describe('DirektverkaufAbschluss (Spalte)', () => {
     })
     expect(fake.bodies('service/pfand-zurueckgeben')).toEqual([
       {
-        // oxlint-disable-next-line typescript/no-unsafe-assignment
-        rueckgabeId: expect.stringMatching(UUID),
+        rueckgabeId: anyUuid(),
         tischId: 0,
         positionen: [{ produktId: 9, varianteId: 19, menge: 1 }],
         kommentar: '',
@@ -159,9 +161,9 @@ describe('DirektverkaufAbschluss (Spalte)', () => {
         receiptItems={receiptItems}
         positionen={positionen}
         totalCents={700}
-        verkaufAbgeschlossen={vi.fn()}
-        verkaufVerworfen={vi.fn()}
-        pfandAusgezahlt={vi.fn()}
+        verkaufAbgeschlossen={vi.fn<() => void>()}
+        verkaufVerworfen={vi.fn<() => void>()}
+        pfandAusgezahlt={vi.fn<() => void>()}
       />,
       fake,
     )
@@ -183,13 +185,11 @@ describe('DirektverkaufAbschluss (Spalte)', () => {
     await waitFor(() => {
       expect(fake.bodies('service/direktverkauf-taetigen')).toEqual([
         {
-          // oxlint-disable-next-line typescript/no-unsafe-assignment
-          verkaufId: expect.stringMatching(UUID),
+          verkaufId: anyUuid(),
           positionen,
           kommentar: '',
           pfand: {
-            // oxlint-disable-next-line typescript/no-unsafe-assignment
-            rueckgabeId: expect.stringMatching(UUID),
+            rueckgabeId: anyUuid(),
             positionen: [{ produktId: 9, varianteId: 19, menge: 4 }],
           },
         },
@@ -210,8 +210,7 @@ describe('DirektverkaufAbschluss (Spalte)', () => {
     })
     expect(fake.bodies('service/direktverkauf-taetigen')).toEqual([
       {
-        // oxlint-disable-next-line typescript/no-unsafe-assignment
-        verkaufId: expect.stringMatching(UUID),
+        verkaufId: anyUuid(),
         positionen,
         kommentar: '',
       },
@@ -235,13 +234,13 @@ describe('DirektverkaufAbschluss (Spalte)', () => {
           </button>
           <DirektverkaufAbschlussHarness
             pfandProdukte={[]}
-            pfandAusgezahlt={vi.fn()}
+            pfandAusgezahlt={vi.fn<() => void>()}
             variant="spalte"
             receiptItems={leer ? [] : receiptItems}
             positionen={leer ? [] : positionen}
             totalCents={leer ? 0 : 700}
-            verkaufAbgeschlossen={vi.fn()}
-            verkaufVerworfen={vi.fn()}
+            verkaufAbgeschlossen={vi.fn<() => void>()}
+            verkaufVerworfen={vi.fn<() => void>()}
           />
         </>
       )
@@ -323,7 +322,7 @@ function TabHarness() {
       productsLoading={false}
       vorgang={useVorgang<number>()}
       pfandVorgang={useVorgang<number>()}
-      onErfolg={vi.fn()}
+      onErfolg={vi.fn<(nachricht: string) => void>()}
     />
   )
 }

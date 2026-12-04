@@ -1,5 +1,7 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ComponentProps } from 'react'
+import type { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -12,7 +14,12 @@ import { EditProductDialog } from './EditProductDialog'
 import { NewProductDialog } from './NewProductDialog'
 import { Products } from './Products'
 
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('sonner', () => ({
+  toast: {
+    success: vi.fn<typeof toast.success>(),
+    error: vi.fn<typeof toast.error>(),
+  },
+}))
 
 function variante(overrides: Partial<Produkt['varianten'][number]> = {}) {
   return {
@@ -56,7 +63,7 @@ function backend(): FakeBackend {
 function renderProducts(
   products: Produkt[],
   fake = backend(),
-  onChanged = vi.fn(),
+  onChanged = vi.fn<() => void>(),
 ) {
   renderWithBackend(
     <TooltipProvider>
@@ -64,11 +71,13 @@ function renderProducts(
         loading={false}
         products={products}
         druckstationen={druckstationen}
-        onEdit={vi.fn()}
-        onDelete={vi.fn().mockResolvedValue(undefined)}
+        onEdit={vi.fn<(produkt: Produkt) => void>()}
+        onDelete={vi
+          .fn<(produktId: number) => Promise<void>>()
+          .mockResolvedValue(undefined)}
         onChanged={onChanged}
-        onVariantCreated={vi.fn()}
-        onVariantDeleted={vi.fn()}
+        onVariantCreated={vi.fn<(variante: { name: string }) => void>()}
+        onVariantDeleted={vi.fn<() => void>()}
       />
     </TooltipProvider>,
     fake,
@@ -112,7 +121,7 @@ describe('Products', () => {
 
   it('deactivates all variants in one request and reloads the list', async () => {
     const user = userEvent.setup()
-    const onChanged = vi.fn()
+    const onChanged = vi.fn<() => void>()
     const fake = backend()
     renderProducts(
       [
@@ -259,7 +268,14 @@ describe('Produkt-Formulare', () => {
       endpoint: 'admin/create-produkt',
       open: 'Neues Produkt',
       renderDialog: (fake: FakeBackend) => {
-        renderWithBackend(<NewProductDialog created={vi.fn()} />, fake)
+        renderWithBackend(
+          <NewProductDialog
+            created={vi.fn<
+              ComponentProps<typeof NewProductDialog>['created']
+            >()}
+          />,
+          fake,
+        )
       },
     },
     {
@@ -271,8 +287,8 @@ describe('Produkt-Formulare', () => {
         renderWithBackend(
           <EditProductDialog
             product={produkt({ id: 3, name: 'Pfand' })}
-            updated={vi.fn()}
-            close={vi.fn()}
+            updated={vi.fn<() => void>()}
+            close={vi.fn<() => void>()}
           />,
           fake,
         )

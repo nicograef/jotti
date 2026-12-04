@@ -1,5 +1,6 @@
 import { cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BackendError } from '@/lib/Backend'
@@ -15,7 +16,10 @@ import type {
 import { TSEEinrichtungWizard } from './TSEEinrichtungWizard'
 
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: {
+    success: vi.fn<typeof toast.success>(),
+    error: vi.fn<typeof toast.error>(),
+  },
 }))
 
 // UNINITIALIZED: übernehmbar, aber nur mit Admin-PIN bzw. Admin-PUK.

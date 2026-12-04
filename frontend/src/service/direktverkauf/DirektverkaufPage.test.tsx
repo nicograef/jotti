@@ -1,10 +1,12 @@
 import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BackendError } from '@/lib/Backend'
 import type { Produkt } from '@/lib/produktSchemas'
 import { signIn, signOut } from '@/test/auth'
+import type { Handler } from '@/test/FakeBackend'
 import { FakeBackend } from '@/test/FakeBackend'
 import { testProdukt } from '@/test/fixtures'
 import { renderWithBackend, setViewportWidth } from '@/test/render'
@@ -12,7 +14,10 @@ import { renderWithBackend, setViewportWidth } from '@/test/render'
 import { DirektverkaufPage } from './DirektverkaufPage'
 
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: {
+    success: vi.fn<typeof toast.success>(),
+    error: vi.fn<typeof toast.error>(),
+  },
 }))
 
 // Handy-Pfad: der Fehlerzustand ist in beiden Layouts derselbe.
@@ -102,7 +107,7 @@ describe('DirektverkaufPage', () => {
   it('lädt die Produkte über „Erneut versuchen" neu', async () => {
     const user = userEvent.setup()
     const getAktiveProdukte = vi
-      .fn()
+      .fn<Handler>()
       .mockImplementationOnce(() => {
         throw new BackendError(400, 'test_fehler')
       })
@@ -142,7 +147,7 @@ describe('DirektverkaufPage', () => {
   it('behält Korb, Kommentar und verkaufId über einen Blick in die Historie', async () => {
     setViewportWidth(1024)
     const direktverkaufTaetigen = vi
-      .fn()
+      .fn<Handler>()
       .mockImplementationOnce(() => {
         throw new Error('Netzwerkfehler')
       })
@@ -191,7 +196,7 @@ describe('DirektverkaufPage', () => {
   it('behält Pfand-Auswahl und rueckgabeId über einen Blick in die Historie', async () => {
     setViewportWidth(1024)
     const pfandZurueckgeben = vi
-      .fn()
+      .fn<Handler>()
       .mockImplementationOnce(() => {
         throw new Error('Netzwerkfehler')
       })

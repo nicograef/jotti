@@ -22,8 +22,8 @@ describe('PositionAuswahlListe', () => {
       <PositionAuswahlListe
         positionen={positionen}
         mengen={{}}
-        onAdd={vi.fn()}
-        onRemove={vi.fn()}
+        onAdd={vi.fn<(id: string) => void>()}
+        onRemove={vi.fn<(id: string) => void>()}
       />,
     )
 
@@ -37,8 +37,8 @@ describe('PositionAuswahlListe', () => {
       <PositionAuswahlListe
         positionen={positionen}
         mengen={{ a: 2 }}
-        onAdd={vi.fn()}
-        onRemove={vi.fn()}
+        onAdd={vi.fn<(id: string) => void>()}
+        onRemove={vi.fn<(id: string) => void>()}
       />,
     )
 
@@ -48,13 +48,13 @@ describe('PositionAuswahlListe', () => {
 
   it('meldet Plus mit Position-ID an onAdd', async () => {
     const user = userEvent.setup()
-    const onAdd = vi.fn()
+    const onAdd = vi.fn<(id: string) => void>()
     render(
       <PositionAuswahlListe
         positionen={positionen}
         mengen={{}}
         onAdd={onAdd}
-        onRemove={vi.fn()}
+        onRemove={vi.fn<(id: string) => void>()}
       />,
     )
 
@@ -68,12 +68,12 @@ describe('PositionAuswahlListe', () => {
 
   it('meldet Minus mit Position-ID an onRemove', async () => {
     const user = userEvent.setup()
-    const onRemove = vi.fn()
+    const onRemove = vi.fn<(id: string) => void>()
     render(
       <PositionAuswahlListe
         positionen={positionen}
         mengen={{ a: 1 }}
-        onAdd={vi.fn()}
+        onAdd={vi.fn<(id: string) => void>()}
         onRemove={onRemove}
       />,
     )
@@ -94,8 +94,8 @@ describe('PositionAuswahlListe', () => {
           { id: 'c', name: langerName, einzelpreisCents: 300, maxMenge: 2 },
         ]}
         mengen={{}}
-        onAdd={vi.fn()}
-        onRemove={vi.fn()}
+        onAdd={vi.fn<(id: string) => void>()}
+        onRemove={vi.fn<(id: string) => void>()}
       />,
     )
 

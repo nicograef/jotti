@@ -5,7 +5,7 @@ import { BackendError, ResponseBodyError } from './Backend'
 import { createQueryClient } from './queryClient'
 
 vi.mock('sonner', () => ({
-  toast: { error: vi.fn() },
+  toast: { error: vi.fn<typeof toast.error>() },
 }))
 
 beforeEach(() => {

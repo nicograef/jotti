@@ -17,7 +17,13 @@ describe('ErfolgsPop', () => {
   })
 
   it('zeigt bei geöffnetem Pop den Bestätigungstext als Status-Region', () => {
-    render(<ErfolgsPop open text="Zahlung erfolgreich." onDismiss={vi.fn()} />)
+    render(
+      <ErfolgsPop
+        open
+        text="Zahlung erfolgreich."
+        onDismiss={vi.fn<() => void>()}
+      />,
+    )
 
     expect(screen.getByRole('status')).toHaveTextContent('Zahlung erfolgreich.')
   })
@@ -27,7 +33,7 @@ describe('ErfolgsPop', () => {
       <ErfolgsPop
         open={false}
         text="Zahlung erfolgreich."
-        onDismiss={vi.fn()}
+        onDismiss={vi.fn<() => void>()}
       />,
     )
 
@@ -37,7 +43,7 @@ describe('ErfolgsPop', () => {
   })
 
   it('schließt nach Ablauf der Anzeigedauer automatisch', () => {
-    const onDismiss = vi.fn()
+    const onDismiss = vi.fn<() => void>()
     render(<ErfolgsPop open text="Fertig" onDismiss={onDismiss} />)
 
     expect(onDismiss).not.toHaveBeenCalled()
@@ -48,7 +54,7 @@ describe('ErfolgsPop', () => {
   })
 
   it('schließt beim Antippen sofort', () => {
-    const onDismiss = vi.fn()
+    const onDismiss = vi.fn<() => void>()
     render(<ErfolgsPop open text="Fertig" onDismiss={onDismiss} />)
 
     fireEvent.click(screen.getByRole('status'))
@@ -57,7 +63,13 @@ describe('ErfolgsPop', () => {
   })
 
   it('meldet als reine Anzeige keinen offenen Vorgang', () => {
-    render(<ErfolgsPop open text="Zahlung erfolgreich." onDismiss={vi.fn()} />)
+    render(
+      <ErfolgsPop
+        open
+        text="Zahlung erfolgreich."
+        onDismiss={vi.fn<() => void>()}
+      />,
+    )
 
     // Die Erfolgsmeldung verschwindet nach 1,4 s von selbst; sie darf einen
     // erzwungenen Reload nicht aufhalten.

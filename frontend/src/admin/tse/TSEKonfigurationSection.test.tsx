@@ -1,5 +1,6 @@
 import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { FakeBackend } from '@/test/FakeBackend'
@@ -8,7 +9,10 @@ import { renderWithBackend } from '@/test/render'
 import { TSEKonfigurationSection } from './TSEKonfigurationSection'
 
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: {
+    success: vi.fn<typeof toast.success>(),
+    error: vi.fn<typeof toast.error>(),
+  },
 }))
 
 afterEach(() => {

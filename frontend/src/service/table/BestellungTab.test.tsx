@@ -1,6 +1,7 @@
 import { act, cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentProps } from 'react'
+import type { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useVorgang } from '@/hooks/use-vorgang'
@@ -23,7 +24,10 @@ function BestellungHarness(
 }
 
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: {
+    success: vi.fn<typeof toast.success>(),
+    error: vi.fn<typeof toast.error>(),
+  },
 }))
 
 // Standardmäßig Handy-Layout (Dock-Aktionsbutton); ein Test unten schaltet auf
@@ -77,7 +81,7 @@ describe('BestellungTab Aktionsleiste', () => {
           tisch={tisch}
           products={[testProdukt]}
           productsLoading={false}
-          onErfolg={vi.fn()}
+          onErfolg={vi.fn<(nachricht: string) => void>()}
         />
       </ServiceDock>,
       backend(),
@@ -105,7 +109,7 @@ describe('BestellungTab Aktionsleiste', () => {
         tisch={tisch}
         products={[testProdukt]}
         productsLoading={false}
-        onErfolg={vi.fn()}
+        onErfolg={vi.fn<(nachricht: string) => void>()}
       />,
       backend(),
     )
@@ -139,7 +143,7 @@ describe('BestellungTab im Vorgangs-Register', () => {
           tisch={tisch}
           products={[testProdukt]}
           productsLoading={false}
-          onErfolg={vi.fn()}
+          onErfolg={vi.fn<(nachricht: string) => void>()}
         />
       </ServiceDock>
     )
@@ -202,7 +206,7 @@ describe('BestellungTab mit Auto-Pfand', () => {
         tisch={tisch}
         products={[bier, pfandProdukt]}
         productsLoading={false}
-        onErfolg={vi.fn()}
+        onErfolg={vi.fn<(nachricht: string) => void>()}
       />,
       fake,
     )

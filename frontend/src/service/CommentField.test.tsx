@@ -61,7 +61,7 @@ describe('KommentarField', () => {
     'kürzt die Einfügung auf 100 Zeichen an einer Zeichengrenze (Fall %#)',
     async (vorhanden, cursor, eingabe, erwartet, cursorDanach) => {
       const user = userEvent.setup()
-      const onChange = vi.fn()
+      const onChange = vi.fn<(value: string) => void>()
       render(<KommentarField onChange={onChange} />)
 
       const textarea = screen.getByPlaceholderText<HTMLTextAreaElement>(
@@ -81,7 +81,7 @@ describe('KommentarField', () => {
   )
 
   it('zeigt bei optionalem Feld keinen Hilfetext', () => {
-    render(<KommentarField onChange={vi.fn()} />)
+    render(<KommentarField onChange={vi.fn<(value: string) => void>()} />)
 
     expect(screen.queryByText(HINWEIS)).not.toBeInTheDocument()
     expect(

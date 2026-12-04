@@ -7,7 +7,7 @@ import {
   ResponseBodyError,
 } from '@/lib/Backend'
 
-type Handler = (body: unknown) => unknown
+export type Handler = (body: unknown) => unknown
 
 export interface Call {
   endpoint: string

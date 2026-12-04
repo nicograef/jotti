@@ -1,9 +1,11 @@
 import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
+import type { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { BackendError } from '@/lib/Backend'
+import type { Handler } from '@/test/FakeBackend'
 import { FakeBackend } from '@/test/FakeBackend'
 import { renderWithBackend } from '@/test/render'
 
@@ -17,7 +19,11 @@ import type { Betreiber, Kassenidentitaet } from './BetreiberBackend'
 import { FinanzamtPage } from './FinanzamtPage'
 
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
+  toast: {
+    success: vi.fn<typeof toast.success>(),
+    error: vi.fn<typeof toast.error>(),
+    warning: vi.fn<typeof toast.warning>(),
+  },
 }))
 
 vi.mock('react-router', () => ({
@@ -138,7 +144,7 @@ describe('FinanzamtPage — Einrichtungs-Checkliste', () => {
 
   it('zeigt einen Ladefehler statt der leeren Checkliste, wenn die Betreiber-Query fehlschlägt', async () => {
     const getBetreiber = vi
-      .fn()
+      .fn<Handler>()
       .mockImplementationOnce(() => {
         throw new BackendError(400, 'netzfehler')
       })

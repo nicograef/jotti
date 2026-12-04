@@ -1,5 +1,6 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { VorgangsRegisterSingleton } from '@/lib/VorgangsRegister'
@@ -12,7 +13,10 @@ import { HistorieStornierungDrawer } from './HistorieStornierungDrawer'
 import type { Tisch } from './Tisch'
 
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: {
+    success: vi.fn<typeof toast.success>(),
+    error: vi.fn<typeof toast.error>(),
+  },
 }))
 
 beforeEach(() => {
@@ -50,8 +54,8 @@ describe('HistorieStornierungDrawer', () => {
       <HistorieStornierungDrawer
         tisch={tisch}
         quelle={quelle}
-        onClose={vi.fn()}
-        onStornierungErteilt={vi.fn()}
+        onClose={vi.fn<() => void>()}
+        onStornierungErteilt={vi.fn<() => void>()}
       />,
     )
 
@@ -77,8 +81,8 @@ describe('HistorieStornierungDrawer', () => {
       <HistorieStornierungDrawer
         tisch={tisch}
         quelle={quelle}
-        onClose={vi.fn()}
-        onStornierungErteilt={vi.fn()}
+        onClose={vi.fn<() => void>()}
+        onStornierungErteilt={vi.fn<() => void>()}
       />,
     )
 
@@ -94,8 +98,8 @@ describe('HistorieStornierungDrawer', () => {
       <HistorieStornierungDrawer
         tisch={tisch}
         quelle={quelle}
-        onClose={vi.fn()}
-        onStornierungErteilt={vi.fn()}
+        onClose={vi.fn<() => void>()}
+        onStornierungErteilt={vi.fn<() => void>()}
       />,
     )
 
@@ -129,8 +133,8 @@ describe('HistorieStornierungDrawer beim Senden', () => {
       <HistorieStornierungDrawer
         tisch={tisch}
         quelle={{ ...quelle, stornierbarePositionen: [stornierbar] }}
-        onClose={vi.fn()}
-        onStornierungErteilt={vi.fn()}
+        onClose={vi.fn<() => void>()}
+        onStornierungErteilt={vi.fn<() => void>()}
       />,
       fake,
     )
@@ -180,8 +184,8 @@ describe('HistorieStornierungDrawer im Vorgangs-Register', () => {
       <HistorieStornierungDrawer
         tisch={tisch}
         quelle={quelle}
-        onClose={vi.fn()}
-        onStornierungErteilt={vi.fn()}
+        onClose={vi.fn<() => void>()}
+        onStornierungErteilt={vi.fn<() => void>()}
       />,
     )
 

@@ -8,7 +8,7 @@ import { VorgangsRegisterSingleton } from '@/lib/VorgangsRegister'
 import { useActionSubmit } from './use-action-submit'
 
 vi.mock('sonner', () => ({
-  toast: { error: vi.fn() },
+  toast: { error: vi.fn<typeof toast.error>() },
 }))
 
 // Buchung, die erst auf Kommando endet — nur so ist „läuft noch" prüfbar.
@@ -56,7 +56,7 @@ describe('useActionSubmit im Vorgangs-Register', () => {
   // Ein Fehlschlag meldet sich sichtbar und täuscht keinen Erfolg vor.
   it('meldet einen Fehlschlag, gibt die Buchung frei und ruft onSuccess nicht', async () => {
     const buchung = steuerbareBuchung()
-    const onSuccess = vi.fn()
+    const onSuccess = vi.fn<() => void>()
     const { result } = renderHook(() =>
       useActionSubmit({ actionLabel: 'Zahlung kassieren', onSuccess }),
     )
@@ -103,8 +103,8 @@ describe('useActionSubmit im Vorgangs-Register', () => {
 
 describe('useActionSubmit mit onCode', () => {
   it('übergibt einen abgefangenen Code an seinen Handler statt an Toast und onError', async () => {
-    const handler = vi.fn()
-    const onError = vi.fn()
+    const handler = vi.fn<(error: BackendError) => void>()
+    const onError = vi.fn<(error: unknown) => void>()
     const fehler = new BackendError(409, 'signaturen_ausstehend')
     const { result } = renderHook(() =>
       useActionSubmit({

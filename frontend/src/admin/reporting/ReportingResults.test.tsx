@@ -321,7 +321,9 @@ describe('ReportingResults', () => {
   })
 
   it('druckt beim Klick auf Drucken über window.print', async () => {
-    const printSpy = vi.spyOn(window, 'print').mockImplementation(vi.fn())
+    const printSpy = vi
+      .spyOn(window, 'print')
+      .mockImplementation(vi.fn<() => void>())
     const { default: userEvent } = await import('@testing-library/user-event')
     const user = userEvent.setup()
     render(<ReportingResults result={reportingResult} sitzung={sitzung} />)

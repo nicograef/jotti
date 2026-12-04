@@ -8,12 +8,12 @@ import { BackendError } from '@/lib/Backend'
 import { useFormActionSubmit } from './use-form-action-submit'
 
 vi.mock('sonner', () => ({
-  toast: { error: vi.fn() },
+  toast: { error: vi.fn<typeof toast.error>() },
 }))
 
 function createFormMock() {
   return {
-    setError: vi.fn(),
+    setError: vi.fn<UseFormReturn['setError']>(),
   } as unknown as UseFormReturn
 }
 

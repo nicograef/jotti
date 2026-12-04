@@ -121,7 +121,7 @@ describe('VersionsHinweis', () => {
   // auf die er wartet.
   it('lässt den laufenden Vorgang weiter bedienen und ist nicht wegklickbar', async () => {
     wartet()
-    const kassieren = vi.fn()
+    const kassieren = vi.fn<() => void>()
 
     await renderHinweis((hinweis) => (
       <div>

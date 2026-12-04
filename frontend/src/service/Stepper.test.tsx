@@ -11,11 +11,11 @@ afterEach(() => {
 describe('Stepper', () => {
   it('deaktiviert den Minus-Button bei Menge 0 eindeutig', async () => {
     const user = userEvent.setup()
-    const onRemove = vi.fn()
+    const onRemove = vi.fn<() => void>()
     render(
       <Stepper
         menge={0}
-        onAdd={vi.fn()}
+        onAdd={vi.fn<() => void>()}
         onRemove={onRemove}
         addLabel="hinzufügen"
         removeLabel="entfernen"
@@ -35,11 +35,11 @@ describe('Stepper', () => {
 
   it('aktiviert den Minus-Button ab Menge 1', async () => {
     const user = userEvent.setup()
-    const onRemove = vi.fn()
+    const onRemove = vi.fn<() => void>()
     render(
       <Stepper
         menge={1}
-        onAdd={vi.fn()}
+        onAdd={vi.fn<() => void>()}
         onRemove={onRemove}
         addLabel="hinzufügen"
         removeLabel="entfernen"
@@ -55,11 +55,11 @@ describe('Stepper', () => {
 
   it('zeigt Minus und Menge mit minusNurAbEins erst ab Menge 1', async () => {
     const user = userEvent.setup()
-    const onRemove = vi.fn()
+    const onRemove = vi.fn<() => void>()
     const { rerender } = render(
       <Stepper
         menge={0}
-        onAdd={vi.fn()}
+        onAdd={vi.fn<() => void>()}
         onRemove={onRemove}
         addLabel="hinzufügen"
         removeLabel="entfernen"
@@ -77,7 +77,7 @@ describe('Stepper', () => {
     rerender(
       <Stepper
         menge={1}
-        onAdd={vi.fn()}
+        onAdd={vi.fn<() => void>()}
         onRemove={onRemove}
         addLabel="hinzufügen"
         removeLabel="entfernen"
@@ -97,8 +97,8 @@ describe('Stepper', () => {
     render(
       <Stepper
         menge={2}
-        onAdd={vi.fn()}
-        onRemove={vi.fn()}
+        onAdd={vi.fn<() => void>()}
+        onRemove={vi.fn<() => void>()}
         addLabel="hinzufügen"
         removeLabel="entfernen"
         addDisabled

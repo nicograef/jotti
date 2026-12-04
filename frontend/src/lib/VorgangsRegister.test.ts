@@ -22,7 +22,7 @@ describe('VorgangsRegister', () => {
   })
 
   it('benachrichtigt Interessenten bei jeder Änderung', () => {
-    const interessent = vi.fn()
+    const interessent = vi.fn<() => void>()
     VorgangsRegisterSingleton.abonnieren(interessent)
 
     VorgangsRegisterSingleton.anmelden()
@@ -32,7 +32,7 @@ describe('VorgangsRegister', () => {
   })
 
   it('beendet das Abo über den Rückgabewert', () => {
-    const interessent = vi.fn()
+    const interessent = vi.fn<() => void>()
     const abbestellen = VorgangsRegisterSingleton.abonnieren(interessent)
 
     abbestellen()

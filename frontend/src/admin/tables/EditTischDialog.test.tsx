@@ -1,5 +1,6 @@
 import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { FakeBackend } from '@/test/FakeBackend'
@@ -8,7 +9,12 @@ import { renderWithBackend } from '@/test/render'
 import { EditTischDialog } from './EditTischDialog'
 import { type Tisch } from './Tisch'
 
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('sonner', () => ({
+  toast: {
+    success: vi.fn<typeof toast.success>(),
+    error: vi.fn<typeof toast.error>(),
+  },
+}))
 
 function tisch(overrides: Partial<Tisch> = {}): Tisch {
   return {
@@ -27,9 +33,9 @@ function renderDialog(t: Tisch) {
   renderWithBackend(
     <EditTischDialog
       tisch={t}
-      updated={vi.fn()}
-      deleted={vi.fn()}
-      close={vi.fn()}
+      updated={vi.fn<() => void>()}
+      deleted={vi.fn<(tischId: number) => void>()}
+      close={vi.fn<() => void>()}
     />,
     fake,
   )

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { BelegStatus } from './beleg'
 import { belegDruckenMitNachfassen } from './beleg'
 
 describe('belegDruckenMitNachfassen', () => {
@@ -12,7 +13,9 @@ describe('belegDruckenMitNachfassen', () => {
   })
 
   it('liefert eingereiht sofort ohne Nachfassen', async () => {
-    const anfordern = vi.fn().mockResolvedValue('eingereiht')
+    const anfordern = vi
+      .fn<() => Promise<BelegStatus>>()
+      .mockResolvedValue('eingereiht')
 
     const status = await belegDruckenMitNachfassen(anfordern)
 
@@ -22,7 +25,7 @@ describe('belegDruckenMitNachfassen', () => {
 
   it('fasst bei ausstehender Signatur im 1,5-Sekunden-Takt nach', async () => {
     const anfordern = vi
-      .fn()
+      .fn<() => Promise<BelegStatus>>()
       .mockResolvedValueOnce('ausstehend')
       .mockResolvedValueOnce('ausstehend')
       .mockResolvedValue('eingereiht')
@@ -35,7 +38,9 @@ describe('belegDruckenMitNachfassen', () => {
   })
 
   it('gibt nach dem Nachfass-Fenster ausstehend zurück', async () => {
-    const anfordern = vi.fn().mockResolvedValue('ausstehend')
+    const anfordern = vi
+      .fn<() => Promise<BelegStatus>>()
+      .mockResolvedValue('ausstehend')
 
     const ergebnis = belegDruckenMitNachfassen(anfordern)
     await vi.advanceTimersByTimeAsync(10_000)

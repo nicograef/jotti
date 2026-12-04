@@ -20,7 +20,7 @@ import {
 import { AuthSingleton } from '@/lib/Auth'
 
 // Die Geräte-Präferenz schreibt der Loader der Zielroute, nicht dieser Eintrag.
-// oxlint-disable-next-line react/only-export-components
+// oxlint-disable-next-line react/only-export-components -- a pure helper of this menu, exported for its test
 export function moduswechselEintrag(
   pathname: string,
 ): { label: string; ziel: string } | null {

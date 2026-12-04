@@ -19,7 +19,12 @@ import type { GeldtransitBuchung } from './Kassensitzung'
 import { KassensitzungPage } from './KassensitzungPage'
 
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
+  toast: {
+    success: vi.fn<typeof toast.success>(),
+    error: vi.fn<typeof toast.error>(),
+    warning: vi.fn<typeof toast.warning>(),
+    info: vi.fn<typeof toast.info>(),
+  },
 }))
 
 const sommerfest: AktiveKassensitzung = {
@@ -116,7 +121,7 @@ function renderPage(fake: FakeBackend = backend()) {
 
 async function renderEroeffnen(fake: FakeBackend) {
   const { queryClient } = renderWithBackend(
-    <EroeffnenSection onSuccess={vi.fn()} />,
+    <EroeffnenSection onSuccess={vi.fn<() => void>()} />,
     fake,
   )
   await geladen(queryClient, TSE_KONFIGURATION_KEY)
@@ -125,7 +130,10 @@ async function renderEroeffnen(fake: FakeBackend) {
 // Returns once Soll-Bestand and the open tables have loaded.
 async function renderAbschluss(fake: FakeBackend = backend()) {
   const { queryClient } = renderWithBackend(
-    <KasseAbschliessenSection kassensitzungNr={1} onSuccess={vi.fn()} />,
+    <KasseAbschliessenSection
+      kassensitzungNr={1}
+      onSuccess={vi.fn<() => void>()}
+    />,
     fake,
   )
   await screen.findByText('340,00 €')
@@ -431,7 +439,7 @@ describe('EroeffnenSection', () => {
     const fake = backend({ tseKonfiguriert: true, tseUmgebung: 'TEST' })
     const user = userEvent.setup()
     const { queryClient } = renderWithBackend(
-      <EroeffnenSection onSuccess={vi.fn()} />,
+      <EroeffnenSection onSuccess={vi.fn<() => void>()} />,
       fake,
     )
     await geladen(queryClient, TSE_KONFIGURATION_KEY)

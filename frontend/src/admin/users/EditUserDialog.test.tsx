@@ -1,4 +1,5 @@
 import { cleanup, screen } from '@testing-library/react'
+import type { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { FakeBackend } from '@/test/FakeBackend'
@@ -7,7 +8,12 @@ import { renderWithBackend } from '@/test/render'
 import { EditUserDialog } from './EditUserDialog'
 import { type User } from './User'
 
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('sonner', () => ({
+  toast: {
+    success: vi.fn<typeof toast.success>(),
+    error: vi.fn<typeof toast.error>(),
+  },
+}))
 
 function user(overrides: Partial<User> = {}): User {
   return {
@@ -25,8 +31,8 @@ function renderDialog(isSelf = false) {
     <EditUserDialog
       user={user()}
       isSelf={isSelf}
-      updated={vi.fn()}
-      close={vi.fn()}
+      updated={vi.fn<() => void>()}
+      close={vi.fn<() => void>()}
     />,
     new FakeBackend(),
   )

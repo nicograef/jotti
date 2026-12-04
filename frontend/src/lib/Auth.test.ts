@@ -48,7 +48,7 @@ describe('Auth', () => {
 
       expect(() => {
         AuthSingleton.validateAndSetToken(token)
-      }).toThrow()
+      }).toThrow('Failed to decode or validate token')
       expect(AuthSingleton.getToken()).toBeNull()
     })
 
@@ -57,7 +57,7 @@ describe('Auth', () => {
 
       expect(() => {
         AuthSingleton.validateAndSetToken(token)
-      }).toThrow()
+      }).toThrow('Failed to decode or validate token')
     })
 
     it('rejects a token with invalid role', () => {
@@ -65,7 +65,7 @@ describe('Auth', () => {
 
       expect(() => {
         AuthSingleton.validateAndSetToken(token)
-      }).toThrow()
+      }).toThrow('Failed to decode or validate token')
     })
   })
 

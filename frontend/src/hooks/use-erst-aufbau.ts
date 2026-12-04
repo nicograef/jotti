@@ -11,6 +11,6 @@ export function useErstAufbau(bereit: boolean): boolean {
       aufgebautRef.current = true
     }
   }, [bereit])
-  // oxlint-disable-next-line react/refs
+  // oxlint-disable-next-line react/refs -- reading the ref during render is intended, see above
   return bereit && !aufgebautRef.current
 }

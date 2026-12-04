@@ -1,12 +1,14 @@
 import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentProps } from 'react'
+import type { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { useVorgang } from '@/hooks/use-vorgang'
 import type { Produkt } from '@/lib/produktSchemas'
 import { FakeBackend } from '@/test/FakeBackend'
 import { testProdukt } from '@/test/fixtures'
+import { anyUuid } from '@/test/matchers'
 import { renderWithBackend } from '@/test/render'
 
 import type { ReceiptPosition } from '../Receipt'
@@ -16,7 +18,10 @@ import { BestellungTab } from './BestellungTab'
 import type { Tisch } from './Tisch'
 
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: {
+    success: vi.fn<typeof toast.success>(),
+    error: vi.fn<typeof toast.error>(),
+  },
 }))
 
 afterEach(() => {
@@ -36,14 +41,12 @@ const receiptItems: ReceiptPosition[] = [
 ]
 const positionen = [{ produktId: 1, varianteId: 1, menge: 2 }]
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
-
 // Die feste Spalte (variant="spalte") ist container-neutral testbar: kein
 // Drawer, kein Dock.
 function renderSpalte(
   fake = new FakeBackend().respond('service/bestellung-aufnehmen', {}),
 ) {
-  const bestellungAufgenommen = vi.fn()
+  const bestellungAufgenommen = vi.fn<() => void>()
   renderWithBackend(
     <BestellungAbschlussHarness
       variant="spalte"
@@ -67,7 +70,7 @@ describe('BestellungAbschluss (Spalte)', () => {
         receiptItems={[]}
         positionen={[]}
         totalCents={0}
-        bestellungAufgenommen={vi.fn()}
+        bestellungAufgenommen={vi.fn<() => void>()}
       />,
       new FakeBackend(),
     )
@@ -99,8 +102,7 @@ describe('BestellungAbschluss (Spalte)', () => {
     })
     expect(fake.bodies('service/bestellung-aufnehmen')).toEqual([
       {
-        // oxlint-disable-next-line typescript/no-unsafe-assignment
-        bestellungId: expect.stringMatching(UUID),
+        bestellungId: anyUuid(),
         tischId: 1,
         positionen,
         kommentar: '',
@@ -165,7 +167,7 @@ function TabHarness() {
       products={[testProdukt, pommes]}
       productsLoading={false}
       vorgang={useVorgang<number>()}
-      onErfolg={vi.fn()}
+      onErfolg={vi.fn<(nachricht: string) => void>()}
     />
   )
 }

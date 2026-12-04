@@ -1,14 +1,17 @@
 import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentProps } from 'react'
+import type { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useErfolgsPop } from '@/hooks/use-erfolgs-pop'
 import { useVorgang } from '@/hooks/use-vorgang'
 import { BackendError } from '@/lib/Backend'
 import type { Produkt } from '@/lib/produktSchemas'
+import type { Handler } from '@/test/FakeBackend'
 import { FakeBackend } from '@/test/FakeBackend'
 import { testProdukt } from '@/test/fixtures'
+import { anyUuid } from '@/test/matchers'
 import { renderWithBackend, setViewportWidth } from '@/test/render'
 
 import { ErfolgsPop } from '../ErfolgsPop'
@@ -32,7 +35,10 @@ function DirektverkaufTabHarness(
 }
 
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: {
+    success: vi.fn<typeof toast.success>(),
+    error: vi.fn<typeof toast.error>(),
+  },
 }))
 
 // Standardmäßig Handy-Layout (Dock-Aktionsbutton plus Bottom-Sheet); ein Test
@@ -85,7 +91,7 @@ function renderDirektverkauf(products: Produkt[] = [testProdukt]) {
         pfandProdukte={[]}
         products={products}
         productsLoading={false}
-        onErfolg={vi.fn()}
+        onErfolg={vi.fn<(nachricht: string) => void>()}
       />
     </ServiceDock>,
     fake,
@@ -125,10 +131,7 @@ describe('DirektverkaufTab', () => {
     })
     expect(fake.bodies('service/direktverkauf-taetigen')).toEqual([
       expect.objectContaining({
-        // oxlint-disable-next-line typescript/no-unsafe-assignment
-        verkaufId: expect.stringMatching(
-          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
-        ),
+        verkaufId: anyUuid(),
         positionen: [{ produktId: 1, varianteId: 1, menge: 1 }],
         kommentar: '',
       }),
@@ -176,7 +179,7 @@ describe('DirektverkaufTab', () => {
     setViewportWidth(1024)
     const user = userEvent.setup()
     const direktverkaufTaetigen = vi
-      .fn()
+      .fn<Handler>()
       .mockImplementationOnce(() => {
         throw new BackendError(409, 'pfandrueckgabe_abweichend')
       })
@@ -190,7 +193,7 @@ describe('DirektverkaufTab', () => {
         pfandProdukte={[pfandProdukt]}
         products={[testProdukt]}
         productsLoading={false}
-        onErfolg={vi.fn()}
+        onErfolg={vi.fn<(nachricht: string) => void>()}
       />,
       fake,
     )
@@ -239,7 +242,7 @@ describe('DirektverkaufTab', () => {
         pfandProdukte={[]}
         products={[testProdukt]}
         productsLoading={false}
-        onErfolg={vi.fn()}
+        onErfolg={vi.fn<(nachricht: string) => void>()}
       />,
       backend(),
     )
@@ -288,7 +291,7 @@ describe('DirektverkaufTab mit Auto-Pfand', () => {
         pfandProdukte={[]}
         products={[bier, pfandProdukt]}
         productsLoading={false}
-        onErfolg={vi.fn()}
+        onErfolg={vi.fn<(nachricht: string) => void>()}
       />,
       fake,
     )
@@ -335,7 +338,7 @@ describe('Erfolgs-Pop im Buchungsflow', () => {
   it('öffnet den Pop ohne Erfolgs-Toast und lädt erst nach dem Schließen nach', async () => {
     const { toast } = await import('sonner')
     const user = userEvent.setup()
-    const reload = vi.fn()
+    const reload = vi.fn<() => void>()
     const fake = new FakeBackend().respond('service/direktverkauf-taetigen', {})
     renderWithBackend(<DirektverkaufMitPop reload={reload} />, fake)
 

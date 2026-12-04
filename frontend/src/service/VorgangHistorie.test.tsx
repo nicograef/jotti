@@ -6,6 +6,8 @@ import {
   within,
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ComponentProps } from 'react'
+import type { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { signIn, signOut } from '@/test/auth'
@@ -13,7 +15,11 @@ import { signIn, signOut } from '@/test/auth'
 import { type VorgangEintrag, VorgangHistorie } from './VorgangHistorie'
 
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
+  toast: {
+    success: vi.fn<typeof toast.success>(),
+    error: vi.fn<typeof toast.error>(),
+    info: vi.fn<typeof toast.info>(),
+  },
 }))
 
 // Serviceleitung so the cancellation path (canCancel) applies.
@@ -26,17 +32,21 @@ afterEach(() => {
   signOut()
 })
 
+type Props = ComponentProps<typeof VorgangHistorie>
+
 function aktionen() {
   return {
-    stornieren: vi.fn().mockResolvedValue(undefined),
-    belegDrucken: vi.fn().mockResolvedValue('eingereiht'),
+    stornieren: vi.fn<Props['stornieren']>().mockResolvedValue(undefined),
+    belegDrucken: vi
+      .fn<Props['belegDrucken']>()
+      .mockResolvedValue('eingereiht'),
   }
 }
 
 function renderHistorie(
   eintraege: VorgangEintrag[],
   aktion = aktionen(),
-  onErfolg = vi.fn(),
+  onErfolg = vi.fn<Props['onErfolg']>(),
 ) {
   render(
     <VorgangHistorie
@@ -160,7 +170,7 @@ describe('VorgangHistorie', () => {
 
   it('cancels selected positions with exactly one stornieren call', async () => {
     const user = userEvent.setup()
-    const onErfolg = vi.fn()
+    const onErfolg = vi.fn<Props['onErfolg']>()
     const aktion = renderHistorie([verkauf], aktionen(), onErfolg)
 
     await user.click(screen.getByRole('button', { name: /Verkauf/ }))
@@ -181,7 +191,6 @@ describe('VorgangHistorie', () => {
     })
     expect(aktion.stornieren).toHaveBeenCalledWith(
       verkaufId,
-      // oxlint-disable-next-line typescript/no-unsafe-argument
       expect.stringMatching(/^[0-9a-f-]{36}$/),
       [{ positionId, menge: 1 }],
       'Rückgabe',

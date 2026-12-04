@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BackendError } from '@/lib/Backend'
 import { VorgangsRegisterSingleton } from '@/lib/VorgangsRegister'
+import type { Handler } from '@/test/FakeBackend'
 import { FakeBackend } from '@/test/FakeBackend'
 import { testPosition } from '@/test/fixtures'
 import { renderWithBackend } from '@/test/render'
@@ -14,7 +15,10 @@ import { HistorieUmbuchungDrawer } from './HistorieUmbuchungDrawer'
 import type { Tisch } from './Tisch'
 
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: {
+    success: vi.fn<typeof toast.success>(),
+    error: vi.fn<typeof toast.error>(),
+  },
 }))
 
 const aktiveTische = {
@@ -67,8 +71,8 @@ function renderDrawer(fake: FakeBackend = backend()): FakeBackend {
     <HistorieUmbuchungDrawer
       tisch={tisch}
       quelle={quelle}
-      onClose={vi.fn()}
-      onBestellungUmgebucht={vi.fn()}
+      onClose={vi.fn<() => void>()}
+      onBestellungUmgebucht={vi.fn<(zielName: string) => void>()}
     />,
     fake,
   )
@@ -228,13 +232,13 @@ describe('HistorieUmbuchungDrawer', () => {
 
   it('meldet den Ziel-Tischnamen an den Aufrufer und zeigt keinen Toast', async () => {
     const user = userEvent.setup()
-    const onBestellungUmgebucht = vi.fn()
+    const onBestellungUmgebucht = vi.fn<(zielName: string) => void>()
     const fake = backend()
     renderWithBackend(
       <HistorieUmbuchungDrawer
         tisch={tisch}
         quelle={quelle}
-        onClose={vi.fn()}
+        onClose={vi.fn<() => void>()}
         onBestellungUmgebucht={onBestellungUmgebucht}
       />,
       fake,
@@ -268,8 +272,8 @@ describe('HistorieUmbuchungDrawer', () => {
       <HistorieUmbuchungDrawer
         tisch={tisch}
         quelle={{ ...quelle, umbuchbarePositionen: [position, zweite] }}
-        onClose={vi.fn()}
-        onBestellungUmgebucht={vi.fn()}
+        onClose={vi.fn<() => void>()}
+        onBestellungUmgebucht={vi.fn<(zielName: string) => void>()}
       />,
       fake,
     )
@@ -294,7 +298,7 @@ describe('HistorieUmbuchungDrawer bei Ladefehler der Ziel-Tische', () => {
 
   it('lädt die Ziel-Tische über „Erneut versuchen" neu', async () => {
     const getAktiveTische = vi
-      .fn()
+      .fn<Handler>()
       .mockImplementationOnce(() => {
         throw new BackendError(400, 'test_fehler')
       })

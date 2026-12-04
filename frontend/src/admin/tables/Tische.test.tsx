@@ -1,5 +1,6 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { FakeBackend } from '@/test/FakeBackend'
@@ -8,7 +9,12 @@ import { renderWithBackend } from '@/test/render'
 import { type Tisch } from './Tisch'
 import { Tische } from './Tische'
 
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('sonner', () => ({
+  toast: {
+    success: vi.fn<typeof toast.success>(),
+    error: vi.fn<typeof toast.error>(),
+  },
+}))
 
 function tisch(overrides: Partial<Tisch> = {}): Tisch {
   return {
@@ -26,14 +32,17 @@ function backend(): FakeBackend {
     .respond('admin/deactivate-tisch', {})
 }
 
-function renderTische(tische: Tisch[], onEdit = vi.fn()) {
+function renderTische(
+  tische: Tisch[],
+  onEdit = vi.fn<(tisch: Tisch) => void>(),
+) {
   const fake = backend()
   renderWithBackend(
     <Tische
       loading={false}
       tische={tische}
       onEdit={onEdit}
-      onStatusChange={vi.fn()}
+      onStatusChange={vi.fn<() => void>()}
     />,
     fake,
   )
@@ -81,7 +90,7 @@ describe('Tische', () => {
 
   it('opens the edit dialog when a kachel is clicked, not when the switch is toggled', async () => {
     const user = userEvent.setup()
-    const onEdit = vi.fn()
+    const onEdit = vi.fn<(tisch: Tisch) => void>()
     const tisch3 = tisch({ id: 3, name: 'Tisch 3' })
     renderTische([tisch3], onEdit)
 

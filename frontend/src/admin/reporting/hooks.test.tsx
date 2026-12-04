@@ -23,7 +23,10 @@ import {
 } from './hooks'
 
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: {
+    success: vi.fn<typeof toast.success>(),
+    error: vi.fn<typeof toast.error>(),
+  },
 }))
 
 let klick: MockInstance<() => void>
@@ -32,8 +35,10 @@ let freigeben: Mock<(url: string) => void>
 beforeEach(() => {
   VorgangsRegisterSingleton.zuruecksetzen()
   // jsdom implements neither object URLs nor navigation on an anchor click.
-  URL.createObjectURL = vi.fn(() => 'blob:dsfinvk')
-  freigeben = vi.fn()
+  URL.createObjectURL = vi.fn<(obj: Blob | MediaSource) => string>(
+    () => 'blob:dsfinvk',
+  )
+  freigeben = vi.fn<(url: string) => void>()
   URL.revokeObjectURL = freigeben
   klick = vi
     .spyOn(HTMLAnchorElement.prototype, 'click')

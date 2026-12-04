@@ -1,12 +1,13 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["eslint", "typescript", "react", "vitest"],
+  "plugins": ["eslint", "typescript", "react", "vitest", "unicorn"],
   "jsPlugins": ["eslint-plugin-react-dom", "eslint-plugin-simple-import-sort"],
   "categories": {
-    "correctness": "off"
+    "correctness": "error"
   },
   "options": {
-    "typeAware": true
+    "typeAware": true,
+    "reportUnusedDisableDirectives": "error"
   },
   "env": {
     "browser": true,
@@ -331,7 +332,8 @@
       {
         "requireStringLiterals": false
       }
-    ]
+    ],
+    "unicorn/no-abusive-eslint-disable": "error"
   },
   "overrides": [
     {

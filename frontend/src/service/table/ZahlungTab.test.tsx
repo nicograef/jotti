@@ -1,6 +1,7 @@
 import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentProps } from 'react'
+import type { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useVorgang } from '@/hooks/use-vorgang'
@@ -35,7 +36,10 @@ function ZahlungHarness(
 }
 
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: {
+    success: vi.fn<typeof toast.success>(),
+    error: vi.fn<typeof toast.error>(),
+  },
 }))
 
 // Standardmäßig Handy-Layout (Dock-Button, Restbetrag im Dock-Slot); ein Test
@@ -82,7 +86,7 @@ function renderZahlung(positionen: UnbezahltePosition[] = [position]) {
         pfandProdukte={[]}
         tisch={tisch}
         positionen={positionen}
-        onErfolg={vi.fn()}
+        onErfolg={vi.fn<(nachricht: string) => void>()}
       />
     </ServiceDock>,
     backend(),
@@ -99,7 +103,7 @@ describe('ZahlungTab feste Spalte (ab lg)', () => {
         pfandProdukte={[]}
         tisch={tisch}
         positionen={[position]}
-        onErfolg={vi.fn()}
+        onErfolg={vi.fn<(nachricht: string) => void>()}
       />,
       backend(),
     )

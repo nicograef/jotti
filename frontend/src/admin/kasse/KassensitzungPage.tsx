@@ -116,7 +116,7 @@ export function KassensitzungPage() {
   // Stays null while the first query loads, else the initial state would count as a switch.
   const istOffen = kassensitzung != null
   const zuletztOffenRef = useRef<boolean | null>(null)
-  // oxlint-disable-next-line react/refs
+  // oxlint-disable-next-line react/refs -- reads last render's state on purpose, see above
   const geradeEroeffnet = zuletztOffenRef.current === false && istOffen
   useEffect(() => {
     if (!isPending) {

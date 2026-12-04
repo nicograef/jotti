@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from '@testing-library/react'
+import type { NavigateFunction } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { testUnbezahltePosition } from '@/test/fixtures'
@@ -7,7 +8,7 @@ import { MeinTischCard } from './MeinTischCard'
 import type { TischSession, UnbezahltePosition } from './Tisch'
 
 vi.mock('react-router', () => ({
-  useNavigate: () => vi.fn(),
+  useNavigate: () => vi.fn<NavigateFunction>(),
 }))
 
 afterEach(() => {

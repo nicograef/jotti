@@ -1,6 +1,7 @@
 import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentProps } from 'react'
+import type { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { useVorgang } from '@/hooks/use-vorgang'
@@ -26,7 +27,10 @@ function ZahlungDrawerHarness(
 }
 
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: {
+    success: vi.fn<typeof toast.success>(),
+    error: vi.fn<typeof toast.error>(),
+  },
 }))
 
 afterEach(() => {
@@ -39,14 +43,14 @@ const position = testPosition({ menge: 2 })
 
 // Eine Funktion als `antwort` beantwortet die Anfrage selbst (FakeBackend.respond).
 function renderDrawer(antwort: unknown = {}) {
-  const zahlungKassiert = vi.fn()
+  const zahlungKassiert = vi.fn<() => void>()
   // Der Aktionsbutton rendert per Portal in den ServiceDock; deshalb wird der
   // Drawer hier in ein Dock eingebettet (leiste bleibt leer).
   renderWithBackend(
     <ServiceDock leiste={null}>
       <ZahlungDrawerHarness
         pfandProdukte={[]}
-        pfandAusgezahlt={vi.fn()}
+        pfandAusgezahlt={vi.fn<() => void>()}
         tisch={tisch}
         positionenToPay={[{ ...position, menge: 1 }]}
         totalCents={350}

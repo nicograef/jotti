@@ -275,7 +275,7 @@ describe('LiveReportingSection — Übersicht', () => {
 
   it('zeigt „Live · aktualisiert HH:MM" und löst den Aktualisieren-Button aus', async () => {
     const user = userEvent.setup()
-    const onRefresh = vi.fn()
+    const onRefresh = vi.fn<() => void>()
     const stand = new Date('2026-06-18T14:05:00Z').getTime()
 
     render(
@@ -312,7 +312,7 @@ describe('LiveReportingSection — Übersicht', () => {
   })
 
   it('zeigt bei fehlgeschlagenem Laden einen Fehler statt des Leerzustands', async () => {
-    const onRefresh = vi.fn()
+    const onRefresh = vi.fn<() => void>()
     render(
       <LiveReportingSection
         liveData={null}

@@ -1,6 +1,7 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentProps } from 'react'
+import type { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { useVorgang } from '@/hooks/use-vorgang'
@@ -8,6 +9,7 @@ import { BackendError } from '@/lib/Backend'
 import type { Produkt } from '@/lib/produktSchemas'
 import { FakeBackend } from '@/test/FakeBackend'
 import { testPosition } from '@/test/fixtures'
+import { anyUuid, UUID } from '@/test/matchers'
 import { renderWithBackend } from '@/test/render'
 
 import type { Tisch } from './Tisch'
@@ -31,7 +33,10 @@ function ZahlungAbschlussHarness(
 }
 
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: {
+    success: vi.fn<typeof toast.success>(),
+    error: vi.fn<typeof toast.error>(),
+  },
 }))
 
 afterEach(() => {
@@ -58,8 +63,6 @@ const pfandProdukt: Produkt = {
   ],
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
-
 const position = testPosition({ menge: 2 })
 
 function backend(): FakeBackend {
@@ -76,11 +79,11 @@ const rueckgaben = (fake: FakeBackend) =>
 // Die feste Spalte (variant="spalte") ist container-neutral testbar: kein
 // Drawer, kein Dock.
 function renderSpalte(fake = backend()) {
-  const zahlungKassiert = vi.fn()
+  const zahlungKassiert = vi.fn<() => void>()
   renderWithBackend(
     <ZahlungAbschlussHarness
       pfandProdukte={[]}
-      pfandAusgezahlt={vi.fn()}
+      pfandAusgezahlt={vi.fn<() => void>()}
       variant="spalte"
       tisch={tisch}
       positionenToPay={[{ ...position, menge: 2 }]}
@@ -98,13 +101,13 @@ describe('ZahlungAbschluss (Spalte)', () => {
     renderWithBackend(
       <ZahlungAbschlussHarness
         pfandProdukte={[]}
-        pfandAusgezahlt={vi.fn()}
+        pfandAusgezahlt={vi.fn<() => void>()}
         variant="spalte"
         tisch={tisch}
         positionenToPay={[]}
         totalCents={0}
         restNachZahlungCents={900}
-        zahlungKassiert={vi.fn()}
+        zahlungKassiert={vi.fn<() => void>()}
       />,
       backend(),
     )
@@ -116,7 +119,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
   it('sends only the Pfand return with the table id', async () => {
     const user = userEvent.setup()
     const fake = backend()
-    const pfandAusgezahlt = vi.fn()
+    const pfandAusgezahlt = vi.fn<() => void>()
     renderWithBackend(
       <ZahlungAbschlussHarness
         variant="spalte"
@@ -125,7 +128,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
         positionenToPay={[]}
         totalCents={0}
         restNachZahlungCents={900}
-        zahlungKassiert={vi.fn()}
+        zahlungKassiert={vi.fn<() => void>()}
         pfandAusgezahlt={pfandAusgezahlt}
       />,
       fake,
@@ -147,8 +150,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
     })
     expect(fake.bodies('service/pfand-zurueckgeben')).toEqual([
       {
-        // oxlint-disable-next-line typescript/no-unsafe-assignment
-        rueckgabeId: expect.stringMatching(UUID),
+        rueckgabeId: anyUuid(),
         tischId: 1,
         positionen: [{ produktId: 9, varianteId: 19, menge: 2 }],
         kommentar: 'Zwei Gläser',
@@ -168,8 +170,8 @@ describe('ZahlungAbschluss (Spalte)', () => {
         positionenToPay={[{ ...position, menge: 2 }]}
         totalCents={700}
         restNachZahlungCents={200}
-        zahlungKassiert={vi.fn()}
-        pfandAusgezahlt={vi.fn()}
+        zahlungKassiert={vi.fn<() => void>()}
+        pfandAusgezahlt={vi.fn<() => void>()}
       />,
       fake,
     )
@@ -197,14 +199,12 @@ describe('ZahlungAbschluss (Spalte)', () => {
     await waitFor(() => {
       expect(zahlungen(fake)).toEqual([
         {
-          // oxlint-disable-next-line typescript/no-unsafe-assignment
-          zahlungId: expect.stringMatching(UUID),
+          zahlungId: anyUuid(),
           tischId: 1,
           positionen: [{ positionId: position.positionId, menge: 2 }],
           kommentar: '',
           pfand: {
-            // oxlint-disable-next-line typescript/no-unsafe-assignment
-            rueckgabeId: expect.stringMatching(UUID),
+            rueckgabeId: anyUuid(),
             positionen: [{ produktId: 9, varianteId: 19, menge: 1 }],
           },
         },
@@ -226,8 +226,8 @@ describe('ZahlungAbschluss (Spalte)', () => {
       pfandProdukte: [pfandProdukt],
       tisch,
       restNachZahlungCents: 200,
-      zahlungKassiert: vi.fn(),
-      pfandAusgezahlt: vi.fn(),
+      zahlungKassiert: vi.fn<() => void>(),
+      pfandAusgezahlt: vi.fn<() => void>(),
     }
     const { rerender } = renderWithBackend(
       <ZahlungAbschlussHarness
@@ -276,8 +276,8 @@ describe('ZahlungAbschluss (Spalte)', () => {
       pfandProdukte: [pfandProdukt],
       tisch,
       restNachZahlungCents: 200,
-      zahlungKassiert: vi.fn(),
-      pfandAusgezahlt: vi.fn(),
+      zahlungKassiert: vi.fn<() => void>(),
+      pfandAusgezahlt: vi.fn<() => void>(),
     }
     const { rerender } = renderWithBackend(
       <ZahlungAbschlussHarness
@@ -352,8 +352,8 @@ describe('ZahlungAbschluss (Spalte)', () => {
         positionenToPay={[]}
         totalCents={0}
         restNachZahlungCents={900}
-        zahlungKassiert={vi.fn()}
-        pfandAusgezahlt={vi.fn()}
+        zahlungKassiert={vi.fn<() => void>()}
+        pfandAusgezahlt={vi.fn<() => void>()}
       />,
       fake,
     )
@@ -421,8 +421,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
     })
     expect(zahlungen(fake)).toEqual([
       {
-        // oxlint-disable-next-line typescript/no-unsafe-assignment
-        zahlungId: expect.stringMatching(UUID),
+        zahlungId: anyUuid(),
         tischId: 1,
         positionen: [{ positionId: position.positionId, menge: 2 }],
         kommentar: '',

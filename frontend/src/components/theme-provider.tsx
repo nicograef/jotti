@@ -70,5 +70,5 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
   return <ThemeProviderContext value={value}>{children}</ThemeProviderContext>
 }
 
-// oxlint-disable-next-line react/only-export-components
+// oxlint-disable-next-line react/only-export-components -- the hook shares the context with its provider
 export const useTheme = (): ThemeProviderState => use(ThemeProviderContext)

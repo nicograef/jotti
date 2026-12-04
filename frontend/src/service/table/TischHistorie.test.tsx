@@ -23,7 +23,11 @@ import type { Umbuchung } from './Umbuchung'
 import type { Zahlung } from './Zahlung'
 
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
+  toast: {
+    success: vi.fn<typeof toast.success>(),
+    error: vi.fn<typeof toast.error>(),
+    info: vi.fn<typeof toast.info>(),
+  },
 }))
 
 beforeEach(() => {
@@ -128,7 +132,7 @@ function backend(): FakeBackend {
 function renderHistorie(
   historie: TischHistorieEintrag[],
   fake: FakeBackend = backend(),
-  onErfolg: (nachricht: string) => void = vi.fn(),
+  onErfolg: (nachricht: string) => void = vi.fn<(nachricht: string) => void>(),
 ) {
   renderWithBackend(
     <TischHistorie
@@ -426,7 +430,7 @@ describe('TischHistorie', () => {
   // Drawer schließt, der Refetch läuft beim Pop-Schließen in TablePage.
   it('meldet den Storno-Erfolg über den Pop-Text und schließt den Drawer', async () => {
     const user = userEvent.setup()
-    const onErfolg = vi.fn()
+    const onErfolg = vi.fn<(nachricht: string) => void>()
     renderHistorie(
       [
         bestellung({
@@ -457,7 +461,7 @@ describe('TischHistorie', () => {
 
   it('meldet die Umbuchung mit dem Ziel-Tischnamen über den Pop-Text — ohne Toast', async () => {
     const user = userEvent.setup()
-    const onErfolg = vi.fn()
+    const onErfolg = vi.fn<(nachricht: string) => void>()
     renderHistorie(
       [
         bestellung({

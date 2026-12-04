@@ -1,5 +1,6 @@
 import { cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { signIn, signOut } from '@/test/auth'
@@ -9,7 +10,12 @@ import { renderWithBackend } from '@/test/render'
 import { type User } from './User'
 import { Users } from './Users'
 
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('sonner', () => ({
+  toast: {
+    success: vi.fn<typeof toast.success>(),
+    error: vi.fn<typeof toast.error>(),
+  },
+}))
 
 // The own account comes from the auth singleton; in the test the userId is 1.
 beforeEach(() => {
@@ -39,15 +45,17 @@ function renderUsers(
   overrides: Partial<Parameters<typeof Users>[0]> = {},
 ) {
   const fake = backend()
-  const onResetPassword = vi.fn().mockResolvedValue(undefined)
+  const onResetPassword = vi
+    .fn<(userId: number) => Promise<void>>()
+    .mockResolvedValue(undefined)
   renderWithBackend(
     <Users
       loading={false}
       users={users}
-      onEdit={vi.fn()}
-      onStatusChange={vi.fn()}
+      onEdit={vi.fn<(user: User) => void>()}
+      onStatusChange={vi.fn<() => void>()}
       onResetPassword={onResetPassword}
-      onDeleted={vi.fn()}
+      onDeleted={vi.fn<(userId: number) => void>()}
       {...overrides}
     />,
     fake,

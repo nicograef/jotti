@@ -1,12 +1,13 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["eslint", "typescript"],
+  "plugins": ["eslint", "typescript", "unicorn"],
   "jsPlugins": ["eslint-plugin-playwright"],
   "categories": {
-    "correctness": "off"
+    "correctness": "error"
   },
   "options": {
-    "typeAware": true
+    "typeAware": true,
+    "reportUnusedDisableDirectives": "error"
   },
   "env": {
     "builtin": true
@@ -39,7 +40,8 @@
     "typescript/no-wrapper-object-types": "error",
     "typescript/prefer-as-const": "error",
     "typescript/prefer-namespace-keyword": "error",
-    "typescript/triple-slash-reference": "error"
+    "typescript/triple-slash-reference": "error",
+    "unicorn/no-abusive-eslint-disable": "error"
   },
   "overrides": [
     {

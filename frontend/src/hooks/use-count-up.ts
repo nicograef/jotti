@@ -14,10 +14,8 @@ export function useCountUp(ziel: number): number {
     const von = angezeigtRef.current
     if (von === ziel) return
     if (!animierbar()) {
-      // Der Zielwert muss im gerenderten Ergebnis stehen; das synchrone
-      // setState ist hier gewollt, daher die Ausnahme von der Lint-Regel.
       angezeigtRef.current = ziel
-      // oxlint-disable-next-line react/set-state-in-effect
+      // oxlint-disable-next-line react/set-state-in-effect -- without animation the target value must render at once
       setWert(ziel)
       return
     }

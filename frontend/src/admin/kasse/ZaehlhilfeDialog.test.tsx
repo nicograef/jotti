@@ -42,7 +42,11 @@ describe('ZaehlhilfeDialog', () => {
 
   it('zeigt ohne Eingaben die Summe 0,00 €', () => {
     render(
-      <ZaehlhilfeDialog open onOpenChange={vi.fn()} onUebernehmen={vi.fn()} />,
+      <ZaehlhilfeDialog
+        open
+        onOpenChange={vi.fn<(open: boolean) => void>()}
+        onUebernehmen={vi.fn<(summeCents: number) => void>()}
+      />,
     )
 
     expect(screen.getByTestId('zaehlhilfe-summe')).toHaveTextContent('0,00 €')
@@ -50,7 +54,11 @@ describe('ZaehlhilfeDialog', () => {
 
   it('nutzt Text-Felder ohne native Number-Spinner', () => {
     render(
-      <ZaehlhilfeDialog open onOpenChange={vi.fn()} onUebernehmen={vi.fn()} />,
+      <ZaehlhilfeDialog
+        open
+        onOpenChange={vi.fn<(open: boolean) => void>()}
+        onUebernehmen={vi.fn<(summeCents: number) => void>()}
+      />,
     )
 
     // type="number" zeigt native Spinner-Pfeile; deshalb Text-Feld mit
@@ -65,7 +73,11 @@ describe('ZaehlhilfeDialog im Vorgangs-Register', () => {
   it('meldet eine begonnene Zählung und gibt sie beim Schließen frei', async () => {
     const user = userEvent.setup()
     const { rerender } = render(
-      <ZaehlhilfeDialog open onOpenChange={vi.fn()} onUebernehmen={vi.fn()} />,
+      <ZaehlhilfeDialog
+        open
+        onOpenChange={vi.fn<(open: boolean) => void>()}
+        onUebernehmen={vi.fn<(summeCents: number) => void>()}
+      />,
     )
 
     expect(VorgangsRegisterSingleton.anzahlOffen()).toBe(0)
@@ -80,8 +92,8 @@ describe('ZaehlhilfeDialog im Vorgangs-Register', () => {
     rerender(
       <ZaehlhilfeDialog
         open={false}
-        onOpenChange={vi.fn()}
-        onUebernehmen={vi.fn()}
+        onOpenChange={vi.fn<(open: boolean) => void>()}
+        onUebernehmen={vi.fn<(summeCents: number) => void>()}
       />,
     )
     expect(VorgangsRegisterSingleton.anzahlOffen()).toBe(0)

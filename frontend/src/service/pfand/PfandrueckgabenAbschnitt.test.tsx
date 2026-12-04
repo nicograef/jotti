@@ -1,8 +1,10 @@
 import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { signIn, signOut } from '@/test/auth'
+import type { Handler } from '@/test/FakeBackend'
 import { FakeBackend } from '@/test/FakeBackend'
 import { renderWithBackend } from '@/test/render'
 
@@ -10,7 +12,11 @@ import type { PfandrueckgabeHistorieEintrag } from './Pfand'
 import { PfandrueckgabenAbschnitt } from './PfandrueckgabenAbschnitt'
 
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
+  toast: {
+    success: vi.fn<typeof toast.success>(),
+    error: vi.fn<typeof toast.error>(),
+    info: vi.fn<typeof toast.info>(),
+  },
 }))
 
 beforeEach(() => {
@@ -70,7 +76,7 @@ describe('PfandrueckgabenAbschnitt', () => {
     const fake = new FakeBackend()
       .respond('service/get-pfandrueckgabe-historie', { historie: [rueckgabe] })
       .respond('serviceleitung/pfandrueckgabe-stornieren', {})
-    const onErfolg = vi.fn()
+    const onErfolg = vi.fn<(nachricht: string) => void>()
     renderWithBackend(
       <PfandrueckgabenAbschnitt tischId={4} onErfolg={onErfolg} />,
       fake,
@@ -115,7 +121,7 @@ describe('PfandrueckgabenAbschnitt', () => {
   it('keeps the stornierungId for a retry of the same selection only', async () => {
     const user = userEvent.setup()
     const stornieren = vi
-      .fn()
+      .fn<Handler>()
       .mockImplementationOnce(() => {
         throw new Error('Netzwerkfehler')
       })
@@ -127,7 +133,10 @@ describe('PfandrueckgabenAbschnitt', () => {
       .respond('service/get-pfandrueckgabe-historie', { historie: [rueckgabe] })
       .respond('serviceleitung/pfandrueckgabe-stornieren', stornieren)
     renderWithBackend(
-      <PfandrueckgabenAbschnitt tischId={4} onErfolg={vi.fn()} />,
+      <PfandrueckgabenAbschnitt
+        tischId={4}
+        onErfolg={vi.fn<(nachricht: string) => void>()}
+      />,
       fake,
     )
     const erteilen = async (aufrufe: number) => {
@@ -168,7 +177,7 @@ describe('PfandrueckgabenAbschnitt', () => {
   it('keeps the stornierungId when the drawer is closed and reopened', async () => {
     const user = userEvent.setup()
     const stornieren = vi
-      .fn()
+      .fn<Handler>()
       .mockImplementationOnce(() => {
         throw new Error('Netzwerkfehler')
       })
@@ -177,7 +186,10 @@ describe('PfandrueckgabenAbschnitt', () => {
       .respond('service/get-pfandrueckgabe-historie', { historie: [rueckgabe] })
       .respond('serviceleitung/pfandrueckgabe-stornieren', stornieren)
     renderWithBackend(
-      <PfandrueckgabenAbschnitt tischId={4} onErfolg={vi.fn()} />,
+      <PfandrueckgabenAbschnitt
+        tischId={4}
+        onErfolg={vi.fn<(nachricht: string) => void>()}
+      />,
       fake,
     )
     const stornoErteilen = async (aufrufe: number) => {
@@ -221,7 +233,10 @@ describe('PfandrueckgabenAbschnitt', () => {
       })
       .respond('service/beleg-drucken', { status: 'eingereiht' })
     renderWithBackend(
-      <PfandrueckgabenAbschnitt tischId={4} onErfolg={vi.fn()} />,
+      <PfandrueckgabenAbschnitt
+        tischId={4}
+        onErfolg={vi.fn<(nachricht: string) => void>()}
+      />,
       fake,
     )
 

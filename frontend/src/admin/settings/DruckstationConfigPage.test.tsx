@@ -14,7 +14,11 @@ import { DruckstationConfigPage } from './DruckstationConfigPage'
 import type { Zusatzdrucker } from './ZusatzdruckerBackend'
 
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
+  toast: {
+    success: vi.fn<typeof toast.success>(),
+    error: vi.fn<typeof toast.error>(),
+    warning: vi.fn<typeof toast.warning>(),
+  },
 }))
 
 function makeAuftrag(

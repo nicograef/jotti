@@ -1,11 +1,13 @@
 import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BackendError } from '@/lib/Backend'
 import type { Produkt } from '@/lib/produktSchemas'
 import { VorgangsRegisterSingleton } from '@/lib/VorgangsRegister'
 import { signIn, signOut } from '@/test/auth'
+import type { Handler } from '@/test/FakeBackend'
 import { FakeBackend } from '@/test/FakeBackend'
 import { testProdukt, testUnbezahltePosition } from '@/test/fixtures'
 import { renderWithBackend, setViewportWidth } from '@/test/render'
@@ -40,7 +42,10 @@ vi.mock('react-router', () => ({
 }))
 
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: {
+    success: vi.fn<typeof toast.success>(),
+    error: vi.fn<typeof toast.error>(),
+  },
 }))
 
 const getTischState = vi.fn<() => TischSession>()
@@ -333,7 +338,7 @@ describe('TablePage', () => {
     getTischState.mockReturnValue(stammtisch)
     getTischHistorie.mockReturnValue([])
     const bestellungAufnehmen = vi
-      .fn()
+      .fn<Handler>()
       .mockImplementationOnce(() => {
         throw new Error('Netzwerkfehler')
       })
@@ -383,7 +388,7 @@ describe('TablePage', () => {
     getTischState.mockReturnValue(stammtisch)
     getTischHistorie.mockReturnValue([])
     const pfandZurueckgeben = vi
-      .fn()
+      .fn<Handler>()
       .mockImplementationOnce(() => {
         throw new Error('Netzwerkfehler')
       })

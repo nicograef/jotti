@@ -8,7 +8,7 @@ import { renderHookWithBackend } from '@/test/render'
 import { useVersion, VERSIONSABFRAGE_INTERVALL_MS } from './use-version'
 
 vi.mock('sonner', () => ({
-  toast: { error: vi.fn() },
+  toast: { error: vi.fn<typeof toast.error>() },
 }))
 
 // Der Hook läuft gegen den echten QueryClient der Anwendung — nur so ist

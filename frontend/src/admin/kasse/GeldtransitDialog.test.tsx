@@ -1,16 +1,21 @@
 import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BackendError } from '@/lib/Backend'
 import { VorgangsRegisterSingleton } from '@/lib/VorgangsRegister'
+import type { Handler } from '@/test/FakeBackend'
 import { FakeBackend } from '@/test/FakeBackend'
 import { renderWithBackend } from '@/test/render'
 
 import { GeldtransitDialog } from './GeldtransitDialog'
 
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: {
+    success: vi.fn<typeof toast.success>(),
+    error: vi.fn<typeof toast.error>(),
+  },
 }))
 
 beforeEach(() => {
@@ -25,9 +30,9 @@ function dialog(open: boolean) {
   return (
     <GeldtransitDialog
       open={open}
-      onOpenChange={vi.fn()}
+      onOpenChange={vi.fn<(open: boolean) => void>()}
       richtung="einlage"
-      onSuccess={vi.fn()}
+      onSuccess={vi.fn<() => void>()}
     />
   )
 }
@@ -76,7 +81,7 @@ describe('GeldtransitDialog', () => {
 
   it('erneuert den geldtransitId beim erneuten Öffnen nach einem Fehlversuch', async () => {
     const geldtransitBuchen = vi
-      .fn()
+      .fn<Handler>()
       .mockImplementationOnce(() => {
         throw new BackendError(400, 'kaputt')
       })

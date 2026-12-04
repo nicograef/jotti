@@ -1,6 +1,7 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentProps } from 'react'
+import type { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { useVorgang } from '@/hooks/use-vorgang'
@@ -16,7 +17,10 @@ import { BestellungDrawer } from './BestellungDrawer'
 import type { Tisch } from './Tisch'
 
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: {
+    success: vi.fn<typeof toast.success>(),
+    error: vi.fn<typeof toast.error>(),
+  },
 }))
 
 afterEach(() => {
@@ -44,7 +48,7 @@ function renderDrawer(mengen: Record<number, number>) {
         positionen={inputItems}
         totalCents={calculateTotalPrice(receiptItems)}
         anzahl={calculateAnzahl(inputItems)}
-        bestellungAufgenommen={vi.fn()}
+        bestellungAufgenommen={vi.fn<() => void>()}
       />
     </ServiceDock>,
   )

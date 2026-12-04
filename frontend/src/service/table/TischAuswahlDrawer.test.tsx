@@ -1,8 +1,11 @@
 import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { NavigateFunction } from 'react-router'
+import type { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { BackendError } from '@/lib/Backend'
+import type { Handler } from '@/test/FakeBackend'
 import { FakeBackend } from '@/test/FakeBackend'
 import { renderWithBackend } from '@/test/render'
 
@@ -11,11 +14,14 @@ import type { AktiverTischMitFavorit } from './Tisch'
 import { TischAuswahlDrawer } from './TischAuswahlDrawer'
 
 vi.mock('react-router', () => ({
-  useNavigate: () => vi.fn(),
+  useNavigate: () => vi.fn<NavigateFunction>(),
 }))
 
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: {
+    success: vi.fn<typeof toast.success>(),
+    error: vi.fn<typeof toast.error>(),
+  },
 }))
 
 afterEach(() => {
@@ -38,7 +44,10 @@ function backend(tische: AktiverTischMitFavorit[] = [stammtisch]): FakeBackend {
 
 function renderDrawer(fake: FakeBackend = backend()) {
   return renderWithBackend(
-    <TischAuswahlDrawer open={true} onOpenChange={vi.fn()} />,
+    <TischAuswahlDrawer
+      open={true}
+      onOpenChange={vi.fn<(open: boolean) => void>()}
+    />,
     fake,
   )
 }
@@ -139,7 +148,7 @@ describe('TischAuswahlDrawer bei Ladefehler', () => {
 
   it('lädt die Tische über „Erneut versuchen" neu', async () => {
     const getTische = vi
-      .fn()
+      .fn<Handler>()
       .mockImplementationOnce(() => {
         throw new BackendError(400, 'test_fehler')
       })

@@ -1,13 +1,18 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { VorgangsRegisterSingleton } from '@/lib/VorgangsRegister'
 
+import type { PositionRef } from './schemas'
 import { VorgangStornoDrawer } from './VorgangStornoDrawer'
 
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: {
+    success: vi.fn<typeof toast.success>(),
+    error: vi.fn<typeof toast.error>(),
+  },
 }))
 
 beforeEach(() => {
@@ -36,9 +41,11 @@ describe('VorgangStornoDrawer im Vorgangs-Register', () => {
       <VorgangStornoDrawer
         bezeichnung="Verkauf"
         offenePositionen={[position]}
-        stornieren={vi.fn().mockResolvedValue(undefined)}
-        onClose={vi.fn()}
-        onStorniert={vi.fn()}
+        stornieren={vi
+          .fn<(positionen: PositionRef[], kommentar: string) => Promise<void>>()
+          .mockResolvedValue(undefined)}
+        onClose={vi.fn<() => void>()}
+        onStorniert={vi.fn<() => void>()}
       />,
     )
 

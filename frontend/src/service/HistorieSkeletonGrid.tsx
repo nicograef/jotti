@@ -18,7 +18,7 @@ export function HistorieSkeletonGrid() {
   return (
     <div className="my-4 grid grid-cols-1 gap-2 lg:grid-cols-2 2xl:grid-cols-3">
       {Array.from({ length: 6 }).map((_, index) => (
-        // oxlint-disable-next-line react/no-array-index-key
+        // oxlint-disable-next-line react/no-array-index-key -- identical placeholders that never reorder
         <HistorieRowSkeleton key={index} />
       ))}
     </div>
