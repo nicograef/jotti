@@ -51,7 +51,7 @@ jotti stays minimal for volunteers who operate it under stress. A feature must j
 ```sh
 bash scripts/setup-dev-tools.sh   # once; then put $(go env GOPATH)/bin on PATH
 make init                         # .env with generated secrets
-make hooks                        # pre-push runs make push-gate
+make hooks                        # pre-push runs make check
 make up                           # dev stack via docker compose, frontend on http://localhost
 ```
 
@@ -59,8 +59,9 @@ make up                           # dev stack via docker compose, frontend on ht
 
 ## Gate
 
-- `make check`: the gate without integration tests; its vulnerability scans need the network.
-- `make verify`: the full gate; it starts its own Postgres on port 5432.
+- `make check` per change: the repo gates plus the areas `scripts/areas` maps the change to.
+- `make check-all` before landing executable code, build, CI or settings. It checks every area plus the vulnerability scans, which need the network.
+- `make verify`: `check-all` plus integration tests; it starts its own Postgres on port 5432.
 - `make lint` after a code change.
-- Each module has its own check target (`make help`); run it for the touched modules, `make check` before landing.
-- Each Go module keeps its own `check-<module>` target and never `check-%`. In CI it gets its own job or joins a matrix with the same path filter. Every Compose file sets `name:`.
+- `scripts/areas` is the one path map for `make check` and CI's `changes` job. Each area has a `check-<area>` target and a CI job.
+- Each Go module keeps its own `check-<module>` target and never `check-%`. In CI it gets its own job or joins a matrix with the same area. Every Compose file sets `name:`.

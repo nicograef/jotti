@@ -2,7 +2,7 @@
 
 # Every documented target stands in exactly one CLASS_* list, and `make help` prints the
 # lists as its sections. A target in none prints under UNCLASSIFIED. Every listed target is phony.
-CLASS_developer := init hooks push-gate up up-attached down restart logs status \
+CLASS_developer := init hooks up up-attached down restart logs status \
 	test test-frontend test-integration test-tse-live test-tse-live-setup test-all test-e2e fuzz \
 	lint-backend lint-backend-full lint-frontend lint-e2e lint-website lint fmt-backend fmt-frontend fmt-repo fmt \
 	build-backend build-relay build-resolver build-local-proxy build-starter-windows build-relay-windows \
@@ -10,7 +10,8 @@ CLASS_developer := init hooks push-gate up up-attached down restart logs status 
 	local-up local-down local-logs db-shell seed clean \
 	check-tools check-tools-integration check-backend check-sqlc check-relay check-starter check-einzeldatei check-resolver \
 	check-local-proxy check-format check-frontend check-e2e check-shell check-workflows check-repo crm \
-	check-govulncheck check-audit check-vuln check-integration check check-full verify \
+	check-database check-proxy check-windows check-website check-scripts check-ci \
+	check-govulncheck check-audit check-vuln check-integration check check-all check-full verify \
 	website-dev website-build website-test website-check website-screenshots help
 CLASS_production := prod-init prod-up prod-update prod-down prod-logs prod-backup prod-restore \
 	prod-backup-verify prod-harden prod-release \
@@ -35,8 +36,6 @@ hooks: ## pre-push-Hook installieren (verlinkt scripts/pre-push.sh; verweigert e
 	     fi; \
 	     mkdir -p "$$(dirname "$$hook")" && ln -s "$$src" "$$hook" && echo "hooks: $$hook -> $$src" ;; \
 	esac
-
-push-gate: check-repo check-format ## Gate vor jedem Push (die Repo-Gates des CI-Jobs repo-checks)
 
 up: ## Dev-Stack starten (docker compose, detached)
 	docker compose up --build -d
@@ -226,7 +225,7 @@ prod-harden: ## Optionale Server-Härtung (ufw, fail2ban, unattended-upgrades, S
 	./scripts/prod-harden.sh
 
 # The tag goes only on origin/main's tip with a green CI push run: release.yml runs no tests,
-# and a tag push would otherwise publish unpushed commits CI never saw. The paths filter skips
+# and a tag push would otherwise publish unpushed commits CI never saw. The area selection skips
 # untouched jobs, so the tip also needs a green full run: `gh workflow run ci.yml --ref main`.
 prod-release: ## Release-Tag v$(VERSION) auf grünem origin/main setzen und pushen; release.yml baut und veröffentlicht (VERSION=X.Y.Z)
 	@echo "$(VERSION)" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$$' \
@@ -319,7 +318,7 @@ check-tools-integration: ## Prüfen, ob migrate und Docker für Integrationstest
 		exit 1; \
 	fi
 
-check-backend: ## Backend komplett prüfen (Deps, Lint inkl. Integrationstest-Dateien, Format, Vet, Test, Build)
+check-backend: check-sqlc ## Backend komplett prüfen (sqlc diff, Deps, Lint inkl. Integrationstest-Dateien, Format, Vet, Test, Build)
 	cd backend && $(go-module-check)
 
 check-sqlc: ## Prüfen, ob backend/sqlc/dbgen zu Queries und Migrationen passt (sqlc diff)
@@ -388,7 +387,7 @@ crm: ## Privates Vereinsregister in .crm/ prüfen, docs/feldfeedback.md daraus e
 	frontend/node_modules/.bin/prettier --write docs/feldfeedback.md
 	bash scripts/check-private-data.sh
 
-# govulncheck is a tool of backend/go.mod; .github/workflows/security-scans.yml runs these targets.
+# govulncheck is a tool of backend/go.mod; the vuln-scan jobs of ci.yml run these targets.
 # GOWORK=off scans each module at its own go.mod versions, as its Docker image builds it:
 # the workspace would raise them to the highest any module requires.
 GOVULNCHECK := GOWORK=off go -C backend tool govulncheck
@@ -407,14 +406,33 @@ check-audit: ## Produktions-Abhängigkeiten per pnpm audit prüfen, rot ab high 
 		(cd "$$project" && pnpm audit --prod --audit-level high) || exit 1; \
 	done
 
-check-vuln: check-govulncheck check-audit ## Schwachstellen-Scans wie security-scans.yml (braucht Netz)
+check-vuln: check-govulncheck check-audit ## Schwachstellen-Scans wie die vuln-scan-Jobs in ci.yml (braucht Netz)
 
 check-integration: check-tools-integration ## Integrationstests gegen echte Datenbank ausführen
 	./scripts/test-integration.sh
 
-check: check-tools check-backend check-sqlc check-relay check-starter check-einzeldatei check-resolver check-local-proxy check-frontend website-check check-e2e check-shell check-workflows check-repo check-vuln ## Komplettprüfung ohne DB-Integration (Schwachstellen-Scans brauchen Netz)
+# Each area of scripts/areas has a check-<area> target; the aliases name the areas no module target names.
+check-database: check-backend ## Bereich database: Backend-Gate mit sqlc diff (Migrationen spielen check-integration und CI ein)
+check-proxy: check-local-proxy ## Bereich proxy: lokales Proxy-Entrypoint-Binary
+check-windows: check-relay check-starter ## Bereich windows: Print-Relay und Windows-Starter
+check-website: website-check ## Bereich website: Website-Prüfung
+check-scripts: check-shell ## Bereich scripts: shellcheck
+check-ci: check-workflows ## Bereich ci: actionlint
 
-check-full: check check-integration ## Vollständige Prüfung inkl. Integrationstests
+# check runs the always-on gates, then check-<area> for each area scripts/changed-areas.sh selects.
+# Always-on: attribution, ui-labels and links read the whole tree, so no area scopes them.
+# The selector runs in the recipe, not in $(shell): its failure then stops make.
+check: check-repo check-format ## Repo-Gates plus die seit origin/main geänderten Bereiche (inkl. Arbeitsbaum); Gate jeder Änderung
+	@areas="$$(scripts/changed-areas.sh)" || exit 1; \
+	targets="$$(for a in $$areas; do printf 'check-%s ' "$$a"; done)"; \
+	echo "check: $${targets:-kein Bereich geändert}"; \
+	[ -z "$$areas" ] || $(MAKE) --no-print-directory $$targets
+
+check-all: check-tools check-repo check-format ## Alle Bereiche plus Schwachstellen-Scans, ohne DB-Integration (Scans brauchen Netz)
+	@areas="$$(scripts/changed-areas.sh --list)" || exit 1; \
+	$(MAKE) --no-print-directory $$(for a in $$areas; do printf 'check-%s ' "$$a"; done) check-vuln
+
+check-full: check-all check-integration ## Vollständige Prüfung inkl. Integrationstests
 
 verify: check-full ## Alias für vollständige Repo-Prüfung
 
