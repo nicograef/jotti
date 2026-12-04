@@ -165,11 +165,11 @@ linters:
         linters: [cyclop]
       - path: ^backend/api/fiskal/signatur/tse_signatur_worker_integration_test\.go$
         linters: [gocognit]
-      - path: ^backend/api/fiskal/tse_live/tse_live_suite_test\.go$
+      - path: ^backend/api/fiskal/tse_live/tse_live_suite_integration_test\.go$
         linters: [cyclop]
-      - path: ^backend/api/fiskal/tse_live/tse_live_suite_test\.go$
+      - path: ^backend/api/fiskal/tse_live/tse_live_suite_integration_test\.go$
         linters: [funlen]
-      - path: ^backend/api/fiskal/tse_live/tse_live_suite_test\.go$
+      - path: ^backend/api/fiskal/tse_live/tse_live_suite_integration_test\.go$
         linters: [gocognit]
       - path: ^backend/api/kasse/direktverkauf/application/command\.go$
         linters: [depguard]
@@ -307,15 +307,15 @@ linters:
         linters: [gocognit]
       - path: ^backend/repository/druckauftrag_repo/repo\.go$
         linters: [gocognit]
-      - path: ^backend/repository/druckauftrag_repo/repo_test\.go$
+      - path: ^backend/repository/druckauftrag_repo/repo_integration_test\.go$
         linters: [cyclop]
-      - path: ^backend/repository/druckauftrag_repo/repo_test\.go$
+      - path: ^backend/repository/druckauftrag_repo/repo_integration_test\.go$
         linters: [gocognit]
-      - path: ^backend/repository/kassenjournal_repo/repo_test\.go$
+      - path: ^backend/repository/kassenjournal_repo/repo_integration_test\.go$
         linters: [cyclop]
-      - path: ^backend/repository/kassenjournal_repo/repo_test\.go$
+      - path: ^backend/repository/kassenjournal_repo/repo_integration_test\.go$
         linters: [funlen]
-      - path: ^backend/repository/kassenjournal_repo/repo_test\.go$
+      - path: ^backend/repository/kassenjournal_repo/repo_integration_test\.go$
         linters: [unparam]
       - path: ^backend/repository/kassenjournal_repo/tisch_session\.go$
         linters: [gocognit]
@@ -325,9 +325,9 @@ linters:
         linters: [cyclop]
       - path: ^backend/repository/kassensitzungen_repo/repo\.go$
         linters: [nilnil]
-      - path: ^backend/repository/produkt_repo/repo_test\.go$
+      - path: ^backend/repository/produkt_repo/repo_integration_test\.go$
         linters: [gocognit]
-      - path: ^backend/repository/reporting_repo/repo_test\.go$
+      - path: ^backend/repository/reporting_repo/repo_integration_test\.go$
         linters: [unparam]
       - path: ^backend/repository/repotest/kassensitzungen\.go$
         linters: [nilnil]
@@ -335,11 +335,11 @@ linters:
         linters: [cyclop]
       - path: ^backend/repository/tse_repo/fiskaly_client_test\.go$
         linters: [gocognit]
-      - path: ^backend/repository/tse_repo/fiskaly_setup_live_test\.go$
+      - path: ^backend/repository/tse_repo/fiskaly_setup_live_integration_test\.go$
         linters: [cyclop]
-      - path: ^backend/repository/tse_repo/fiskaly_setup_live_test\.go$
+      - path: ^backend/repository/tse_repo/fiskaly_setup_live_integration_test\.go$
         linters: [funlen]
-      - path: ^backend/repository/tse_repo/fiskaly_setup_live_test\.go$
+      - path: ^backend/repository/tse_repo/fiskaly_setup_live_integration_test\.go$
         linters: [gocognit]
       - path: ^backend/repository/tse_repo/fiskaly_setup_test\.go$
         linters: [cyclop]
