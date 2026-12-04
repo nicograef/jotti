@@ -6,7 +6,7 @@ export type SpektralFarbe =
 export function HeaderGlow({
   farben = ['teal', 'violet'],
 }: {
-  farben?: readonly [SpektralFarbe, SpektralFarbe]
+  farben?: readonly [SpektralFarbe, SpektralFarbe] | undefined
 }) {
   const [erste, zweite] = farben
   return (

@@ -84,11 +84,12 @@ interface FehlBonBeschreibung {
 export function beschreibeFehlBons(bonArten: string[]): FehlBonBeschreibung {
   const eindeutigeArten = new Set(bonArten)
   const art = bonArten[0]
-  if (
-    eindeutigeArten.size === 1 &&
-    Object.prototype.hasOwnProperty.call(BON_ART_SUBSTANTIV, art)
-  ) {
-    return { ...BON_ART_SUBSTANTIV[art], kuecheBetroffen: art === 'arbeitsbon' }
+  const substantiv =
+    art !== undefined && Object.hasOwn(BON_ART_SUBSTANTIV, art)
+      ? BON_ART_SUBSTANTIV[art]
+      : undefined
+  if (eindeutigeArten.size === 1 && substantiv !== undefined) {
+    return { ...substantiv, kuecheBetroffen: art === 'arbeitsbon' }
   }
   return { singular: 'Bon', plural: 'Bons', kuecheBetroffen: false }
 }

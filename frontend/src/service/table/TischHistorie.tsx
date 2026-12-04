@@ -360,9 +360,9 @@ function Details({
   kommentar: string
   positionen: ReceiptPosition[]
   totalPrice: number
-  primaryAction?: PrimaryAction
-  onStornieren?: () => void
-  onUmbuchen?: () => void
+  primaryAction?: PrimaryAction | undefined
+  onStornieren?: (() => void) | undefined
+  onUmbuchen?: (() => void) | undefined
 }) {
   return (
     <Drawer

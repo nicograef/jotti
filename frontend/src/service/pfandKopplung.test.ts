@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Produkt } from '@/lib/produktSchemas'
-import { testProdukt } from '@/test/fixtures'
+import { testProdukt, testVariante } from '@/test/fixtures'
 
 import {
   mitPfand,
@@ -93,9 +93,9 @@ describe('pfandVerknuepfungen', () => {
     id: 2,
     name: 'Bier',
     varianten: [
-      { ...testProdukt.varianten[0], id: 1, pfandVarianteId: 19 },
-      { ...testProdukt.varianten[0], id: 2, pfandVarianteId: 29 },
-      { ...testProdukt.varianten[0], id: 3, pfandVarianteId: null },
+      { ...testVariante, id: 1, pfandVarianteId: 19 },
+      { ...testVariante, id: 2, pfandVarianteId: 29 },
+      { ...testVariante, id: 3, pfandVarianteId: null },
     ],
   }
   const pfand: Produkt = {
@@ -103,7 +103,7 @@ describe('pfandVerknuepfungen', () => {
     id: 9,
     name: 'Pfand',
     pfand: true,
-    varianten: [{ ...testProdukt.varianten[0], id: 19, preisCents: 200 }],
+    varianten: [{ ...testVariante, id: 19, preisCents: 200 }],
   }
 
   it('nimmt nur Verweise auf, deren Ziel unter den Produkten steht', () => {

@@ -72,9 +72,9 @@ export function VerkaufStatistik({
           </div>
           {produktStatistik.map((produkt, index) => {
             const neuerAbschnitt =
-              index === 0 ||
-              produktStatistik[index - 1].kategorie !== produkt.kategorie
-            const einVariante = produkt.varianten.length === 1
+              produktStatistik[index - 1]?.kategorie !== produkt.kategorie
+            const einzigeVariante =
+              produkt.varianten.length === 1 ? produkt.varianten[0] : undefined
 
             return (
               <Fragment key={`${produkt.kategorie}-${produkt.produktName}`}>
@@ -83,11 +83,11 @@ export function VerkaufStatistik({
                     {kategorieLabel(produkt.kategorie)}
                   </div>
                 )}
-                {einVariante ? (
+                {einzigeVariante ? (
                   <StatistikZeile
                     label={formatPositionName(
                       produkt.produktName,
-                      produkt.varianten[0].varianteName,
+                      einzigeVariante.varianteName,
                     )}
                     ausgegebeneMenge={produkt.ausgegebeneMenge}
                     umsatzCents={produkt.umsatzCents}

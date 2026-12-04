@@ -9,7 +9,7 @@ import type { TischSession } from './Tisch'
 interface MeinTischCardProps {
   state: TischSession
   // Position in der Eintritts-Staffelung; `undefined` = kein animierter Eintritt.
-  eintrittIndex?: number
+  eintrittIndex?: number | undefined
 }
 
 export function MeinTischCard({ state, eintrittIndex }: MeinTischCardProps) {

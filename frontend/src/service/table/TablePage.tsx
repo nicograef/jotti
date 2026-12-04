@@ -34,7 +34,7 @@ function deckeleAuswahl(
   let geaendert = false
   const gedeckelt: Record<string, number> = {}
   for (const [positionId, menge] of Object.entries(auswahl)) {
-    const obergrenze = obergrenzen[positionId] || 0
+    const obergrenze = obergrenzen[positionId] ?? 0
     if (obergrenze <= 0) {
       geaendert = true
       continue
@@ -123,7 +123,7 @@ export function TablePage() {
   const bestellung = useVorgang<number>()
   const unbezahlteMengen = toMengen(state.unbezahltePositionen)
   const kassieren = useVorgang<string>(
-    (positionId) => unbezahlteMengen[positionId] || 0,
+    (positionId) => unbezahlteMengen[positionId] ?? 0,
   )
   const pfandVorgang = useVorgang<number>()
 

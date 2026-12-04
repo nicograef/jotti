@@ -23,7 +23,7 @@ export function Receipt({
   positionen: ReceiptPosition[]
   totalPrice?: number
   // Gesetzt, wenn jede Zeile ihren Positionskommentar bearbeiten lässt.
-  kommentarBearbeiten?: (id: string, text: string) => void
+  kommentarBearbeiten?: ((id: string, text: string) => void) | undefined
 }) {
   return (
     <>

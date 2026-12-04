@@ -12,10 +12,11 @@ function zerlegeNamen(name: string): {
   nummer: number | null
 } {
   const match = /^(.*?)(\d+)\s*$/.exec(name)
-  if (!match) {
+  const [, praefix, nummer] = match ?? []
+  if (praefix === undefined || nummer === undefined) {
     return { praefix: '', nummer: null }
   }
-  return { praefix: match[1].trim(), nummer: Number(match[2]) }
+  return { praefix: praefix.trim(), nummer: Number(nummer) }
 }
 
 // Tische without a trailing number, or with an empty prefix like '12', go to the group 'Weitere', always last.

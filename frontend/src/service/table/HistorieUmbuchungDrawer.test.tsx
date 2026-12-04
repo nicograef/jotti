@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BackendError } from '@/lib/Backend'
 import { VorgangsRegisterSingleton } from '@/lib/VorgangsRegister'
+import { erste } from '@/test/at'
 import type { Handler } from '@/test/FakeBackend'
 import { FakeBackend } from '@/test/FakeBackend'
 import { testPosition } from '@/test/fixtures'
@@ -158,9 +159,10 @@ describe('HistorieUmbuchungDrawer', () => {
     await user.type(screen.getByPlaceholderText(/Kommentar/), 'Gast zieht um')
     await umbuchen(2)
 
-    const [erster, wiederholung] = fake.bodies(
-      'service/bestellung-umbuchen',
-    ) as { umbuchungId: string }[]
+    const [erster, wiederholung] = erste(
+      fake.bodies('service/bestellung-umbuchen') as { umbuchungId: string }[],
+      2,
+    )
     expect(erster.umbuchungId).toMatch(/^[0-9a-f-]{36}$/)
     expect(wiederholung.umbuchungId).toBe(erster.umbuchungId)
   })

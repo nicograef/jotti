@@ -24,7 +24,7 @@ interface Feature {
   points: [string, string, string]
 }
 
-const features: Feature[] = [
+const features: [Feature, ...Feature[]] = [
   {
     Icon: Receipt,
     accent: 'var(--sp-red)',
@@ -123,7 +123,7 @@ export default function FeatureExplorer() {
     }
   }
 
-  const activeFeature = features[active]
+  const activeFeature = features[active] ?? features[0]
 
   return (
     <div className="mt-10 grid items-start gap-7 nav:grid-cols-[1.15fr_1fr]">

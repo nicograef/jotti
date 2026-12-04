@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useVorgang } from '@/hooks/use-vorgang'
 import { BackendError } from '@/lib/Backend'
 import type { Produkt } from '@/lib/produktSchemas'
+import { erste } from '@/test/at'
 import { FakeBackend } from '@/test/FakeBackend'
 import { testPosition } from '@/test/fixtures'
 import { anyUuid, UUID } from '@/test/matchers'
@@ -258,8 +259,8 @@ describe('ZahlungAbschluss (Spalte)', () => {
       expect(rueckgaben(fake)).toHaveLength(1)
     })
 
-    const [zahlung] = zahlungen(fake)
-    const [rueckgabe] = rueckgaben(fake)
+    const [zahlung] = erste(zahlungen(fake), 1)
+    const [rueckgabe] = erste(rueckgaben(fake), 1)
     expect(zahlung.pfand?.rueckgabeId).toMatch(UUID)
     expect(rueckgabe.rueckgabeId).toBe(zahlung.pfand?.rueckgabeId)
   })
@@ -379,7 +380,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
       expect(rueckgaben(fake)).toHaveLength(2)
     })
 
-    const [abgewiesen, neu] = rueckgaben(fake)
+    const [abgewiesen, neu] = erste(rueckgaben(fake), 2)
     expect(neu.rueckgabeId).toMatch(UUID)
     expect(neu.rueckgabeId).not.toBe(abgewiesen.rueckgabeId)
   })
@@ -447,7 +448,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
     await user.type(screen.getByPlaceholderText(/Kommentar/), 'Rest später')
     await kassieren(2)
 
-    const [erster, wiederholung] = zahlungen(fake)
+    const [erster, wiederholung] = erste(zahlungen(fake), 2)
     expect(erster.zahlungId).toMatch(UUID)
     expect(wiederholung.kommentar).toBe('Rest später')
     expect(wiederholung.zahlungId).toBe(erster.zahlungId)

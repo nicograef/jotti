@@ -199,7 +199,7 @@ function Details({
   belegDruckenLoading: boolean
   onKassenbeleg: () => void
   onStornobeleg: (stornierungId: string) => void
-  onStornieren?: () => void
+  onStornieren?: (() => void) | undefined
   onClose: () => void
 }) {
   return (

@@ -6,10 +6,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BackendError } from '@/lib/Backend'
 import type { Produkt } from '@/lib/produktSchemas'
 import { VorgangsRegisterSingleton } from '@/lib/VorgangsRegister'
+import { at } from '@/test/at'
 import { signIn, signOut } from '@/test/auth'
 import type { Handler } from '@/test/FakeBackend'
 import { FakeBackend } from '@/test/FakeBackend'
-import { testProdukt, testUnbezahltePosition } from '@/test/fixtures'
+import {
+  testProdukt,
+  testUnbezahltePosition,
+  testVariante,
+} from '@/test/fixtures'
 import { renderWithBackend, setViewportWidth } from '@/test/render'
 
 import { TablePage } from './TablePage'
@@ -29,9 +34,7 @@ const pfandProdukt: Produkt = {
   kategorie: 'sonstiges',
   steuersatz: 'regel',
   pfand: true,
-  varianten: [
-    { ...testProdukt.varianten[0], id: 19, name: 'Glas', preisCents: 200 },
-  ],
+  varianten: [{ ...testVariante, id: 19, name: 'Glas', preisCents: 200 }],
 }
 
 // `tischId` bildet den :tischId-Param nach — Tischwechsel ohne Remount.
@@ -267,13 +270,13 @@ describe('TablePage', () => {
 
     await user.click(screen.getByRole('tab', { name: 'Kassieren' }))
     await user.click(
-      screen.getAllByRole('button', { name: 'Produkt hinzufügen' })[0],
+      at(screen.getAllByRole('button', { name: 'Produkt hinzufügen' }), 0),
     )
     await user.click(
-      screen.getAllByRole('button', { name: 'Produkt hinzufügen' })[0],
+      at(screen.getAllByRole('button', { name: 'Produkt hinzufügen' }), 0),
     )
     await user.click(
-      screen.getAllByRole('button', { name: 'Produkt hinzufügen' })[1],
+      at(screen.getAllByRole('button', { name: 'Produkt hinzufügen' }), 1),
     )
     expect(screen.getByRole('button', { name: /Kassieren/ })).toHaveTextContent(
       '10,50',

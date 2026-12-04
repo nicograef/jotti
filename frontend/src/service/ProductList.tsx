@@ -93,7 +93,7 @@ export function ProductList(props: ProductListComponentProps) {
                   key={variant.id}
                   variant={variant}
                   pfandCents={verknuepfungen.get(variant.id)?.preisCents}
-                  menge={props.variantMengen[variant.id] || 0}
+                  menge={props.variantMengen[variant.id] ?? 0}
                   onAdd={() => {
                     props.onAdd(variant.id)
                   }}

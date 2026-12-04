@@ -15,22 +15,21 @@ interface Props {
   loading?: 'lazy' | 'eager'
 }
 
-const { light, dark, alt, class: klass, widths, sizes, loading = 'lazy' } = Astro.props
+// widths and sizes pass through as a rest object, so an absent one stays absent.
+const { light, dark, alt, class: klass, loading = 'lazy', ...groessen } = Astro.props
 ---
 
 <Image
   src={light}
   alt={alt}
   class:list={['theme-light', klass]}
-  widths={widths}
-  sizes={sizes}
+  {...groessen}
   loading={loading}
 />
 <Image
   src={dark}
   alt={alt}
   class:list={['theme-dark', klass]}
-  widths={widths}
-  sizes={sizes}
+  {...groessen}
   loading={loading}
 />

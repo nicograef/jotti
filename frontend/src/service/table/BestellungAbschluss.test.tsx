@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { useVorgang } from '@/hooks/use-vorgang'
 import type { Produkt } from '@/lib/produktSchemas'
+import { at, erste } from '@/test/at'
 import { FakeBackend } from '@/test/FakeBackend'
 import { testProdukt } from '@/test/fixtures'
 import { anyUuid } from '@/test/matchers'
@@ -130,15 +131,15 @@ describe('BestellungAbschluss (Spalte)', () => {
     await waitFor(() => {
       expect(bestellungen()).toHaveLength(1)
     })
-    const ersterKey = bestellungen()[0].bestellungId
+    const ersterKey = at(bestellungen(), 0).bestellungId
 
     await user.type(screen.getByPlaceholderText(/Kommentar/), 'Ohne Zwiebeln')
     await user.click(aufnehmen())
     await waitFor(() => {
       expect(bestellungen()).toHaveLength(2)
     })
-    expect(bestellungen()[1].bestellungId).toBe(ersterKey)
-    expect(bestellungen()[1].kommentar).toBe('Ohne Zwiebeln')
+    expect(at(bestellungen(), 1).bestellungId).toBe(ersterKey)
+    expect(at(bestellungen(), 1).kommentar).toBe('Ohne Zwiebeln')
   })
 })
 
@@ -175,9 +176,12 @@ function TabHarness() {
 async function waehleBratwurstUndPommes(
   user: ReturnType<typeof userEvent.setup>,
 ) {
-  const [bratwurst, pommesHinzufuegen] = screen.getAllByRole('button', {
-    name: 'Variante hinzufügen',
-  })
+  const [bratwurst, pommesHinzufuegen] = erste(
+    screen.getAllByRole('button', {
+      name: 'Variante hinzufügen',
+    }),
+    2,
+  )
   await user.click(bratwurst)
   await user.click(pommesHinzufuegen)
 }
@@ -189,7 +193,9 @@ describe('BestellungAbschluss (Positionskommentar)', () => {
     renderWithBackend(<TabHarness />, fake)
 
     await waehleBratwurstUndPommes(user)
-    await user.click(screen.getAllByRole('button', { name: 'Kommentar' })[0])
+    await user.click(
+      at(screen.getAllByRole('button', { name: 'Kommentar' }), 0),
+    )
     await user.type(
       screen.getByPlaceholderText('Kommentar zur Position'),
       ' ohne Senf ',
@@ -201,9 +207,10 @@ describe('BestellungAbschluss (Positionskommentar)', () => {
     await waitFor(() => {
       expect(fake.bodies('service/bestellung-aufnehmen')).toHaveLength(1)
     })
-    const [body] = fake.bodies(
-      'service/bestellung-aufnehmen',
-    ) as BestellungAufnehmen[]
+    const [body] = erste(
+      fake.bodies('service/bestellung-aufnehmen') as BestellungAufnehmen[],
+      1,
+    )
     expect(body.positionen).toStrictEqual([
       { produktId: 1, varianteId: 1, menge: 1, kommentar: 'ohne Senf' },
       { produktId: 2, varianteId: 2, menge: 1 },
@@ -230,7 +237,9 @@ describe('BestellungAbschluss (Positionskommentar)', () => {
       expect(bestellungen()).toHaveLength(1)
     })
 
-    await user.click(screen.getAllByRole('button', { name: 'Kommentar' })[1])
+    await user.click(
+      at(screen.getAllByRole('button', { name: 'Kommentar' }), 1),
+    )
     await user.type(
       screen.getByPlaceholderText('Kommentar zur Position'),
       'ohne Ketchup',
@@ -240,9 +249,11 @@ describe('BestellungAbschluss (Positionskommentar)', () => {
       expect(bestellungen()).toHaveLength(2)
     })
 
-    expect(bestellungen()[1].bestellungId).not.toBe(
-      bestellungen()[0].bestellungId,
+    expect(at(bestellungen(), 1).bestellungId).not.toBe(
+      at(bestellungen(), 0).bestellungId,
     )
-    expect(bestellungen()[1].positionen[1].kommentar).toBe('ohne Ketchup')
+    expect(at(at(bestellungen(), 1).positionen, 1).kommentar).toBe(
+      'ohne Ketchup',
+    )
   })
 })

@@ -266,7 +266,7 @@ function StatusZeile({
 }: {
   label: string
   wert: string
-  fehler?: string
+  fehler?: string | undefined
 }) {
   return (
     <div>

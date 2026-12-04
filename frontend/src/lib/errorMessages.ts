@@ -128,7 +128,7 @@ const commonErrorMessages: Record<string, string> = {
 interface ErrorMessageOptions {
   actionLabel: string
   error: unknown
-  byCode?: Record<string, string>
+  byCode?: Record<string, string> | undefined
 }
 
 export function getActionErrorMessage({
@@ -139,8 +139,11 @@ export function getActionErrorMessage({
   const fallback = `${actionLabel} fehlgeschlagen. Bitte erneut versuchen.`
 
   if (error instanceof BackendError) {
-    if (Object.hasOwn(byCode, error.code)) {
-      return byCode[error.code]
+    const eigene = Object.hasOwn(byCode, error.code)
+      ? byCode[error.code]
+      : undefined
+    if (eigene !== undefined) {
+      return eigene
     }
 
     if (
@@ -151,8 +154,11 @@ export function getActionErrorMessage({
       return appendReferenz(serverErrorMessage, error.referenz)
     }
 
-    if (Object.hasOwn(commonErrorMessages, error.code)) {
-      return commonErrorMessages[error.code]
+    const gemeinsame = Object.hasOwn(commonErrorMessages, error.code)
+      ? commonErrorMessages[error.code]
+      : undefined
+    if (gemeinsame !== undefined) {
+      return gemeinsame
     }
 
     return fallback

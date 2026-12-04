@@ -11,7 +11,7 @@ export class BackendError extends Error {
   public readonly status: number
   public readonly code: string
   public readonly details?: unknown
-  public readonly referenz?: string
+  public readonly referenz?: string | undefined
 
   constructor(
     status: number,

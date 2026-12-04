@@ -134,6 +134,6 @@ export function parseCents(euroInput: string): number {
   if (!match) return 0
   const [, sign, euros, decimals = ''] = match
   if (euros === '' && decimals === '') return 0
-  const cents = Number(euros || '0') * 100 + Number(decimals.padEnd(2, '0'))
+  const cents = Number(euros ?? '0') * 100 + Number(decimals.padEnd(2, '0'))
   return sign === '-' ? -cents : cents
 }

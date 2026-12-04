@@ -43,7 +43,7 @@ interface NavItem {
   title: string
   url: string
   icon: LucideIcon
-  status?: { zustand: StatusDotZustand; label: string }
+  status?: { zustand: StatusDotZustand; label: string } | undefined
 }
 
 function NavGroup({ label, items }: { label: string; items: NavItem[] }) {

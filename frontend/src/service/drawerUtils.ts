@@ -33,7 +33,7 @@ export function selectPositionen<
   return positionen
     .map((position) => ({
       ...position,
-      menge: ausgewaehlteMengen[position.positionId] || 0,
+      menge: ausgewaehlteMengen[position.positionId] ?? 0,
     }))
     .filter((position) => position.menge > 0)
 }
@@ -92,7 +92,7 @@ export function calculateZahlungsbetraege(
  * next 5 Euro; when both coincide the 5-Euro one advances so the chips differ.
  * Examples: 1230 → [1300, 1500]; 1300 → [1400, 1500]; 450 → [500, 1000].
  */
-export function aufrundenVorschlaege(gesamtCents: number): number[] {
+export function aufrundenVorschlaege(gesamtCents: number): [number, number] {
   const einEuro = Math.floor(gesamtCents / 100) * 100 + 100
   let fuenfEuro = Math.floor(gesamtCents / 500) * 500 + 500
   if (fuenfEuro === einEuro) fuenfEuro += 500
@@ -110,19 +110,21 @@ export function toBestellungData(
   inputItems: KommentiertePositionInput[]
 } {
   const items = products.flatMap((p) =>
-    p.varianten
-      .filter((v) => (ausgewaehlteMengen[v.id] || 0) > 0)
-      .map((v) => {
-        const kommentar = positionsKommentare[v.id]?.trim() ?? ''
-        return {
+    p.varianten.flatMap((v) => {
+      const menge = ausgewaehlteMengen[v.id] ?? 0
+      if (menge <= 0) return []
+      const kommentar = positionsKommentare[v.id]?.trim() ?? ''
+      return [
+        {
           produktId: p.id,
           varianteId: v.id,
           name: formatPositionName(p.name, v.name),
           einzelpreisCents: v.preisCents,
-          menge: ausgewaehlteMengen[v.id],
+          menge,
           ...(kommentar === '' ? {} : { kommentar }),
-        }
-      }),
+        },
+      ]
+    }),
   )
 
   return {

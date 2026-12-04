@@ -1,6 +1,8 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { at } from '@/test/at'
+
 import { ReportingResults } from './ReportingResults'
 import type { AbgeschlosseneSitzung, ReportingData } from './types'
 
@@ -191,7 +193,7 @@ describe('ReportingResults', () => {
           breakdowns: {
             abrechnungProServicekraft: [
               {
-                ...reportingResult.breakdowns.abrechnungProServicekraft[0],
+                ...at(reportingResult.breakdowns.abrechnungProServicekraft, 0),
                 pfandCents: 400,
                 abzugebenCents: 6089,
               },
@@ -301,7 +303,7 @@ describe('ReportingResults', () => {
           ...reportingResult,
           stornierungen: [
             {
-              ...reportingResult.stornierungen[0],
+              ...at(reportingResult.stornierungen, 0),
               akteur: { userId: 1, userName: 'lena', name: 'Lena C.' },
               betroffene: [
                 { userId: 5, userName: 'Bea', name: 'Bea B.' },

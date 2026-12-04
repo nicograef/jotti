@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { at } from '@/test/at'
+
 import { type Tisch } from './Tisch'
 import { gruppiereTische } from './tischGrouping'
 
@@ -21,8 +23,11 @@ describe('gruppiereTische', () => {
     ])
 
     expect(gruppen.map((g) => g.name)).toEqual(['Zelt', 'Biergarten'])
-    expect(gruppen[0].tische.map((t) => t.name)).toEqual(['Zelt 1', 'Zelt 2'])
-    expect(gruppen[1].tische.map((t) => t.name)).toEqual(['Biergarten 1'])
+    expect(at(gruppen, 0).tische.map((t) => t.name)).toEqual([
+      'Zelt 1',
+      'Zelt 2',
+    ])
+    expect(at(gruppen, 1).tische.map((t) => t.name)).toEqual(['Biergarten 1'])
   })
 
   it('sorts tische within a group numerically, not lexically', () => {
@@ -33,7 +38,7 @@ describe('gruppiereTische', () => {
     ])
 
     expect(gruppen).toHaveLength(1)
-    expect(gruppen[0].tische.map((t) => t.name)).toEqual([
+    expect(at(gruppen, 0).tische.map((t) => t.name)).toEqual([
       'Tisch 1',
       'Tisch 2',
       'Tisch 10',
@@ -48,14 +53,17 @@ describe('gruppiereTische', () => {
     ])
 
     expect(gruppen.map((g) => g.name)).toEqual(['Zelt', 'Weitere'])
-    expect(gruppen[1].tische.map((t) => t.name)).toEqual(['Eingang', 'Theke'])
+    expect(at(gruppen, 1).tische.map((t) => t.name)).toEqual([
+      'Eingang',
+      'Theke',
+    ])
   })
 
   it('treats a purely numeric name (no prefix) as "Weitere"', () => {
     const gruppen = gruppiereTische([tisch(1, '12'), tisch(2, 'Zelt 1')])
 
     expect(gruppen.map((g) => g.name)).toEqual(['Zelt', 'Weitere'])
-    expect(gruppen[1].tische.map((t) => t.name)).toEqual(['12'])
+    expect(at(gruppen, 1).tische.map((t) => t.name)).toEqual(['12'])
   })
 
   it('keeps group order by first appearance in the input', () => {
@@ -66,7 +74,10 @@ describe('gruppiereTische', () => {
     ])
 
     expect(gruppen.map((g) => g.name)).toEqual(['Halle', 'Zelt'])
-    expect(gruppen[0].tische.map((t) => t.name)).toEqual(['Halle 1', 'Halle 2'])
+    expect(at(gruppen, 0).tische.map((t) => t.name)).toEqual([
+      'Halle 1',
+      'Halle 2',
+    ])
   })
 
   it('returns an empty array for no tische', () => {

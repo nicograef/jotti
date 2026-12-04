@@ -61,7 +61,7 @@ export function HistorieUmbuchungDrawer({
 
   const umbuchbareMengen = useMemo(() => toMengen(positionen), [positionen])
   const auswahl = useMengen<string>(
-    (positionId) => umbuchbareMengen[positionId] || 0,
+    (positionId) => umbuchbareMengen[positionId] ?? 0,
   )
 
   // Die Positionsauswahl meldet bereits useMengen; der getippte Kommentar

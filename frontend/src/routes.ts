@@ -14,7 +14,7 @@ import { LoginPage } from './pages/LoginPage'
 import { PasswordPage } from './pages/PasswordPage'
 
 export function AuthRedirect() {
-  if (!AuthSingleton.isAuthenticated) return
+  if (!AuthSingleton.isAuthenticated) return undefined
 
   return redirect(AuthSingleton.isAdmin ? '/admin' : '/service')
 }
@@ -23,6 +23,7 @@ export function AdminGuard() {
   if (!AuthSingleton.isAuthenticated || !AuthSingleton.isAdmin) {
     return redirect('/')
   }
+  return undefined
 }
 
 // Every role the token schema admits may use /service.
@@ -30,6 +31,7 @@ export function ServiceGuard() {
   if (!AuthSingleton.isAuthenticated) {
     return redirect('/')
   }
+  return undefined
 }
 
 export function ServiceTableGuard({ params }: LoaderFunctionArgs) {
@@ -38,6 +40,7 @@ export function ServiceTableGuard({ params }: LoaderFunctionArgs) {
     return redirect('/service/tische')
   }
   setArbeitsmodus('tischservice')
+  return undefined
 }
 
 export function ServiceIndexRedirect() {

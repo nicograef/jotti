@@ -87,7 +87,7 @@ export function ZahlungTab({
       key={position.positionId}
       position={position}
       showBesteller={showBesteller}
-      menge={mengen[position.positionId] || 0}
+      menge={mengen[position.positionId] ?? 0}
       unbezahlteMenge={position.menge}
       eintrittIndex={eintrittIndex}
       onAdd={() => {
@@ -213,7 +213,7 @@ interface PositionItemProps {
   unbezahlteMenge: number
   showBesteller: boolean
   // Position in der Eintritts-Staffelung; `undefined` = kein animierter Eintritt.
-  eintrittIndex?: number
+  eintrittIndex?: number | undefined
   onAdd: () => void
   onRemove: () => void
 }

@@ -32,10 +32,10 @@ export function groupProdukteByKategorie(produkte: Produkt[]): ProduktGruppe[] {
 // null, sobald die Gruppe uneinheitlich ist — lieber kein Steuersatz-Zusatz als
 // eine falsche Sammelangabe.
 export function gemeinsamerSteuersatz(produkte: Produkt[]): Steuersatz | null {
-  if (produkte.length === 0) {
+  const erster = produkte[0]?.steuersatz
+  if (erster === undefined) {
     return null
   }
-  const erster = produkte[0].steuersatz
   return produkte.every((p) => p.steuersatz === erster) ? erster : null
 }
 

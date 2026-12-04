@@ -43,7 +43,7 @@ export function AlleAuswaehlenButton({
 }) {
   const alleVollAusgewaehlt = positionen.every(
     (position) =>
-      (steuerung.mengen[position.positionId] || 0) === position.menge,
+      (steuerung.mengen[position.positionId] ?? 0) === position.menge,
   )
 
   return (

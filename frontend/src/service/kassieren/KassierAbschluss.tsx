@@ -38,7 +38,7 @@ interface KassierAbschlussProps {
   receiptItems: ReceiptPosition[]
   totalCents: number
   // Nur Direktverkauf: die Tisch-Zahlung kommentiert keine Positionen.
-  kommentarBearbeiten?: (id: string, text: string) => void
+  kommentarBearbeiten?: ((id: string, text: string) => void) | undefined
   // Liegt im Vorgang der Seite, damit ein Retry nach dem Aushängen denselben Inhalt trägt.
   kommentar: string
   setKommentar: (kommentar: string) => void

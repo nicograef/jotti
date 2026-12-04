@@ -24,7 +24,7 @@ function ZahlungHarness(
     unbezahlteMengen[position.positionId] = position.menge
   })
   const vorgang = useVorgang<string>(
-    (positionId) => unbezahlteMengen[positionId] || 0,
+    (positionId) => unbezahlteMengen[positionId] ?? 0,
   )
   return (
     <ZahlungTab

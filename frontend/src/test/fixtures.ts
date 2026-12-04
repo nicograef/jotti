@@ -1,8 +1,17 @@
-import type { Produkt } from '@/lib/produktSchemas'
+import type { Produkt, Variante } from '@/lib/produktSchemas'
 import type { Position } from '@/service/table/Bestellung'
 import type { UnbezahltePosition } from '@/service/table/Tisch'
 
-// Ein Produkt mit einer aktiven Variante „Normal" zu 3,50 €.
+// Die aktive Variante „Normal" zu 3,50 € von testProdukt.
+export const testVariante: Variante = {
+  id: 1,
+  name: 'Normal',
+  preisCents: 350,
+  status: 'active',
+  pfandVarianteId: null,
+}
+
+// Ein Produkt mit testVariante als einziger Variante.
 export const testProdukt: Produkt = {
   id: 1,
   name: 'Bratwurst',
@@ -10,15 +19,7 @@ export const testProdukt: Produkt = {
   steuersatz: 'ermaessigt',
   pfand: false,
   status: 'active',
-  varianten: [
-    {
-      id: 1,
-      name: 'Normal',
-      preisCents: 350,
-      status: 'active',
-      pfandVarianteId: null,
-    },
-  ],
+  varianten: [testVariante],
 }
 
 // Eine unbezahlte Position „Bratwurst Normal" zu 3,50 €, bestellt von User 1.

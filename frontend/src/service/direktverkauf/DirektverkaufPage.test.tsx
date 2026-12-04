@@ -8,7 +8,7 @@ import type { Produkt } from '@/lib/produktSchemas'
 import { signIn, signOut } from '@/test/auth'
 import type { Handler } from '@/test/FakeBackend'
 import { FakeBackend } from '@/test/FakeBackend'
-import { testProdukt } from '@/test/fixtures'
+import { testProdukt, testVariante } from '@/test/fixtures'
 import { renderWithBackend, setViewportWidth } from '@/test/render'
 
 import { DirektverkaufPage } from './DirektverkaufPage'
@@ -39,9 +39,7 @@ const pfandProdukt: Produkt = {
   kategorie: 'sonstiges',
   steuersatz: 'regel',
   pfand: true,
-  varianten: [
-    { ...testProdukt.varianten[0], id: 19, name: 'Glas', preisCents: 200 },
-  ],
+  varianten: [{ ...testVariante, id: 19, name: 'Glas', preisCents: 200 }],
 }
 
 const verkaufId = '00000000-0000-4000-8000-000000000001'

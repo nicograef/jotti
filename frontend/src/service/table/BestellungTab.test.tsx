@@ -8,7 +8,7 @@ import { useVorgang } from '@/hooks/use-vorgang'
 import type { Produkt } from '@/lib/produktSchemas'
 import { VorgangsRegisterSingleton } from '@/lib/VorgangsRegister'
 import { FakeBackend } from '@/test/FakeBackend'
-import { testProdukt } from '@/test/fixtures'
+import { testProdukt, testVariante } from '@/test/fixtures'
 import { renderWithBackend, setViewportWidth } from '@/test/render'
 
 import { ServiceDock } from '../ServiceDock'
@@ -176,7 +176,7 @@ const bier: Produkt = {
   steuersatz: 'regel',
   varianten: [
     {
-      ...testProdukt.varianten[0],
+      ...testVariante,
       id: 2,
       name: '0,5 l',
       preisCents: 450,
@@ -191,9 +191,7 @@ const pfandProdukt: Produkt = {
   kategorie: 'sonstiges',
   steuersatz: 'regel',
   pfand: true,
-  varianten: [
-    { ...testProdukt.varianten[0], id: 19, name: 'Glas', preisCents: 200 },
-  ],
+  varianten: [{ ...testVariante, id: 19, name: 'Glas', preisCents: 200 }],
 }
 
 describe('BestellungTab mit Auto-Pfand', () => {

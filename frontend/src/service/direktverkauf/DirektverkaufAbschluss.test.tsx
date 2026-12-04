@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { useVorgang } from '@/hooks/use-vorgang'
 import type { Produkt } from '@/lib/produktSchemas'
+import { at, erste } from '@/test/at'
 import { FakeBackend } from '@/test/FakeBackend'
 import { testProdukt } from '@/test/fixtures'
 import { anyUuid, UUID } from '@/test/matchers'
@@ -288,7 +289,7 @@ describe('DirektverkaufAbschluss (Spalte)', () => {
       expect(verkaeufe()).toHaveLength(3)
     })
 
-    const [erster, retry, mitKommentar] = verkaeufe()
+    const [erster, retry, mitKommentar] = erste(verkaeufe(), 3)
     expect(erster.verkaufId).toMatch(UUID)
     expect(retry.verkaufId).toBe(erster.verkaufId)
     expect(mitKommentar.verkaufId).toBe(erster.verkaufId)
@@ -333,13 +334,18 @@ describe('DirektverkaufAbschluss (Positionskommentar)', () => {
     const fake = backend()
     renderWithBackend(<TabHarness />, fake)
 
-    const [bratwurst, pommesHinzufuegen] = screen.getAllByRole('button', {
-      name: 'Variante hinzufügen',
-    })
+    const [bratwurst, pommesHinzufuegen] = erste(
+      screen.getAllByRole('button', {
+        name: 'Variante hinzufügen',
+      }),
+      2,
+    )
     await user.click(bratwurst)
     await user.click(bratwurst)
     await user.click(pommesHinzufuegen)
-    await user.click(screen.getAllByRole('button', { name: 'Kommentar' })[0])
+    await user.click(
+      at(screen.getAllByRole('button', { name: 'Kommentar' }), 0),
+    )
     await user.type(
       screen.getByPlaceholderText('Kommentar zur Position'),
       ' 1 davon ohne Senf ',
@@ -351,9 +357,10 @@ describe('DirektverkaufAbschluss (Positionskommentar)', () => {
     await waitFor(() => {
       expect(fake.bodies('service/direktverkauf-taetigen')).toHaveLength(1)
     })
-    const [body] = fake.bodies(
-      'service/direktverkauf-taetigen',
-    ) as DirektverkaufTaetigen[]
+    const [body] = erste(
+      fake.bodies('service/direktverkauf-taetigen') as DirektverkaufTaetigen[],
+      1,
+    )
     expect(body.positionen).toStrictEqual([
       { produktId: 1, varianteId: 1, menge: 2, kommentar: '1 davon ohne Senf' },
       { produktId: 2, varianteId: 2, menge: 1 },

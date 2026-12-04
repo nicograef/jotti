@@ -10,6 +10,7 @@ import type { ComponentProps } from 'react'
 import type { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { at } from '@/test/at'
 import { signIn, signOut } from '@/test/auth'
 
 import { type VorgangEintrag, VorgangHistorie } from './VorgangHistorie'
@@ -142,13 +143,13 @@ describe('VorgangHistorie', () => {
         ...verkauf,
         positionen: [
           {
-            ...verkauf.positionen[0],
+            ...at(verkauf.positionen, 0),
             produktName: 'Bratwurst',
             varianteName: 'mit Brot',
             kommentar: '1 davon ohne Senf',
           },
           {
-            ...verkauf.positionen[0],
+            ...at(verkauf.positionen, 0),
             positionId: '00000000-0000-4000-8000-000000000004',
             produktName: 'Bier',
             varianteName: '0,5l',

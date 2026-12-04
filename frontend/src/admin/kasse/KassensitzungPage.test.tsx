@@ -9,6 +9,7 @@ import type { OffenerTisch } from '@/admin/reporting/types'
 import { TSE_KONFIGURATION_KEY, TSE_STATUS_KEY } from '@/admin/tse/hooks'
 import { BackendError } from '@/lib/Backend'
 import { VorgangsRegisterSingleton } from '@/lib/VorgangsRegister'
+import { at } from '@/test/at'
 import { FakeBackend } from '@/test/FakeBackend'
 import { renderWithBackend } from '@/test/render'
 
@@ -373,7 +374,7 @@ describe('KassensitzungPage', () => {
     const dialogButtons = screen.getAllByRole('button', {
       name: 'Geld entnehmen',
     })
-    await user.click(dialogButtons[dialogButtons.length - 1])
+    await user.click(at(dialogButtons, -1))
 
     await waitFor(() => {
       expect(fake.bodies('admin/geldtransit-buchen')).toEqual([

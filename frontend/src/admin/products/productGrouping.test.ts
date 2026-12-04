@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Produkt } from '@/lib/produktSchemas'
+import { at } from '@/test/at'
 
 import type { DruckstationConfig } from '../settings/DruckstationBackend'
 import {
@@ -33,7 +34,7 @@ describe('groupProdukteByKategorie', () => {
     const gruppen = groupProdukteByKategorie(produkte)
 
     expect(gruppen.map((g) => g.kategorie)).toEqual(['essen', 'getraenk'])
-    expect(gruppen[0].produkte[0].name).toBe('Pommes')
+    expect(at(at(gruppen, 0).produkte, 0).name).toBe('Pommes')
   })
 })
 

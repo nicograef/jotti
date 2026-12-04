@@ -8,7 +8,7 @@ import { useOffenerVorgang } from './use-offener-vorgang'
 
 export interface UseActionSubmitOptions {
   actionLabel: string
-  byCode?: Record<string, string>
+  byCode?: Record<string, string> | undefined
   // Fehlercodes mit eigener Anzeige statt Toast; onError läuft dann nicht.
   onCode?: Partial<Record<string, (error: BackendError) => void>>
   onSuccess?: () => void

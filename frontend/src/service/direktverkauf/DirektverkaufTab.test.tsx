@@ -8,9 +8,10 @@ import { useErfolgsPop } from '@/hooks/use-erfolgs-pop'
 import { useVorgang } from '@/hooks/use-vorgang'
 import { BackendError } from '@/lib/Backend'
 import type { Produkt } from '@/lib/produktSchemas'
+import { at } from '@/test/at'
 import type { Handler } from '@/test/FakeBackend'
 import { FakeBackend } from '@/test/FakeBackend'
-import { testProdukt } from '@/test/fixtures'
+import { testProdukt, testVariante } from '@/test/fixtures'
 import { anyUuid } from '@/test/matchers'
 import { renderWithBackend, setViewportWidth } from '@/test/render'
 
@@ -64,9 +65,7 @@ const pfandProdukt: Produkt = {
   kategorie: 'sonstiges',
   steuersatz: 'regel',
   pfand: true,
-  varianten: [
-    { ...testProdukt.varianten[0], id: 19, name: 'Glas', preisCents: 200 },
-  ],
+  varianten: [{ ...testVariante, id: 19, name: 'Glas', preisCents: 200 }],
 }
 
 const bier: Produkt = {
@@ -76,8 +75,8 @@ const bier: Produkt = {
   kategorie: 'getraenk',
   steuersatz: 'regel',
   varianten: [
-    { ...testProdukt.varianten[0], id: 50, name: '0,3 l', preisCents: 300 },
-    { ...testProdukt.varianten[0], id: 51, name: '0,5 l', preisCents: 450 },
+    { ...testVariante, id: 50, name: '0,3 l', preisCents: 300 },
+    { ...testVariante, id: 51, name: '0,5 l', preisCents: 450 },
   ],
 }
 
@@ -153,7 +152,7 @@ describe('DirektverkaufTab', () => {
     await user.click(screen.getByRole('button', { name: 'Getränke' }))
     expect(screen.queryByText('Bratwurst')).not.toBeInTheDocument()
     await user.click(
-      screen.getAllByRole('button', { name: 'Variante hinzufügen' })[1],
+      at(screen.getAllByRole('button', { name: 'Variante hinzufügen' }), 1),
     )
 
     const kassierenButton = screen.getByRole('button', { name: /Kassieren/ })
@@ -213,7 +212,7 @@ describe('DirektverkaufTab', () => {
     })
 
     await user.click(
-      screen.getAllByRole('button', { name: 'Variante hinzufügen' })[0],
+      at(screen.getAllByRole('button', { name: 'Variante hinzufügen' }), 0),
     )
     await user.click(
       screen.getByRole('button', { name: 'Verkauf abschließen' }),
@@ -278,7 +277,7 @@ describe('DirektverkaufTab mit Auto-Pfand', () => {
       steuersatz: 'regel',
       varianten: [
         {
-          ...testProdukt.varianten[0],
+          ...testVariante,
           id: 2,
           name: '0,5 l',
           preisCents: 450,

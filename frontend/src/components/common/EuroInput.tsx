@@ -8,7 +8,7 @@ import { cn, formatCents, parseCents } from '@/lib/utils'
  */
 const cleanInput = (input: string): string => {
   const normalized = input.replace(/\./g, ',').replace(/[^0-9,]/g, '')
-  const [ganze, ...rest] = normalized.split(',')
+  const [ganze = '', ...rest] = normalized.split(',')
   if (rest.length === 0) return ganze
   return ganze + ',' + rest.join('').slice(0, 2)
 }
@@ -24,8 +24,8 @@ interface EuroInputProps {
   onValueChange: (value: string) => void
   onBlur?: () => void
   id?: string
-  placeholder?: string
-  className?: string
+  placeholder?: string | undefined
+  className?: string | undefined
   'aria-invalid'?: boolean
 }
 

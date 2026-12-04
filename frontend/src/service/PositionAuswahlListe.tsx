@@ -28,7 +28,7 @@ export function PositionAuswahlListe({
   return (
     <div className="px-4 space-y-2">
       {positionen.map((position) => {
-        const selected = mengen[position.id] || 0
+        const selected = mengen[position.id] ?? 0
         return (
           <div
             key={position.id}

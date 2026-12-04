@@ -41,13 +41,13 @@ export function mitPfand(
   schritt: PfandSchritt,
   verknuepfungen: Map<number, PfandZiel>,
 ): Record<number, number> {
-  const menge = mengen[varianteId] || 0
+  const menge = mengen[varianteId] ?? 0
   const pfand = verknuepfungen.get(varianteId)
 
   if (schritt === 'plus') {
     const nachher = { ...mengen, [varianteId]: menge + 1 }
     if (pfand) {
-      nachher[pfand.varianteId] = (nachher[pfand.varianteId] || 0) + 1
+      nachher[pfand.varianteId] = (nachher[pfand.varianteId] ?? 0) + 1
     }
     return nachher
   }
@@ -55,7 +55,7 @@ export function mitPfand(
   if (menge <= 0) return mengen
   const nachher = { ...mengen, [varianteId]: menge - 1 }
   if (pfand) {
-    const pfandMenge = nachher[pfand.varianteId] || 0
+    const pfandMenge = nachher[pfand.varianteId] ?? 0
     if (pfandMenge > 0) nachher[pfand.varianteId] = pfandMenge - 1
   }
   return nachher

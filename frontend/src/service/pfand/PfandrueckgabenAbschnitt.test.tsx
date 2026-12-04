@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import type { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { erste } from '@/test/at'
 import { signIn, signOut } from '@/test/auth'
 import type { Handler } from '@/test/FakeBackend'
 import { FakeBackend } from '@/test/FakeBackend'
@@ -164,9 +165,13 @@ describe('PfandrueckgabenAbschnitt', () => {
     await glasHinzufuegen()
     await erteilen(3)
 
-    const [erster, wiederholung, andereAuswahl] = fake.bodies(
-      'serviceleitung/pfandrueckgabe-stornieren',
-    ) as { stornierungId: string; positionen: unknown }[]
+    const [erster, wiederholung, andereAuswahl] = erste(
+      fake.bodies('serviceleitung/pfandrueckgabe-stornieren') as {
+        stornierungId: string
+        positionen: unknown
+      }[],
+      3,
+    )
     expect(wiederholung.stornierungId).toBe(erster.stornierungId)
     expect(andereAuswahl.positionen).toEqual([{ positionId, menge: 2 }])
     expect(andereAuswahl.stornierungId).not.toBe(erster.stornierungId)
@@ -216,9 +221,12 @@ describe('PfandrueckgabenAbschnitt', () => {
     await user.click(screen.getByRole('button', { name: 'Abbrechen' }))
     await stornoErteilen(2)
 
-    const [erster, wiederholung] = fake.bodies(
-      'serviceleitung/pfandrueckgabe-stornieren',
-    ) as { stornierungId: string }[]
+    const [erster, wiederholung] = erste(
+      fake.bodies('serviceleitung/pfandrueckgabe-stornieren') as {
+        stornierungId: string
+      }[],
+      2,
+    )
     expect(wiederholung.stornierungId).toBe(erster.stornierungId)
   })
 

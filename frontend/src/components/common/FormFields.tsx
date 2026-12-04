@@ -252,8 +252,8 @@ function EuroFieldControl({
   fieldState: ControllerFieldState
   id: string
   label: string
-  placeholder?: string
-  className?: string
+  placeholder?: string | undefined
+  className?: string | undefined
 }) {
   const cents = field.value as number
   const [display, setDisplay] = useState<string>(() => centsToDisplay(cents))
@@ -294,8 +294,8 @@ interface TextFieldProps<TField extends FieldValues> {
   form: UseFormReturn<TField>
   name: FieldPath<TField>
   label: string
-  placeholder?: string
-  description?: string
+  placeholder?: string | undefined
+  description?: string | undefined
   type?: 'text' | 'password'
   autoComplete?: string
   className?: string

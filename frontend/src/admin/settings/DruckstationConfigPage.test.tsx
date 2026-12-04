@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { at } from '@/test/at'
 import { FakeBackend } from '@/test/FakeBackend'
 import { renderWithBackend } from '@/test/render'
 
@@ -104,7 +105,7 @@ describe('DruckstationConfigPage — Alarm-Karte', () => {
     const confirmButtons = screen.getAllByRole('button', {
       name: 'Alle verwerfen',
     })
-    await user.click(confirmButtons[confirmButtons.length - 1])
+    await user.click(at(confirmButtons, -1))
 
     await waitFor(() => {
       expect(toast.success).toHaveBeenCalledWith('2 Aufträge verworfen.')
@@ -160,7 +161,7 @@ describe('DruckstationConfigPage — Alarm-Karte', () => {
       '[class*="overflow-y-auto"]',
     )
     expect(scrollbereiche).toHaveLength(1)
-    const liste = scrollbereiche[0]
+    const liste = at([...scrollbereiche], 0)
     expect(liste.className).toMatch(/max-h-/)
 
     expect(
@@ -336,7 +337,7 @@ describe('DruckstationConfigPage — Stationskarten', () => {
       const kachel = screen.getAllByRole('button', { name: titel })
       expect(kachel).toHaveLength(1)
 
-      await user.click(kachel[0])
+      await user.click(at(kachel, 0))
 
       await waitFor(() => {
         expect(fake.bodies('admin/update-druckstationen')).toEqual([
