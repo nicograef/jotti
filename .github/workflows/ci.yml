@@ -598,8 +598,17 @@ jobs:
         working-directory: ./frontend
         run: pnpm install --frozen-lockfile
 
+      # make check-repo runs the handbook's check-docs.sh from this clone; the ref pins its rules.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: nicograef/handbook
+          ref: 9391144973d706fcdeafeabb2c97888c50de293e
+          path: .handbook
+          persist-credentials: false
+
       - name: Run repo checks
         env:
+          HANDBOOK: ${{ github.workspace }}/.handbook
           ATTRIBUTION_RANGE: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || format('{0}..{1}', github.event.before, github.sha) }}
         run: make check-repo
 

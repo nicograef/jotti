@@ -350,12 +350,26 @@ check-shell: ## Shell-Skripte mit shellcheck prüfen (wie CI)
 check-workflows: ## GitHub-Workflows mit actionlint prüfen (wie CI)
 	actionlint
 
-check-repo: ## Alle scripts/check-*.sh-Gates ausführen, Fehlschläge gesammelt am Ende
+# The docs scan is the handbook's check-docs.sh; it needs HANDBOOK, the path of a handbook clone.
+# CI checks one out, and with CI set a missing clone fails the gate instead of skipping the scan.
+# Excluded from the scan: plans, statute texts, legal texts binding as worded, the Verfahrensdokumentation template.
+DOCS_FILES := git ls-files -z '*.md' ':(glob,exclude)docs/plans/**' ':(glob,exclude)docs/rechtsquellen/**' \
+	':(exclude)TERMS.md' ':(exclude)CLA.md' ':(exclude)SERVICE.md' ':(exclude)docs/verfahrensdokumentation.md'
+
+check-repo: ## Alle scripts/check-*.sh-Gates und den Doku-Scan des Handbuchs ausführen, Fehlschläge gesammelt am Ende
 	@failed=""; \
 	for script in scripts/check-*.sh; do \
 		echo "→ $$script"; \
 		bash "$$script" || failed="$$failed $$script"; \
 	done; \
+	echo "→ check-docs.sh"; \
+	if [ -x "$(HANDBOOK)/plugin/scripts/check-docs.sh" ]; then \
+		$(DOCS_FILES) | xargs -0 -r "$(HANDBOOK)/plugin/scripts/check-docs.sh" || failed="$$failed check-docs.sh"; \
+	elif [ -n "$$CI" ]; then \
+		echo "check-repo: no handbook clone at '$(HANDBOOK)'"; failed="$$failed check-docs.sh"; \
+	else \
+		echo "check-repo: no handbook clone at '$(HANDBOOK)'; docs scan skipped"; \
+	fi; \
 	if [ -n "$$failed" ]; then \
 		echo "Fehlgeschlagene Gates:$$failed"; \
 		exit 1; \
