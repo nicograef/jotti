@@ -42,8 +42,6 @@ func requestWithUser(body string) *http.Request {
 	return req.WithContext(ctx)
 }
 
-const validPfandStornoBody = `{"stornierungId":"11111111-1111-4111-8111-111111111111","rueckgabeId":"22222222-2222-4222-8222-222222222222","positionen":[{"positionId":"33333333-3333-4333-8333-333333333333","menge":1}],"kommentar":"Falsch gezählt"}`
-
 // Each row is a request the handler must refuse: a body the schema rejects, or a
 // validation error.
 func TestCommandHandler_Abweisungen(t *testing.T) {
