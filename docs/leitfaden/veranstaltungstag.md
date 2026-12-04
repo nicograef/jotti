@@ -41,6 +41,7 @@ Kassensturz am Abend geht auf.
 
 > 💡 **Kassenbeleg nach jedem Verkauf.** Ohne bewilligte Befreiung tippt die Servicekraft
 > nach jedem Kassieren, Direktverkauf und jeder Pfandrückgabe auf „Kassenbeleg drucken".
+>
 > Nach einem Storno druckt sie den Stornobeleg über das Drucker-Symbol neben dem Storno.
 > Den Beleg bietet sie dem Gast an (siehe [Belege und Steuersätze](belege-steuersaetze.md)).
 

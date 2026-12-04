@@ -68,9 +68,12 @@ Seite selbst neu, im Browser wie in der als App installierten jotti.
 **Ihr müsst das Neuladen also nicht ansagen**, und niemand muss eine App wegwischen.
 
 > ⚠️ **Beim Update von einer Version vor 0.17.3 noch ein letztes Mal von Hand neu
-> laden.** Das automatische Neuladen steckt in der Bedienoberfläche selbst. Eine
-> Bedienoberfläche älter als 0.17.3, die auf den Geräten noch im Speicher liegt,
-> kennt es nicht. Bei diesem Update erneuert sich deshalb kein Gerät von allein.
+> laden.** Das automatische Neuladen steckt in der Bedienoberfläche selbst.
+>
+> Eine Bedienoberfläche älter als 0.17.3, die auf den Geräten noch im Speicher
+> liegt, kennt es nicht. Bei diesem Update erneuert sich deshalb kein Gerät von
+> allein.
+>
 > Das gilt auch für den Rechner, an dem ihr gleich den Rauchtest macht. Ladet
 > einmal überall von Hand neu:
 >
@@ -170,15 +173,17 @@ einspielt, steht unter [Der Weg zurück](#der-weg-zurück-wenn-das-update-schief
 
 > 🔁 **Nur vorwärts, kein Downgrade.** Spielt keine ältere Version über eine
 > neuere Datenbank. Updates verändern die Datenbank; eine alte Version kann mit
-> den neuen Daten nicht mehr starten. Der Starter verweigert einen solchen
-> Rückschritt selbst. Nach einer Wiederherstellung steht die Datenbank selbst
-> wieder auf dem alten Stand; verweigert der Starter trotzdem, siehe [Der Weg
-> zurück](#der-weg-zurück-wenn-das-update-schiefgeht).
+> den neuen Daten nicht mehr starten.
+>
+> Der Starter verweigert einen solchen Rückschritt selbst. Nach einer
+> Wiederherstellung steht die Datenbank selbst wieder auf dem alten Stand;
+> verweigert der Starter trotzdem, siehe [Der Weg zurück](#der-weg-zurück-wenn-das-update-schiefgeht).
 
 > ⛔ **Niemals `docker compose down -v` ausführen.** Das `-v` löscht alle
 > Docker-Volumes und damit Daten, Installations-Schlüssel und Zertifikat
-> unwiderruflich — auch ein Update bringt sie dann nicht zurück. Zum Beenden immer
-> `jotti-stop.cmd` verwenden.
+> unwiderruflich — auch ein Update bringt sie dann nicht zurück.
+>
+> Zum Beenden immer `jotti-stop.cmd` verwenden.
 
 ## Der Weg zurück, wenn das Update schiefgeht
 
@@ -201,15 +206,17 @@ Der Rückweg ist das automatische Backup von vor dem Update:
    Datenbank passt die Version von vor dem Update.
 
 > ℹ️ **Verweigert der Starter den Start** („Diese Version … ist aelter als die
-> zuletzt gestartete …"), lief die neue Version schon einmal vollständig. Nehmt
-> dann `jotti-start.exe` aus dem **neuen** ZIP; es aktualisiert die
+> zuletzt gestartete …"), lief die neue Version schon einmal vollständig.
+>
+> Nehmt dann `jotti-start.exe` aus dem **neuen** ZIP; es aktualisiert die
 > zurückgespielte Datenbank wieder auf seinen Stand.
 
 > ⚠️ **Alles seit dem Backup ist danach weg.** Das Backup entsteht unmittelbar
 > vor dem Update. Aktualisiert ihr mitten im Fest, verliert ihr also jede
-> Bestellung und jede Zahlung aus der Zeit nach dem Update. Nehmt diesen Weg nur,
-> wenn jotti wirklich nicht mehr arbeitsfähig ist — und sagt vorher im Team an,
-> was verloren geht.
+> Bestellung und jede Zahlung aus der Zeit nach dem Update.
+>
+> Nehmt diesen Weg nur, wenn jotti wirklich nicht mehr arbeitsfähig ist — und
+> sagt vorher im Team an, was verloren geht.
 
 ## Wenn nach dem Update niemand mehr hineinkommt
 

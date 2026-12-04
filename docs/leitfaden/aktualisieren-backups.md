@@ -28,8 +28,10 @@ wie ihr mit dem eben erstellten Backup zurückkehrt.
 
 > 🔁 **Nur vorwärts, kein Downgrade.** Updates verändern die Datenbank und lassen
 > sich nicht zurücknehmen; eine ältere Version kann mit den neuen Daten nicht mehr
-> starten. Wollt ihr zurück, holt ihr die Projektdateien der alten Version und
-> spielt ein Backup ein (`make prod-restore`).
+> starten.
+>
+> Wollt ihr zurück, holt ihr die Projektdateien der alten Version und spielt ein
+> Backup ein (`make prod-restore`).
 
 ## Backups
 

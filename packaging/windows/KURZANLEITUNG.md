@@ -15,6 +15,7 @@ Ein **Kassenrechner** im WLAN, die Helfer bedienen jotti auf ihren **Handys**.
 > ⚠️ **Den ersten Start unbedingt vorab zuhause mit Internet machen, nicht erst
 > auf dem Fest.** Beim Erststart lädt jotti seine Programmteile herunter **und**
 > holt das vertrauenswürdige Zertifikat (grünes Schloss). Beides braucht Internet.
+>
 > Zertifikat und Fallback-Adresse laufen danach ohne Internet; die grüne
 > Adresse und die TSE brauchen beim Fest Internet.
 
@@ -154,9 +155,10 @@ das Update Ärger macht.
 
 > ⛔ **Niemals `docker compose down -v` ausführen.** Das `-v` löscht **alle**
 > Docker-Volumes — und damit **Daten, Installations-Schlüssel und das grüne
-> Zertifikat** unwiderruflich. Auch ein Update bringt sie dann nicht zurück. Zum
-> Beenden immer **`jotti-stop.cmd`** verwenden: das entfernt nur die Container und
-> lässt die Volumes erhalten.
+> Zertifikat** unwiderruflich. Auch ein Update bringt sie dann nicht zurück.
+>
+> Zum Beenden immer **`jotti-stop.cmd`** verwenden: das entfernt nur die Container
+> und lässt die Volumes erhalten.
 
 **Geht beim Update etwas schief:** **`jotti-restore.cmd`** doppelklicken — es
 spielt das automatische Backup von vor dem Update zurück. Den vollständigen
