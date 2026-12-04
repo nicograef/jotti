@@ -23,11 +23,18 @@ CLASS_production := prod-init prod-up prod-update prod-down prod-logs prod-backu
 init: ## .env erzeugen (idempotent, sichere Secrets)
 	./scripts/init-env.sh
 
-# The link is absolute: run it from the main checkout, since a removed worktree would leave it dangling.
-hooks: ## pre-push-Hook installieren (verlinkt scripts/pre-push.sh; der Hook ruft make push-gate)
-	@hook="$$(git rev-parse --path-format=absolute --git-common-dir)/hooks/pre-push"; \
+# --git-path resolves core.hooksPath and a linked worktree's shared hooks dir. Run it from the
+# main checkout: the link is absolute, and a removed worktree would leave it dangling.
+hooks: ## pre-push-Hook installieren (verlinkt scripts/pre-push.sh; verweigert einen fremden Hook)
+	@hook="$$(git rev-parse --path-format=absolute --git-path hooks)/pre-push"; \
 	src="$$(git rev-parse --show-toplevel)/scripts/pre-push.sh"; \
-	mkdir -p "$$(dirname "$$hook")" && ln -sf "$$src" "$$hook" && echo "hooks: $$hook -> $$src"
+	case "$$(readlink "$$hook")" in \
+	  */scripts/pre-push.sh) echo "hooks: $$hook already links to $$(readlink "$$hook")" ;; \
+	  *) if [ -e "$$hook" ] || [ -L "$$hook" ]; then \
+	       echo "hooks: $$hook is not ours; move it aside first" >&2; exit 1; \
+	     fi; \
+	     mkdir -p "$$(dirname "$$hook")" && ln -s "$$src" "$$hook" && echo "hooks: $$hook -> $$src" ;; \
+	esac
 
 push-gate: check-repo check-format ## Gate vor jedem Push (die Repo-Gates des CI-Jobs repo-checks)
 
