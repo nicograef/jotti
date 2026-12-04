@@ -8,6 +8,10 @@
 # adds the website, and runs the bundled Caddy directly on the static Caddyfile.rocks.
 # The build context is the repository root; Dockerfile.dockerignore limits it.
 
+# Node 26 ships no corepack; the pinned one installs the pnpm packageManager names
+# and checks its sha512.
+ARG COREPACK_VERSION=0.36.0
+
 FROM caddy:2.11.9-builder AS caddy-builder
 
 RUN xcaddy build \
@@ -26,13 +30,13 @@ RUN go mod download
 COPY reverse-proxy/ ./
 RUN go build -o /go/bin/jotti-reverse-proxy .
 
-# Node 26 ships no corepack: npm installs the pnpm that packageManager pins, the one pnpm pin.
 FROM node:26-alpine AS app-builder
+ARG COREPACK_VERSION
 
 WORKDIR /app
 
 COPY frontend/package.json frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml ./
-RUN npm install -g "$(node -p 'require("./package.json").packageManager.split("+")[0]')" \
+RUN npm install -g "corepack@${COREPACK_VERSION}" && corepack enable \
   && pnpm install --frozen-lockfile
 
 COPY frontend/ ./
@@ -43,11 +47,12 @@ ARG VERSION=dev
 RUN VERSION="${VERSION}" pnpm build
 
 FROM node:26-alpine AS website-builder
+ARG COREPACK_VERSION
 
 WORKDIR /app
 
 COPY website/package.json website/pnpm-lock.yaml website/pnpm-workspace.yaml ./
-RUN npm install -g "$(node -p 'require("./package.json").packageManager.split("+")[0]')" \
+RUN npm install -g "corepack@${COREPACK_VERSION}" && corepack enable \
   && pnpm install --frozen-lockfile
 
 # Astro reads docs/ as ../docs relative to the project root (/app).
