@@ -1,0 +1,33 @@
+# areas – the path map scripts/changed-areas.sh reads; `make check` and CI's changes job run the areas it selects.
+# One line per area: `name pattern...`. Patterns are bash globs, and * crosses /.
+# [[ == ]] matches extglob patterns: +([!/]) stays within one directory.
+# A path selects every area it matches; a path no line matches selects every area.
+# shared: build, CI, toolchain and selector files; a shared path selects every area.
+# none: selects nothing, and only applies when no real area matches. check-repo and check-format
+# run on every change and read the Markdown, so docs outside the website have no area.
+# Each area needs a `check-<area>` target in the Makefile and a job in ci.yml.
+shared Makefile scripts/areas scripts/changed-areas.sh .github/workflows/ci.yml scripts/setup-dev-tools.sh
+none *.md docs/* assets/* packaging/cron/* packaging/systemd/* cliff.toml docker-compose.yml docker-compose.rocks.yml
+none .gitignore .gitattributes .gitleaksignore .editorconfig LICENSE .env.fiskaly-test.example .vscode/* .claude/* .devcontainer/*
+ci .github/*
+
+# The Go toolchain and lint config of every module; backend/go.mod pins the shared Go tools.
+backend backend/* go.work go.work.sum .golangci.yml
+resolver resolver/* backend/go.mod go.work go.work.sum .golangci.yml
+proxy reverse-proxy/* backend/go.mod go.work go.work.sum .golangci.yml
+# The starter's stack contract test reads the compose files.
+windows windows/* docker-compose.local.yml docker-compose.release.yml packaging/windows/* backend/go.mod go.work go.work.sum .golangci.yml
+# Everything jotti.exe embeds or builds from.
+einzeldatei windows/* backend/* reverse-proxy/* frontend/* database/migrations/* scripts/einzeldatei-*.sh .node-version go.work go.work.sum .golangci.yml
+
+# The node projects share the node pin, the Prettier and the oxlint config.
+frontend frontend/* .node-version .prettierrc .prettierignore oxlintrc.base.json
+# The website publishes docs/*.md and docs/leitfaden; the rocks image builds from reverse-proxy/Dockerfile.
+website website/* docs/+([!/]).md docs/leitfaden/* TERMS.md reverse-proxy/Dockerfile* .node-version .prettierrc .prettierignore oxlintrc.base.json
+
+# The restore drill in upgrade-path runs make init, which reads .env.example.
+database database/* docker-compose.prod.yml scripts/prod-backup-verify.sh scripts/lib.sh .env.example
+scripts scripts/* .shellcheckrc
+
+# Everything the E2E stack builds from, plus the suite itself.
+e2e e2e/* docker-compose.e2e.yml backend/* frontend/* database/* reverse-proxy/* scripts/e2e-stack.sh scripts/lib.sh .node-version .prettierrc .prettierignore oxlintrc.base.json
