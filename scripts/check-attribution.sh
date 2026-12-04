@@ -6,8 +6,9 @@
 #
 # Fails on a commit whose author or committer email is noreply@anthropic.com, or
 # whose message has a `Co-Authored-By: Claude` or `Claude-Session:` trailer.
-# Range: $ATTRIBUTION_RANGE, else @{upstream}..HEAD, else origin/main..HEAD; an
-# all-zero or empty start (a new branch's first push) falls back to origin/main..HEAD.
+# Range: $ATTRIBUTION_RANGE, else @{upstream}..HEAD, else origin/main..HEAD. A start
+# that is no commit here falls back to origin/main..HEAD: empty, all-zero (a new
+# branch's first push) or gone (the old tip of a force-push).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -27,7 +28,7 @@ if [[ -z "$range" ]]; then
   fi
 fi
 start="${range%%..*}"
-if [[ -z "$start" || "$start" =~ ^0+$ ]]; then
+if [[ -z "$start" ]] || ! git cat-file -e "$start^{commit}" 2>/dev/null; then
   range="$fallback"
 fi
 
