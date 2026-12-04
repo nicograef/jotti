@@ -10,7 +10,7 @@
 #
 # What it does:
 #   1. Downloads the EDB Postgres ZIP for Windows once and checks its SHA-256.
-#   2. Packs the allowlisted binaries, DLLs and share/ into files/postgres.zip.
+#   2. Packs the allowlisted binaries, DLLs and share/ files into files/postgres.zip.
 #   3. Builds the app with VERSION into files/app/ and copies the migrations into files/migrations/.
 set -euo pipefail
 
@@ -26,6 +26,8 @@ POSTGRES_WINDOWS_SHA256="6eabdf00d2893713b75db4336a23c3fdf505f056e217ec6e2e95d90
 
 # Executables the single file runs, and the DLLs they and the two server libraries import.
 # plpgsql and dict_snowball are the libraries initdb loads; everything else in lib\ is an extension.
+# share/ drops the docs, the SQL of extensions without a DLL here and all messages
+# but the German ones of the shipped programs. unzip -W: * stays in one directory, ** crosses.
 POSTGRES_ALLOWLIST=(
   bin/postgres.exe bin/pg_ctl.exe bin/initdb.exe bin/pg_dump.exe bin/pg_restore.exe
   bin/icudt67.dll bin/icuin67.dll bin/icuuc67.dll
@@ -33,7 +35,11 @@ POSTGRES_ALLOWLIST=(
   bin/libiconv-2.dll bin/libintl-9.dll bin/libwinpthread-1.dll
   bin/liblz4.dll bin/libzstd.dll bin/libxml2.dll bin/zlib1.dll
   lib/plpgsql.dll lib/dict_snowball.dll
-  'share/*'
+  'share/*' 'share/timezone/**' 'share/timezonesets/*' 'share/tsearch_data/*'
+  'share/extension/plpgsql*'
+  'share/locale/de/LC_MESSAGES/initdb-*' 'share/locale/de/LC_MESSAGES/pg_ctl-*'
+  'share/locale/de/LC_MESSAGES/pg_dump-*' 'share/locale/de/LC_MESSAGES/libpq5-*'
+  'share/locale/de/LC_MESSAGES/postgres-*'
 )
 
 VERSION="${VERSION:-dev}"
@@ -60,7 +66,7 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 info "Packing the Postgres allowlist ..."
-unzip -q "$zip_path" "${POSTGRES_ALLOWLIST[@]/#/pgsql/}" -d "$work"
+unzip -q -W "$zip_path" "${POSTGRES_ALLOWLIST[@]/#/pgsql/}" -d "$work"
 find "$FILES_DIR" -mindepth 1 ! -name .gitkeep -delete
 (cd "$work/pgsql" && zip -qr -9 "$FILES_DIR/postgres.zip" bin lib share)
 

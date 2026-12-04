@@ -231,7 +231,7 @@ Entschieden von Nico am 7. November:
 - Modul `windows/einzeldatei` in `go.work` und `go.work.sum`, mit `replace` auf Backend, Proxy und Starter.
 - `windows/einzeldatei/assets/assets.go — FS` mit `//go:embed all:files`; `files/.gitkeep` eingecheckt, `files/*` sonst in `.gitignore`.
 - `scripts/einzeldatei-assets.sh` lädt das Postgres-ZIP, prüft die Prüfsumme und kürzt es auf eine Allowlist.
-  Die Allowlist umfasst `postgres`, `pg_ctl`, `initdb`, `pg_dump`, `pg_restore`, deren DLLs, die DLLs aus `lib\`, die initdb braucht, und `share\`.
+  Die Allowlist umfasst `postgres`, `pg_ctl`, `initdb`, `pg_dump`, `pg_restore`, deren DLLs, die DLLs aus `lib\`, die initdb braucht, und aus `share\` nur, was diese Programme lesen.
   Danach baut das Skript die App mit `VERSION` und kopiert `database/migrations/*.up.sql`.
 - `windows/einzeldatei/internal/layout — Paths(programFiles, programData, version string) Paths`, `Extract(src fs.FS, dst string) error` (idempotent über eine Marker-Datei je Version).
 - `windows/einzeldatei/internal/layout — DockerInstallation(dataDir string) (bool, error)`: `last-version` vorhanden und `pgdata` fehlt heißt Docker-Installation.
