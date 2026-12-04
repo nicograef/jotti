@@ -1,6 +1,6 @@
 module github.com/nicograef/jotti/windows/einzeldatei
 
-go 1.27.3
+go 1.27.4
 
 replace (
 	github.com/nicograef/jotti/backend => ../../backend

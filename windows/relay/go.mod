@@ -1,3 +1,3 @@
 module github.com/nicograef/jotti/windows/relay
 
-go 1.27.3
+go 1.27.4

@@ -141,7 +141,7 @@ Alle Funktionen und Änderungen im Detail: Abschnitt `[1.0.0]` in `CHANGELOG.md`
 
 | Laufzeit   | Version     | Quelle                                                          |
 | ---------- | ----------- | --------------------------------------------------------------- |
-| Go         | 1.27.3      | `backend/go.mod`, `backend/Dockerfile` (`golang:1.27-alpine`)   |
+| Go         | 1.27.4      | `backend/go.mod`, `backend/Dockerfile` (`golang:1.27-alpine`)   |
 | Node       | 26 (Alpine) | `reverse-proxy/Dockerfile` (`node:26-alpine`)                   |
 | pnpm       | 12.11.2     | `frontend/package.json` (`packageManager`)                      |
 | PostgreSQL | 17.11       | `docker-compose.prod.yml` (`postgres:17.11`)                    |
