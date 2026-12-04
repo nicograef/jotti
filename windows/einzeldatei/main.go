@@ -188,20 +188,22 @@ func run(ctx context.Context, enter *enterKey) int {
 	}
 
 	cluster := postgres.Cluster{Bin: paths.PostgresBin, Data: paths.PGData, Logs: paths.Logs, Port: postgresPort}
+	// Init and Start run to their end: a cancelled initdb leaves a broken data
+	// directory, a cancelled Start an orphaned postmaster before Stop is deferred.
+	bootCtx := context.WithoutCancel(ctx)
 	if !cluster.Initialized() {
 		fmt.Println("Datenbank wird angelegt ...")
-		if err := cluster.Init(ctx, cfg.Postgres.User, cfg.Postgres.Password); err != nil {
+		if err := cluster.Init(bootCtx, cfg.Postgres.User, cfg.Postgres.Password); err != nil {
 			fmt.Printf("Datenbank konnte nicht angelegt werden: %v\n", err)
 			return 1
 		}
 	}
-	if err := cluster.Start(ctx); err != nil {
+	if err := cluster.Start(bootCtx); err != nil {
 		fmt.Printf("Datenbank startet nicht: %v\n", err)
 		return 1
 	}
-	// The shutdown has cancelled ctx by now; stopping Postgres must still run to its end.
 	defer func() {
-		if err := cluster.Stop(context.WithoutCancel(ctx)); err != nil {
+		if err := cluster.Stop(bootCtx); err != nil {
 			fmt.Printf("Datenbank liess sich nicht sauber stoppen: %v\n", err)
 		}
 	}()
