@@ -8,62 +8,24 @@ import (
 	"github.com/nicograef/jotti/backend/domain/kasse"
 	"github.com/nicograef/jotti/backend/domain/reporting"
 	"github.com/nicograef/jotti/backend/domain/steuer"
+	"github.com/nicograef/jotti/backend/domain/tisch"
+	"github.com/nicograef/jotti/backend/repository/repotest"
 )
 
-type mockReportingRepo struct {
-	data             reporting.ReportingData
-	liveData         reporting.LiveReportingData
-	eigeneUebersicht reporting.EigeneUebersicht
-	produktStatistik []reporting.ProduktStatistikZeile
+// tischSessions holds the sessions of Kassensitzung zNr in a Kassenjournal fake.
+func tischSessions(zNr int, sessions ...kasse.TischSession) *repotest.KassenjournalRepo {
+	journal := repotest.NewKassenjournalRepo(nil, nil)
+	for _, session := range sessions {
+		session.KassensitzungNr = zNr
+		session.Subject = kasse.TischSessionSubject(zNr, session.TischID)
+		journal.SetTischSession(session.Subject, session)
+	}
+	return journal
 }
 
-func (m mockReportingRepo) GetReporting(_ context.Context, _ int) (reporting.ReportingData, error) {
-	return m.data, nil
-}
-
-func (m mockReportingRepo) GetEigeneUebersicht(_ context.Context, _ int, _ int) (reporting.EigeneUebersicht, error) {
-	return m.eigeneUebersicht, nil
-}
-
-func (m mockReportingRepo) GetLiveReporting(_ context.Context, _ int) (reporting.LiveReportingData, error) {
-	return m.liveData, nil
-}
-
-func (m mockReportingRepo) GetProduktStatistik(_ context.Context, _ int) ([]reporting.ProduktStatistikZeile, error) {
-	return m.produktStatistik, nil
-}
-
-type mockTischSessionRepo struct {
-	sessions []kasse.TischSession
-}
-
-func (m mockTischSessionRepo) GetTischSessionsByKassensitzungNr(_ context.Context, _ int) ([]kasse.TischSession, error) {
-	return m.sessions, nil
-}
-
-type mockTischRepo struct {
-	namen map[int]string
-}
-
-func (m mockTischRepo) GetAlleTischNamen(_ context.Context) (map[int]string, error) {
-	return m.namen, nil
-}
-
-type mockKasseRepo struct {
-	kassensitzungNr int
-	kassensitzung   *kasse.Kassensitzung
-}
-
-func (m mockKasseRepo) GetOffeneKassensitzungNr(_ context.Context) (int, error) {
-	return m.kassensitzungNr, nil
-}
-
-func (m mockKasseRepo) GetAbgeschlosseneKassensitzungen(_ context.Context) ([]reporting.AbgeschlosseneSitzung, error) {
-	return nil, nil
-}
-
-func (m mockKasseRepo) GetAktiveKassensitzung(_ context.Context) (*kasse.Kassensitzung, error) {
-	return m.kassensitzung, nil
+// offeneSitzung is a KassensitzungenRepo fake with Kassensitzung zNr open.
+func offeneSitzung(zNr int) *repotest.KassensitzungenRepo {
+	return repotest.NewKassensitzungenRepo(&kasse.Kassensitzung{ZNr: zNr, Status: kasse.KassensitzungOffen}, nil)
 }
 
 const testKassensitzungNr = 1
@@ -83,7 +45,7 @@ func TestGetReporting_HappyPath(t *testing.T) {
 		Stornierungen:       []reporting.StornierungDetail{},
 	}
 
-	q := Query{ReportingRepo: mockReportingRepo{data: expected}, KassensitzungenRepo: mockKasseRepo{kassensitzungNr: testKassensitzungNr}}
+	q := Query{ReportingRepo: &repotest.ReportingRepo{Data: expected}, KassensitzungenRepo: offeneSitzung(testKassensitzungNr)}
 
 	result, err := q.GetReporting(context.Background(), testKassensitzungNr)
 	if err != nil {
@@ -114,7 +76,7 @@ func TestGetReporting_BerechnetUmsatzProSteuersatz(t *testing.T) {
 		},
 	}
 
-	q := Query{ReportingRepo: mockReportingRepo{data: data}, KassensitzungenRepo: mockKasseRepo{kassensitzungNr: testKassensitzungNr}}
+	q := Query{ReportingRepo: &repotest.ReportingRepo{Data: data}, KassensitzungenRepo: offeneSitzung(testKassensitzungNr)}
 
 	result, err := q.GetReporting(context.Background(), testKassensitzungNr)
 	if err != nil {
@@ -158,7 +120,7 @@ func TestGetReporting_UmsatzProSteuersatzRechnetJeZeile(t *testing.T) {
 		},
 	}
 
-	q := Query{ReportingRepo: mockReportingRepo{data: data}, KassensitzungenRepo: mockKasseRepo{kassensitzungNr: testKassensitzungNr}}
+	q := Query{ReportingRepo: &repotest.ReportingRepo{Data: data}, KassensitzungenRepo: offeneSitzung(testKassensitzungNr)}
 
 	result, err := q.GetReporting(context.Background(), testKassensitzungNr)
 	if err != nil {
@@ -223,7 +185,7 @@ func TestGetReporting_AggregiertAbrechnungProServicekraft(t *testing.T) {
 		},
 	}
 
-	q := Query{ReportingRepo: mockReportingRepo{data: data}, KassensitzungenRepo: mockKasseRepo{kassensitzungNr: testKassensitzungNr}}
+	q := Query{ReportingRepo: &repotest.ReportingRepo{Data: data}, KassensitzungenRepo: offeneSitzung(testKassensitzungNr)}
 
 	result, err := q.GetReporting(context.Background(), testKassensitzungNr)
 	if err != nil {
@@ -291,7 +253,7 @@ func TestGetReporting_SummeAbzugebenEntsprichtTischservice(t *testing.T) {
 		Stornierungen:   stornierungen,
 	}
 
-	q := Query{ReportingRepo: mockReportingRepo{data: data}, KassensitzungenRepo: mockKasseRepo{kassensitzungNr: testKassensitzungNr}}
+	q := Query{ReportingRepo: &repotest.ReportingRepo{Data: data}, KassensitzungenRepo: offeneSitzung(testKassensitzungNr)}
 
 	result, err := q.GetReporting(context.Background(), testKassensitzungNr)
 	if err != nil {
@@ -339,7 +301,7 @@ func TestGetReporting_ZeigtServicekraftMitNurZugeordnetenStornos(t *testing.T) {
 		},
 	}
 
-	q := Query{ReportingRepo: mockReportingRepo{data: data}, KassensitzungenRepo: mockKasseRepo{kassensitzungNr: testKassensitzungNr}}
+	q := Query{ReportingRepo: &repotest.ReportingRepo{Data: data}, KassensitzungenRepo: offeneSitzung(testKassensitzungNr)}
 
 	result, err := q.GetReporting(context.Background(), testKassensitzungNr)
 	if err != nil {
@@ -425,8 +387,8 @@ func TestGetReporting_ReichtProduktStatistikDurch(t *testing.T) {
 		{Kategorie: "essen", ProduktName: "Pommes", VarianteID: 10, VarianteName: "groß", AusgegebeneMenge: 5, UmsatzCents: 1500},
 	}
 	q := Query{
-		ReportingRepo:       mockReportingRepo{produktStatistik: zeilen},
-		KassensitzungenRepo: mockKasseRepo{kassensitzungNr: testKassensitzungNr},
+		ReportingRepo:       &repotest.ReportingRepo{ProduktStatistik: zeilen},
+		KassensitzungenRepo: offeneSitzung(testKassensitzungNr),
 	}
 
 	result, err := q.GetReporting(context.Background(), testKassensitzungNr)
@@ -447,10 +409,10 @@ func TestGetLiveReporting_ReichtProduktStatistikDurch(t *testing.T) {
 		{Kategorie: "getraenk", ProduktName: "Cola", VarianteID: 20, VarianteName: "0,5 l", AusgegebeneMenge: 3, UmsatzCents: 900},
 	}
 	q := Query{
-		ReportingRepo:       mockReportingRepo{produktStatistik: zeilen},
-		KassensitzungenRepo: mockKasseRepo{kassensitzung: ks},
-		TischSessionRepo:    mockTischSessionRepo{},
-		TischRepo:           mockTischRepo{},
+		ReportingRepo:       &repotest.ReportingRepo{ProduktStatistik: zeilen},
+		KassensitzungenRepo: repotest.NewKassensitzungenRepo(ks, nil),
+		TischSessionRepo:    repotest.NewKassenjournalRepo(nil, nil),
+		TischRepo:           repotest.NewTischRepo(nil, nil),
 	}
 
 	result, err := q.GetLiveReporting(context.Background())
@@ -467,8 +429,8 @@ func TestGetLiveReporting_ReichtProduktStatistikDurch(t *testing.T) {
 
 func TestGetLiveReporting_KeineOffeneSitzung(t *testing.T) {
 	q := Query{
-		ReportingRepo:       mockReportingRepo{},
-		KassensitzungenRepo: mockKasseRepo{kassensitzung: nil},
+		ReportingRepo:       &repotest.ReportingRepo{},
+		KassensitzungenRepo: repotest.NewKassensitzungenRepo(nil, nil),
 	}
 
 	result, err := q.GetLiveReporting(context.Background())
@@ -498,10 +460,10 @@ func TestGetLiveReporting_HappyPath(t *testing.T) {
 	}
 
 	q := Query{
-		ReportingRepo:       mockReportingRepo{liveData: liveData},
-		KassensitzungenRepo: mockKasseRepo{kassensitzung: ks},
-		TischSessionRepo:    mockTischSessionRepo{},
-		TischRepo:           mockTischRepo{},
+		ReportingRepo:       &repotest.ReportingRepo{Live: liveData},
+		KassensitzungenRepo: repotest.NewKassensitzungenRepo(ks, nil),
+		TischSessionRepo:    repotest.NewKassenjournalRepo(nil, nil),
+		TischRepo:           repotest.NewTischRepo(nil, nil),
 	}
 
 	result, err := q.GetLiveReporting(context.Background())
@@ -556,10 +518,10 @@ func TestGetLiveReporting_MergesServicekraefteByUserID(t *testing.T) {
 		},
 	}
 	q := Query{
-		ReportingRepo:       mockReportingRepo{liveData: liveData},
-		KassensitzungenRepo: mockKasseRepo{kassensitzung: ks},
-		TischSessionRepo:    mockTischSessionRepo{sessions: sessions},
-		TischRepo:           mockTischRepo{namen: map[int]string{3: "Tisch 3", 1: "Tisch 1"}},
+		ReportingRepo:       &repotest.ReportingRepo{Live: liveData},
+		KassensitzungenRepo: repotest.NewKassensitzungenRepo(ks, nil),
+		TischSessionRepo:    tischSessions(ks.ZNr, sessions...),
+		TischRepo:           repotest.NewTischRepo([]tisch.Tisch{{ID: 3, Name: "Tisch 3"}, {ID: 1, Name: "Tisch 1"}}, nil),
 	}
 
 	result, err := q.GetLiveReporting(context.Background())
@@ -630,10 +592,10 @@ func TestGetLiveReporting_ServicekraefteTragenAbrechnung(t *testing.T) {
 		},
 	}
 	q := Query{
-		ReportingRepo:       mockReportingRepo{liveData: liveData},
-		KassensitzungenRepo: mockKasseRepo{kassensitzung: ks},
-		TischSessionRepo:    mockTischSessionRepo{},
-		TischRepo:           mockTischRepo{},
+		ReportingRepo:       &repotest.ReportingRepo{Live: liveData},
+		KassensitzungenRepo: repotest.NewKassensitzungenRepo(ks, nil),
+		TischSessionRepo:    repotest.NewKassenjournalRepo(nil, nil),
+		TischRepo:           repotest.NewTischRepo(nil, nil),
 	}
 
 	result, err := q.GetLiveReporting(context.Background())

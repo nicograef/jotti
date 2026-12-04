@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/nicograef/jotti/backend/domain/kasse"
+	"github.com/nicograef/jotti/backend/domain/reporting"
 )
 
 // NewKassensitzungenRepo creates a fake holding a copy of ks (nil: no Kassensitzung) that
@@ -19,7 +20,9 @@ func NewKassensitzungenRepo(ks *kasse.Kassensitzung, err error) *Kassensitzungen
 // never touch a fixture shared between tests.
 type KassensitzungenRepo struct {
 	offeneKS *kasse.Kassensitzung
-	err      error
+	// abgeschlossene is the canned session list; the repository projects it in SQL.
+	abgeschlossene []reporting.AbgeschlosseneSitzung
+	err            error
 
 	// Statuswechsel lists every status a barrier write set, in order.
 	Statuswechsel []kasse.KassensitzungStatus
@@ -91,4 +94,16 @@ func (m *KassensitzungenRepo) SetOffeneKassensitzung(ks *kasse.Kassensitzung) {
 		kopie := *ks
 		m.offeneKS = &kopie
 	}
+}
+
+// SetAbgeschlossene sets the list GetAbgeschlosseneKassensitzungen returns.
+func (m *KassensitzungenRepo) SetAbgeschlossene(sitzungen []reporting.AbgeschlosseneSitzung) {
+	m.abgeschlossene = slices.Clone(sitzungen)
+}
+
+func (m *KassensitzungenRepo) GetAbgeschlosseneKassensitzungen(_ context.Context) ([]reporting.AbgeschlosseneSitzung, error) {
+	if m.err != nil {
+		return nil, m.err
+	}
+	return slices.Clone(m.abgeschlossene), nil
 }

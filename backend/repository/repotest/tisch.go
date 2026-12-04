@@ -106,3 +106,15 @@ func (m *TischRepo) AendereStatus(ctx context.Context, t tisch.Tisch, saldoSchut
 func (m *TischRepo) GetAktiveTischeMitFavoriten(_ context.Context, _ int, _ int) ([]tisch.AktiverTischMitFavorit, error) {
 	return nil, m.err
 }
+
+// GetAlleTischNamen mirrors the query: every Tisch's name, deleted ones included.
+func (m *TischRepo) GetAlleTischNamen(ctx context.Context) (map[int]string, error) {
+	if m.err != nil {
+		return nil, m.err
+	}
+	namen := make(map[int]string, len(m.tische))
+	for id, t := range m.tische {
+		namen[id] = t.Name
+	}
+	return namen, nil
+}

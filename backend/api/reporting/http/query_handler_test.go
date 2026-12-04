@@ -1,7 +1,6 @@
 package http
 
 import (
-	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -9,33 +8,33 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicograef/jotti/backend/api/reporting/application"
+	"github.com/nicograef/jotti/backend/domain/kasse"
 	"github.com/nicograef/jotti/backend/domain/reporting"
 	"github.com/nicograef/jotti/backend/domain/steuer"
+	"github.com/nicograef/jotti/backend/domain/tisch"
+	"github.com/nicograef/jotti/backend/repository/repotest"
 )
 
-// mockQuery answers the three reporting reads; the nil embedded interface panics
-// on any other call.
-type mockQuery struct {
-	query
-	data            reporting.ReportingData
-	liveData        *reporting.LiveReportingData
-	kassensitzungen []reporting.AbgeschlosseneSitzung
-}
-
-func (m mockQuery) GetReporting(context.Context, int) (reporting.ReportingData, error) {
-	return m.data, nil
-}
-
-func (m mockQuery) GetAbgeschlosseneKassensitzungen(context.Context) ([]reporting.AbgeschlosseneSitzung, error) {
-	return m.kassensitzungen, nil
-}
-
-func (m mockQuery) GetLiveReporting(context.Context) (*reporting.LiveReportingData, error) {
-	return m.liveData, nil
+// newHandler runs the real Query over repotest fakes: Kassensitzung ks (nil for none), the canned
+// reporting reads, the Tisch sessions of ks and Tisch 3.
+func newHandler(ks *kasse.Kassensitzung, repo *repotest.ReportingRepo, sessions ...kasse.TischSession) QueryHandler {
+	journal := repotest.NewKassenjournalRepo(nil, nil)
+	for _, session := range sessions {
+		session.KassensitzungNr = ks.ZNr
+		session.Subject = kasse.TischSessionSubject(ks.ZNr, session.TischID)
+		journal.SetTischSession(session.Subject, session)
+	}
+	return QueryHandler{Query: application.Query{
+		ReportingRepo:       repo,
+		KassensitzungenRepo: repotest.NewKassensitzungenRepo(ks, nil),
+		TischSessionRepo:    journal,
+		TischRepo:           repotest.NewTischRepo([]tisch.Tisch{{ID: 3, Name: "Tisch 3"}}, nil),
+	}}
 }
 
 func TestGetReportingHandler_MissingKassensitzungNr(t *testing.T) {
-	handler := QueryHandler{}
+	handler := newHandler(nil, &repotest.ReportingRepo{})
 
 	body := `{}`
 	req := httptest.NewRequest(http.MethodPost, "/get-reporting", strings.NewReader(body))
@@ -85,23 +84,18 @@ func TestGetReportingHandler_ValidRequest_ReturnsReportingData(t *testing.T) {
 		},
 		Breakdowns: reporting.Breakdowns{
 			AbrechnungProServicekraft: []reporting.AbrechnungServicekraft{
-				{UserID: 3, UserName: "felix", Name: "Felix W.", KassiertCents: 5000, RuecknahmenCents: 800, AnzahlStornierungen: 2, AbzugebenCents: 4200},
+				{UserID: 3, UserName: "felix", Name: "Felix W.", KassiertCents: 5000, RuecknahmenCents: 800, AnzahlStornierungen: 2},
 			},
 		},
 		UmsatzProSteuersatz: []reporting.UmsatzSteuersatz{
 			{Satz: steuer.RegelSteuersatz, BruttoCents: 1190, NettoCents: 1000, SteuerCents: 190},
 		},
 		Stornierungen: []reporting.StornierungDetail{},
-		ProduktStatistik: []reporting.ProduktStatistik{
-			{
-				Kategorie: "essen", ProduktName: "Pommes", AusgegebeneMenge: 4, UmsatzCents: 900,
-				Varianten: []reporting.VarianteStatistik{
-					{VarianteID: 10, VarianteName: "groß", AusgegebeneMenge: 4, UmsatzCents: 900},
-				},
-			},
-		},
 	}
-	handler := QueryHandler{Query: mockQuery{data: mockData}}
+	zeilen := []reporting.ProduktStatistikZeile{
+		{Kategorie: "essen", ProduktName: "Pommes", VarianteID: 10, VarianteName: "groß", AusgegebeneMenge: 4, UmsatzCents: 900},
+	}
+	handler := newHandler(nil, &repotest.ReportingRepo{Data: mockData, ProduktStatistik: zeilen})
 
 	body := `{"kassensitzungNr": 1}`
 	req := httptest.NewRequest(http.MethodPost, "/get-reporting", strings.NewReader(body))
@@ -206,9 +200,11 @@ func TestGetReportingHandler_ValidRequest_ReturnsReportingData(t *testing.T) {
 
 func TestGetAbgeschlosseneKassensitzungenHandler_ReturnsItems(t *testing.T) {
 	abgeschlossenAm := time.Date(2026, 7, 5, 23, 12, 0, 0, time.UTC)
-	handler := QueryHandler{Query: mockQuery{kassensitzungen: []reporting.AbgeschlosseneSitzung{
+	sitzungen := repotest.NewKassensitzungenRepo(nil, nil)
+	handler := QueryHandler{Query: application.Query{KassensitzungenRepo: sitzungen}}
+	sitzungen.SetAbgeschlossene([]reporting.AbgeschlosseneSitzung{
 		{ZNr: 2, Datum: time.Date(2026, 7, 5, 0, 0, 0, 0, time.UTC), Bezeichnung: "Sommerfest Samstag", UmsatzGesamtCents: 341200, AbgeschlossenAm: &abgeschlossenAm},
-	}}}
+	})
 
 	req := httptest.NewRequest(http.MethodPost, "/get-abgeschlossene-kassensitzungen", strings.NewReader("{}"))
 	rec := httptest.NewRecorder()
@@ -244,7 +240,7 @@ func TestGetAbgeschlosseneKassensitzungenHandler_ReturnsItems(t *testing.T) {
 }
 
 func TestGetLiveReportingHandler_KeineOffeneSitzung_ReturnsNull(t *testing.T) {
-	handler := QueryHandler{Query: mockQuery{liveData: nil}}
+	handler := newHandler(nil, &repotest.ReportingRepo{})
 
 	req := httptest.NewRequest(http.MethodPost, "/get-live-reporting", strings.NewReader("{}"))
 	rec := httptest.NewRecorder()
@@ -260,9 +256,8 @@ func TestGetLiveReportingHandler_KeineOffeneSitzung_ReturnsNull(t *testing.T) {
 }
 
 func TestGetLiveReportingHandler_OffeneSitzung_ReturnsDaten(t *testing.T) {
-	liveData := &reporting.LiveReportingData{
+	liveData := reporting.LiveReportingData{
 		KassensitzungNr:  42,
-		Bezeichnung:      "Sommerfest",
 		OffeneSaldiCents: 1200,
 		OffeneTische: []reporting.OffenerTisch{
 			{TischID: 3, TischName: "Tisch 3", SaldoCents: 1200},
@@ -273,26 +268,18 @@ func TestGetLiveReportingHandler_OffeneSitzung_ReturnsDaten(t *testing.T) {
 			DirektverkaufUmsatzCents: 1800,
 		},
 		Breakdowns: reporting.Breakdowns{
-			AbrechnungProServicekraft: []reporting.AbrechnungServicekraft{},
-		},
-		Servicekraefte: []reporting.ServicekraftLive{
-			{
-				UserID:              7,
-				UserName:            "Anna",
-				KassiertCents:       1500,
-				RuecknahmenCents:    250,
-				AnzahlStornierungen: 1,
-				AbzugebenCents:      1250,
-				OffenCents:          900,
-				OffeneTische: []reporting.OffeneArbeitTisch{
-					{TischID: 3, TischName: "Tisch 3"},
-				},
-				Erledigt: false,
+			AbrechnungProServicekraft: []reporting.AbrechnungServicekraft{
+				{UserID: 7, UserName: "Anna", KassiertCents: 1500, RuecknahmenCents: 250, AnzahlStornierungen: 1},
 			},
 		},
 		Stornierungen: []reporting.StornierungDetail{},
 	}
-	handler := QueryHandler{Query: mockQuery{liveData: liveData}}
+	ks := &kasse.Kassensitzung{ZNr: 42, Bezeichnung: "Sommerfest", Status: kasse.KassensitzungOffen}
+	// Anna's open work: 900 cents unpaid at Tisch 3.
+	offen := kasse.TischSession{TischID: 3, SaldoCents: 900, UnbezahltePositionen: []kasse.Position{
+		{PositionID: "p1", Menge: 1, EinzelpreisCents: 900, BestellerUserID: 7, BestellerName: "Anna"},
+	}}
+	handler := newHandler(ks, &repotest.ReportingRepo{Live: liveData}, offen)
 
 	req := httptest.NewRequest(http.MethodPost, "/get-live-reporting", strings.NewReader("{}"))
 	rec := httptest.NewRecorder()
