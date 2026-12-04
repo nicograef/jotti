@@ -156,11 +156,14 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+	// A started cycle runs to its report even after a signal: printed IDs the
+	// backend never hears about print again on the next start.
+	zyklusCtx := context.WithoutCancel(ctx)
 
 	lastStatusLog := time.Now()
 
 	for {
-		auftraege, err := poll(ctx, client, config)
+		auftraege, err := poll(zyklusCtx, client, config)
 		switch {
 		case err != nil:
 			log.Printf("Fehler beim Poll: %v", err)
@@ -171,9 +174,9 @@ func main() {
 			}
 		default:
 			melde := func(ergebnis zyklusErgebnis) error {
-				return meldeErgebnis(ctx, client, ergebnis, config)
+				return meldeErgebnis(zyklusCtx, client, ergebnis, config)
 			}
-			ergebnis, meldeErr := fuehreZyklusAus(ctx, auftraege, druckeAuftrag, melde)
+			ergebnis, meldeErr := fuehreZyklusAus(zyklusCtx, auftraege, druckeAuftrag, melde)
 
 			for _, id := range ergebnis.gedruckteIDs {
 				log.Printf("Auftrag %d erfolgreich gedruckt", id)
