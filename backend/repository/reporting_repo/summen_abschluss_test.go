@@ -6,6 +6,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/nicograef/jotti/backend/repository/repotest/dbreset"
+
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/nicograef/jotti/backend/db/dbtest"
 	"github.com/nicograef/jotti/backend/domain/kasse"
@@ -17,8 +19,8 @@ import (
 func TestComputeAbschlussSummen_AequivalenzMitSQLReporting(t *testing.T) {
 	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
-	cleanDB(t, db)
-	defer cleanDB(t, db)
+	dbreset.ResetDB(t, db)
+	defer dbreset.ResetDB(t, db)
 
 	ctx := context.Background()
 	userID := createUser(t, db, "Test User", "testuser", "active")

@@ -10,33 +10,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicograef/jotti/backend/repository/repotest/dbreset"
+
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/nicograef/jotti/backend/db/dbtest"
 	"github.com/nicograef/jotti/backend/domain/reporting"
 )
-
-func cleanDB(t *testing.T, db *sql.DB) {
-	t.Helper()
-	// tisch_sessions references kassenjournal (last_event_id) and goes first, including other packages' leftovers.
-	if _, err := db.Exec("DELETE FROM tisch_sessions"); err != nil {
-		t.Fatalf("Failed to clean tisch_sessions table: %v", err)
-	}
-	if _, err := db.Exec("ALTER TABLE kassenjournal DISABLE TRIGGER kassenjournal_no_delete"); err != nil {
-		t.Fatalf("Failed to disable kassenjournal_no_delete trigger: %v", err)
-	}
-	if _, err := db.Exec("DELETE FROM kassenjournal"); err != nil {
-		t.Fatalf("Failed to clean kassenjournal table: %v", err)
-	}
-	if _, err := db.Exec("ALTER TABLE kassenjournal ENABLE TRIGGER kassenjournal_no_delete"); err != nil {
-		t.Fatalf("Failed to enable kassenjournal_no_delete trigger: %v", err)
-	}
-	if _, err := db.Exec("DELETE FROM kassensitzungen"); err != nil {
-		t.Fatalf("Failed to clean kassensitzungen table: %v", err)
-	}
-	if _, err := db.Exec("DELETE FROM users"); err != nil {
-		t.Fatalf("Failed to clean users table: %v", err)
-	}
-}
 
 func createUser(t *testing.T, db *sql.DB, name, username, status string) int {
 	t.Helper()
@@ -215,8 +194,8 @@ func produktPosition(varianteID int, produktName, varianteName, kategorie string
 func TestGetProduktStatistik_MengeUndUmsatzAufBestellbasis(t *testing.T) {
 	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
-	cleanDB(t, db)
-	defer cleanDB(t, db)
+	dbreset.ResetDB(t, db)
+	defer dbreset.ResetDB(t, db)
 
 	repo := NewRepository(db)
 	ctx := context.Background()
@@ -293,8 +272,8 @@ func TestGetProduktStatistik_MengeUndUmsatzAufBestellbasis(t *testing.T) {
 func TestGetProduktStatistik_UmbuchungZaehltNicht(t *testing.T) {
 	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
-	cleanDB(t, db)
-	defer cleanDB(t, db)
+	dbreset.ResetDB(t, db)
+	defer dbreset.ResetDB(t, db)
 
 	repo := NewRepository(db)
 	ctx := context.Background()
@@ -330,8 +309,8 @@ func TestGetProduktStatistik_UmbuchungZaehltNicht(t *testing.T) {
 func TestGetReporting_ResolvesKlarnameIncludingSoftDeleted(t *testing.T) {
 	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
-	cleanDB(t, db)
-	defer cleanDB(t, db)
+	dbreset.ResetDB(t, db)
+	defer dbreset.ResetDB(t, db)
 
 	repo := NewRepository(db)
 	ctx := context.Background()
@@ -392,8 +371,8 @@ func TestGetReporting_ResolvesKlarnameIncludingSoftDeleted(t *testing.T) {
 func TestGetReporting_IncludesBeideStornoArten(t *testing.T) {
 	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
-	cleanDB(t, db)
-	defer cleanDB(t, db)
+	dbreset.ResetDB(t, db)
+	defer dbreset.ResetDB(t, db)
 
 	repo := NewRepository(db)
 	ctx := context.Background()
@@ -452,8 +431,8 @@ func TestGetReporting_IncludesBeideStornoArten(t *testing.T) {
 func TestGetReporting_UmsatzProSteuersatzZiehtWarenruecknahmeAb(t *testing.T) {
 	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
-	cleanDB(t, db)
-	defer cleanDB(t, db)
+	dbreset.ResetDB(t, db)
+	defer dbreset.ResetDB(t, db)
 
 	repo := NewRepository(db)
 	ctx := context.Background()
@@ -497,8 +476,8 @@ func TestGetReporting_UmsatzProSteuersatzZiehtWarenruecknahmeAb(t *testing.T) {
 func TestGetReporting_UmsatzProSteuersatzZiehtPfandrueckgabeAb(t *testing.T) {
 	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
-	cleanDB(t, db)
-	defer cleanDB(t, db)
+	dbreset.ResetDB(t, db)
+	defer dbreset.ResetDB(t, db)
 
 	repo := NewRepository(db)
 	ctx := context.Background()
@@ -558,8 +537,8 @@ func TestGetReporting_UmsatzProSteuersatzZiehtPfandrueckgabeAb(t *testing.T) {
 func TestGetReporting_ZaehltPfandrueckgaben(t *testing.T) {
 	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
-	cleanDB(t, db)
-	defer cleanDB(t, db)
+	dbreset.ResetDB(t, db)
+	defer dbreset.ResetDB(t, db)
 
 	repo := NewRepository(db)
 	ctx := context.Background()
@@ -609,8 +588,8 @@ func TestGetReporting_ZaehltPfandrueckgaben(t *testing.T) {
 func TestGetReporting_MetadatenAusJournalEvents(t *testing.T) {
 	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
-	cleanDB(t, db)
-	defer cleanDB(t, db)
+	dbreset.ResetDB(t, db)
+	defer dbreset.ResetDB(t, db)
 
 	repo := NewRepository(db)
 	ctx := context.Background()
@@ -654,8 +633,8 @@ func TestGetReporting_MetadatenAusJournalEvents(t *testing.T) {
 func TestGetReporting_MetadatenLeerOhneAbschlussEvents(t *testing.T) {
 	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
-	cleanDB(t, db)
-	defer cleanDB(t, db)
+	dbreset.ResetDB(t, db)
+	defer dbreset.ResetDB(t, db)
 
 	repo := NewRepository(db)
 	ctx := context.Background()
@@ -695,8 +674,8 @@ func TestGetReporting_MetadatenLeerOhneAbschlussEvents(t *testing.T) {
 func TestGetStornierungen_RuecknahmeTrifftDenKassierer(t *testing.T) {
 	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
-	cleanDB(t, db)
-	defer cleanDB(t, db)
+	dbreset.ResetDB(t, db)
+	defer dbreset.ResetDB(t, db)
 
 	repo := NewRepository(db)
 	ctx := context.Background()
@@ -731,8 +710,8 @@ func TestGetStornierungen_RuecknahmeTrifftDenKassierer(t *testing.T) {
 func TestGetStornierungen_JedeZahlungTrifftIhrenKassierer(t *testing.T) {
 	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
-	cleanDB(t, db)
-	defer cleanDB(t, db)
+	dbreset.ResetDB(t, db)
+	defer dbreset.ResetDB(t, db)
 
 	repo := NewRepository(db)
 	ctx := context.Background()
@@ -765,8 +744,8 @@ func TestGetStornierungen_JedeZahlungTrifftIhrenKassierer(t *testing.T) {
 func TestGetStornierungen_KorrekturNenntAlleBesteller(t *testing.T) {
 	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
-	cleanDB(t, db)
-	defer cleanDB(t, db)
+	dbreset.ResetDB(t, db)
+	defer dbreset.ResetDB(t, db)
 
 	repo := NewRepository(db)
 	ctx := context.Background()
@@ -801,8 +780,8 @@ func TestGetStornierungen_KorrekturNenntAlleBesteller(t *testing.T) {
 func TestGetStornierungen_UmbenannteServicekraftErscheintEinmal(t *testing.T) {
 	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
-	cleanDB(t, db)
-	defer cleanDB(t, db)
+	dbreset.ResetDB(t, db)
+	defer dbreset.ResetDB(t, db)
 
 	repo := NewRepository(db)
 	ctx := context.Background()
@@ -838,8 +817,8 @@ func TestGetStornierungen_UmbenannteServicekraftErscheintEinmal(t *testing.T) {
 func TestGetStornierungen_KorrekturUmgebuchterPositionFaelltAufAkteurZurueck(t *testing.T) {
 	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
-	cleanDB(t, db)
-	defer cleanDB(t, db)
+	dbreset.ResetDB(t, db)
+	defer dbreset.ResetDB(t, db)
 
 	repo := NewRepository(db)
 	ctx := context.Background()
@@ -885,8 +864,8 @@ func TestGetStornierungen_KorrekturUmgebuchterPositionFaelltAufAkteurZurueck(t *
 func TestGetStornierungen_DirektverkaufStornoNenntDenVerkaeufer(t *testing.T) {
 	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
-	cleanDB(t, db)
-	defer cleanDB(t, db)
+	dbreset.ResetDB(t, db)
+	defer dbreset.ResetDB(t, db)
 
 	repo := NewRepository(db)
 	ctx := context.Background()
@@ -920,14 +899,14 @@ func TestGetStornierungen_DirektverkaufStornoNenntDenVerkaeufer(t *testing.T) {
 // The live dashboard's open total is the sum over the open tables it lists; a settled table counts for neither.
 func TestGetLiveReporting_OffeneSaldiSummiertOffeneTische(t *testing.T) {
 	db := dbtest.Open(t.Context())
-	cleanDB(t, db)
+	dbreset.ResetDB(t, db)
 
 	userID := createUser(t, db, "Anna Müller", "anna", "active")
 	ksNr := createKassensitzung(t, db)
 
 	var tischIDs []int
 	t.Cleanup(func() {
-		cleanDB(t, db)
+		dbreset.ResetDB(t, db)
 		for _, id := range tischIDs {
 			if _, err := db.Exec("DELETE FROM tische WHERE id = $1", id); err != nil {
 				t.Errorf("Failed to delete tisch %d: %v", id, err)

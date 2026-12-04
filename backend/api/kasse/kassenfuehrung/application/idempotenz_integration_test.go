@@ -7,6 +7,8 @@ import (
 	"database/sql"
 	"testing"
 
+	"github.com/nicograef/jotti/backend/repository/repotest/dbreset"
+
 	"github.com/google/uuid"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/nicograef/jotti/backend/db/dbtest"
@@ -14,34 +16,12 @@ import (
 	"github.com/nicograef/jotti/backend/repository/kassensitzungen_repo"
 )
 
-func cleanKassenfuehrungDB(t *testing.T, db *sql.DB) {
-	t.Helper()
-	stmts := []string{
-		"DELETE FROM tse_signaturauftraege",
-		"DELETE FROM tse_stoerungen",
-		"DELETE FROM druckauftraege",
-		"DELETE FROM tisch_sessions",
-		"DELETE FROM tische",
-		"ALTER TABLE kassenjournal DISABLE TRIGGER kassenjournal_no_delete",
-		"DELETE FROM kassenjournal",
-		"ALTER TABLE kassenjournal ENABLE TRIGGER kassenjournal_no_delete",
-		"DELETE FROM kassensitzungen",
-		"DELETE FROM betreiber",
-		"DELETE FROM users",
-	}
-	for _, stmt := range stmts {
-		if _, err := db.Exec(stmt); err != nil {
-			t.Fatalf("cleanKassenfuehrungDB %q: %v", stmt, err)
-		}
-	}
-}
-
 func setupKassenfuehrungIntegration(t *testing.T) (ctx context.Context, cmd Command, db *sql.DB, userID int) {
 	t.Helper()
 	db = dbtest.Open(t.Context())
-	cleanKassenfuehrungDB(t, db)
+	dbreset.ResetDB(t, db)
 	t.Cleanup(func() {
-		cleanKassenfuehrungDB(t, db)
+		dbreset.ResetDB(t, db)
 		_ = db.Close()
 	})
 

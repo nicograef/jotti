@@ -9,33 +9,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicograef/jotti/backend/repository/repotest/dbreset"
+
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/nicograef/jotti/backend/db/dbtest"
 )
-
-func cleanDB(t *testing.T, db *sql.DB) {
-	t.Helper()
-	// tisch_sessions referenziert kassenjournal (last_event_id) und muss zuerst weg —
-	// auch Hinterlassenschaften anderer Testpakete auf der geteilten Test-DB.
-	if _, err := db.Exec("DELETE FROM tisch_sessions"); err != nil {
-		t.Fatalf("Failed to clean tisch_sessions table: %v", err)
-	}
-	if _, err := db.Exec("ALTER TABLE kassenjournal DISABLE TRIGGER kassenjournal_no_delete"); err != nil {
-		t.Fatalf("Failed to disable kassenjournal_no_delete trigger: %v", err)
-	}
-	if _, err := db.Exec("DELETE FROM kassenjournal"); err != nil {
-		t.Fatalf("Failed to clean kassenjournal table: %v", err)
-	}
-	if _, err := db.Exec("ALTER TABLE kassenjournal ENABLE TRIGGER kassenjournal_no_delete"); err != nil {
-		t.Fatalf("Failed to enable kassenjournal_no_delete trigger: %v", err)
-	}
-	if _, err := db.Exec("DELETE FROM kassensitzungen"); err != nil {
-		t.Fatalf("Failed to clean kassensitzungen table: %v", err)
-	}
-	if _, err := db.Exec("DELETE FROM users"); err != nil {
-		t.Fatalf("Failed to clean users table: %v", err)
-	}
-}
 
 func createUser(t *testing.T, db *sql.DB, name, username string) int {
 	t.Helper()
@@ -84,8 +62,8 @@ func insertEvent(t *testing.T, db *sql.DB, userID int, userName, eventType, subj
 func TestGetAbgeschlosseneKassensitzungen_MitUmsatzUndAbschlusszeit(t *testing.T) {
 	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
-	cleanDB(t, db)
-	defer cleanDB(t, db)
+	dbreset.ResetDB(t, db)
+	defer dbreset.ResetDB(t, db)
 
 	repo := NewRepository(db)
 	ctx := context.Background()
@@ -134,8 +112,8 @@ func TestGetAbgeschlosseneKassensitzungen_MitUmsatzUndAbschlusszeit(t *testing.T
 func TestGetOffeneKassensitzung_KeineOffene(t *testing.T) {
 	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
-	cleanDB(t, db)
-	defer cleanDB(t, db)
+	dbreset.ResetDB(t, db)
+	defer dbreset.ResetDB(t, db)
 
 	repo := NewRepository(db)
 	createKassensitzung(t, db, "2026-05-01", "Maihock", "abgeschlossen")

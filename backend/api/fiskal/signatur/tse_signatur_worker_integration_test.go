@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicograef/jotti/backend/repository/repotest/dbreset"
+
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/nicograef/jotti/backend/db/dbtest"
 	"github.com/nicograef/jotti/backend/domain/tse"
@@ -136,25 +138,9 @@ type workerUmgebung struct {
 func setupWorkerUmgebung(t *testing.T) *workerUmgebung {
 	t.Helper()
 	database := dbtest.Open(t.Context())
-	reset := func() {
-		for _, stmt := range []string{
-			"DELETE FROM tse_stoerungen",
-			"DELETE FROM tse_signaturauftraege",
-			"ALTER TABLE kassenjournal DISABLE TRIGGER kassenjournal_no_delete",
-			"DELETE FROM kassenjournal",
-			"ALTER TABLE kassenjournal ENABLE TRIGGER kassenjournal_no_delete",
-			"DELETE FROM kassensitzungen",
-			"DELETE FROM users",
-			"UPDATE tse_konfiguration SET api_key = '', api_secret = '', tss_id = '', client_id = '' WHERE id = 1",
-		} {
-			if _, err := database.Exec(stmt); err != nil {
-				t.Fatalf("reset %q: %v", stmt, err)
-			}
-		}
-	}
-	reset()
+	dbreset.ResetDB(t, database)
 	t.Cleanup(func() {
-		reset()
+		dbreset.ResetDB(t, database)
 		_ = database.Close()
 	})
 

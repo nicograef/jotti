@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nicograef/jotti/backend/repository/repotest/dbreset"
+
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/nicograef/jotti/backend/db/dbtest"
 	"github.com/nicograef/jotti/backend/domain/kasse"
@@ -50,43 +52,10 @@ func snapshotTischSessions(t *testing.T, db *sql.DB) string {
 	return b.String()
 }
 
-func cleanSeedDB(t *testing.T, db *sql.DB) {
-	t.Helper()
-	stmts := []string{
-		"DELETE FROM tse_signaturauftraege",
-		"DELETE FROM tse_stoerungen",
-		"DELETE FROM druckauftraege",
-		"UPDATE druckstationen SET drucker_ip = '', bonmodus = 'pro_position' WHERE kategorie IN ('essen', 'getraenk', 'sonstiges')",
-		"UPDATE druckstationen SET drucker_ip = '', bonmodus = 'pro_bestellung' WHERE kategorie = 'abholbon'",
-		"UPDATE druckstationen SET drucker_ip = '', bonmodus = NULL WHERE kategorie = 'kassenbeleg'",
-		"DELETE FROM zusatzdrucker",
-		"DELETE FROM tisch_favoriten",
-		"DELETE FROM tisch_sessions",
-		"ALTER TABLE kassenjournal DISABLE TRIGGER kassenjournal_no_delete",
-		"DELETE FROM kassenjournal",
-		"ALTER TABLE kassenjournal ENABLE TRIGGER kassenjournal_no_delete",
-		"DELETE FROM kassensitzungen",
-		"DELETE FROM produkt_varianten",
-		"DELETE FROM produkte",
-		"DELETE FROM tische",
-		"DELETE FROM betreiber",
-		"DELETE FROM users",
-		// tse_konfiguration auf die leere Singleton-Zeile der Migration
-		// normalisieren, damit der Ausgangszustand unabhängig davon ist, ob
-		// zuvor ein Reset (der die Tabelle leert und neu befüllt) lief.
-		"INSERT INTO tse_konfiguration (id, api_key, api_secret, tss_id, client_id, updated_at) VALUES (1, '', '', '', '', NOW()) ON CONFLICT (id) DO UPDATE SET api_key = '', api_secret = '', tss_id = '', client_id = ''",
-	}
-	for _, stmt := range stmts {
-		if _, err := db.Exec(stmt); err != nil {
-			t.Fatalf("cleanSeedDB %q: %v", stmt, err)
-		}
-	}
-}
-
 func TestSeedRun_ErstlaufUndGuard(t *testing.T) {
 	db := dbtest.Open(t.Context())
-	cleanSeedDB(t, db)
-	t.Cleanup(func() { cleanSeedDB(t, db) })
+	dbreset.ResetDB(t, db)
+	t.Cleanup(func() { dbreset.ResetDB(t, db) })
 
 	ctx := context.Background()
 
@@ -400,8 +369,8 @@ func TestSeedRun_ErstlaufUndGuard(t *testing.T) {
 // without tripping the Kassenjournal guard, as POST /test/reset-and-seed relies on.
 func TestResetAndSeed_LeertUndSeedetNeu(t *testing.T) {
 	db := dbtest.Open(t.Context())
-	cleanSeedDB(t, db)
-	t.Cleanup(func() { cleanSeedDB(t, db) })
+	dbreset.ResetDB(t, db)
+	t.Cleanup(func() { dbreset.ResetDB(t, db) })
 
 	ctx := context.Background()
 
@@ -478,8 +447,8 @@ func TestResetAndSeed_LeertUndSeedetNeu(t *testing.T) {
 // Kassenjournal event (no users, so no seed insert collides) is refused by the guard alone.
 func TestRun_GuardBeiEinzelnemKassenjournalEvent(t *testing.T) {
 	db := dbtest.Open(t.Context())
-	cleanSeedDB(t, db)
-	t.Cleanup(func() { cleanSeedDB(t, db) })
+	dbreset.ResetDB(t, db)
+	t.Cleanup(func() { dbreset.ResetDB(t, db) })
 
 	ctx := context.Background()
 

@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicograef/jotti/backend/repository/repotest/dbreset"
+
 	_ "github.com/jackc/pgx/v5/stdlib"
 	dbpkg "github.com/nicograef/jotti/backend/db"
 	"github.com/nicograef/jotti/backend/db/dbtest"
@@ -29,24 +31,7 @@ func setupRepository(t *testing.T) (Repository, *testUmgebung, func(t *testing.T
 	t.Helper()
 	database := dbtest.Open(t.Context())
 
-	reset := func(t *testing.T) {
-		t.Helper()
-		stmts := []string{
-			"DELETE FROM tse_stoerungen",
-			"DELETE FROM tse_signaturauftraege",
-			"ALTER TABLE kassenjournal DISABLE TRIGGER kassenjournal_no_delete",
-			"DELETE FROM kassenjournal",
-			"ALTER TABLE kassenjournal ENABLE TRIGGER kassenjournal_no_delete",
-			"DELETE FROM kassensitzungen",
-			"DELETE FROM users",
-		}
-		for _, stmt := range stmts {
-			if _, err := database.Exec(stmt); err != nil {
-				t.Fatalf("reset %q: %v", stmt, err)
-			}
-		}
-	}
-	reset(t)
+	dbreset.ResetDB(t, database)
 
 	umgebung := &testUmgebung{db: database}
 	if err := database.QueryRow(
@@ -61,7 +46,7 @@ func setupRepository(t *testing.T) (Repository, *testUmgebung, func(t *testing.T
 	}
 
 	return NewRepository(database), umgebung, func(t *testing.T) {
-		reset(t)
+		dbreset.ResetDB(t, database)
 		_ = database.Close()
 	}
 }

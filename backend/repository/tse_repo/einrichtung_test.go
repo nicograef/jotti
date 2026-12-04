@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicograef/jotti/backend/repository/repotest/dbreset"
+
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/nicograef/jotti/backend/db/dbtest"
 	"github.com/nicograef/jotti/backend/domain/tse"
@@ -28,25 +30,7 @@ func setupEinrichtung(t *testing.T) (Repository, *einrichtungsUmgebung, func(t *
 	t.Helper()
 	database := dbtest.Open(t.Context())
 
-	reset := func(t *testing.T) {
-		t.Helper()
-		stmts := []string{
-			"DELETE FROM tse_stoerungen",
-			"DELETE FROM tse_signaturauftraege",
-			"ALTER TABLE kassenjournal DISABLE TRIGGER kassenjournal_no_delete",
-			"DELETE FROM kassenjournal",
-			"ALTER TABLE kassenjournal ENABLE TRIGGER kassenjournal_no_delete",
-			"DELETE FROM kassensitzungen",
-			"DELETE FROM users",
-			"UPDATE tse_konfiguration SET api_key = '', api_secret = '', tss_id = '', client_id = '' WHERE id = 1",
-		}
-		for _, stmt := range stmts {
-			if _, err := database.Exec(stmt); err != nil {
-				t.Fatalf("reset %q: %v", stmt, err)
-			}
-		}
-	}
-	reset(t)
+	dbreset.ResetDB(t, database)
 
 	umgebung := &einrichtungsUmgebung{db: database}
 	if err := database.QueryRow(
@@ -62,7 +46,7 @@ func setupEinrichtung(t *testing.T) (Repository, *einrichtungsUmgebung, func(t *
 	}
 
 	return NewRepository(database), umgebung, func(t *testing.T) {
-		reset(t)
+		dbreset.ResetDB(t, database)
 		_ = database.Close()
 	}
 }

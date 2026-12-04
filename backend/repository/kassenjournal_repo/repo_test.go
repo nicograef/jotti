@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicograef/jotti/backend/repository/repotest/dbreset"
+
 	"github.com/google/uuid"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	dbpkg "github.com/nicograef/jotti/backend/db"
@@ -227,49 +229,10 @@ func validPfandrueckgabeStornoData(rueckgabeID string, gesamtStornierungCents in
 	}
 }
 
-func cleanDB(t *testing.T, db *sql.DB) {
-	_, err := db.Exec("DELETE FROM tse_signaturauftraege")
-	if err != nil {
-		t.Fatalf("Failed to clean tse_signaturauftraege: %v", err)
-	}
-	_, err = db.Exec("DELETE FROM druckauftraege")
-	if err != nil {
-		t.Fatalf("Failed to clean druckauftraege: %v", err)
-	}
-	_, err = db.Exec("DELETE FROM tisch_sessions")
-	if err != nil {
-		t.Fatalf("Failed to clean tisch_sessions: %v", err)
-	}
-	_, err = db.Exec("ALTER TABLE kassenjournal DISABLE TRIGGER kassenjournal_no_delete")
-	if err != nil {
-		t.Fatalf("Failed to disable kassenjournal_no_delete trigger: %v", err)
-	}
-	_, err = db.Exec("DELETE FROM kassenjournal")
-	if err != nil {
-		t.Fatalf("Failed to clean kassenjournal table: %v", err)
-	}
-	_, err = db.Exec("ALTER TABLE kassenjournal ENABLE TRIGGER kassenjournal_no_delete")
-	if err != nil {
-		t.Fatalf("Failed to enable kassenjournal_no_delete trigger: %v", err)
-	}
-	_, err = db.Exec("DELETE FROM kassensitzungen")
-	if err != nil {
-		t.Fatalf("Failed to clean kassensitzungen table: %v", err)
-	}
-	_, err = db.Exec("DELETE FROM tische")
-	if err != nil {
-		t.Fatalf("Failed to clean tische table: %v", err)
-	}
-	_, err = db.Exec("DELETE FROM users")
-	if err != nil {
-		t.Fatalf("Failed to clean users table: %v", err)
-	}
-}
-
 func setup(t *testing.T) (int, int, Repository, func(t *testing.T)) {
 	db := dbtest.Open(t.Context())
 
-	cleanDB(t, db)
+	dbreset.ResetDB(t, db)
 
 	userID, err := createUser(db)
 	if err != nil {
@@ -282,7 +245,7 @@ func setup(t *testing.T) (int, int, Repository, func(t *testing.T)) {
 	}
 
 	return userID, ksNr, NewRepository(db), func(t *testing.T) {
-		cleanDB(t, db)
+		dbreset.ResetDB(t, db)
 		_ = db.Close()
 	}
 }

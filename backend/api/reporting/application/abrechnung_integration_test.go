@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicograef/jotti/backend/repository/repotest/dbreset"
+
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/nicograef/jotti/backend/db/dbtest"
 	"github.com/nicograef/jotti/backend/domain/reporting"
@@ -18,30 +20,12 @@ import (
 // Integration tests of the per-staff settlement with real events, storno attribution and aggregation.
 // Rules under test: docs/handbuch.md §7.2.
 
-func cleanAbrechnungDB(t *testing.T, db *sql.DB) {
-	t.Helper()
-	stmts := []string{
-		"DELETE FROM tse_signaturauftraege",
-		"DELETE FROM tisch_sessions",
-		"ALTER TABLE kassenjournal DISABLE TRIGGER kassenjournal_no_delete",
-		"DELETE FROM kassenjournal",
-		"ALTER TABLE kassenjournal ENABLE TRIGGER kassenjournal_no_delete",
-		"DELETE FROM kassensitzungen",
-		"DELETE FROM users",
-	}
-	for _, stmt := range stmts {
-		if _, err := db.Exec(stmt); err != nil {
-			t.Fatalf("cleanAbrechnungDB %q: %v", stmt, err)
-		}
-	}
-}
-
 func abrechnungSetup(t *testing.T) (*sql.DB, Query, int) {
 	t.Helper()
 	db := dbtest.Open(t.Context())
-	cleanAbrechnungDB(t, db)
+	dbreset.ResetDB(t, db)
 	t.Cleanup(func() {
-		cleanAbrechnungDB(t, db)
+		dbreset.ResetDB(t, db)
 		_ = db.Close()
 	})
 

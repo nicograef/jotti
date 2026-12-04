@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicograef/jotti/backend/repository/repotest/dbreset"
+
 	_ "github.com/jackc/pgx/v5/stdlib"
 	dbpkg "github.com/nicograef/jotti/backend/db"
 	"github.com/nicograef/jotti/backend/db/dbtest"
@@ -243,7 +245,7 @@ func setupSaldo(t *testing.T) (Repository, kassenjournal_repo.Repository, *sql.D
 	t.Helper()
 	db := dbtest.Open(t.Context())
 
-	cleanSaldo(t, db)
+	dbreset.ResetDB(t, db)
 
 	var userID int
 	if err := db.QueryRow(
@@ -260,39 +262,8 @@ func setupSaldo(t *testing.T) (Repository, kassenjournal_repo.Repository, *sql.D
 	}
 
 	return NewRepository(db), kassenjournal_repo.NewRepository(db), db, userID, zNr, func() {
-		cleanSaldo(t, db)
+		dbreset.ResetDB(t, db)
 		_ = db.Close()
-	}
-}
-
-func cleanSaldo(t *testing.T, db *sql.DB) {
-	t.Helper()
-	// tse_signaturauftraege und tisch_sessions referenzieren kassenjournal
-	// (event_id bzw. last_event_id) und müssen zuerst weg — eine signierte
-	// Bestellung reiht einen Signaturauftrag ein.
-	if _, err := db.Exec("DELETE FROM tse_signaturauftraege"); err != nil {
-		t.Fatalf("Failed to clean tse_signaturauftraege: %v", err)
-	}
-	if _, err := db.Exec("DELETE FROM tisch_sessions"); err != nil {
-		t.Fatalf("Failed to clean tisch_sessions: %v", err)
-	}
-	if _, err := db.Exec("ALTER TABLE kassenjournal DISABLE TRIGGER kassenjournal_no_delete"); err != nil {
-		t.Fatalf("Failed to disable kassenjournal trigger: %v", err)
-	}
-	if _, err := db.Exec("DELETE FROM kassenjournal"); err != nil {
-		t.Fatalf("Failed to clean kassenjournal: %v", err)
-	}
-	if _, err := db.Exec("ALTER TABLE kassenjournal ENABLE TRIGGER kassenjournal_no_delete"); err != nil {
-		t.Fatalf("Failed to enable kassenjournal trigger: %v", err)
-	}
-	if _, err := db.Exec("DELETE FROM kassensitzungen"); err != nil {
-		t.Fatalf("Failed to clean kassensitzungen: %v", err)
-	}
-	if _, err := db.Exec("DELETE FROM tische"); err != nil {
-		t.Fatalf("Failed to clean tische: %v", err)
-	}
-	if _, err := db.Exec("DELETE FROM users"); err != nil {
-		t.Fatalf("Failed to clean users: %v", err)
 	}
 }
 

@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nicograef/jotti/backend/repository/repotest/dbreset"
+
 	"github.com/google/uuid"
 	_ "github.com/jackc/pgx/v5/stdlib"
 
@@ -104,39 +106,13 @@ func pruefeTestUmgebungOderAbbruch(t *testing.T, credentials tse.Credentials) {
 	}
 }
 
-// cleanLiveDB briefly disables the delete trigger that keeps kassenjournal append-only.
-func cleanLiveDB(t *testing.T, db *sql.DB) {
-	t.Helper()
-	stmts := []string{
-		"DELETE FROM tse_signaturauftraege",
-		"DELETE FROM tse_stoerungen",
-		"DELETE FROM druckauftraege",
-		"DELETE FROM tisch_sessions",
-		"ALTER TABLE kassenjournal DISABLE TRIGGER kassenjournal_no_delete",
-		"DELETE FROM kassenjournal",
-		"ALTER TABLE kassenjournal ENABLE TRIGGER kassenjournal_no_delete",
-		"DELETE FROM kassensitzungen",
-		"DELETE FROM produkt_varianten",
-		"DELETE FROM produkte",
-		"DELETE FROM tische",
-		"DELETE FROM betreiber",
-		"DELETE FROM users",
-		"UPDATE tse_stammdaten SET seriennummer='', signatur_algorithmus='', public_key='', zertifikat='', log_time_format='', updated_at=now() WHERE id=1",
-	}
-	for _, stmt := range stmts {
-		if _, err := db.Exec(stmt); err != nil {
-			t.Fatalf("cleanLiveDB %q: %v", stmt, err)
-		}
-	}
-}
-
 func setupLiveUmgebung(t *testing.T, credentials tse.Credentials) *liveTestUmgebung {
 	t.Helper()
 
 	db := dbtest.Open(t.Context())
-	cleanLiveDB(t, db)
+	dbreset.ResetDB(t, db)
 	t.Cleanup(func() {
-		cleanLiveDB(t, db)
+		dbreset.ResetDB(t, db)
 		_ = db.Close()
 	})
 

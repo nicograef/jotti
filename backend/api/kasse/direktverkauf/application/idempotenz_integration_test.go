@@ -9,6 +9,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/nicograef/jotti/backend/repository/repotest/dbreset"
+
 	"github.com/google/uuid"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/nicograef/jotti/backend/api/kasse/enrichment"
@@ -21,34 +23,12 @@ import (
 	"github.com/nicograef/jotti/backend/repository/tisch_repo"
 )
 
-func cleanDVDB(t *testing.T, db *sql.DB) {
-	t.Helper()
-	stmts := []string{
-		"DELETE FROM tse_signaturauftraege",
-		"DELETE FROM druckauftraege",
-		"DELETE FROM tisch_sessions",
-		"ALTER TABLE kassenjournal DISABLE TRIGGER kassenjournal_no_delete",
-		"DELETE FROM kassenjournal",
-		"ALTER TABLE kassenjournal ENABLE TRIGGER kassenjournal_no_delete",
-		"DELETE FROM kassensitzungen",
-		"DELETE FROM tische",
-		"DELETE FROM produkt_varianten",
-		"DELETE FROM produkte",
-		"DELETE FROM users",
-	}
-	for _, stmt := range stmts {
-		if _, err := db.Exec(stmt); err != nil {
-			t.Fatalf("cleanDVDB %q: %v", stmt, err)
-		}
-	}
-}
-
 func setupDVIntegration(t *testing.T) (ctx context.Context, cmd Command, db *sql.DB, userID, ksNr, produktID, varianteID int) {
 	t.Helper()
 	db = dbtest.Open(t.Context())
-	cleanDVDB(t, db)
+	dbreset.ResetDB(t, db)
 	t.Cleanup(func() {
-		cleanDVDB(t, db)
+		dbreset.ResetDB(t, db)
 		_ = db.Close()
 	})
 
