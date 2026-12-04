@@ -365,3 +365,44 @@ func (m *KassenjournalRepo) ReadKassensitzungEvents(_ context.Context, kassensit
 	})
 	return events, nil
 }
+
+// GetDirektverkauf mirrors the query: the sale event of verkaufID, v1 or v2, from any Kassensitzung.
+func (m *KassenjournalRepo) GetDirektverkauf(_ context.Context, verkaufID string) (event.Event, bool, error) {
+	if m.err != nil {
+		return event.Event{}, false, m.err
+	}
+	for _, e := range m.events {
+		if e.Type != string(kasse.EventTypeDirektverkaufGetaetigtV1) && e.Type != string(kasse.EventTypeDirektverkaufGetaetigtV2) {
+			continue
+		}
+		var data struct {
+			VerkaufID string `json:"verkaufId"`
+		}
+		if err := json.Unmarshal(e.Data, &data); err == nil && data.VerkaufID == verkaufID {
+			return e, true, nil
+		}
+	}
+	return event.Event{}, false, nil
+}
+
+// ReadDirektverkaufEvents mirrors the query: the Kassensitzung's sales and their cancellations, by ID ascending.
+func (m *KassenjournalRepo) ReadDirektverkaufEvents(_ context.Context, kassensitzungNr int) ([]event.Event, error) {
+	if m.err != nil {
+		return nil, m.err
+	}
+	prefix := kasse.KassensitzungSubject(kassensitzungNr) + "/"
+	events := []event.Event{}
+	for _, e := range m.events {
+		if !strings.HasPrefix(e.Subject, prefix) {
+			continue
+		}
+		switch e.Type {
+		case string(kasse.EventTypeDirektverkaufGetaetigtV1), string(kasse.EventTypeDirektverkaufGetaetigtV2), string(kasse.EventTypeDirektverkaufStorniertV1):
+			events = append(events, e)
+		}
+	}
+	sort.Slice(events, func(i, j int) bool {
+		return events[i].ID < events[j].ID
+	})
+	return events, nil
+}

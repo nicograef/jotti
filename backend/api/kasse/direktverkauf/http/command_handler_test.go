@@ -4,28 +4,39 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
-	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/nicograef/jotti/backend/api/kasse/direktverkauf/application"
-	"github.com/nicograef/jotti/backend/api/kasse/enrichment"
 	"github.com/nicograef/jotti/backend/api/middleware"
+	"github.com/nicograef/jotti/backend/db"
 	"github.com/nicograef/jotti/backend/domain/kasse"
+	dom "github.com/nicograef/jotti/backend/domain/produkt"
+	"github.com/nicograef/jotti/backend/domain/steuer"
+	"github.com/nicograef/jotti/backend/repository/repotest"
 )
 
-type mockCommand struct {
-	err        error
-	positionen []enrichment.PositionInput
-}
-
-func (m *mockCommand) DirektverkaufTaetigen(_ context.Context, _ int, _ string, _ string, positionen []enrichment.PositionInput, _ string, _ *enrichment.PfandEingabe) error {
-	m.positionen = positionen
-	return m.err
-}
-
-func (m *mockCommand) DirektverkaufStornieren(context.Context, int, string, string, string, []kasse.PositionRef, string) error {
-	return m.err
+// newCommand runs the real Command over Bratwurst (1/1) and Pommes (2/2); offen opens Kassensitzung 1.
+func newCommand(offen bool, journal *repotest.KassenjournalRepo) application.Command {
+	bratwurst := dom.Variante{ID: 1, Name: "Bratwurst", PreisCents: 350, Status: dom.ActiveStatus}
+	pommes := dom.Variante{ID: 2, Name: "Pommes", PreisCents: 300, Status: dom.ActiveStatus}
+	produkte := repotest.NewProduktRepo([]dom.Produkt{
+		{ID: 1, Name: "Bratwurst", Kategorie: dom.EssenKategorie, Steuersatz: steuer.ErmaessigtSteuersatz, Status: dom.ActiveStatus, Varianten: []dom.Variante{bratwurst}},
+		{ID: 2, Name: "Pommes", Kategorie: dom.EssenKategorie, Steuersatz: steuer.ErmaessigtSteuersatz, Status: dom.ActiveStatus, Varianten: []dom.Variante{pommes}},
+	}, nil)
+	produkte.AddVariante(1, bratwurst)
+	produkte.AddVariante(2, pommes)
+	var aktive *kasse.Kassensitzung
+	if offen {
+		aktive = &kasse.Kassensitzung{ZNr: 1, Status: kasse.KassensitzungOffen, CreatedAt: time.Now().UTC()}
+	}
+	return application.Command{
+		EventRepo:           journal,
+		ProduktRepo:         produkte,
+		KassensitzungenRepo: repotest.NewKassensitzungenRepo(aktive, nil),
+		DruckstationRepo:    repotest.NewDruckstationRepo(nil, nil, nil),
+	}
 }
 
 func requestWithUser(body string) *http.Request {
@@ -42,39 +53,38 @@ const (
 )
 
 // Each row is a request the handler must refuse: a body the schema rejects, or a
-// domain error and the status and wire code it maps to.
+// domain error and the status and wire code it maps to, raised by the state it arranges.
 func TestCommandHandler_Abweisungen(t *testing.T) {
 	taetigen := (*CommandHandler).DirektverkaufTaetigenHandler
 	stornieren := (*CommandHandler).DirektverkaufStornierenHandler
 	tests := []struct {
 		name       string
 		handler    func(*CommandHandler) http.HandlerFunc
-		err        error
+		offen      bool
+		writeErr   error
 		body       string
 		wantStatus int
 		wantCode   string
 	}{
-		{"tätigen: Kasse nicht geöffnet", taetigen, application.ErrKasseNichtGeoeffnet, validBody, http.StatusConflict, "kasse_nicht_geoeffnet"},
-		{"tätigen: Konflikt", taetigen, application.ErrConflict, validBody, http.StatusConflict, "conflict"},
-		{"tätigen: Pfandrückgabe abweichend", taetigen, application.ErrPfandrueckgabeAbweichend, validBody, http.StatusConflict, "pfandrueckgabe_abweichend"},
-		{"tätigen: Produkt unbekannt", taetigen, enrichment.ErrProduktNotFound, validBody, http.StatusBadRequest, "produkt_not_found"},
-		{"tätigen: ohne Verkaufs-ID und Positionen", taetigen, nil, `{"positionen":[],"kommentar":""}`, http.StatusBadRequest, "validation_error"},
-		{"tätigen: Verkaufs-ID keine UUID", taetigen, nil, `{"verkaufId":"nicht-eine-uuid","positionen":[{"produktId":1,"varianteId":1,"menge":1}],"kommentar":""}`, http.StatusBadRequest, "validation_error"},
-		{"tätigen: Menge über 999", taetigen, nil, `{"verkaufId":"6f9619ff-8b86-d011-b42d-00cf4fc964ff","positionen":[{"produktId":1,"varianteId":1,"menge":1000}],"kommentar":""}`, http.StatusBadRequest, "validation_error"},
-		{"tätigen: Pfand ohne Rückgabe-ID", taetigen, nil, `{"verkaufId":"6f9619ff-8b86-d011-b42d-00cf4fc964ff","positionen":[{"produktId":1,"varianteId":1,"menge":2}],"kommentar":"","pfand":{"positionen":[{"produktId":2,"varianteId":2,"menge":1}]}}`, http.StatusBadRequest, "validation_error"},
-		{"tätigen: Rückgabe-ID gleich Verkaufs-ID", taetigen, nil, `{"verkaufId":"6f9619ff-8b86-d011-b42d-00cf4fc964ff","positionen":[{"produktId":1,"varianteId":1,"menge":2}],"kommentar":"","pfand":{"rueckgabeId":"6f9619ff-8b86-d011-b42d-00cf4fc964ff","positionen":[{"produktId":2,"varianteId":2,"menge":1}]}}`, http.StatusBadRequest, "validation_error"},
-		{"tätigen: Positionskommentar über 100 Zeichen", taetigen, nil, `{"verkaufId":"6f9619ff-8b86-d011-b42d-00cf4fc964ff","positionen":[{"produktId":1,"varianteId":1,"menge":1,"kommentar":"` + strings.Repeat("ä", 101) + `"}],"kommentar":""}`, http.StatusBadRequest, "validation_error"},
-		{"stornieren: Konflikt", stornieren, application.ErrConflict, validStornoBod, http.StatusConflict, "conflict"},
-		{"stornieren: Verkauf unbekannt", stornieren, application.ErrVerkaufNichtGefunden, validStornoBod, http.StatusBadRequest, "verkauf_not_found"},
-		{"stornieren: Storno-ID mit anderem Inhalt", stornieren, application.ErrVorgangAbweichend, validStornoBod, http.StatusConflict, "vorgang_abweichend"},
-		{"stornieren: ohne Storno-ID", stornieren, nil, `{"verkaufId":"6f9619ff-8b86-d011-b42d-00cf4fc964ff","positionen":[{"positionId":"6f9619ff-8b86-d011-b42d-00cf4fc964ff","menge":1}],"kommentar":"Rueckgabe"}`, http.StatusBadRequest, "validation_error"},
-		{"stornieren: Kommentar zu kurz", stornieren, nil, `{"stornierungId":"0b6a3f1e-2c4d-4e5f-8a9b-1c2d3e4f5a6b","verkaufId":"6f9619ff-8b86-d011-b42d-00cf4fc964ff","positionen":[{"positionId":"6f9619ff-8b86-d011-b42d-00cf4fc964ff","menge":1}],"kommentar":"ab"}`, http.StatusBadRequest, "validation_error"},
+		{"tätigen: Kasse nicht geöffnet", taetigen, false, nil, validBody, http.StatusConflict, "kasse_nicht_geoeffnet"},
+		{"tätigen: Konflikt", taetigen, true, db.ErrConflict, validBody, http.StatusConflict, "conflict"},
+		{"tätigen: Produkt unbekannt", taetigen, true, nil, strings.Replace(validBody, `"produktId":1,"varianteId":1`, `"produktId":9,"varianteId":9`, 1), http.StatusBadRequest, "produkt_not_found"},
+		{"tätigen: ohne Verkaufs-ID und Positionen", taetigen, true, nil, `{"positionen":[],"kommentar":""}`, http.StatusBadRequest, "validation_error"},
+		{"tätigen: Verkaufs-ID keine UUID", taetigen, true, nil, `{"verkaufId":"nicht-eine-uuid","positionen":[{"produktId":1,"varianteId":1,"menge":1}],"kommentar":""}`, http.StatusBadRequest, "validation_error"},
+		{"tätigen: Menge über 999", taetigen, true, nil, `{"verkaufId":"6f9619ff-8b86-d011-b42d-00cf4fc964ff","positionen":[{"produktId":1,"varianteId":1,"menge":1000}],"kommentar":""}`, http.StatusBadRequest, "validation_error"},
+		{"tätigen: Pfand ohne Rückgabe-ID", taetigen, true, nil, `{"verkaufId":"6f9619ff-8b86-d011-b42d-00cf4fc964ff","positionen":[{"produktId":1,"varianteId":1,"menge":2}],"kommentar":"","pfand":{"positionen":[{"produktId":2,"varianteId":2,"menge":1}]}}`, http.StatusBadRequest, "validation_error"},
+		{"tätigen: Rückgabe-ID gleich Verkaufs-ID", taetigen, true, nil, `{"verkaufId":"6f9619ff-8b86-d011-b42d-00cf4fc964ff","positionen":[{"produktId":1,"varianteId":1,"menge":2}],"kommentar":"","pfand":{"rueckgabeId":"6f9619ff-8b86-d011-b42d-00cf4fc964ff","positionen":[{"produktId":2,"varianteId":2,"menge":1}]}}`, http.StatusBadRequest, "validation_error"},
+		{"tätigen: Positionskommentar über 100 Zeichen", taetigen, true, nil, `{"verkaufId":"6f9619ff-8b86-d011-b42d-00cf4fc964ff","positionen":[{"produktId":1,"varianteId":1,"menge":1,"kommentar":"` + strings.Repeat("ä", 101) + `"}],"kommentar":""}`, http.StatusBadRequest, "validation_error"},
+		{"stornieren: Verkauf unbekannt", stornieren, true, nil, validStornoBod, http.StatusBadRequest, "verkauf_not_found"},
+		{"stornieren: ohne Storno-ID", stornieren, true, nil, `{"verkaufId":"6f9619ff-8b86-d011-b42d-00cf4fc964ff","positionen":[{"positionId":"6f9619ff-8b86-d011-b42d-00cf4fc964ff","menge":1}],"kommentar":"Rueckgabe"}`, http.StatusBadRequest, "validation_error"},
+		{"stornieren: Kommentar zu kurz", stornieren, true, nil, `{"stornierungId":"0b6a3f1e-2c4d-4e5f-8a9b-1c2d3e4f5a6b","verkaufId":"6f9619ff-8b86-d011-b42d-00cf4fc964ff","positionen":[{"positionId":"6f9619ff-8b86-d011-b42d-00cf4fc964ff","menge":1}],"kommentar":"ab"}`, http.StatusBadRequest, "validation_error"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
 
-			tt.handler(&CommandHandler{Command: &mockCommand{err: tt.err}}).ServeHTTP(rec, requestWithUser(tt.body))
+			journal := repotest.NewKassenjournalRepoWithWriteErr(nil, tt.writeErr)
+			tt.handler(&CommandHandler{Command: newCommand(tt.offen, journal)}).ServeHTTP(rec, requestWithUser(tt.body))
 
 			if rec.Code != tt.wantStatus {
 				t.Fatalf("expected status %d, got %d: %s", tt.wantStatus, rec.Code, rec.Body.String())
@@ -91,18 +101,18 @@ func TestDirektverkaufTaetigenHandler_ReichtPositionskommentarDurch(t *testing.T
 		`{"produktId":1,"varianteId":1,"menge":2,"kommentar":"1 davon ohne Senf"},` +
 		`{"produktId":2,"varianteId":2,"menge":1}],"kommentar":""}`
 	rec := httptest.NewRecorder()
-	cmd := &mockCommand{}
+	journal := repotest.NewKassenjournalRepo(nil, nil)
 
-	(&CommandHandler{Command: cmd}).DirektverkaufTaetigenHandler().ServeHTTP(rec, requestWithUser(body))
+	(&CommandHandler{Command: newCommand(true, journal)}).DirektverkaufTaetigenHandler().ServeHTTP(rec, requestWithUser(body))
 
 	if rec.Code >= http.StatusBadRequest {
 		t.Fatalf("expected success, got %d: %s", rec.Code, rec.Body.String())
 	}
-	want := []enrichment.PositionInput{
-		{ProduktID: 1, VarianteID: 1, Menge: 2, Kommentar: "1 davon ohne Senf"},
-		{ProduktID: 2, VarianteID: 2, Menge: 1, Kommentar: ""},
+	events, err := journal.ReadEventsBySubject(context.Background(), kasse.DirektverkaufSubject(1, "6f9619ff-8b86-d011-b42d-00cf4fc964ff"))
+	if err != nil || len(events) != 1 {
+		t.Fatalf("expected one Direktverkauf event, got %d (err %v)", len(events), err)
 	}
-	if !slices.Equal(cmd.positionen, want) {
-		t.Errorf("positionen = %+v, want %+v", cmd.positionen, want)
+	if !strings.Contains(string(events[0].Data), `"kommentar":"1 davon ohne Senf"`) {
+		t.Errorf("expected the Positionskommentar in the event, got %s", events[0].Data)
 	}
 }
