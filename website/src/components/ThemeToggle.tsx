@@ -41,7 +41,6 @@ export default function ThemeToggle() {
       // localStorage kann blockiert sein (Privatmodus) — Umschaltung wirkt
       // trotzdem für die aktuelle Sitzung.
     }
-    window.StarlightThemeProvider.updatePickers(next)
   }
 
   const label =
