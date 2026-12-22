@@ -13,7 +13,7 @@ x-logging: &default-logging
 
 services:
   postgres:
-    image: postgres:17.11
+    image: postgres:17.12
     shm_size: 128mb
     stop_grace_period: 1m
     restart: unless-stopped
@@ -25,7 +25,7 @@ services:
     networks:
       - app-network
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U jotti -d jotti']
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U jotti -d jotti']
       interval: 5s
       timeout: 3s
       retries: 10
@@ -67,21 +67,12 @@ services:
         condition: service_completed_successfully
       postgres:
         condition: service_healthy
-    healthcheck:
-      test:
-        ['CMD-SHELL', 'wget -qO- http://localhost:3000/health >/dev/null 2>&1']
-      interval: 5s
-      timeout: 3s
-      retries: 10
-      start_period: 5s
 
   reverse-proxy:
     build:
       context: .
       dockerfile: reverse-proxy/Dockerfile
     restart: unless-stopped
-    # tini as PID 1 reaps the ssl_client that each healthcheck wget orphans; Caddy and the wrapper do not.
-    init: true
     logging: *default-logging
     cap_drop:
       - ALL
@@ -106,16 +97,6 @@ services:
     depends_on:
       backend:
         condition: service_healthy
-    healthcheck:
-      test:
-        [
-          'CMD-SHELL',
-          "wget -S -O /dev/null http://127.0.0.1:80/ 2>&1 | grep -qE 'HTTP/1.[01] (2|3)[0-9][0-9]'",
-        ]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-      start_period: 5s
 
 networks:
   app-network:

@@ -5,7 +5,7 @@
 # renders the Caddyfile and runs Caddy as a child, plus the app's static build,
 # which Caddy serves itself.
 # The jotti.rocks stack (docker-compose.rocks.yml) builds the `rocks` target, which
-# adds the website, and runs the bundled Caddy directly on the static Caddyfile.rocks.
+# adds the website and the static Caddyfile.rocks, and runs the bundled Caddy directly.
 # The build context is the repository root; Dockerfile.dockerignore limits it.
 
 # Node 26 ships no corepack; the pinned one installs the pnpm packageManager names
@@ -14,9 +14,12 @@ ARG COREPACK_VERSION=0.36.0
 
 FROM caddy:2.11.9-builder AS caddy-builder
 
+# Caddy 2.11.9 pins a smallstep release that links go-jose v3, which has reachable
+# advisories and no fixed release; 0.31.0 links v4.
 RUN xcaddy build \
   --with github.com/caddy-dns/acmedns@v0.7.0 \
-  --with github.com/mholt/caddy-ratelimit@v0.1.0
+  --with github.com/mholt/caddy-ratelimit@v0.1.0 \
+  --replace github.com/smallstep/certificates=github.com/smallstep/certificates@v0.31.0
 
 FROM golang:1.27-alpine AS proxy-builder
 
@@ -66,11 +69,20 @@ COPY --from=caddy-builder /usr/bin/caddy /usr/bin/caddy
 COPY --from=proxy-builder /go/bin/jotti-reverse-proxy /usr/local/bin/jotti-reverse-proxy
 COPY --from=app-builder /app/dist /srv/app
 
+# Any 2xx or 3xx on port 80 proves Caddy answers. wget would follow the redirect into
+# TLS and leave a helper process that nobody reaps.
+HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=5 \
+  CMD printf 'GET / HTTP/1.0\r\n\r\n' | nc -w 2 127.0.0.1 80 | grep -qE '^HTTP/1.[01] [23][0-9][0-9]'
+
 ENTRYPOINT [ "jotti-reverse-proxy" ]
 
 FROM app AS rocks
 
 COPY --from=website-builder /app/dist /srv/website
+COPY reverse-proxy/Caddyfile.rocks /etc/caddy/Caddyfile
+RUN caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+ENTRYPOINT [ "caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile" ]
 
 # The last stage is the default target: the self-hosted image, without the website.
 FROM app

@@ -14,7 +14,7 @@ CLASS_developer := init hooks up up-attached down restart logs status \
 	website-dev website-build website-screenshots help
 CLASS_production := prod-init prod-up prod-update prod-down prod-logs prod-backup prod-restore \
 	prod-backup-verify prod-harden prod-release \
-	rocks-init rocks-up rocks-down rocks-logs rocks-reset-and-seed rocks-backup
+	rocks-up rocks-down rocks-logs rocks-reset-and-seed rocks-backup
 
 .PHONY: $(CLASS_developer) $(CLASS_production)
 
@@ -219,12 +219,8 @@ prod-release: ## Release-Tag v$(VERSION) auf origin/main setzen und pushen; rele
 
 # jotti.rocks Deployment
 
-rocks-init: ## jotti.rocks Ersteinrichtung (Stack bauen und starten, Zertifikate holt Caddy)
-	./scripts/rocks-init.sh
-
-rocks-up: ## jotti.rocks Stack starten/aktualisieren (Landing + Demo App, inkl. Caddyfile)
+rocks-up: ## jotti.rocks Stack einrichten, starten und aktualisieren (Landing + Demo App, inkl. Caddyfile)
 	docker compose -f docker-compose.rocks.yml up -d --build --remove-orphans
-	docker compose -f docker-compose.rocks.yml up -d --no-deps --force-recreate reverse-proxy
 	docker image prune -f
 
 rocks-down: ## jotti.rocks Stack stoppen

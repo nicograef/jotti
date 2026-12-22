@@ -68,6 +68,9 @@ Offene Produktentscheidungen und Folgekandidaten ohne Release-Bezug.
       `buildMailtoUrl` in `website/src/lib/anfrage-mailto.ts` trennt die Zeilen mit `\n`, kodiert als
       `%0A`. RFC 6068 verlangt `%0D%0A` für Zeilenumbrüche im Body. Für die URL mit `\r\n` verbinden;
       die Anzeige zum Kopieren behält `\n`.
+- [ ] IPv6 im Public-Stack: `app-network` hat kein IPv6. Alle Handys mit IPv6 erscheinen deshalb unter einer
+      Adresse und teilen sich das Limit von 30 Anfragen pro Sekunde. Kein Verein hat das gemeldet.
+      `enable_ipv6` braucht Docker 27 auf den Servern. Angehen, sobald ein Verein Fehler 429 meldet.
 - [ ] Lasttest fehlt: Die FAQ legt jotti auf Teams bis 30 Helfer aus, der Self-Hosting-Leitfaden
       nennt einen kleinen VPS. Keine Messung stützt beides, das Repo hat keinen Lasttest. Ein Verein
       fragt nach der Grenze unter hoher Last. Einmal messen: 30 Servicekräfte buchen und kassieren

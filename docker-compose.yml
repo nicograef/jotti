@@ -9,7 +9,7 @@ x-logging: &default-logging
 
 services:
   postgres:
-    image: postgres:17.11
+    image: postgres:17.12
     container_name: jotti-postgres-dev
     restart: unless-stopped
     logging: *default-logging
@@ -24,7 +24,8 @@ services:
     ports:
       - '127.0.0.1:5432:5432'
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER} -d jotti']
+      test:
+        ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U ${POSTGRES_USER} -d jotti']
       interval: 5s
       timeout: 3s
       retries: 10

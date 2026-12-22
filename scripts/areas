@@ -23,7 +23,7 @@ einzeldatei windows/* backend/* reverse-proxy/* frontend/* database/migrations/*
 # The node projects share the node pin and the oxlint config; check-format reads .prettierrc on every change.
 frontend frontend/* .node-version oxlintrc.base.json
 # The website publishes docs/*.md and docs/leitfaden; the rocks image builds from reverse-proxy/Dockerfile.
-website website/* docs/+([!/]).md docs/leitfaden/* TERMS.md reverse-proxy/Dockerfile* .node-version oxlintrc.base.json
+website website/* docs/+([!/]).md docs/leitfaden/* TERMS.md reverse-proxy/Dockerfile* reverse-proxy/Caddyfile.rocks .node-version oxlintrc.base.json
 
 # The restore drill in upgrade-path runs make init, which reads .env.example.
 database database/* docker-compose.prod.yml scripts/test-integration.sh scripts/prod-backup-verify.sh scripts/lib.sh .env.example scripts/init-env.sh

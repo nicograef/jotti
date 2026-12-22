@@ -165,7 +165,7 @@ func proxySnippet(hsts string, rateLimited bool, upstream, appRoot string) strin
 		Strict-Transport-Security %q
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "DENY"
-		Referrer-Policy "no-referrer-when-downgrade"
+		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "geolocation=(), microphone=()"
 		Content-Security-Policy "%s"
 	}

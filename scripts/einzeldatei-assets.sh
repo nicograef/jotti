@@ -20,9 +20,9 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 . "$SCRIPT_DIR/lib.sh"
 
 # check-pins.sh holds this version against the postgres: image tag.
-POSTGRES_WINDOWS_VERSION="17.11"
+POSTGRES_WINDOWS_VERSION="17.12"
 POSTGRES_WINDOWS_BUILD="1"
-POSTGRES_WINDOWS_SHA256="6eabdf00d2893713b75db4336a23c3fdf505f056e217ec6e2e95d901750cfea3"
+POSTGRES_WINDOWS_SHA256="a2cd8a774389347b70be7748ac4a37ef43cb6ee539c5fc3e85ae264b15e4a04c"
 
 # Executables the single file runs, and the DLLs they and the two server libraries import.
 # plpgsql and dict_snowball are the libraries initdb loads; everything else in lib\ is an extension.
@@ -32,7 +32,7 @@ POSTGRES_ALLOWLIST=(
   bin/postgres.exe bin/pg_ctl.exe bin/initdb.exe bin/pg_dump.exe bin/pg_restore.exe
   bin/icudt67.dll bin/icuin67.dll bin/icuuc67.dll
   bin/libcrypto-3-x64.dll bin/libssl-3-x64.dll bin/libpq.dll
-  bin/libiconv-2.dll bin/libintl-9.dll bin/libwinpthread-1.dll
+  bin/libiconv-2.dll bin/libintl-9.dll
   bin/liblz4.dll bin/libzstd.dll bin/libxml2.dll bin/zlib1.dll
   lib/plpgsql.dll lib/dict_snowball.dll
   'share/*' 'share/timezone/**' 'share/timezonesets/*' 'share/tsearch_data/*'

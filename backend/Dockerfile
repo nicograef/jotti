@@ -24,4 +24,7 @@ COPY --from=builder /go/bin/jotti /usr/local/bin/jotti
 
 USER jotti
 
+HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=5 \
+  CMD wget -qO- http://127.0.0.1:3000/health >/dev/null 2>&1
+
 ENTRYPOINT [ "jotti" ]

@@ -550,7 +550,7 @@ jobs:
       DATABASE_URL: postgres://admin:upgrade-harness-postgres-password@localhost:5432/jotti?sslmode=disable
     services:
       postgres:
-        image: postgres:17.11
+        image: postgres:17.12
         env:
           POSTGRES_USER: admin
           # Must match the job-level POSTGRES_PASSWORD (services cannot

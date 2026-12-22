@@ -29,7 +29,7 @@ Self-Hosting-Image plus Website. Es startet direkt mit der statischen
 
 <!-- Settled: the demo is the author's staging environment, not a hosted offer, so TERMS.md "kein SaaS" stands. -->
 
-`make rocks-up` erstellt den Proxy neu und übernimmt so Änderungen am Caddyfile.
+Das Caddyfile steckt im Image, und der Build prüft es. `make rocks-up` übernimmt Änderungen daran.
 
 Caddy holt und erneuert die Zertifikate aller vier Hosts selbst per HTTP-01. Sie liegen im
 Volume `caddy-data`.
@@ -72,8 +72,8 @@ NS-A-Record, acme-dns als Zone-Apex-A-Record):
 VPS_PUBLIC_IP=<öffentliche IPv4 des VPS>
 ```
 
-Frischer VPS: `make rocks-init` baut und startet den Stack, wartet auf die Healthchecks
-und prüft HTTPS. Danach aktualisiert `make rocks-up` den Stack.
+`make rocks-up` baut und startet den Stack, beim ersten Mal wie bei jedem Update. Danach die
+Prüfung aus Abschnitt 5 ausführen.
 
 `auth.jotti.rocks` löst erst auf, wenn der Stack läuft und die Delegation (Abschnitt 3)
 aktiv ist. Bis dahin scheitert Caddys Zertifikatsanfrage für diesen Host; Caddy
