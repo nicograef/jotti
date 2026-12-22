@@ -1,14 +1,14 @@
 {
   "name": "jotti-dev",
-  "image": "mcr.microsoft.com/devcontainers/base:ubuntu24.04",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu26.04",
   "features": {
     "ghcr.io/devcontainers/features/go:1": {
       "version": "1.27"
     },
-    "ghcr.io/devcontainers/features/node:1": {
+    "ghcr.io/devcontainers/features/node:2": {
       "version": "26"
     },
-    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+    "ghcr.io/devcontainers/features/docker-in-docker:4": {}
   },
   "postCreateCommand": "bash scripts/setup-dev-tools.sh",
   "customizations": {
