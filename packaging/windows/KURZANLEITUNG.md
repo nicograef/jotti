@@ -160,9 +160,9 @@ das Update Ärger macht.
 > Zum Beenden immer **`jotti-stop.cmd`** verwenden: das entfernt nur die Container
 > und lässt die Volumes erhalten.
 
-**Geht beim Update etwas schief:** **`jotti-restore.cmd`** doppelklicken — es
-spielt das automatische Backup von vor dem Update zurück. Den vollständigen
-Ablauf beschreibt <https://jotti.rocks/docs/leitfaden/aktualisieren/>.
+**Geht beim Update etwas schief:** **`jotti-restore.cmd`** aus dem **neuen** Ordner
+doppelklicken. Es spielt das automatische Backup von vor dem Update zurück. Den
+vollständigen Ablauf beschreibt <https://jotti.rocks/docs/leitfaden/aktualisieren/>.
 
 ## Wenn nach einem Update niemand mehr hineinkommt
 

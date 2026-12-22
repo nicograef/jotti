@@ -42,8 +42,8 @@ func IsNewerVersion(current, latest string) bool {
 
 // IsDowngrade meldet, ob exeVersion streng aelter als dataVersion ist. Ohne Semver
 // auf einer Seite ("dev", "latest", leer beim Erststart) greift die Sperre nicht —
-// die Reihenfolge ist dann unbekannt. Spiegelt is_downgrade aus
-// scripts/prod-update.sh.
+// die Reihenfolge ist dann unbekannt. Spiegelt is_older aus
+// scripts/lib.sh.
 func IsDowngrade(exeVersion, dataVersion string) bool {
 	return IsNewerVersion(exeVersion, dataVersion)
 }

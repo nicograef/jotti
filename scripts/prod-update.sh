@@ -6,34 +6,19 @@
 #
 # What it does:
 #   1. Refuses a downgrade and any version that is not a pinned vX.Y.Z tag.
-#   2. Takes a backup BEFORE any migration runs.
+#   2. Takes a backup BEFORE any migration runs, starting Postgres if it is down.
 #   3. Pulls, applies and waits for a healthy backend; on failure it prints a
-#      copy-pasteable rollback path and exits non-zero.
+#      copy-pasteable rollback path and exits non-zero. A rerun after a failed
+#      update keeps that rollback path.
 #   4. Removes jotti images other than the target and the previous release.
 # Mirrors the Windows starter's update flow (windows/starter/main.go).
 set -euo pipefail
 
 COMPOSE_FILE="${COMPOSE_FILE:-docker-compose.prod.yml}"
-PROD_BACKEND_CONTAINER="${PROD_BACKEND_CONTAINER:-jotti-backend}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/lib.sh
 . "$SCRIPT_DIR/lib.sh"
-
-# is_downgrade TARGET RUNNING — 0 when TARGET is a strictly older semver than
-# RUNNING. Either side not semver returns 1: the ordering is unknown then, and
-# downgrade protection needs pinned semver versions, not "latest".
-is_downgrade() {
-  local t r ta tb tc ra rb rc
-  t="$(parse_semver "$1")" || return 1
-  r="$(parse_semver "$2")" || return 1
-  read -r ta tb tc <<<"$t"
-  read -r ra rb rc <<<"$r"
-  if (( ta != ra )); then (( ta < ra )) && return 0 || return 1; fi
-  if (( tb != rb )); then (( tb < rb )) && return 0 || return 1; fi
-  if (( tc != rc )); then (( tc < rc )) && return 0 || return 1; fi
-  return 1
-}
 
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$PROJECT_ROOT"
@@ -43,73 +28,63 @@ require_docker_stack "$COMPOSE_FILE"
 # A pinned target also keeps the downgrade guard working: "latest" has no order.
 TARGET_VERSION="$(require_pinned_version "update against")"
 
-RUNNING_IMAGE="$(docker inspect -f '{{.Config.Image}}' "$PROD_BACKEND_CONTAINER" 2>/dev/null || true)"
-if [[ -z "$RUNNING_IMAGE" ]]; then
-  fatal "No running jotti stack found (container '$PROD_BACKEND_CONTAINER' is absent). Use 'make prod-init' for the first deploy."
-fi
-RUNNING_VERSION="${RUNNING_IMAGE##*:}"
+data_volume_exists || fatal "No jotti data found on this server. Use 'make prod-init' for the first deploy."
+load_deploy_state
+refuse_downgrade "$TARGET_VERSION"
+take_predump "$COMPOSE_FILE"
 
-if [[ "$TARGET_VERSION" == "$RUNNING_VERSION" ]]; then
-  warn "Target version ($TARGET_VERSION) equals the running version — re-deploying the same version."
-elif is_downgrade "$TARGET_VERSION" "$RUNNING_VERSION"; then
-  error "Downgrade refused: JOTTI_VERSION ($TARGET_VERSION) is older than the running version ($RUNNING_VERSION)."
-  error "Updates change the database and cannot be undone by downgrading; an older version cannot start on newer data."
-  fatal "To go back, restore a backup instead (see docs/leitfaden/aktualisieren-backups.md)."
+if [[ -z "$DEPLOYED" ]]; then
+  warn "The previous version is unknown. Updating to $TARGET_VERSION."
+elif [[ "$TARGET_VERSION" == "$DEPLOYED" ]]; then
+  warn "Target version ($TARGET_VERSION) equals the deployed version — re-deploying the same version."
 else
-  info "Updating: $RUNNING_VERSION -> $TARGET_VERSION"
+  info "Updating: $DEPLOYED -> $TARGET_VERSION"
 fi
-
-# prod-backup.sh prints the dump it wrote, which is offered for rollback.
-info "Taking a pre-update backup..."
-PRE_UPDATE_DUMP="$("$SCRIPT_DIR/prod-backup.sh")"
-if [[ -z "$PRE_UPDATE_DUMP" ]]; then
-  fatal "Pre-update backup did not report a dump. Aborting before any change."
-fi
-info "Pre-update backup ready: $PRE_UPDATE_DUMP"
 
 rollback_guidance() {
+  local previous="${DEPLOYED:-<previous version>}"
   echo "" >&2
   error "Update failed: the stack did not come up healthy."
   echo "" >&2
-  warn "A pre-update backup was taken before any migration ran:"
-  warn "  $PRE_UPDATE_DUMP"
+  warn "The backup from before the update:"
+  warn "  $PREDUMP"
+  if [[ "$PREDUMP" != "$FRESH_DUMP" ]]; then
+    warn "It dates from the first failed attempt. Everything recorded since is only in:"
+    warn "  $FRESH_DUMP"
+  fi
   echo "" >&2
-  warn "Roll back to the previous version ($RUNNING_VERSION) in three steps:"
-  warn "  1. Switch to the $RUNNING_VERSION project files (git checkout $RUNNING_VERSION)"
-  warn "  2. Set JOTTI_VERSION=$RUNNING_VERSION in .env"
-  warn "  3. ./scripts/prod-restore.sh $PRE_UPDATE_DUMP"
-  warn "     (restores the pre-update database and restarts the previous version)"
-  echo "" >&2
-  warn "No data created before the update is lost — it is in the backup above."
+  warn "Roll back to $previous in four steps, the restore first:"
+  warn "  1. ./scripts/prod-restore.sh --no-start $PREDUMP"
+  warn "  2. Switch to the $previous project files (git checkout $previous)"
+  warn "  3. Set JOTTI_VERSION=$previous in .env"
+  warn "  4. make prod-up"
 }
 
 info "Pulling pinned images for $TARGET_VERSION..."
 if ! docker compose -f "$COMPOSE_FILE" pull; then
-  error "docker compose pull failed. Nothing was changed; the previous version is still running."
+  error "docker compose pull failed. No migration ran; the previous version is untouched."
   fatal "Check that $COMPOSE_FILE comes from the $TARGET_VERSION project files: each release ships its own."
 fi
 
 # --remove-orphans stops the containers of services the new compose file dropped.
-info "Applying the update (this runs database migrations)..."
-if ! docker compose -f "$COMPOSE_FILE" up -d --remove-orphans; then
+info "Applying the update (this runs database migrations) and waiting for a healthy backend..."
+save_deploy_state "$DEPLOYED" "$TARGET_VERSION" "$PREDUMP"
+if ! docker compose -f "$COMPOSE_FILE" up -d --remove-orphans || ! wait_for_healthy jotti-backend; then
   rollback_guidance
   exit 1
 fi
-
-info "Waiting for the backend to become healthy..."
-if ! wait_for_healthy "$PROD_BACKEND_CONTAINER"; then
-  rollback_guidance
-  exit 1
-fi
+save_deploy_state "$TARGET_VERSION" "" ""
 info "Backend healthy."
 
 # The target and the previous release stay: the previous one is the rollback path.
-info "Removing jotti images other than $TARGET_VERSION and $RUNNING_VERSION ..."
-while read -r image; do
-  tag="${image##*:}"
-  [[ "$tag" == "$TARGET_VERSION" || "$tag" == "$RUNNING_VERSION" || "$tag" == "<none>" ]] && continue
-  docker image rm "$image" >/dev/null || warn "Could not remove $image; the update itself succeeded."
-done < <(docker image ls --format '{{.Repository}}:{{.Tag}}' | grep '^ghcr\.io/nicograef/jotti-' || true)
+if [[ -n "$DEPLOYED" ]]; then
+  info "Removing jotti images other than $TARGET_VERSION and $DEPLOYED ..."
+  while read -r image; do
+    tag="${image##*:}"
+    [[ "$tag" == "$TARGET_VERSION" || "$tag" == "$DEPLOYED" || "$tag" == "<none>" ]] && continue
+    docker image rm "$image" >/dev/null || warn "Could not remove $image; the update itself succeeded."
+  done < <(docker image ls --format '{{.Repository}}:{{.Tag}}' | grep '^ghcr\.io/nicograef/jotti-' || true)
+fi
 docker image prune -f >/dev/null || warn "docker image prune failed; the update itself succeeded."
 
 DOMAIN="$(read_env JOTTI_DOMAIN)"
@@ -124,7 +99,7 @@ echo "=========================================="
 printf "${GREEN} %s${NC}\n" "jotti — Update Complete"
 echo "=========================================="
 echo ""
-echo "  Version: $RUNNING_VERSION -> $TARGET_VERSION"
+echo "  Version: ${DEPLOYED:-unknown} -> $TARGET_VERSION"
 if [[ -n "$DOMAIN" ]]; then
   echo "  Domain:  https://$DOMAIN"
   if [[ "$https_ok" == true ]]; then
@@ -135,5 +110,5 @@ if [[ -n "$DOMAIN" ]]; then
   fi
 fi
 echo ""
-echo "  Pre-update backup: $PRE_UPDATE_DUMP"
+echo "  Pre-update backup: $PREDUMP"
 echo "=========================================="

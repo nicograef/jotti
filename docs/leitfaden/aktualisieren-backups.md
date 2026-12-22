@@ -20,8 +20,8 @@ Die aktuelle Versionsnummer steht auf der
 3. **`make prod-update` ausführen.**
 
 Das Skript sichert die Datenbank automatisch, bevor es die neuen Images zieht und
-die Migrationen ausführt. Container von Diensten, die die neue Compose-Datei nicht
-mehr kennt, entfernt es.
+die Migrationen ausführt, auch bei gestopptem jotti. Container von Diensten, die
+die neue Compose-Datei nicht mehr kennt, entfernt es.
 
 Danach prüft es die Gesundheit. Bleibt der Stack ungesund, bricht es ab und zeigt,
 wie ihr mit dem eben erstellten Backup zurückkehrt.
@@ -30,8 +30,18 @@ wie ihr mit dem eben erstellten Backup zurückkehrt.
 > sich nicht zurücknehmen; eine ältere Version kann mit den neuen Daten nicht mehr
 > starten.
 >
-> Wollt ihr zurück, holt ihr die Projektdateien der alten Version und spielt ein
-> Backup ein (`make prod-restore`).
+> Der Weg zurück ist ein Backup von vor dem Update. Alles, was danach erfasst
+> wurde, geht dabei verloren.
+
+So kehrt ihr zur alten Version zurück. Die Reihenfolge zählt: Nur das Skript der
+neuen Version kann das alte Backup über die neue Datenbank einspielen.
+
+1. **Backup einspielen,** noch mit den Projektdateien der neuen Version:
+   `./scripts/prod-restore.sh --no-start <datei>`. jotti bleibt danach gestoppt.
+2. **Projektdateien der alten Version holen:** `git checkout <version>` oder zurück
+   in den alten Ordner wechseln.
+3. **Alte Version eintragen:** in der `.env` unter `JOTTI_VERSION`.
+4. **jotti starten** mit `make prod-up`.
 
 ## Backups
 

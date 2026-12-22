@@ -17,12 +17,12 @@ warn()  { printf "${YELLOW}[WARN]${NC}  %s\n" "$1" >&2; }
 error() { printf "${RED}[ERROR]${NC} %s\n" "$1" >&2; }
 fatal() { error "$1"; exit 1; }
 
-# read_env KEY — reads a value from .env without executing the file (passwords
-# may contain shell-special characters). Trims whitespace including a CRLF's \r,
+# read_env KEY [FILE] — reads a value from .env (or FILE) without executing the file
+# (passwords may contain shell-special characters). Trims whitespace including a CRLF's \r,
 # then one pair of surrounding quotes, as a .env edited on Windows may carry both.
 read_env() {
   local key="$1" value
-  value="$({ grep -E "^${key}=" .env 2>/dev/null || true; } | tail -n1 | cut -d= -f2- | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+  value="$({ grep -E "^${key}=" "${2:-.env}" 2>/dev/null || true; } | tail -n1 | cut -d= -f2- | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
   if [[ "$value" =~ ^\"(.*)\"$ || "$value" =~ ^\'(.*)\'$ ]]; then
     value="${BASH_REMATCH[1]}"
   fi
@@ -37,6 +37,13 @@ parse_semver() {
   s="${s%%[-+]*}"
   [[ "$s" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || return 1
   printf '%s %s %s\n' "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]}"
+}
+
+# is_older A B — 0 when A is a strictly older semver than B; 1 when either is no semver.
+is_older() {
+  local a b
+  a="$(parse_semver "$1")" && b="$(parse_semver "$2")" || return 1
+  [[ "$a" != "$b" && "$(printf '%s\n' "${a// /.}" "${b// /.}" | sort -V | head -n1)" == "${a// /.}" ]]
 }
 
 # require_pinned_version ACTION — prints JOTTI_VERSION from .env; fatals unless it
@@ -140,6 +147,95 @@ resolve_backup_dir() {
   [[ -n "$BACKUP_DIR" ]] || BACKUP_DIR="./backups"
 }
 
+# require_readable PATH — fatals when the file or directory exists but this user cannot
+# read it: a root-owned backup directory would otherwise look empty.
+require_readable() {
+  if [[ -e "$1" && ! ( -r "$1" && ( ! -d "$1" || -x "$1" ) ) ]]; then
+    fatal "$(id -un) cannot read $1. Take it over once: sudo chown -R $(id -un) '$1'"
+  fi
+}
+
+# own_like_project PATH... — as root (cron, systemd timer, sudo), hands PATH to the
+# project directory's owner, who runs the update and the restore.
+own_like_project() {
+  (( EUID == 0 )) || return 0
+  chown --reference=. "$@" || warn "Could not hand the backups to the project's owner (filesystem without Unix owners?)."
+}
+
+# The deploy state sits in the BACKUP_DIR of .env: operators carry .env and that
+# directory into a new project folder, and a one-off BACKUP_DIR= must not move it.
+#   deployed=   last version that came up healthy
+#   attempted=  version of an unfinished deploy; its migrations may have run
+#   predump=    dump from before that deploy
+deploy_state_file() {
+  local dir
+  dir="$(read_env BACKUP_DIR)"
+  printf '%s/.deploy-state\n' "${dir:-./backups}"
+}
+
+# load_deploy_state — sets DEPLOYED, ATTEMPTED and PREDUMP, each empty when unknown. A stack
+# that serves wins over the file, which may come from an older project folder; its data is newer than any PREDUMP.
+load_deploy_state() {
+  local file tag running health
+  file="$(deploy_state_file)"
+  require_readable "$(dirname "$file")"
+  require_readable "$file"
+  DEPLOYED="$(read_env deployed "$file")"
+  ATTEMPTED="$(read_env attempted "$file")"
+  PREDUMP="$(read_env predump "$file")"
+
+  read -r tag running health < <(docker inspect -f \
+    '{{.Config.Image}} {{.State.Running}} {{.State.Health.Status}}' jotti-backend 2>/dev/null) || return 0
+  tag="${tag##*:}"
+  parse_semver "$tag" >/dev/null || return 0
+  if [[ "$running $health" == "true healthy" &&
+    "$(docker inspect -f '{{.State.Running}}' jotti-reverse-proxy 2>/dev/null)" == "true" ]]; then
+    DEPLOYED="$tag" ATTEMPTED="" PREDUMP=""
+  elif [[ -z "$DEPLOYED$ATTEMPTED" ]]; then
+    DEPLOYED="$tag"
+  fi
+}
+
+# save_deploy_state DEPLOYED ATTEMPTED PREDUMP
+save_deploy_state() {
+  local file dir
+  file="$(deploy_state_file)"
+  dir="$(dirname "$file")"
+  [[ -d "$dir" ]] || install -d -m 700 "$dir"
+  printf 'deployed=%s\nattempted=%s\npredump=%s\n' "$@" > "$file.tmp"
+  mv "$file.tmp" "$file"
+  own_like_project "$dir" "$file"
+}
+
+data_volume_exists() { docker volume inspect jotti_postgres-data &>/dev/null; }
+
+# refuse_downgrade VERSION — fatals when VERSION is older than the deployed or the
+# attempted one. Needs load_deploy_state.
+refuse_downgrade() {
+  local known
+  for known in "$DEPLOYED" "$ATTEMPTED"; do
+    is_older "$1" "$known" || continue
+    error "Downgrade refused: JOTTI_VERSION ($1) is older than $known, whose migrations may have run."
+    fatal "To go back, restore a backup instead (see docs/leitfaden/aktualisieren-backups.md)."
+  done
+}
+
+# take_predump COMPOSE_FILE — starts Postgres if it is down, dumps it to FRESH_DUMP and
+# sets PREDUMP, the dump to roll back to. Needs load_deploy_state.
+take_predump() {
+  info "Taking a backup before anything changes..."
+  docker compose -f "$1" up -d --no-recreate --wait postgres ||
+    fatal "Postgres did not start, so there is no backup. No migration ran."
+  FRESH_DUMP="$(scripts/prod-backup.sh)" || fatal "The backup failed. No migration ran."
+  if [[ -n "$ATTEMPTED" && -f "$PREDUMP" ]]; then
+    info "Keeping $PREDUMP as the rollback point: the deploy of $ATTEMPTED never finished."
+    return 0
+  fi
+  # Without its predump, only the attempted version is sure to read this dump.
+  DEPLOYED="${ATTEMPTED:-$DEPLOYED}"
+  PREDUMP="$FRESH_DUMP"
+}
+
 # select_dump BACKUP_DIR [TARGET] — sets SELECTED (TARGET as a path or a name in
 # BACKUP_DIR, otherwise the newest dump there) and DUMPS_FOUND (every dump in
 # BACKUP_DIR, oldest first) for callers that also list the backups.
@@ -147,6 +243,7 @@ select_dump() {
   local dir="$1"
   local target="${2:-}"
 
+  require_readable "$dir"
   mapfile -t DUMPS_FOUND < <(find "$dir" -maxdepth 1 -type f \
     \( -name 'jotti-*.sql' -o -name 'jotti-*.sql.gz' \) -printf '%f\n' 2>/dev/null | sort)
 
@@ -162,6 +259,7 @@ select_dump() {
     (( ${#DUMPS_FOUND[@]} > 0 )) || fatal "No backups found in $dir. Pass a dump file explicitly."
     SELECTED="$dir/${DUMPS_FOUND[-1]}"
   fi
+  require_readable "$SELECTED"
 }
 
 decompress() {
@@ -213,78 +311,4 @@ start_throwaway_postgres() {
 
   info "Running database migrations (forward-only) ..."
   migrate -path "$migrations" -database "postgres://admin:admin@localhost:${port}/jotti?sslmode=disable" up
-}
-
-# load_allowlist FILE KIND — reads a gate's allowlist into ALLOW_KEYS,
-# ALLOW_NEEDLES and ALLOW_HITS, skipping blank and comment lines. KIND is
-# fragment ("path fragment  # reason", the fragment one word), name
-# ("name  # reason") or quote (the text before "#", spaces allowed).
-load_allowlist() {
-  local entry key needle reason entries=()
-  ALLOWLIST_FILE="$1"
-  ALLOW_KIND="$2"
-  ALLOW_KEYS=()
-  ALLOW_NEEDLES=()
-  ALLOW_HITS=()
-  if [[ -f "$ALLOWLIST_FILE" ]]; then
-    mapfile -t entries < <(grep -vE '^[[:space:]]*(#|$)' "$ALLOWLIST_FILE")
-  fi
-  for entry in "${entries[@]+"${entries[@]}"}"; do
-    case "$ALLOW_KIND" in
-      fragment)
-        read -r key needle reason _ <<<"$entry"
-        if [[ -z "$needle" || "${needle:0:1}" == "#" ]]; then
-          fatal "$ALLOWLIST_FILE: entry without a fragment: $entry"
-        fi
-        # Without this the field split would cut a fragment at its first space
-        # and exempt more lines than the entry names.
-        [[ "${reason:0:1}" == "#" ]] || fatal "$ALLOWLIST_FILE: fragment with a space, or reason missing: $entry"
-        ;;
-      name)
-        read -r key reason _ <<<"$entry"
-        needle=""
-        [[ "${reason:0:1}" == "#" ]] || fatal "$ALLOWLIST_FILE: name with a space, or reason missing: $entry"
-        ;;
-      quote)
-        key="$(sed -E 's/[[:space:]]*#.*$//; s/[[:space:]]+$//' <<<"$entry")"
-        needle=""
-        ;;
-      *) fatal "load_allowlist: unknown kind $ALLOW_KIND" ;;
-    esac
-    ALLOW_KEYS+=("$key")
-    ALLOW_NEEDLES+=("$needle")
-    ALLOW_HITS+=(0)
-  done
-}
-
-# allowlisted KEY [TEXT] — true when an entry covers KEY (a fragment entry also
-# needs its fragment in TEXT); counts the hit for report_stale_allowlist.
-allowlisted() {
-  local key="$1" text="${2:-}" i
-  for i in "${!ALLOW_KEYS[@]}"; do
-    [[ "$key" == "${ALLOW_KEYS[$i]}" ]] || continue
-    if [[ "$ALLOW_KIND" == fragment && "$text" != *"${ALLOW_NEEDLES[$i]}"* ]]; then
-      continue
-    fi
-    ALLOW_HITS[i]=$((ALLOW_HITS[i] + 1))
-    return 0
-  done
-  return 1
-}
-
-# report_stale_allowlist FORMAT — reports every entry that covered nothing,
-# FORMAT a printf format for the entry, and prints their count on stdout.
-report_stale_allowlist() {
-  local format="$1" i label stale=0
-  for i in "${!ALLOW_KEYS[@]}"; do
-    ((ALLOW_HITS[i] == 0)) || continue
-    label="${ALLOW_KEYS[$i]}"
-    if [[ "$ALLOW_KIND" == fragment ]]; then
-      label+=" ${ALLOW_NEEDLES[$i]}"
-    fi
-    # shellcheck disable=SC2059
-    error "$ALLOWLIST_FILE: $(printf "$format" "$label")"
-    stale=$((stale + 1))
-  done
-  printf '%s\n' "$stale"
 }

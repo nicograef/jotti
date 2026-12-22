@@ -7,13 +7,13 @@
 # What it does:
 #   1. Validates .env: a pinned version and strong, non-placeholder secrets.
 #   2. Checks that the domain resolves to this server.
-#   3. Pulls and starts the pinned stack and waits for backend health and HTTPS;
+#   3. Refuses a downgrade and takes a backup when this server already holds jotti data.
+#   4. Pulls and starts the pinned stack and waits for backend health and HTTPS;
 #      Caddy obtains the Let's Encrypt certificate itself (HTTP-01/TLS-ALPN).
-#   4. Prints the admin one-time login code from the backend logs.
+#   5. Prints the admin one-time login code from the backend logs.
 set -euo pipefail
 
 COMPOSE_FILE="${COMPOSE_FILE:-docker-compose.prod.yml}"
-PROD_BACKEND_CONTAINER="${PROD_BACKEND_CONTAINER:-jotti-backend}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/lib.sh
@@ -85,17 +85,25 @@ if [[ -n "$SERVER_IP" && "$SERVER_IP" != "$DOMAIN_IP" ]]; then
   warn "Let's Encrypt issuance will fail unless the domain points to this server."
 fi
 
+DEPLOYED="" PREDUMP=""
+if data_volume_exists; then
+  warn "This server already holds jotti data."
+  load_deploy_state
+  refuse_downgrade "$VERSION"
+  take_predump "$COMPOSE_FILE"
+fi
+
 info "Pulling pinned images..."
 docker compose -f "$COMPOSE_FILE" pull
 
-info "Starting production stack..."
-docker compose -f "$COMPOSE_FILE" up -d
-
-info "Waiting for the backend to become healthy..."
-if ! wait_for_healthy "$PROD_BACKEND_CONTAINER"; then
-  error "Backend did not become healthy in time."
+info "Starting the production stack and waiting for a healthy backend..."
+save_deploy_state "$DEPLOYED" "$VERSION" "$PREDUMP"
+if ! docker compose -f "$COMPOSE_FILE" up -d || ! wait_for_healthy jotti-backend; then
+  error "The backend did not become healthy."
+  [[ -z "$PREDUMP" ]] || error "The backup from before this start: $PREDUMP"
   fatal "Check logs with: docker compose -f $COMPOSE_FILE logs -f"
 fi
+save_deploy_state "$VERSION" "" ""
 info "Backend healthy."
 
 info "Waiting for HTTPS / certificate issuance (this can take a moment)..."

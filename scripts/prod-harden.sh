@@ -2,13 +2,12 @@
 # prod-harden.sh — optional, idempotent hardening of a public VPS host
 #
 # Usage:
-#   make prod-harden   # after the stack is up; SKIP_FAIL2BAN=1 skips fail2ban
+#   make prod-harden   # after the stack is up
 #
 # What it does (after the handbook's setup-server.sh):
 #   1. ufw: SSH rate-limited, 80/443 allowed, everything else denied inbound.
-#   2. A fail2ban sshd jail on the systemd journal.
-#   3. unattended-upgrades for daily security updates.
-#   4. An sshd drop-in that allows key logins only and no root login.
+#   2. unattended-upgrades for daily security updates.
+#   3. An sshd drop-in that allows key logins only and no root login.
 # Not part of prod-init.sh. Postgres is never exposed: docker-compose.prod.yml
 # publishes only 80/443.
 set -euo pipefail
@@ -41,15 +40,17 @@ if [[ "$(id -u)" -ne 0 ]]; then
 fi
 
 # Detect the SSH port from the active session first (most reliable), then from
-# sshd_config, falling back to 22. Allowing this port BEFORE enabling the
-# default-deny firewall is what prevents locking yourself out.
+# sshd's effective configuration, falling back to 22. Allowing this port BEFORE
+# enabling the default-deny firewall is what prevents locking yourself out.
 detect_ssh_port() {
   local port=""
   if [[ -n "${SSH_CONNECTION:-}" ]]; then
     port="$(awk '{print $4}' <<<"$SSH_CONNECTION")"
   fi
-  if [[ -z "$port" && -r /etc/ssh/sshd_config ]]; then
-    port="$(grep -iE '^[[:space:]]*Port[[:space:]]+[0-9]+' /etc/ssh/sshd_config | tail -n1 | awk '{print $2}')"
+  if [[ -z "$port" && -f /etc/ssh/sshd_config ]]; then
+    # sshd refuses to run without this directory, which socket activation creates late.
+    $SUDO install -d -m 0755 /run/sshd
+    port="$($SUDO sshd -T 2>/dev/null | awk '$1 == "port" { print $2; exit }')"
   fi
   [[ "$port" =~ ^[0-9]+$ ]] || port=22
   printf '%s\n' "$port"
@@ -88,7 +89,7 @@ info "SSH port to keep open: $SSH_PORT"
 echo ""
 warn "This will harden THIS host:"
 warn "  ufw: limit $SSH_PORT/tcp (SSH), allow 80/tcp, 443/tcp, 443/udp; deny all other inbound."
-warn "  fail2ban sshd jail, unattended-upgrades, SSH logins by key only, no root login."
+warn "  unattended-upgrades, SSH logins by key only, no root login."
 read -r -p "Continue? Type 'yes' to proceed: " answer
 [[ "$answer" == "yes" ]] || fatal "Aborted by user. Nothing was changed."
 
@@ -108,40 +109,6 @@ $SUDO ufw default deny incoming
 $SUDO ufw default allow outgoing
 $SUDO ufw --force enable
 info "ufw active (SSH rate-limited, 80/443 allowed, everything else denied inbound)."
-
-# Debian and Ubuntu log sshd to the journal only, so the jail reads it there.
-configure_fail2ban() {
-  $SUDO mkdir -p /etc/fail2ban/jail.d
-  $SUDO tee /etc/fail2ban/jail.d/jotti-sshd.local >/dev/null <<EOF
-# Managed by jotti scripts/prod-harden.sh — protects SSH from brute-force.
-[sshd]
-enabled      = true
-port         = $SSH_PORT
-backend      = systemd
-journalmatch = _SYSTEMD_UNIT=ssh.service + _COMM=sshd + _COMM=sshd-session
-EOF
-  if has_systemd; then
-    $SUDO systemctl enable fail2ban &>/dev/null || true
-    $SUDO systemctl restart fail2ban
-    info "fail2ban sshd jail active (port $SSH_PORT)."
-  else
-    warn "fail2ban jail written, but systemd is not running — start the service manually."
-  fi
-}
-
-fail2ban_enabled=false
-if [[ "${SKIP_FAIL2BAN:-}" == "1" ]]; then
-  info "Skipping fail2ban (SKIP_FAIL2BAN=1)."
-else
-  if ! command -v fail2ban-client &>/dev/null; then
-    info "fail2ban not found, installing..."
-    apt_install fail2ban || warn "Could not install fail2ban automatically. Skipping (install later: sudo apt-get install -y fail2ban)."
-  fi
-  if command -v fail2ban-client &>/dev/null; then
-    configure_fail2ban
-    fail2ban_enabled=true
-  fi
-fi
 
 if ! command -v unattended-upgrade &>/dev/null; then
   info "unattended-upgrades not found, installing..."
@@ -196,11 +163,6 @@ echo "=========================================="
 echo ""
 echo "  Firewall (ufw): SSH ($SSH_PORT/tcp) rate-limited; 80/tcp, 443/tcp, 443/udp"
 echo "                  allowed; all other inbound denied. Postgres stays internal."
-if [[ "$fail2ban_enabled" == true ]]; then
-  echo "  fail2ban:       sshd jail active."
-else
-  echo "  fail2ban:       not configured."
-fi
 echo "  Updates:        unattended-upgrades daily; reboots after kernel updates stay manual."
 if [[ "$ssh_key_only" == true ]]; then
   echo "  SSH:            key logins only, no root login ($SSH_USER has sudo)."

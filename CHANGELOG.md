@@ -75,4 +75,8 @@ Erste stabile Version von jotti, dem kostenlosen Kassensystem für Vereinsfeste.
 - Windows: `jotti-restore.cmd` und `jotti-repair.cmd` enden nach der Datenbankarbeit; gestartet wird jotti danach mit `jotti-start.exe`.
 - Server-Stack unter eigener Domain: `JOTTI_DOMAIN` ist Pflicht, ohne die Variable bricht jeder Befehl des Stacks ab.
 - Der Reverse-Proxy liefert die App selbst aus, den eigenen Frontend-Container gibt es nicht mehr. Server-Stack: vor `make prod-update` einmal die Projektdateien der neuen Version holen, denn die alte Compose-Datei verlangt das nicht mehr veröffentlichte Image `jotti-frontend`.
+- Der Weg zurück nach einem Update klappt auch dann, wenn die neue Version die Datenbank erweitert hat. Das Backup spielt immer das Skript der neuen Version ein: unter Windows `jotti-restore.cmd` aus dem neuen Ordner, auf dem Server `./scripts/prod-restore.sh --no-start`.
+- Server-Stack: `make prod-update` sichert die Datenbank auch nach `make prod-down`. `make prod-up` startet keine neuere Version als die zuletzt gelaufene, sondern verweist auf `make prod-update`.
+- Server-Stack: Schlägt ein Update wiederholt fehl, bleibt das Backup von vor dem ersten Versuch der Rückweg.
+- Server-Stack: Backups aus dem automatischen Lauf (cron, systemd) gehören dem Besitzer des Projektordners. Lesen, Einspielen und Kopieren klappen ohne root.
 - `make prod-harden` sperrt die root-Anmeldung per SSH. Vorher einen sudo-Benutzer mit SSH-Schlüssel anlegen.

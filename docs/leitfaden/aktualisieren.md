@@ -193,8 +193,8 @@ bleiben dabei auf dem neuen Stand. Updates verändern die Datenbank, und diese
 
 Der Rückweg ist das automatische Backup von vor dem Update:
 
-1. **`jotti-restore.cmd`** doppelklicken (liegt im entpackten Release-Ordner,
-   neben `jotti-start.exe`).
+1. **`jotti-restore.cmd`** aus dem **neuen** Release-Ordner doppelklicken. Das
+   Skript der alten Version scheitert, wenn das Update neue Tabellen angelegt hat.
 2. Die Rückfrage **`Fortfahren? (j/N)`** mit **`j`** beantworten.
 3. Das Skript startet die Datenbank, hält die Anwendung währenddessen an und
    spielt das neueste automatische Backup ein. Am Ende meldet es

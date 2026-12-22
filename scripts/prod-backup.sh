@@ -9,13 +9,13 @@
 #   1. Dumps the running Postgres (--clean --if-exists) gzip-compressed to a
 #      .partial file in BACKUP_DIR, mode 600.
 #   2. Checks the archive with gzip -t, then promotes it to jotti-<timestamp>.sql.gz.
-#   3. Keeps the newest BACKUP_KEEP dumps and pings BACKUP_PING_URL when set.
-#   4. Prints the new dump's path as the only line on stdout; logs go to stderr.
+#   3. Run as root, hands the directory and every dump to the project's owner.
+#   4. Keeps the newest BACKUP_KEEP dumps and pings BACKUP_PING_URL when set.
+#   5. Prints the new dump's path as the only line on stdout; logs go to stderr.
 # Mirrors the Windows pre-update backup (windows/starter/backup.go).
 set -euo pipefail
 
 COMPOSE_FILE="${COMPOSE_FILE:-docker-compose.prod.yml}"
-PG_SERVICE="${PG_SERVICE:-postgres}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/lib.sh
@@ -39,6 +39,7 @@ BACKUP_PING_URL="${BACKUP_PING_URL:-$(read_env BACKUP_PING_URL)}"
 # its owner alone. umask covers everything created from here on (directory, dump,
 # .partial); chmod pulls an already existing, too permissive directory in line.
 umask 077
+require_readable "$BACKUP_DIR"
 mkdir -p "$BACKUP_DIR"
 chmod 700 "$BACKUP_DIR" || fatal "Cannot set mode 700 on $BACKUP_DIR (owner or filesystem?)."
 
@@ -53,7 +54,7 @@ cleanup() { rm -f "$TMPFILE"; }
 trap cleanup EXIT
 
 info "Dumping database to $OUTFILE ..."
-if ! docker compose -f "$COMPOSE_FILE" exec -T "$PG_SERVICE" \
+if ! docker compose -f "$COMPOSE_FILE" exec -T postgres \
        sh -c 'pg_dump --clean --if-exists -U "$POSTGRES_USER" -d jotti' \
      | gzip -c > "$TMPFILE"; then
   fatal "pg_dump failed. Is the stack running? Start it with: make prod-up"
@@ -74,19 +75,23 @@ OUTFILE_MODE="$(stat -c '%a' "$OUTFILE")"
 if [[ "$OUTFILE_MODE" != "600" ]]; then
   fatal "Backup file mode is $OUTFILE_MODE, expected 600: $OUTFILE"
 fi
+own_like_project "$BACKUP_DIR" "$BACKUP_DIR"/jotti-*.sql.gz
 
 info "Backup created: $OUTFILE ($(du -h "$OUTFILE" | cut -f1))"
 
 # Timestamped names sort lexicographically == chronologically, so the oldest
 # beyond BACKUP_KEEP are the leading entries. A non-positive keep deletes
-# nothing — a misconfiguration must never wipe all backups.
+# nothing — a misconfiguration must never wipe all backups. The rollback point of
+# an unfinished update stays, however long that update is left unfinished.
 if (( BACKUP_KEEP <= 0 )); then
   warn "BACKUP_KEEP=$BACKUP_KEEP (<=0): keeping all backups, no rotation."
 else
   mapfile -t dumps < <(find "$BACKUP_DIR" -maxdepth 1 -type f -name 'jotti-*.sql.gz' -printf '%f\n' | sort)
   total=${#dumps[@]}
+  predump="$(read_env predump "$(deploy_state_file)")"
   if (( total > BACKUP_KEEP )); then
     for ((i = 0; i < total - BACKUP_KEEP; i++)); do
+      [[ "${dumps[i]}" != "${predump##*/}" ]] || continue
       info "Rotating old backup: ${dumps[i]}"
       rm -f "$BACKUP_DIR/${dumps[i]}"
     done

@@ -33,7 +33,7 @@ echo Stoppe die Anwendung waehrend der Wiederherstellung ...
 if errorlevel 1 goto :error
 
 echo Spiele das letzte Backup ein ...
-docker exec jotti-postgres-local sh -c "set -e; F=$(ls -1 /jotti-backups/jotti-*.sql 2>/dev/null | tail -n 1); if [ -z \"$F\" ]; then echo 'Kein Backup gefunden.'; exit 1; fi; echo \"Verwende $F\"; if ! tail -n 20 \"$F\" | grep -qx -- '-- PostgreSQL database dump complete'; then echo 'Das Backup ist unvollstaendig. Es wurde nichts veraendert.'; exit 1; fi; psql -U admin -d jotti -1 -v ON_ERROR_STOP=1 -f \"$F\"; vacuumdb -U admin -d jotti --analyze-in-stages || echo 'Hinweis: vacuumdb ist fehlgeschlagen, die Daten sind trotzdem wiederhergestellt.'"
+docker exec jotti-postgres-local sh -c "set -e; F=$(ls -1 /jotti-backups/jotti-*.sql 2>/dev/null | tail -n 1); if [ -z \"$F\" ]; then echo 'Kein Backup gefunden.'; exit 1; fi; echo \"Verwende $F\"; if ! tail -n 20 \"$F\" | grep -qx -- '-- PostgreSQL database dump complete'; then echo 'Das Backup ist unvollstaendig. Es wurde nichts veraendert.'; exit 1; fi; psql -U admin -d jotti -q -1 -v ON_ERROR_STOP=1 -c 'SET client_min_messages = warning; DROP SCHEMA public CASCADE; CREATE SCHEMA public' -f \"$F\"; vacuumdb -U admin -d jotti --analyze-in-stages || echo 'Hinweis: vacuumdb ist fehlgeschlagen, die Daten sind trotzdem wiederhergestellt.'"
 if errorlevel 1 goto :error
 
 echo.
