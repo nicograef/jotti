@@ -35,7 +35,7 @@ func TestFiskalyClient_StartAndFinishContract(t *testing.T) {
 		switch {
 		case r.Method == http.MethodPost && r.URL.Path == "/api/v2/auth":
 			atomic.AddInt32(&authCalls, 1)
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			writeJSON(t, w, map[string]any{
 				"access_token":            "token-1",
 				"access_token_expires_at": time.Now().Add(1 * time.Hour).Unix(),
 				"access_token_claims": map[string]any{
@@ -64,7 +64,7 @@ func TestFiskalyClient_StartAndFinishContract(t *testing.T) {
 				if _, hasSchema := body["schema"]; hasSchema {
 					t.Errorf("start request must not contain a schema, got %v", body["schema"])
 				}
-				_ = json.NewEncoder(w).Encode(map[string]any{
+				writeJSON(t, w, map[string]any{
 					"number":            42,
 					"tss_serial_number": "TSS-SN-1",
 					"time_start":        1700000000,
@@ -92,7 +92,7 @@ func TestFiskalyClient_StartAndFinishContract(t *testing.T) {
 				if raw["process_data"] != specProcessDataBase64 {
 					t.Errorf("expected base64 process_data %q, got %v", specProcessDataBase64, raw["process_data"])
 				}
-				_ = json.NewEncoder(w).Encode(map[string]any{
+				writeJSON(t, w, map[string]any{
 					"number":            42,
 					"tss_serial_number": "TSS-SN-1",
 					"time_start":        1700000000,
@@ -168,7 +168,7 @@ func TestFiskalyClient_RefreshesTokenOn401(t *testing.T) {
 		switch {
 		case r.Method == http.MethodPost && r.URL.Path == "/api/v2/auth":
 			current := atomic.AddInt32(&authCalls, 1)
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			writeJSON(t, w, map[string]any{
 				"access_token":            "token-" + strconv.Itoa(int(current)),
 				"access_token_expires_at": time.Now().Add(1 * time.Hour).Unix(),
 				"access_token_claims": map[string]any{
@@ -181,7 +181,7 @@ func TestFiskalyClient_RefreshesTokenOn401(t *testing.T) {
 				w.WriteHeader(http.StatusUnauthorized)
 				return
 			}
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			writeJSON(t, w, map[string]any{
 				"number":            1,
 				"tss_serial_number": "TSS-1",
 				"time_start":        1700000000,
@@ -224,7 +224,7 @@ func TestFiskalyClient_RetriesOnRetryableErrors(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.Method == http.MethodPost && r.URL.Path == "/api/v2/auth":
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			writeJSON(t, w, map[string]any{
 				"access_token":            "token-1",
 				"access_token_expires_at": time.Now().Add(1 * time.Hour).Unix(),
 				"access_token_claims": map[string]any{
@@ -243,7 +243,7 @@ func TestFiskalyClient_RetriesOnRetryableErrors(t *testing.T) {
 				w.WriteHeader(http.StatusTooManyRequests)
 				return
 			}
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			writeJSON(t, w, map[string]any{
 				"number":            9,
 				"tss_serial_number": "TSS-1",
 				"time_start":        1700000000,
@@ -285,7 +285,7 @@ func TestFiskalyClient_RetrieveTransaction(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.Method == http.MethodPost && r.URL.Path == "/api/v2/auth":
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			writeJSON(t, w, map[string]any{
 				"access_token":            "token-1",
 				"access_token_expires_at": time.Now().Add(1 * time.Hour).Unix(),
 				"access_token_claims": map[string]any{
@@ -293,7 +293,7 @@ func TestFiskalyClient_RetrieveTransaction(t *testing.T) {
 				},
 			})
 		case r.Method == http.MethodGet && r.URL.Path == "/api/v2/tss/tss-1/tx/"+testTxID:
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			writeJSON(t, w, map[string]any{
 				"number":            42,
 				"state":             "FINISHED",
 				"tss_serial_number": "TSS-SN-1",
@@ -350,7 +350,7 @@ func TestFiskalyClient_RetrieveTransaction_NotFound(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.Method == http.MethodPost && r.URL.Path == "/api/v2/auth":
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			writeJSON(t, w, map[string]any{
 				"access_token":            "token-1",
 				"access_token_expires_at": time.Now().Add(1 * time.Hour).Unix(),
 				"access_token_claims": map[string]any{
@@ -359,7 +359,7 @@ func TestFiskalyClient_RetrieveTransaction_NotFound(t *testing.T) {
 			})
 		case r.Method == http.MethodGet && strings.Contains(r.URL.Path, "/api/v2/tss/tss-1/tx/"):
 			w.WriteHeader(http.StatusNotFound)
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			writeJSON(t, w, map[string]any{
 				"code":        "E_TX_NOT_FOUND",
 				"message":     "transaction not found",
 				"status_code": 404,
@@ -391,7 +391,7 @@ func TestFiskalyClient_RetrieveTransaction_TSSNichtGefundenBleibtFehler(t *testi
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.Method == http.MethodPost && r.URL.Path == "/api/v2/auth":
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			writeJSON(t, w, map[string]any{
 				"access_token":            "token-1",
 				"access_token_expires_at": time.Now().Add(1 * time.Hour).Unix(),
 				"access_token_claims": map[string]any{
@@ -400,7 +400,7 @@ func TestFiskalyClient_RetrieveTransaction_TSSNichtGefundenBleibtFehler(t *testi
 			})
 		case r.Method == http.MethodGet && strings.Contains(r.URL.Path, "/api/v2/tss/tss-1/tx/"):
 			w.WriteHeader(http.StatusNotFound)
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			writeJSON(t, w, map[string]any{
 				"code":        "E_TSS_NOT_FOUND",
 				"message":     "tss not found",
 				"status_code": 404,
@@ -478,7 +478,7 @@ func TestFiskalyClient_FinishTransaction_AblehnungAlsAuftragsFehler(t *testing.T
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.Method == http.MethodPost && r.URL.Path == "/api/v2/auth":
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			writeJSON(t, w, map[string]any{
 				"access_token":            "token-1",
 				"access_token_expires_at": time.Now().Add(1 * time.Hour).Unix(),
 				"access_token_claims": map[string]any{
@@ -487,7 +487,7 @@ func TestFiskalyClient_FinishTransaction_AblehnungAlsAuftragsFehler(t *testing.T
 			})
 		case r.Method == http.MethodPut && strings.Contains(r.URL.Path, "/api/v2/tss/tss-1/tx/"):
 			w.WriteHeader(http.StatusBadRequest)
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			writeJSON(t, w, map[string]any{
 				"code":        "E_FAILED_SCHEMA_VALIDATION",
 				"message":     "process_data does not match the schema",
 				"status_code": 400,
@@ -523,7 +523,7 @@ func TestFiskalyClient_TestConnection(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.Method == http.MethodPost && r.URL.Path == "/api/v2/auth":
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			writeJSON(t, w, map[string]any{
 				"access_token":            "token-1",
 				"access_token_expires_at": time.Now().Add(1 * time.Hour).Unix(),
 				"access_token_claims": map[string]any{
@@ -531,12 +531,12 @@ func TestFiskalyClient_TestConnection(t *testing.T) {
 				},
 			})
 		case r.Method == http.MethodGet && r.URL.Path == "/api/v2/tss/tss-1":
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			writeJSON(t, w, map[string]any{
 				"state": "INITIALIZED",
 				"_env":  "TEST",
 			})
 		case r.Method == http.MethodGet && r.URL.Path == "/api/v2/tss/tss-1/client/client-1":
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			writeJSON(t, w, map[string]any{
 				"state":         "REGISTERED",
 				"serial_number": "kasse-serial-1",
 			})
@@ -581,7 +581,7 @@ func TestFiskalyClient_TestConnection_DeregisteredClient(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.Method == http.MethodPost && r.URL.Path == "/api/v2/auth":
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			writeJSON(t, w, map[string]any{
 				"access_token":            "token-1",
 				"access_token_expires_at": time.Now().Add(1 * time.Hour).Unix(),
 				"access_token_claims": map[string]any{
@@ -589,12 +589,12 @@ func TestFiskalyClient_TestConnection_DeregisteredClient(t *testing.T) {
 				},
 			})
 		case r.Method == http.MethodGet && r.URL.Path == "/api/v2/tss/tss-1":
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			writeJSON(t, w, map[string]any{
 				"state": "INITIALIZED",
 				"_env":  "TEST",
 			})
 		case r.Method == http.MethodGet && r.URL.Path == "/api/v2/tss/tss-1/client/client-1":
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			writeJSON(t, w, map[string]any{
 				"state":         " deregistered",
 				"serial_number": "kasse-serial-1",
 			})
@@ -635,5 +635,13 @@ func TestFiskalyClient_RetryDelayCapsRetryAfter(t *testing.T) {
 	}
 	if got := c.retryDelay(0, "2"); got != 2*time.Second {
 		t.Errorf("expected a short Retry-After to be honoured, got %s", got)
+	}
+}
+
+// writeJSON answers a stubbed fiskaly request.
+func writeJSON(t *testing.T, w http.ResponseWriter, body any) {
+	t.Helper()
+	if err := json.NewEncoder(w).Encode(body); err != nil {
+		t.Errorf("encode response: %v", err)
 	}
 }

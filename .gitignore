@@ -35,7 +35,7 @@ build/
 *.exe
 *.class
 a.out
-# Binaries of make build-relay / build-resolver / build-local-proxy
+# Binaries of a local go build
 /windows/relay/relay
 /resolver/resolver
 /reverse-proxy/reverse-proxy

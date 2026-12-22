@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# check-lib.sh — fixture test for the lib.sh helpers the prod scripts depend on
+# test-lib.sh — fixture test for the lib.sh helpers the prod scripts depend on
 #
 # Usage:
-#   make check-repo   # or: ./scripts/check-lib.sh
+#   make check-scripts   # or: ./scripts/test-lib.sh
 #
 # What it does:
 #   1. Writes .env fixtures into a throwaway directory.

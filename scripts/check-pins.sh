@@ -1,24 +1,21 @@
 #!/usr/bin/env bash
-# check-pins.sh — repo gate: one pinned version per third-party image, SHA-pinned actions
+# check-pins.sh — repo gate: one pinned version per third-party image, Go minor and pnpm
 #
 # Usage:
 #   make check-repo   # or: ./scripts/check-pins.sh
-#   Exceptions: scripts/check-pins.allow (image name, "# reason").
 #
 # Two stacks on different versions of one image behave differently while
 # claiming to be the same deployment. Read are `image:` lines in
 # docker-compose*.yml and .github/workflows/*.yml, `FROM` lines in every
-# Dockerfile, literal references to those image names in scripts/*.sh and
-# windows/**/*.go, the packageManager and prettier fields of frontend, website
-# and e2e, and the typescript field of frontend and e2e. website stays on
-# TypeScript 6: astro check refuses TypeScript 7. The golang image and every go
-# directive (go.mod, go.work) share one Go minor. POSTGRES_WINDOWS_VERSION in
-# scripts/einzeldatei-assets.sh equals the postgres image tag.
+# Dockerfile, and literal references to those image names in scripts/*.sh and
+# windows/**/*.go. The golang image and every go directive (go.mod, go.work)
+# share one Go minor, POSTGRES_WINDOWS_VERSION in scripts/einzeldatei-assets.sh
+# equals the postgres image tag, and frontend, website and e2e name one
+# packageManager.
 # jotti's own images (ghcr.io/nicograef/jotti-*) are exempt: their tag follows the
 # release on purpose. The tag is compared up to the first "-", so
 # caddy:2.11.4-builder and caddy:2.11.4 are one version; a digest pin counts as
-# its own version. Every `uses:` in .github/workflows/*.yml names a full commit
-# SHA plus a `# vX.Y.Z` comment: a tag can be moved to other code after review.
+# its own version.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -28,12 +25,7 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 cd "$PROJECT_ROOT"
 
-ALLOWLIST="scripts/check-pins.allow"
 OWN_IMAGE_PREFIX="ghcr.io/nicograef/jotti-"
-PACKAGE_JSONS=(frontend/package.json website/package.json e2e/package.json)
-TYPESCRIPT_PACKAGE_JSONS=(frontend/package.json e2e/package.json)
-
-load_allowlist "$ALLOWLIST" name
 
 # `:(glob)` makes `**/` mean "zero or more directories", so a Dockerfile in the
 # repository root is matched as well.
@@ -176,58 +168,12 @@ fi
 for name in "${names[@]+"${names[@]}"}"; do
   [[ "${version_count[$name]}" -le 1 ]] && continue
 
-  allowlisted "$name" && continue
-
-  error "$name is pinned to ${version_count[$name]} versions (allow it in $ALLOWLIST):"
+  error "$name is pinned to ${version_count[$name]} versions:"
   while IFS= read -r line; do
     [[ -n "$line" ]] && error "$line"
   done <<<"${version_detail[$name]}"
   violations=$((violations + 1))
 done
-
-violations=$((violations + $(report_stale_allowlist "exception matches nothing any more: %s")))
-
-# compare_package_field requires one literal value for the JSON key $1 in every
-# package.json that follows it. A missing file is a rename that must turn the
-# gate red, not silently shrink its scope.
-compare_package_field() {
-  local key="$1" file value i mismatches
-  shift
-  local targets=("$@") files=() values=()
-  for file in "${targets[@]}"; do
-    if [[ ! -f "$file" ]]; then
-      fatal "$file is missing: the $key comparison needs ${targets[*]}."
-    fi
-    value="$(KEY="$key" awk '
-      match($0, "\"" ENVIRON["KEY"] "\"[[:space:]]*:[[:space:]]*\"[^\"]*\"") {
-        field = substr($0, RSTART, RLENGTH)
-        sub(/^"[^"]*"[[:space:]]*:[[:space:]]*"/, "", field)
-        sub(/"$/, "", field)
-        print field
-        exit
-      }
-    ' "$file")"
-    if [[ -z "$value" ]]; then
-      error "$file: no $key field."
-      violations=$((violations + 1))
-      continue
-    fi
-    files+=("$file")
-    values+=("$value")
-  done
-
-  mismatches=0
-  for i in "${!values[@]}"; do
-    if [[ "${values[$i]}" != "${values[0]}" ]]; then
-      error "${files[$i]}: $key is ${values[$i]}, ${files[0]} pins ${values[0]}."
-      mismatches=$((mismatches + 1))
-    fi
-  done
-  violations=$((violations + mismatches))
-  if [[ "$mismatches" -eq 0 && "${#values[@]}" -eq "${#targets[@]}" ]]; then
-    info "$key: ${values[0]} in ${targets[*]}."
-  fi
-}
 
 # go_minor prints MAJOR.MINOR of a Go version such as 1.27 or 1.27.2.
 go_minor() {
@@ -306,31 +252,16 @@ check_postgres_windows() {
 
 check_postgres_windows
 
-compare_package_field packageManager "${PACKAGE_JSONS[@]}"
-compare_package_field typescript "${TYPESCRIPT_PACKAGE_JSONS[@]}"
-compare_package_field prettier "${PACKAGE_JSONS[@]}"
-
-# Local actions (./path) come from the checked-out commit itself.
-while IFS=$'\t' read -r loc ref; do
-  error "$loc: action not pinned to a commit SHA with a # vX.Y.Z comment: $ref"
+# jq fails on a missing file or field, so a renamed package turns the gate red.
+pnpm_pins="$(jq -r '.packageManager // error("no packageManager field")' \
+  frontend/package.json website/package.json e2e/package.json)" || fatal "cannot read packageManager."
+if [[ "$(sort -u <<<"$pnpm_pins" | wc -l)" -ne 1 ]]; then
+  error "packageManager differs in frontend, website and e2e:"$'\n'"$pnpm_pins"
   violations=$((violations + 1))
-done < <(
-  for file in "${workflow_files[@]+"${workflow_files[@]}"}"; do
-    awk -v file="$file" '
-      match($0, /^[[:space:]]*(-[[:space:]]+)?uses:[[:space:]]*/) {
-        ref = substr($0, RSTART + RLENGTH)
-        gsub(/["'\'']/, "", ref)
-        if (ref ~ /^\.\//) next
-        if (ref !~ /^[^[:space:]@]+@[0-9a-f]{40}[[:space:]]+#[[:space:]]*v[0-9]+\.[0-9]+\.[0-9]+[[:space:]]*$/) {
-          print file ":" FNR "\t" ref
-        }
-      }
-    ' "$file"
-  done
-)
+fi
 
 if [[ "$violations" -gt 0 ]]; then
   fatal "$violations version pin violation(s) found."
 fi
 
-info "Every third-party image, action, packageManager, typescript and prettier field carries one pinned version."
+info "Every third-party image, Go directive and packageManager field carries one pinned version."

@@ -3,7 +3,6 @@
 #
 # Usage:
 #   make check-repo   # or: ./scripts/check-env-example.sh
-#   Exceptions: scripts/check-env-example.allow (variable name, "# reason").
 #
 # A key counts as present when .env.example sets it or names it commented out
 # ("# KEY="). Full comment lines and "$$" escapes in the compose files are skipped.
@@ -17,9 +16,6 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$PROJECT_ROOT"
 
 TEMPLATE=".env.example"
-ALLOWLIST="scripts/check-env-example.allow"
-
-load_allowlist "$ALLOWLIST" name
 
 mapfile -t compose_files < <(git ls-files ':(glob)docker-compose*.yml')
 [[ "${#compose_files[@]}" -gt 0 ]] || fatal "no docker-compose*.yml found."
@@ -50,7 +46,8 @@ for use in "${uses[@]+"${uses[@]}"}"; do
   [[ -n "${seen[$var]:-}" ]] && continue
   seen["$var"]=1
 
-  allowlisted "$var" && continue
+  # The shell or CI passes E2E_HTTP_PORT to the .env-less e2e stack; `make local-up` detects LAN_IP.
+  case "$var" in E2E_HTTP_PORT | LAN_IP) continue ;; esac
 
   if ! grep -qE "^#?[[:space:]]*${var}=" "$TEMPLATE"; then
     error "$loc: \${$var} is missing from $TEMPLATE (add it, commented out if optional)."
@@ -58,10 +55,8 @@ for use in "${uses[@]+"${uses[@]}"}"; do
   fi
 done
 
-violations=$((violations + $(report_stale_allowlist "no compose file reads %s any more.")))
-
 if [[ "$violations" -gt 0 ]]; then
-  fatal "$violations compose variable(s) without an entry in $TEMPLATE (see $ALLOWLIST for intended gaps)."
+  fatal "$violations compose variable(s) without an entry in $TEMPLATE."
 fi
 
-info "Every variable the compose files read is in $TEMPLATE or allowlisted."
+info "Every variable the compose files read is in $TEMPLATE."

@@ -3,16 +3,15 @@
 # Every documented target stands in exactly one CLASS_* list, and `make help` prints the
 # lists as its sections. A target in none prints under UNCLASSIFIED. Every listed target is phony.
 CLASS_developer := init hooks up up-attached down restart logs status \
-	test test-frontend test-integration test-tse-live test-tse-live-setup test-all test-e2e fuzz \
-	lint-backend lint-backend-full lint-frontend lint-e2e lint-website lint fmt-backend fmt-frontend fmt-repo fmt \
-	build-backend build-relay build-resolver build-local-proxy build-starter-windows build-relay-windows \
-	build-einzeldatei-windows starter-syso einzeldatei-syso release-windows build-frontend build sqlc \
+	test test-frontend test-tse-live test-tse-live-setup test-e2e fuzz \
+	lint-backend lint-frontend lint-e2e lint-website lint fmt-backend fmt-frontend fmt-repo fmt \
+	build-relay build-starter-windows build-relay-windows \
+	build-einzeldatei-windows starter-syso einzeldatei-syso release-windows sqlc \
 	local-up local-down local-logs db-shell seed clean \
-	check-tools check-tools-integration check-backend check-sqlc check-relay check-starter check-einzeldatei check-resolver \
-	check-local-proxy check-format check-frontend check-e2e check-shell check-workflows check-repo crm \
-	check-database check-proxy check-windows check-website check-scripts check-ci \
-	check-govulncheck check-audit check-vuln check-integration check check-all check-full verify \
-	website-dev website-build website-test website-check website-screenshots help
+	check-backend check-sqlc check-relay check-starter check-einzeldatei check-resolver check-proxy \
+	check-format check-frontend check-e2e check-website check-scripts check-ci check-repo crm \
+	check-database check-windows check-govulncheck check-audit check-vuln check-integration check check-all verify \
+	website-dev website-build website-screenshots help
 CLASS_production := prod-init prod-up prod-update prod-down prod-logs prod-backup prod-restore \
 	prod-backup-verify prod-harden prod-release \
 	rocks-init rocks-up rocks-down rocks-logs rocks-reset-and-seed rocks-backup
@@ -26,11 +25,16 @@ init: ## .env erzeugen (idempotent, sichere Secrets)
 
 # --git-path resolves core.hooksPath and a linked worktree's shared hooks dir. Run it from the
 # main checkout: the link is absolute, and a removed worktree would leave it dangling.
+# A dangling link of ours, say into a removed worktree, is re-linked.
 hooks: ## pre-push-Hook installieren (verlinkt scripts/pre-push.sh; verweigert einen fremden Hook)
 	@hook="$$(git rev-parse --path-format=absolute --git-path hooks)/pre-push"; \
 	src="$$(git rev-parse --show-toplevel)/scripts/pre-push.sh"; \
 	case "$$(readlink "$$hook")" in \
-	  */scripts/pre-push.sh) echo "hooks: $$hook already links to $$(readlink "$$hook")" ;; \
+	  */scripts/pre-push.sh) if [ -e "$$hook" ]; then \
+	       echo "hooks: $$hook already links to $$(readlink "$$hook")"; \
+	     else \
+	       ln -sfn "$$src" "$$hook" && echo "hooks: $$hook dangled; now -> $$src"; \
+	     fi ;; \
 	  *) if [ -e "$$hook" ] || [ -L "$$hook" ]; then \
 	       echo "hooks: $$hook is not ours; move it aside first" >&2; exit 1; \
 	     fi; \
@@ -62,17 +66,12 @@ test: ## Backend Unit-Tests ausführen
 test-frontend: ## Frontend Tests ausführen
 	cd frontend && pnpm test
 
-test-integration: ## Integrationstests ausführen
-	./scripts/test-integration.sh
-
 test-tse-live: ## TSE-Live-Suite gegen die fiskaly-TEST-TSS (Wegwerf-Postgres + Migrationen + Live-Tests, legt keine TSS an)
 	./scripts/test-tse-live.sh
 
 test-tse-live-setup: ## Voller TSE-Setup-Durchlauf gegen fiskaly-TEST (ACHTUNG: legt eine unlöschbare TSS im TEST-Konto an)
 	@test -f .env.fiskaly-test || { echo "FEHLER: .env.fiskaly-test fehlt. Vorlage: .env.fiskaly-test.example"; exit 1; }
 	cd backend && set -a && . ../.env.fiskaly-test && set +a && JOTTI_TSE_LIVE=1 go test -tags=integration -count=1 -v -run 'LiveVollerDurchlauf' ./repository/tse_repo/
-
-test-all: test test-frontend ## Alle Unit-Tests (Backend + Frontend)
 
 test-e2e: ## E2E-Tests (Playwright) gegen E2E_BASE_URL oder einen eigenen docker-compose.e2e.yml-Stack
 	@# Nur der e2e-Stack setzt JOTTI_ENABLE_TEST_API=1, das der Seed jeder Spec braucht.
@@ -97,10 +96,7 @@ goimports-check = ( out=$$(go tool goimports -l .) && { [ -z "$$out" ] || { echo
 # $(go-module-check) is the gate of one Go module, run in its directory; CI runs it through the check-* targets.
 go-module-check = go mod verify && go mod tidy -diff && golangci-lint run && $(goimports-check) && go vet ./... && go test -count=1 -race -shuffle=on ./... && go build -o /dev/null ./...
 
-lint-backend: ## Backend Linting (go vet + goimports)
-	cd backend && go vet ./... && $(goimports-check)
-
-lint-backend-full: ## Backend Linting mit golangci-lint (inkl. Integrationstest-Dateien)
+lint-backend: ## Backend Linting mit golangci-lint (inkl. Integrationstest-Dateien)
 	cd backend && golangci-lint run
 
 lint-frontend: ## Frontend Linting (oxlint, typbewusst)
@@ -112,17 +108,17 @@ lint-e2e: ## E2E-Suite Linting (oxlint, typbewusst)
 lint-website: ## Website Linting (oxlint, typbewusst)
 	cd website && pnpm lint
 
-lint: lint-backend lint-frontend lint-e2e lint-website check-shell ## Backend-, Frontend-, E2E-, Website- und Shell-Linting
+lint: lint-backend lint-frontend lint-e2e lint-website check-scripts ## Backend-, Frontend-, E2E-, Website- und Shell-Linting
 
 # Formatierung
 
 fmt-backend: ## Backend Code formatieren (goimports)
 	cd backend && go tool goimports -w .
 
-fmt-frontend: ## Frontend Code formatieren (Prettier + oxlint --fix)
-	cd frontend && pnpm format && pnpm lint:fix
+fmt-frontend: ## Frontend Lint-Fixes anwenden (oxlint --fix)
+	cd frontend && pnpm lint:fix
 
-PRETTIER_GLOB := "**/*.{ts,tsx,js,mjs,cjs,json,css,md,yml,yaml}"
+PRETTIER_GLOB := "**/*.{ts,tsx,js,mjs,cjs,json,css,md,html,yml,yaml}"
 
 fmt-repo: ## Repo-weite Prettier-Formatierung schreiben (Gegenstück zu check-format)
 	frontend/node_modules/.bin/prettier --write $(PRETTIER_GLOB)
@@ -138,17 +134,8 @@ VERSION ?= dev
 RELEASE_NAME := jotti-windows-$(VERSION)
 RELEASE_DIR := dist/$(RELEASE_NAME)
 
-build-backend: ## Backend kompilieren
-	cd backend && go build ./...
-
 build-relay: ## Print-Relay-Binary kompilieren
 	cd windows/relay && go build ./...
-
-build-resolver: ## DNS-Resolver-Binary kompilieren
-	cd resolver && go build ./...
-
-build-local-proxy: ## Lokales Proxy-Entrypoint-Binary kompilieren
-	cd reverse-proxy && go build ./...
 
 build-starter-windows: ## Windows-Starter (jotti-start.exe) cross-kompilieren (VERSION=… für die Versionszeile)
 	cd windows/starter && GOOS=windows GOARCH=amd64 go build -ldflags "-X main.version=$(VERSION)" -o jotti-start.exe .
@@ -184,11 +171,6 @@ release-windows: build-starter-windows build-relay-windows ## Release-ZIP (Exes 
 	cd dist && zip -qr "$(RELEASE_NAME).zip" "$(RELEASE_NAME)"
 	@echo "Release-ZIP erstellt: dist/$(RELEASE_NAME).zip"
 
-build-frontend: ## Frontend kompilieren
-	cd frontend && pnpm build
-
-build: build-backend build-frontend ## Backend + Frontend kompilieren
-
 # Code-Generierung
 
 sqlc: ## sqlc Code generieren (aus SQL-Queries)
@@ -200,8 +182,7 @@ prod-init: ## Ersteinrichtung Produktion (.env prüfen, Images ziehen, Caddy Aut
 	./scripts/prod-init.sh
 
 prod-up: ## Stack starten/neustarten mit gepinnter Version (kein Update; für Updates: make prod-update)
-	@bash -c '. scripts/lib.sh && require_pinned_version start >/dev/null'
-	docker compose -f docker-compose.prod.yml up -d --remove-orphans
+	./scripts/prod-up.sh
 
 prod-update: ## Sicheres Update (Pre-Update-Backup, Images ziehen, Migrationen, Health-Check, Rollback-Anleitung)
 	./scripts/prod-update.sh
@@ -221,28 +202,19 @@ prod-restore: ## Datenbank aus Backup wiederherstellen (destruktiv, mit Bestäti
 prod-backup-verify: ## Backup probeweise in Wegwerf-Postgres einspielen (prüft Wiederherstellbarkeit)
 	./scripts/prod-backup-verify.sh
 
-prod-harden: ## Optionale Server-Härtung (ufw, fail2ban, unattended-upgrades, SSH nur per Schlüssel) — opt-in, idempotent
+prod-harden: ## Optionale Server-Härtung (ufw, unattended-upgrades, SSH nur per Schlüssel) — opt-in, idempotent
 	./scripts/prod-harden.sh
 
-# The tag goes only on origin/main's tip with a green CI push run: release.yml runs no tests,
-# and a tag push would otherwise publish unpushed commits CI never saw. The area selection skips
-# untouched jobs, so the tip also needs a green full run: `gh workflow run ci.yml --ref main`.
-prod-release: ## Release-Tag v$(VERSION) auf grünem origin/main setzen und pushen; release.yml baut und veröffentlicht (VERSION=X.Y.Z)
+# The tag goes only on origin/main's tip: release.yml then checks every area of a commit others can see,
+# and publishes only when that passes. After a red run delete the tag, fix and tag again.
+prod-release: ## Release-Tag v$(VERSION) auf origin/main setzen und pushen; release.yml prüft alle Bereiche, baut und veröffentlicht (VERSION=X.Y.Z)
 	@echo "$(VERSION)" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$$' \
 	  || { echo "FEHLER: VERSION=X.Y.Z setzen (gefunden: '$(VERSION)')" >&2; exit 1; }
 	@BRANCH=$$(git rev-parse --abbrev-ref HEAD); \
 	if [ "$$BRANCH" != "main" ]; then echo "FEHLER: nur auf main (aktuell: $$BRANCH)" >&2; exit 1; fi
 	@git fetch --quiet origin main
 	@SHA=$$(git rev-parse HEAD); \
-	if [ "$$SHA" != "$$(git rev-parse origin/main)" ]; then echo "FEHLER: main weicht von origin/main ab; erst pushen oder pullen" >&2; exit 1; fi; \
-	for EVENT in push workflow_dispatch; do \
-	  CI=$$(gh run list --workflow ci.yml --branch main --event "$$EVENT" --commit "$$SHA" --json conclusion --jq '.[0].conclusion'); \
-	  if [ "$$CI" != "success" ]; then \
-	    echo "FEHLER: CI ($$EVENT) auf $$SHA ist '$$CI', nicht success" >&2; \
-	    if [ "$$EVENT" = workflow_dispatch ]; then echo "Vollen Lauf starten: gh workflow run ci.yml --ref main" >&2; fi; \
-	    exit 1; \
-	  fi; \
-	done
+	if [ "$$SHA" != "$$(git rev-parse origin/main)" ]; then echo "FEHLER: main weicht von origin/main ab; erst pushen oder pullen" >&2; exit 1; fi
 	git tag -a -m "v$(VERSION)" v$(VERSION) && git push origin v$(VERSION)
 
 # jotti.rocks Deployment
@@ -253,6 +225,7 @@ rocks-init: ## jotti.rocks Ersteinrichtung (Stack bauen und starten, Zertifikate
 rocks-up: ## jotti.rocks Stack starten/aktualisieren (Landing + Demo App, inkl. Caddyfile)
 	docker compose -f docker-compose.rocks.yml up -d --build --remove-orphans
 	docker compose -f docker-compose.rocks.yml up -d --no-deps --force-recreate reverse-proxy
+	docker image prune -f
 
 rocks-down: ## jotti.rocks Stack stoppen
 	docker compose -f docker-compose.rocks.yml down
@@ -261,7 +234,7 @@ rocks-logs: ## jotti.rocks Stack Logs folgen
 	docker compose -f docker-compose.rocks.yml logs -f
 
 rocks-reset-and-seed: ## jotti.rocks-DB resetten + Seed einspielen (Zertifikate bleiben erhalten) — nur Demo/Staging
-	./scripts/reset-and-seed.sh --yes
+	./scripts/reset-and-seed.sh
 
 rocks-backup: ## acme-dns-Datenbank vom VPS sichern, vom Laptop aus (DEST=<Verzeichnis>)
 	./scripts/rocks-backup.sh "$(DEST)"
@@ -297,27 +270,6 @@ clean: ## Dev-Stack stoppen und Volumes entfernen
 
 # Qualitätsprüfung (CI-nah)
 
-check-tools: ## Prüfen, ob lokale Verify-Tools installiert sind
-	@for tool in golangci-lint shellcheck actionlint pnpm; do \
-		if ! command -v $$tool >/dev/null 2>&1; then \
-			echo "Fehlendes Tool: $$tool"; \
-			echo "Installiere es mit scripts/setup-dev-tools.sh."; \
-			exit 1; \
-		fi; \
-	done
-
-check-tools-integration: ## Prüfen, ob migrate und Docker für Integrationstests verfügbar sind
-	@if ! command -v migrate >/dev/null 2>&1; then \
-		echo "Fehlendes Tool: migrate"; \
-		echo "Installiere es mit scripts/setup-dev-tools.sh."; \
-		exit 1; \
-	fi
-	@if ! command -v docker >/dev/null 2>&1; then \
-		echo "Fehlendes Tool: docker"; \
-		echo "Docker Engine manuell installieren (scripts/setup-dev-tools.sh installiert es nicht)."; \
-		exit 1; \
-	fi
-
 check-backend: check-sqlc ## Backend komplett prüfen (sqlc diff, Deps, Lint inkl. Integrationstest-Dateien, Format, Vet, Test, Build)
 	cd backend && $(go-module-check)
 
@@ -336,29 +288,32 @@ check-einzeldatei: ## Windows-Einzeldatei komplett prüfen (Deps, Format, Lint, 
 check-resolver: ## DNS-Resolver komplett prüfen (Deps, Format, Lint, Vet, Test, Build)
 	cd resolver && $(go-module-check)
 
-check-local-proxy: ## Lokales Proxy-Entrypoint-Binary komplett prüfen (Deps, Format, Lint, Vet, Test, Build)
+check-proxy: ## Lokales Proxy-Entrypoint-Binary komplett prüfen (Deps, Format, Lint, Vet, Test, Build)
 	cd reverse-proxy && $(go-module-check)
 
-check-format: ## Repo-weite Prettier-Formatierung prüfen (ts, tsx, js, mjs, cjs, json, css, md, yml, yaml)
+check-format: ## Repo-weite Prettier-Formatierung prüfen (ts, tsx, js, mjs, cjs, json, css, md, html, yml, yaml)
+	cd frontend && pnpm install --frozen-lockfile
 	frontend/node_modules/.bin/prettier --check $(PRETTIER_GLOB)
 
-check-frontend: ## Frontend komplett prüfen (Format, Typen, Lint, Test, Build)
+check-frontend: ## Frontend komplett prüfen (Typen, Lint, Test, Build)
 	cd frontend && pnpm install --frozen-lockfile
-	$(MAKE) check-format
 	cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build
 
-check-e2e: ## E2E-Suite prüfen (Format, Typen, Lint, ohne Stack)
-	cd e2e && pnpm install --frozen-lockfile && pnpm format:check && pnpm typecheck && pnpm lint
+check-e2e: ## E2E-Suite prüfen (Typen, Lint, ohne Stack)
+	cd e2e && pnpm install --frozen-lockfile && pnpm typecheck && pnpm lint
 
-check-shell: ## Shell-Skripte mit shellcheck prüfen (wie CI)
+check-scripts: ## Skripte prüfen (shellcheck, Tests von scripts/crm und scripts/lib.sh)
 	shellcheck -x scripts/*.sh
+	python3 -m unittest -q scripts/crm/test_crm.py
+	bash scripts/test-lib.sh
 
-check-workflows: ## GitHub-Workflows mit actionlint prüfen (wie CI)
+check-ci: ## GitHub-Workflows mit actionlint prüfen (wie CI)
 	actionlint
 
-# The docs scan is the handbook's check-docs.sh; it needs HANDBOOK, the path of a handbook clone.
+# The docs scan is the handbook's check-docs.sh. HANDBOOK defaults to a clone beside the main checkout.
 # CI checks one out, and with CI set a missing clone fails the gate instead of skipping the scan.
 # Excluded from the scan: plans, statute texts, legal texts binding as worded, the Verfahrensdokumentation template.
+HANDBOOK ?= $(shell git rev-parse --path-format=absolute --git-common-dir)/../../handbook
 DOCS_FILES := git ls-files -z '*.md' ':(glob,exclude)docs/plans/**' ':(glob,exclude)docs/rechtsquellen/**' \
 	':(exclude)TERMS.md' ':(exclude)CLA.md' ':(exclude)SERVICE.md' ':(exclude)docs/verfahrensdokumentation.md'
 
@@ -389,55 +344,51 @@ crm: ## Privates Vereinsregister in .crm/ prüfen, docs/feldfeedback.md daraus e
 
 # govulncheck is a tool of backend/go.mod; the vuln-scan jobs of ci.yml run these targets.
 # GOWORK=off scans each module at its own go.mod versions, as its Docker image builds it:
-# the workspace would raise them to the highest any module requires.
-GOVULNCHECK := GOWORK=off go -C backend tool govulncheck
-GO_MODULES ?= backend resolver reverse-proxy windows/relay windows/starter windows/einzeldatei
-AUDIT_PROJECTS ?= frontend website
+# the workspace would raise them to the highest any module requires. GOTOOLCHAIN pins the
+# stdlib to the go directive; a newer local Go would hide its advisories.
+GOVULNCHECK := GOWORK=off GOTOOLCHAIN=go$(shell awk '$$1 == "go" { print $$2; exit }' backend/go.mod) go -C backend tool govulncheck
+GO_MODULES := backend resolver reverse-proxy windows/relay windows/starter windows/einzeldatei
+AUDIT_PROJECTS := frontend website
 
-check-govulncheck: ## Go-Module auf erreichbare Schwachstellen prüfen (govulncheck, braucht Netz; GO_MODULES=… grenzt ein)
-	@for module in $(GO_MODULES); do \
+check-govulncheck: ## Go-Module auf erreichbare Schwachstellen prüfen (govulncheck, braucht Netz)
+	@failed=0; for module in $(GO_MODULES); do \
 		echo "→ $$module"; \
-		$(GOVULNCHECK) -C "$(CURDIR)/$$module" ./... || exit 1; \
-	done
+		$(GOVULNCHECK) -C "$(CURDIR)/$$module" ./... || failed=1; \
+	done; exit $$failed
 
-check-audit: ## Produktions-Abhängigkeiten per pnpm audit prüfen, rot ab high (braucht Netz; AUDIT_PROJECTS=… grenzt ein)
-	@for project in $(AUDIT_PROJECTS); do \
+check-audit: ## Produktions-Abhängigkeiten per pnpm audit prüfen, rot ab high (braucht Netz)
+	@failed=0; for project in $(AUDIT_PROJECTS); do \
 		echo "→ $$project"; \
-		(cd "$$project" && pnpm audit --prod --audit-level high) || exit 1; \
-	done
+		(cd "$$project" && pnpm audit --prod --audit-level high) || failed=1; \
+	done; exit $$failed
 
 check-vuln: check-govulncheck check-audit ## Schwachstellen-Scans wie die vuln-scan-Jobs in ci.yml (braucht Netz)
 
-check-integration: check-tools-integration ## Integrationstests gegen echte Datenbank ausführen
+check-integration: ## Integrationstests gegen echte Datenbank ausführen
 	./scripts/test-integration.sh
 
-# Each area of scripts/areas has a check-<area> target; the aliases name the areas no module target names.
+# Each area of scripts/areas has a check-<area> target; these two name the areas without a target of their own.
 check-database: check-backend ## Bereich database: Backend-Gate mit sqlc diff (Migrationen spielen check-integration und CI ein)
-check-proxy: check-local-proxy ## Bereich proxy: lokales Proxy-Entrypoint-Binary
 check-windows: check-relay check-starter ## Bereich windows: Print-Relay und Windows-Starter
-check-website: website-check ## Bereich website: Website-Prüfung
-check-scripts: check-shell ## Bereich scripts: shellcheck
-check-ci: check-workflows ## Bereich ci: actionlint
 
 # check runs the always-on gates, then check-<area> for each area scripts/changed-areas.sh selects.
 # Always-on: attribution, ui-labels and links read the whole tree, so no area scopes them.
 # The selector runs in the recipe, not in $(shell): its failure then stops make.
+# A green run on a clean tree stamps HEAD; scripts/pre-push.sh then pushes that commit ungated.
 check: check-repo check-format ## Repo-Gates plus die seit origin/main geänderten Bereiche (inkl. Arbeitsbaum); Gate jeder Änderung
 	@areas="$$(scripts/changed-areas.sh)" || exit 1; \
 	targets="$$(for a in $$areas; do printf 'check-%s ' "$$a"; done)"; \
 	echo "check: $${targets:-kein Bereich geändert}"; \
-	[ -z "$$areas" ] || $(MAKE) --no-print-directory $$targets
+	if [ -n "$$areas" ]; then $(MAKE) --no-print-directory $$targets || exit 1; fi; \
+	[ -n "$$(git status --porcelain)" ] || git rev-parse HEAD > "$$(git rev-parse --git-path check-stamp)"
 
-check-all: check-tools check-repo check-format ## Alle Bereiche plus Schwachstellen-Scans, ohne DB-Integration (Scans brauchen Netz)
+check-all: check-repo check-format ## Alle Bereiche plus Schwachstellen-Scans, ohne DB-Integration (Scans brauchen Netz)
 	@areas="$$(scripts/changed-areas.sh --list)" || exit 1; \
 	$(MAKE) --no-print-directory $$(for a in $$areas; do printf 'check-%s ' "$$a"; done) check-vuln
 
-check-full: check-all check-integration ## Vollständige Prüfung inkl. Integrationstests
-
-verify: check-full ## Alias für vollständige Repo-Prüfung
+verify: check-all check-integration ## Vollständige Prüfung inkl. Integrationstests
 
 # Website (Astro + Starlight, website/)
-# Die Abhängigkeiten installiert scripts/setup-dev-tools.sh.
 
 website-dev: ## Astro Dev-Server starten (http://localhost:4321), liest docs/ live
 	cd website && pnpm dev
@@ -445,11 +396,8 @@ website-dev: ## Astro Dev-Server starten (http://localhost:4321), liest docs/ li
 website-build: ## Website bauen (Astro Build → website/dist)
 	cd website && pnpm build
 
-website-test: ## Website Unit-Tests (Vitest)
-	cd website && pnpm test
-
-website-check: ## Website prüfen (Format, Lint, Vitest, astro check, Build)
-	cd website && pnpm format:check && pnpm lint && pnpm test && pnpm check
+check-website: ## Website prüfen (Lint, Vitest, astro check, Build)
+	cd website && pnpm install --frozen-lockfile && pnpm lint && pnpm test && pnpm check
 
 # Port des selbst gestarteten Screenshot-Stacks (parametrierbar für parallele Läufe).
 E2E_SCREENSHOT_PORT ?= 8080

@@ -31,13 +31,13 @@ func TestFiskalySetupClient_OnlyAuthAndReads(t *testing.T) {
 
 		switch {
 		case r.Method == http.MethodPost && r.URL.Path == "/api/v2/auth":
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			writeJSON(t, w, map[string]any{
 				"access_token":            "token-1",
 				"access_token_expires_at": time.Now().Add(1 * time.Hour).Unix(),
 				"access_token_claims":     map[string]any{"env": "TEST"},
 			})
 		case r.Method == http.MethodGet && r.URL.Path == "/api/v2/tss":
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			writeJSON(t, w, map[string]any{
 				"_env": "TEST",
 				"data": []map[string]any{
 					{"_id": "tss-1", "state": "INITIALIZED"},
@@ -45,13 +45,13 @@ func TestFiskalySetupClient_OnlyAuthAndReads(t *testing.T) {
 				},
 			})
 		case r.Method == http.MethodGet && r.URL.Path == "/api/v2/tss/tss-1/client":
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			writeJSON(t, w, map[string]any{
 				"data": []map[string]any{
 					{"_id": "client-1", "serial_number": "kasse-serial-1", "state": "registered"},
 				},
 			})
 		case r.Method == http.MethodGet && r.URL.Path == "/api/v2/tss/tss-2":
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			writeJSON(t, w, map[string]any{
 				"_id": "tss-2", "state": "CREATED", "admin_puk": "puk-refetch",
 			})
 		default:
@@ -133,19 +133,19 @@ func TestFiskalySetupClient_Lebenszyklus(t *testing.T) {
 		body := record(r)
 		switch {
 		case r.Method == http.MethodPost && r.URL.Path == "/api/v2/auth":
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			writeJSON(t, w, map[string]any{
 				"access_token":            "token-1",
 				"access_token_expires_at": time.Now().Add(1 * time.Hour).Unix(),
 				"access_token_claims":     map[string]any{"env": "TEST"},
 			})
 		case r.Method == http.MethodPut && strings.HasPrefix(r.URL.Path, "/api/v2/tss/") && strings.Contains(r.URL.Path, "/client/"):
-			_ = json.NewEncoder(w).Encode(map[string]any{"_id": "client-1", "serial_number": body["serial_number"], "state": "REGISTERED"})
+			writeJSON(t, w, map[string]any{"_id": "client-1", "serial_number": body["serial_number"], "state": "REGISTERED"})
 		case r.Method == http.MethodPut && strings.HasPrefix(r.URL.Path, "/api/v2/tss/"):
 			// The client generates the TSS ID as UUID and PUTs it; the server echoes it in _id.
 			id := strings.TrimPrefix(r.URL.Path, "/api/v2/tss/")
-			_ = json.NewEncoder(w).Encode(map[string]any{"_id": id, "admin_puk": "puk-xyz", "state": "CREATED"})
+			writeJSON(t, w, map[string]any{"_id": id, "admin_puk": "puk-xyz", "state": "CREATED"})
 		case r.Method == http.MethodPatch, r.Method == http.MethodPost:
-			_ = json.NewEncoder(w).Encode(map[string]any{})
+			writeJSON(t, w, map[string]any{})
 		default:
 			t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
 			w.WriteHeader(http.StatusNotFound)
@@ -220,7 +220,7 @@ func TestFiskalySetupClient_ReaktiviereClient(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.Method == http.MethodPost && r.URL.Path == "/api/v2/auth":
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			writeJSON(t, w, map[string]any{
 				"access_token":            "token-1",
 				"access_token_expires_at": time.Now().Add(1 * time.Hour).Unix(),
 				"access_token_claims":     map[string]any{"env": "TEST"},
@@ -232,7 +232,7 @@ func TestFiskalySetupClient_ReaktiviereClient(t *testing.T) {
 			method, path, body = r.Method, r.URL.Path, b
 			authHdr = r.Header.Get("Authorization")
 			mu.Unlock()
-			_ = json.NewEncoder(w).Encode(map[string]any{})
+			writeJSON(t, w, map[string]any{})
 		default:
 			t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
 			w.WriteHeader(http.StatusNotFound)
@@ -276,13 +276,13 @@ func TestFiskalySetupClient_RetrieveTSSStammdaten(t *testing.T) {
 		mu.Unlock()
 		switch {
 		case r.Method == http.MethodPost && r.URL.Path == "/api/v2/auth":
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			writeJSON(t, w, map[string]any{
 				"access_token":            "token-1",
 				"access_token_expires_at": time.Now().Add(1 * time.Hour).Unix(),
 				"access_token_claims":     map[string]any{"env": "TEST"},
 			})
 		case r.Method == http.MethodGet && r.URL.Path == "/api/v2/tss/tss-1":
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			writeJSON(t, w, map[string]any{
 				"_id":                        "tss-1",
 				"state":                      "INITIALIZED",
 				"serial_number":              "tss-serial-1",
@@ -343,7 +343,7 @@ func TestFiskalySetupClient_AuthFailure(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost && r.URL.Path == "/api/v2/auth" {
 			w.WriteHeader(http.StatusUnauthorized)
-			_ = json.NewEncoder(w).Encode(map[string]any{"code": "E_UNAUTHORIZED", "message": "invalid credentials"})
+			writeJSON(t, w, map[string]any{"code": "E_UNAUTHORIZED", "message": "invalid credentials"})
 			return
 		}
 		w.WriteHeader(http.StatusNotFound)
@@ -370,14 +370,14 @@ func TestFiskalySetupClient_AdminPINBlocked(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.Method == http.MethodPost && r.URL.Path == "/api/v2/auth":
-			_ = json.NewEncoder(w).Encode(map[string]any{
+			writeJSON(t, w, map[string]any{
 				"access_token":            "token-1",
 				"access_token_expires_at": time.Now().Add(1 * time.Hour).Unix(),
 				"access_token_claims":     map[string]any{"env": "TEST"},
 			})
 		case r.Method == http.MethodPost && r.URL.Path == "/api/v2/tss/tss-1/admin/auth":
 			w.WriteHeader(http.StatusLocked)
-			_ = json.NewEncoder(w).Encode(map[string]any{"code": "E_ADMIN_PIN_BLOCKED", "message": "admin pin is blocked"})
+			writeJSON(t, w, map[string]any{"code": "E_ADMIN_PIN_BLOCKED", "message": "admin pin is blocked"})
 		default:
 			t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
 			w.WriteHeader(http.StatusNotFound)
@@ -422,7 +422,7 @@ func TestFiskalySetupClient_FalschesAdminGeheimnisOhneWiederholung(t *testing.T)
 				switch {
 				case r.Method == http.MethodPost && r.URL.Path == "/api/v2/auth":
 					authAnfragen++
-					_ = json.NewEncoder(w).Encode(map[string]any{
+					writeJSON(t, w, map[string]any{
 						"access_token":            "token-1",
 						"access_token_expires_at": time.Now().Add(1 * time.Hour).Unix(),
 						"access_token_claims":     map[string]any{"env": "TEST"},
@@ -430,7 +430,7 @@ func TestFiskalySetupClient_FalschesAdminGeheimnisOhneWiederholung(t *testing.T)
 				case r.Method == tt.method && r.URL.Path == tt.path:
 					adminAnfragen++
 					w.WriteHeader(http.StatusUnauthorized)
-					_ = json.NewEncoder(w).Encode(map[string]any{"code": "E_UNAUTHORIZED", "message": "wrong admin secret"})
+					writeJSON(t, w, map[string]any{"code": "E_UNAUTHORIZED", "message": "wrong admin secret"})
 				default:
 					t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
 					w.WriteHeader(http.StatusNotFound)

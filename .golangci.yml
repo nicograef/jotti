@@ -114,10 +114,6 @@ linters:
       - path: ^windows/
         linters: [gosec]
         text: G304
-      # The starter's Win32 security calls pass pointers through syscall.Proc.Call.
-      - path: ^windows/starter/host/statedir_windows(_test)?\.go$
-        linters: [gosec]
-        text: G103
       # Tests read the fixture files they wrote to their own temporary directory.
       - path: _test\.go$
         linters: [gosec]
@@ -144,15 +140,9 @@ linters:
       - path: ^backend/api/error_mapping_contract_test\.go$
         linters: [gocognit]
       - path: ^backend/api/fiskal/dsfinvk/mapper_test\.go$
-        linters: [cyclop]
-      - path: ^backend/api/fiskal/dsfinvk/mapper_test\.go$
-        linters: [gocognit]
-      - path: ^backend/api/fiskal/dsfinvk/mapper_test\.go$
-        linters: [unparam]
+        linters: [cyclop, gocognit, unparam]
       - path: ^backend/api/fiskal/setup/application/setup\.go$
-        linters: [cyclop]
-      - path: ^backend/api/fiskal/setup/application/setup\.go$
-        linters: [gocognit]
+        linters: [cyclop, gocognit]
       - path: ^backend/api/fiskal/setup/application/setup_test\.go$
         linters: [gocognit]
       - path: ^backend/api/fiskal/setup/http/command_handler\.go$
@@ -162,15 +152,9 @@ linters:
       - path: ^backend/api/fiskal/signatur/tse_signatur_worker\.go$
         linters: [depguard]
       - path: ^backend/api/fiskal/signatur/tse_signatur_worker_integration_test\.go$
-        linters: [cyclop]
-      - path: ^backend/api/fiskal/signatur/tse_signatur_worker_integration_test\.go$
-        linters: [gocognit]
+        linters: [cyclop, gocognit]
       - path: ^backend/api/fiskal/tse_live/tse_live_suite_integration_test\.go$
-        linters: [cyclop]
-      - path: ^backend/api/fiskal/tse_live/tse_live_suite_integration_test\.go$
-        linters: [funlen]
-      - path: ^backend/api/fiskal/tse_live/tse_live_suite_integration_test\.go$
-        linters: [gocognit]
+        linters: [cyclop, funlen, gocognit]
       - path: ^backend/api/kasse/direktverkauf/application/command\.go$
         linters: [depguard]
       - path: ^backend/api/kasse/direktverkauf/application/command_test\.go$
@@ -180,41 +164,25 @@ linters:
       - path: ^backend/api/kasse/kassenfehler/kassenfehler\.go$
         linters: [depguard]
       - path: ^backend/api/kasse/kassenfuehrung/application/command\.go$
-        linters: [cyclop]
-      - path: ^backend/api/kasse/kassenfuehrung/application/command\.go$
-        linters: [funlen]
-      - path: ^backend/api/kasse/kassenfuehrung/application/command\.go$
-        linters: [gocognit]
+        linters: [cyclop, funlen, gocognit]
       - path: ^backend/api/kasse/kassenfuehrung/application/kassenabschluss_test\.go$
         linters: [errchkjson]
       - path: ^backend/api/kasse/pfandrueckgabe/application/idempotenz_integration_test\.go$
-        linters: [gocognit]
-      - path: ^backend/api/kasse/pfandrueckgabe/application/idempotenz_integration_test\.go$
-        linters: [nilnil]
+        linters: [gocognit, nilnil]
       - path: ^backend/api/kasse/tischgeschaeft/application/command\.go$
         linters: [depguard]
       - path: ^backend/api/kasse/tischgeschaeft/application/command_umbuchung_test\.go$
-        linters: [cyclop]
-      - path: ^backend/api/kasse/tischgeschaeft/application/command_umbuchung_test\.go$
-        linters: [funlen]
-      - path: ^backend/api/kasse/tischgeschaeft/application/command_umbuchung_test\.go$
-        linters: [gocognit]
+        linters: [cyclop, funlen, gocognit]
       - path: ^backend/api/kasse/tischgeschaeft/application/idempotenz_integration_test\.go$
         linters: [gocognit]
       - path: ^backend/api/kasse/tischgeschaeft/application/parallelzugriff_integration_test\.go$
-        linters: [cyclop]
-      - path: ^backend/api/kasse/tischgeschaeft/application/parallelzugriff_integration_test\.go$
-        linters: [funlen]
-      - path: ^backend/api/kasse/tischgeschaeft/application/parallelzugriff_integration_test\.go$
-        linters: [gocognit]
+        linters: [cyclop, funlen, gocognit]
       - path: ^backend/api/kasse/tischgeschaeft/application/query\.go$
         linters: [depguard]
       - path: ^backend/api/kasse/tischgeschaeft/http/query_handler_test\.go$
         linters: [gocognit]
       - path: ^backend/api/middleware/middleware\.go$
-        linters: [contextcheck]
-      - path: ^backend/api/middleware/middleware\.go$
-        linters: [gocognit]
+        linters: [contextcheck, gocognit]
       - path: ^backend/api/reporting/application/query_export_konsistenz_test\.go$
         linters: [funlen]
       - path: ^backend/api/reporting/application/query\.go$
@@ -222,9 +190,7 @@ linters:
       - path: ^backend/api/reporting/application/query_test\.go$
         linters: [cyclop]
       - path: ^backend/api/reporting/http/query_handler_test\.go$
-        linters: [cyclop]
-      - path: ^backend/api/reporting/http/query_handler_test\.go$
-        linters: [gocognit]
+        linters: [cyclop, gocognit]
       - path: ^backend/api/schema_grenzen_test\.go$
         linters: [gocognit]
       - path: ^backend/api/stammdaten/produkt/application/command_test\.go$
@@ -234,9 +200,7 @@ linters:
       - path: ^backend/app/matrix_integration_test\.go$
         linters: [gocognit]
       - path: ^backend/bootstrap/bootstrap_test\.go$
-        linters: [cyclop]
-      - path: ^backend/bootstrap/bootstrap_test\.go$
-        linters: [gocognit]
+        linters: [cyclop, gocognit]
       - path: ^backend/db/db\.go$
         linters: [depguard]
       - path: ^backend/db/db_test\.go$
@@ -248,47 +212,29 @@ linters:
       - path: ^backend/domain/kasse/direktverkauf_test\.go$
         linters: [unparam]
       - path: ^backend/domain/kasse/event_json_contract_test\.go$
-        linters: [cyclop]
-      - path: ^backend/domain/kasse/event_json_contract_test\.go$
-        linters: [gocognit]
+        linters: [cyclop, gocognit]
       - path: ^backend/domain/kasse/fiskalische_projektion\.go$
-        linters: [cyclop]
-      - path: ^backend/domain/kasse/fiskalische_projektion\.go$
-        linters: [funlen]
-      - path: ^backend/domain/kasse/fiskalische_projektion\.go$
-        linters: [gocognit]
+        linters: [cyclop, funlen, gocognit]
       - path: ^backend/domain/kasse/fixtures_test\.go$
         linters: [unparam]
       - path: ^backend/domain/kasse/historie\.go$
-        linters: [cyclop]
-      - path: ^backend/domain/kasse/historie\.go$
-        linters: [gocognit]
+        linters: [cyclop, gocognit]
       - path: ^backend/domain/kasse/pfandrueckgabe_test\.go$
         linters: [cyclop]
       - path: ^backend/domain/kasse/replay_fuzz_test\.go$
         linters: [gocognit]
       - path: ^backend/domain/kasse/storno_aufteilung\.go$
-        linters: [cyclop]
-      - path: ^backend/domain/kasse/storno_aufteilung\.go$
-        linters: [gocognit]
+        linters: [cyclop, gocognit]
       - path: ^backend/domain/kasse/tagesabschluss_summen\.go$
-        linters: [cyclop]
-      - path: ^backend/domain/kasse/tagesabschluss_summen\.go$
-        linters: [gocognit]
+        linters: [cyclop, gocognit]
       - path: ^backend/domain/kasse/tisch_session\.go$
-        linters: [cyclop]
-      - path: ^backend/domain/kasse/tisch_session\.go$
-        linters: [funlen]
-      - path: ^backend/domain/kasse/tisch_session\.go$
-        linters: [gocognit]
+        linters: [cyclop, funlen, gocognit]
       - path: ^backend/domain/kasse/tisch_session_test\.go$
         linters: [funlen]
       - path: ^backend/domain/produkt/produkt\.go$
         linters: [forbidigo]
       - path: ^backend/domain/produkt/variante\.go$
-        linters: [forbidigo]
-      - path: ^backend/domain/produkt/variante\.go$
-        linters: [gocognit]
+        linters: [forbidigo, gocognit]
       - path: ^backend/domain/steuer/steuer_test\.go$
         linters: [gocognit]
       - path: ^backend/domain/tisch/tisch\.go$
@@ -301,26 +247,14 @@ linters:
         linters: [forbidigo]
       - path: ^backend/dsfinvkpruefung/indexxml\.go$
         linters: [musttag]
-      - path: ^backend/internal/tools/checklanguage/main\.go$
-        linters: [cyclop]
-      - path: ^backend/internal/tools/checklanguage/main\.go$
-        linters: [gocognit]
       - path: ^backend/repository/druckauftrag_repo/repo\.go$
         linters: [gocognit]
       - path: ^backend/repository/druckauftrag_repo/repo_integration_test\.go$
-        linters: [cyclop]
-      - path: ^backend/repository/druckauftrag_repo/repo_integration_test\.go$
-        linters: [gocognit]
+        linters: [cyclop, gocognit]
       - path: ^backend/repository/kassenjournal_repo/repo_integration_test\.go$
-        linters: [cyclop]
-      - path: ^backend/repository/kassenjournal_repo/repo_integration_test\.go$
-        linters: [funlen]
-      - path: ^backend/repository/kassenjournal_repo/repo_integration_test\.go$
-        linters: [unparam]
+        linters: [cyclop, funlen, unparam]
       - path: ^backend/repository/kassenjournal_repo/tisch_session\.go$
-        linters: [gocognit]
-      - path: ^backend/repository/kassenjournal_repo/tisch_session\.go$
-        linters: [musttag]
+        linters: [gocognit, musttag]
       - path: ^backend/repository/kassenjournal_repo/write\.go$
         linters: [cyclop]
       - path: ^backend/repository/kassensitzungen_repo/repo\.go$
@@ -332,75 +266,44 @@ linters:
       - path: ^backend/repository/repotest/kassensitzungen\.go$
         linters: [nilnil]
       - path: ^backend/repository/tse_repo/fiskaly_client_test\.go$
-        linters: [cyclop]
-      - path: ^backend/repository/tse_repo/fiskaly_client_test\.go$
-        linters: [gocognit]
+        linters: [cyclop, gocognit]
       - path: ^backend/repository/tse_repo/fiskaly_setup_live_integration_test\.go$
-        linters: [cyclop]
-      - path: ^backend/repository/tse_repo/fiskaly_setup_live_integration_test\.go$
-        linters: [funlen]
-      - path: ^backend/repository/tse_repo/fiskaly_setup_live_integration_test\.go$
-        linters: [gocognit]
+        linters: [cyclop, funlen, gocognit]
       - path: ^backend/repository/tse_repo/fiskaly_setup_test\.go$
-        linters: [cyclop]
-      - path: ^backend/repository/tse_repo/fiskaly_setup_test\.go$
-        linters: [gocognit]
+        linters: [cyclop, gocognit]
       - path: ^backend/repository/tse_repo/fiskaly_transport\.go$
-        linters: [cyclop]
-      - path: ^backend/repository/tse_repo/fiskaly_transport\.go$
-        linters: [gocognit]
+        linters: [cyclop, gocognit]
       - path: ^backend/repository/tse_repo/repo\.go$
         linters: [nilnil]
       - path: ^backend/seed/bondruck\.go$
         linters: [gocognit]
       - path: ^backend/seed/bondruck_test\.go$
-        linters: [cyclop]
-      - path: ^backend/seed/bondruck_test\.go$
-        linters: [funlen]
-      - path: ^backend/seed/bondruck_test\.go$
-        linters: [gocognit]
+        linters: [cyclop, funlen, gocognit]
       - path: ^backend/seed/engine_test\.go$
-        linters: [cyclop]
-      - path: ^backend/seed/engine_test\.go$
-        linters: [gocognit]
+        linters: [cyclop, gocognit]
       - path: ^backend/seed/faketse_test\.go$
-        linters: [cyclop]
-      - path: ^backend/seed/faketse_test\.go$
-        linters: [funlen]
-      - path: ^backend/seed/faketse_test\.go$
-        linters: [gocognit]
+        linters: [cyclop, funlen, gocognit]
       - path: ^backend/seed/seed_integration_test\.go$
-        linters: [cyclop]
-      - path: ^backend/seed/seed_integration_test\.go$
-        linters: [funlen]
-      - path: ^backend/seed/seed_integration_test\.go$
-        linters: [gocognit]
+        linters: [cyclop, funlen, gocognit]
       - path: ^backend/seed/writer\.go$
-        linters: [cyclop]
-      - path: ^backend/seed/writer\.go$
-        linters: [depguard]
-      - path: ^backend/seed/writer\.go$
-        linters: [gocognit]
+        linters: [cyclop, depguard, gocognit]
       - path: ^resolver/main_test\.go$
         linters: [gocognit]
       - path: ^windows/einzeldatei/internal/layout/layout_test\.go$
         linters: [gocognit]
       - path: ^windows/einzeldatei/main\.go$
-        linters: [contextcheck]
-      - path: ^windows/einzeldatei/main\.go$
-        linters: [cyclop]
-      - path: ^windows/einzeldatei/main\.go$
-        linters: [funlen]
-      - path: ^windows/einzeldatei/main\.go$
-        linters: [gocognit]
+        linters: [contextcheck, cyclop, funlen, gocognit]
       - path: ^windows/relay/main\.go$
-        linters: [errchkjson]
-      - path: ^windows/relay/main\.go$
-        linters: [gocognit]
+        linters: [errchkjson, gocognit]
       - path: ^windows/relay/main_test\.go$
         linters: [gocognit]
       - path: ^windows/starter/main\.go$
         linters: [gocognit]
+
+# The default caps would hide every further finding of a linter behind the first 50, or 3 of one text.
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
 
 formatters:
   enable:
