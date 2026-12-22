@@ -1,9 +1,12 @@
 node_modules
 dist
+.astro
+playwright-report
+test-results
+blob-report
+coverage
 
 pnpm-lock.yaml
-yarn.lock
-package-lock.json
 
 # Generated / vendored, not owned by this repo's style
 backend/sqlc/dbgen

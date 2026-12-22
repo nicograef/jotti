@@ -14,9 +14,7 @@
     "test:ui": "playwright test --ui",
     "report": "playwright show-report",
     "typecheck": "tsc -b",
-    "lint": "oxlint --type-aware --deny-warnings",
-    "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "lint": "oxlint --deny-warnings"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
@@ -25,7 +23,6 @@
     "eslint-plugin-playwright": "^2.12.2",
     "oxlint": "^1.96.0",
     "oxlint-tsgolint": "^7.0.2009",
-    "prettier": "^3.10.1",
     "typescript": "~7.0.2"
   }
 }

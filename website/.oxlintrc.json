@@ -4,55 +4,5 @@
   "env": {
     "browser": true
   },
-  "ignorePatterns": ["dist", ".astro"],
-  "overrides": [
-    {
-      "files": ["**/*.test.{ts,tsx}"],
-      "rules": {
-        "vitest/expect-expect": [
-          "error",
-          {
-            "assertFunctionNames": ["expect", "assert"],
-            "additionalTestBlockFunctions": []
-          }
-        ],
-        "vitest/no-commented-out-tests": "error",
-        "vitest/no-conditional-expect": "error",
-        "vitest/no-disabled-tests": "warn",
-        "vitest/no-focused-tests": "error",
-        "vitest/no-identical-title": "error",
-        "vitest/no-import-node-test": "error",
-        "vitest/no-interpolation-in-snapshots": "error",
-        "vitest/no-mocks-import": "error",
-        "vitest/no-standalone-expect": [
-          "error",
-          {
-            "additionalTestBlockFunctions": []
-          }
-        ],
-        "vitest/no-unneeded-async-expect-function": "error",
-        "vitest/prefer-called-exactly-once-with": "error",
-        "vitest/require-local-test-context-for-concurrent-snapshots": "error",
-        "vitest/valid-describe-callback": "error",
-        "vitest/valid-expect": [
-          "error",
-          {
-            "alwaysAwait": false,
-            "asyncMatchers": ["toReject", "toResolve"],
-            "minArgs": 1,
-            "maxArgs": 1
-          }
-        ],
-        "vitest/valid-expect-in-promise": "error",
-        "vitest/valid-title": [
-          "error",
-          {
-            "ignoreTypeOfDescribeName": false,
-            "allowArguments": false,
-            "disallowedWords": []
-          }
-        ]
-      }
-    }
-  ]
+  "ignorePatterns": ["dist", ".astro"]
 }

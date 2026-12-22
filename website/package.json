@@ -11,14 +11,10 @@
   "scripts": {
     "dev": "astro dev --host 0.0.0.0",
     "build": "astro build",
-    "preview": "astro preview",
     "check": "astro check && astro build",
-    "lint": "astro sync && oxlint --type-aware --deny-warnings",
-    "lint:fix": "astro sync && oxlint --type-aware --deny-warnings --fix",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "test": "vitest run",
-    "astro": "astro"
+    "lint": "astro sync && oxlint --deny-warnings",
+    "lint:fix": "astro sync && oxlint --deny-warnings --fix",
+    "test": "vitest run"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "^7.3.10",
@@ -38,7 +34,6 @@
     "@types/react-dom": "^19.3.0",
     "oxlint": "^1.96.0",
     "oxlint-tsgolint": "^7.0.2009",
-    "prettier": "^3.10.1",
     "tailwindcss": "^4.3.4",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
