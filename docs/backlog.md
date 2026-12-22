@@ -82,3 +82,5 @@ Offene Produktentscheidungen und Folgekandidaten ohne Release-Bezug.
 - [ ] DSFinV-K 3.0: Der Export folgt der DSFinV-K 2.4. Version 3.0 gilt für Aufzeichnungen nach dem
       31.12.2028 und ist nach dem 31.12.2027 wahlweise anwendbar (BMF 30.10.2026). 2.4 gegen 3.0
       abgleichen, Einstieg ist der Änderungsnachweis. Danach ein PRD für die Migration schreiben.
+- [ ] Devcontainer: Image und Features folgen dem Handbuch, ein Build damit steht aus. Einmal bauen und
+      `make check-all` darin laufen lassen.

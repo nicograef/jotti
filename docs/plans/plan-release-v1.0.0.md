@@ -39,6 +39,9 @@ Usability mit echten Vereinshelfern und die Abnahme-Entscheidungen selbst.
       unter `dist/`; ZIP auf dem echten Windows-Rechner entpacken und bis zum ersten Login
       smoke-testen. Der API-Roundtrip auf Linux-Hosts läuft bereits über
       `scripts/ops-smoke.sh install`; hier zählt nur der reale Windows-Start.
+- [ ] `jotti-restore.cmd` auf dem Windows-Rechner: eine Sicherung aus v0.18.0 über einen neueren
+      Stand zurückspielen, danach mit der `jotti-start.exe` aus v0.18.0 starten. Die CI prüft diesen
+      Weg nur unter Linux (Job `upgrade-path`).
 
 ### Block C: fiskaly-Konto und TSE-Inbetriebnahme
 
@@ -69,6 +72,8 @@ Setup-Wizard-Durchlauf oben.
 
 - [ ] `make prod-restore` destruktiv einmal geprüft (mit Bestätigung). Bewusst nicht in
       `scripts/ops-smoke.sh`, weil destruktiv.
+- [ ] `scripts/prod-harden.sh` auf dem frischen Server ausführen; danach sind SSH und die Kasse erreichbar.
+- [ ] `make rocks-reset-and-seed` auf jotti.rocks ausführen; danach meldet sich die Demo-App an.
 - [ ] TLS/Let's Encrypt live grün auf dem produktiv genutzten Host (lokale LAN-Infra bereits E2E
       verifiziert, hier nur Regressionscheck gegen den echten Domain-Namen).
       `prod-init`/`prod-update`/`prod-backup`/`prod-backup-verify` inkl. Security-Header und
