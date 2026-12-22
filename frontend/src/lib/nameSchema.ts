@@ -7,6 +7,6 @@ export function createNameSchema(maxLength: number) {
   return z
     .string()
     .trim()
-    .min(3, { message: 'Das sieht nicht nach einem echten Namen aus.' })
-    .max(maxLength, { message: 'Der Name ist zu lang.' })
+    .min(3, { error: 'Das sieht nicht nach einem echten Namen aus.' })
+    .max(maxLength, { error: 'Der Name ist zu lang.' })
 }

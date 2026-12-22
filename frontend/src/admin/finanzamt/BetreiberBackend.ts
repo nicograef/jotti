@@ -8,7 +8,7 @@ const optionalesFeld = (max: number, message: string) =>
   z
     .string()
     .trim()
-    .max(max, { message })
+    .max(max, { error: message })
     .nullable()
     .transform((wert) => (wert === '' ? null : wert))
 
@@ -18,23 +18,23 @@ export const BetreiberEingabeSchema = z.object({
   vereinsname: z
     .string()
     .trim()
-    .min(1, { message: 'Vereinsname ist erforderlich.' })
-    .max(60, { message: 'Der Vereinsname ist zu lang.' }),
+    .min(1, { error: 'Vereinsname ist erforderlich.' })
+    .max(60, { error: 'Der Vereinsname ist zu lang.' }),
   strasse: z
     .string()
     .trim()
-    .min(1, { message: 'Straße ist erforderlich.' })
-    .max(60, { message: 'Die Straße ist zu lang.' }),
+    .min(1, { error: 'Straße ist erforderlich.' })
+    .max(60, { error: 'Die Straße ist zu lang.' }),
   plz: z
     .string()
     .trim()
-    .min(1, { message: 'PLZ ist erforderlich.' })
-    .max(10, { message: 'Die PLZ ist zu lang.' }),
+    .min(1, { error: 'PLZ ist erforderlich.' })
+    .max(10, { error: 'Die PLZ ist zu lang.' }),
   ort: z
     .string()
     .trim()
-    .min(1, { message: 'Ort ist erforderlich.' })
-    .max(62, { message: 'Der Ort ist zu lang.' }),
+    .min(1, { error: 'Ort ist erforderlich.' })
+    .max(62, { error: 'Der Ort ist zu lang.' }),
   steuernummer: optionalesFeld(20, 'Die Steuernummer ist zu lang.'),
   ustId: optionalesFeld(15, 'Die USt-ID ist zu lang.'),
 })

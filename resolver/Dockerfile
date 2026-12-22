@@ -12,7 +12,7 @@ COPY . .
 
 RUN go build -o /go/bin/jotti-resolver .
 
-FROM alpine:3.24
+FROM alpine:3.25
 
 RUN addgroup -S jotti && adduser -S -G jotti jotti
 

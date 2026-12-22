@@ -14,23 +14,23 @@ export const UserRoleSchema = z.enum(UserRole)
 export const UsernameSchema = z
   .string()
   .trim()
-  .min(3, { message: 'Benutzername muss mindestens 3 Zeichen lang sein.' })
-  .max(20, { message: 'Benutzername darf maximal 20 Zeichen lang sein.' })
+  .min(3, { error: 'Benutzername muss mindestens 3 Zeichen lang sein.' })
+  .max(20, { error: 'Benutzername darf maximal 20 Zeichen lang sein.' })
   .regex(/^[a-z0-9]+$/, {
-    message: 'Benutzername darf nur aus Kleinbuchstaben und Zahlen bestehen.',
+    error: 'Benutzername darf nur aus Kleinbuchstaben und Zahlen bestehen.',
   })
 
 export const PasswordSchema = z
   .string()
   .trim()
-  .min(6, { message: 'Passwort muss mindestens 6 Zeichen lang sein.' })
-  .max(72, { message: 'Passwort darf maximal 72 Zeichen lang sein.' })
+  .min(6, { error: 'Passwort muss mindestens 6 Zeichen lang sein.' })
+  .max(72, { error: 'Passwort darf maximal 72 Zeichen lang sein.' })
 
 export const OnetimePasswordSchema = z
   .string()
   .trim()
   .regex(/^\d{6}$/, {
-    message: 'Das Einmalpasswort besteht aus genau 6 Ziffern.',
+    error: 'Das Einmalpasswort besteht aus genau 6 Ziffern.',
   })
 
 // Normalizes free input to a valid username (lower case, no spaces, umlauts spelled out, rest removed),

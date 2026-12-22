@@ -5,7 +5,7 @@ export { cn } from 'cn'
 export const DateStringSchema = z
   .string()
   .refine((date) => !isNaN(Date.parse(date)), {
-    message: 'Ungültiges Datumsformat',
+    error: 'Ungültiges Datumsformat',
   })
 
 export function formatCents(cents: number): string {

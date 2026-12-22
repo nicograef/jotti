@@ -26,7 +26,7 @@ export type KassensitzungStatus =
 
 // Das Backend zählt beide Grenzen in Zeichen.
 export const BezeichnungSchema = maxZeichen(
-  z.string().min(1, { message: 'Bezeichnung ist erforderlich.' }),
+  z.string().min(1, { error: 'Bezeichnung ist erforderlich.' }),
   200,
   'Bezeichnung darf maximal 200 Zeichen lang sein.',
 )
@@ -34,7 +34,7 @@ export const BezeichnungSchema = maxZeichen(
 export const BetragCentsSchema = z
   .number()
   .int()
-  .gte(0, { message: 'Betrag muss mindestens 0 Cent sein.' })
+  .gte(0, { error: 'Betrag muss mindestens 0 Cent sein.' })
 
 export const KommentarSchema = maxZeichen(
   minZeichen(z.string(), 3, 'Kommentar muss mindestens 3 Zeichen lang sein.'),

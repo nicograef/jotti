@@ -1,4 +1,4 @@
-FROM alpine:3.24
+FROM alpine:3.25
 
 ARG MIGRATE_VERSION=v4.20.1
 # From sha256sum.txt of the release; bump it together with MIGRATE_VERSION.

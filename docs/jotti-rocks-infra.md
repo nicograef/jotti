@@ -179,7 +179,7 @@ der auf dem VPS entsprechen.
 ```bash
 sqlite3 /media/<platte>/jotti-rocks/acme-dns-<Zeitstempel>.db \
   "PRAGMA integrity_check; SELECT count(*) FROM records;"
-ssh jotti.rocks 'docker run --rm -v jotti_acme-dns-data:/data:ro alpine:3.24 sh -c \
+ssh jotti.rocks 'docker run --rm -v jotti_acme-dns-data:/data:ro alpine:3.25 sh -c \
   "apk add --no-cache -q sqlite && sqlite3 -readonly /data/acme-dns.db \"SELECT count(*) FROM records;\""'
 ```
 

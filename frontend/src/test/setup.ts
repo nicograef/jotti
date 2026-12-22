@@ -1,8 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 
-// jsdom lacks window.matchMedia, which useIsMobile subscribes to; the hook reads
-// window.innerWidth instead (set it with setViewportWidth). Reduced motion reports
-// as active, so useCountUp returns its end value at once.
+// Replaces jsdom's window.matchMedia: reduced motion reports as active, so useCountUp
+// returns its end value at once. useIsMobile only subscribes; set its width with setViewportWidth.
 class FakeMediaQueryList extends EventTarget implements MediaQueryList {
   readonly matches: boolean
   readonly media: string
@@ -24,7 +23,7 @@ class FakeMediaQueryList extends EventTarget implements MediaQueryList {
   }
 }
 
-if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
+if (typeof window !== 'undefined') {
   window.matchMedia = (query: string): MediaQueryList =>
     new FakeMediaQueryList(query)
 }
@@ -49,17 +48,9 @@ if (typeof globalThis.ResizeObserver !== 'function') {
   globalThis.ResizeObserver = NoopResizeObserver
 }
 
-// jsdom lacks pointer capture and scrollIntoView, which Radix Select calls when
-// it opens and focuses an option; without a layout engine both have no effect.
-interface RadixSelectElement {
-  hasPointerCapture?: (pointerId: number) => boolean
-  releasePointerCapture?: (pointerId: number) => void
-  scrollIntoView?: () => void
-}
-
+// jsdom lacks scrollIntoView, which Radix Select calls when it focuses an option;
+// without a layout engine it has no effect.
 if (typeof Element !== 'undefined') {
-  const proto: RadixSelectElement = Element.prototype
-  proto.hasPointerCapture ??= () => false
-  proto.releasePointerCapture ??= () => undefined
+  const proto: { scrollIntoView?: () => void } = Element.prototype
   proto.scrollIntoView ??= () => undefined
 }

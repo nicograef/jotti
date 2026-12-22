@@ -16,9 +16,9 @@ export function kuerzeAufZeichen(text: string, max: number): string {
 }
 
 export function minZeichen(schema: z.ZodString, min: number, message?: string) {
-  return schema.refine((text) => zeichenAnzahl(text) >= min, { message })
+  return schema.refine((text) => zeichenAnzahl(text) >= min, { error: message })
 }
 
 export function maxZeichen(schema: z.ZodString, max: number, message?: string) {
-  return schema.refine((text) => zeichenAnzahl(text) <= max, { message })
+  return schema.refine((text) => zeichenAnzahl(text) <= max, { error: message })
 }

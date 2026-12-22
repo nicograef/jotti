@@ -18,8 +18,8 @@ export const NameEingabeSchema = createNameSchema(100)
 export const PreisCentsEingabeSchema = z
   .number()
   .int()
-  .min(1, { message: 'Preis muss mindestens 1 Cent betragen.' })
-  .max(99999, { message: 'Preis darf maximal 999,99 € betragen.' })
+  .min(1, { error: 'Preis muss mindestens 1 Cent betragen.' })
+  .max(99999, { error: 'Preis darf maximal 999,99 € betragen.' })
 
 export function defaultSteuersatzByKategorie(kategorie: Kategorie): Steuersatz {
   if (kategorie === Kategorie.ESSEN) {

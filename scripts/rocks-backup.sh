@@ -67,7 +67,7 @@ REMOTE_UID_GID="$(remote sh -c 'echo "$(id -u):$(id -g)"')"
 info "Taking an online backup of $VOLUME on $HOST ..."
 CHECK="$(remote docker run --rm \
   -v "$VOLUME:/data:ro" -v "$REMOTE_TMP:/out" \
-  alpine:3.24 sh -c "apk add --no-cache -q sqlite \
+  alpine:3.25 sh -c "apk add --no-cache -q sqlite \
     && sqlite3 -readonly /data/acme-dns.db '.backup /out/acme-dns.db' \
     && chown $REMOTE_UID_GID /out/acme-dns.db \
     && sqlite3 /out/acme-dns.db 'PRAGMA integrity_check;'")"
