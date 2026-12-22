@@ -3,7 +3,7 @@
 // src/components/LiveDemo.tsx.
 // Beträge sind immer int in Cent, niemals Floats (Projektregel).
 
-export interface DemoVariant {
+interface DemoVariant {
   id: number
   name: string
   priceCents: number
@@ -81,7 +81,7 @@ export function formatEuro(cents: number): string {
   return `${(cents / 100).toFixed(2).replace('.', ',')}\u00A0€`
 }
 
-export type DemoStep =
+type DemoStep =
   { action: 'add'; variantId: number } | { action: 'pay' } | { action: 'reset' }
 
 // Endsumme vor dem Kassieren: 350 + 400 + 400 + 300 = 1450 Cent = 14,50 €.
@@ -104,7 +104,7 @@ export function stepDelayMs(index: number): number {
 }
 
 // stopped = dauerhaft aus nach manueller Interaktion; done = Skript abgespielt.
-export type AutoStatus = 'idle' | 'running' | 'stopped' | 'done'
+type AutoStatus = 'idle' | 'running' | 'stopped' | 'done'
 
 export interface DemoState {
   cart: Cart

@@ -21,7 +21,7 @@ export const SetPasswordSchema = z.object({
   onetimePassword: OnetimePasswordSchema,
 })
 
-export class AuthBackend {
+class AuthBackend {
   private readonly backend: BackendClient
 
   constructor(backend: BackendClient) {

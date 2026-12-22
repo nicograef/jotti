@@ -6,7 +6,7 @@ import type { BackendClient } from '@/lib/Backend'
 
 // eingereiht = Druckauftrag angelegt; ausstehend = die TSE-Signatur fehlt noch,
 // es entstand kein Druckauftrag — derselbe Endpunkt wird erneut aufgerufen.
-export const BelegStatusSchema = z.enum(['eingereiht', 'ausstehend'])
+const BelegStatusSchema = z.enum(['eingereiht', 'ausstehend'])
 export type BelegStatus = z.infer<typeof BelegStatusSchema>
 
 const BelegDruckenResponseSchema = z.object({

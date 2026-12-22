@@ -1,3 +1,8 @@
 allowBuilds:
   sharp: true
   esbuild: true
+# astro2tsx loads @emnapi/runtime without declaring it; it must match its @emnapi/core.
+packageExtensions:
+  '@astrojs/astro2tsx@0.1.2':
+    dependencies:
+      '@emnapi/runtime': 1.11.3

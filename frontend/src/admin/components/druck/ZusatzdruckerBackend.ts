@@ -22,7 +22,7 @@ const ZugeordnetesProduktSchema = z.object({
   name: z.string(),
 })
 
-export const ZusatzdruckerSchema = z.object({
+const ZusatzdruckerSchema = z.object({
   id: ZusatzdruckerIdSchema,
   name: ZusatzdruckerNameSchema,
   druckerIp: DruckerIpSchema,

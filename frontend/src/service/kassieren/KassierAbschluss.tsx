@@ -25,7 +25,7 @@ import type { PfandVerrechnung as PfandVerrechnungEingabe } from '../schemas'
 import { BarzahlungFelder } from './BarzahlungFelder'
 
 // Was der Kauf zusätzlich zu seinen Positionen bucht; `pfand` fehlt ohne Pfand.
-export interface KassierEingabe {
+interface KassierEingabe {
   kommentar: string
   pfand?: PfandVerrechnungEingabe
 }

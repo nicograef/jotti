@@ -14,15 +14,25 @@
     "test:ui": "playwright test --ui",
     "report": "playwright show-report",
     "typecheck": "tsc -b",
-    "lint": "oxlint --deny-warnings"
+    "lint": "oxlint --deny-warnings",
+    "knip": "knip"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "1.65.1",
     "@types/node": "26.6.11",
     "eslint-plugin-playwright": "^2.12.2",
+    "knip": "^6.57.0",
     "oxlint": "^1.96.0",
     "oxlint-tsgolint": "^7.0.2009",
     "typescript": "~7.0.2"
+  },
+  "knip": {
+    "entry": [
+      "website/screenshots.mjs"
+    ],
+    "ignoreBinaries": [
+      "make"
+    ]
   }
 }

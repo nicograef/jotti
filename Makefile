@@ -295,12 +295,12 @@ check-format: ## Repo-weite Prettier-Formatierung prüfen (ts, tsx, js, mjs, cjs
 	cd frontend && pnpm install --frozen-lockfile
 	frontend/node_modules/.bin/prettier --check $(PRETTIER_GLOB)
 
-check-frontend: ## Frontend komplett prüfen (Typen, Lint, Test, Build)
+check-frontend: ## Frontend komplett prüfen (Typen, Lint, knip, Test, Build)
 	cd frontend && pnpm install --frozen-lockfile
-	cd frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build
+	cd frontend && pnpm typecheck && pnpm lint && pnpm knip && pnpm test && pnpm build
 
-check-e2e: ## E2E-Suite prüfen (Typen, Lint, ohne Stack)
-	cd e2e && pnpm install --frozen-lockfile && pnpm typecheck && pnpm lint
+check-e2e: ## E2E-Suite prüfen (Typen, Lint, knip, ohne Stack)
+	cd e2e && pnpm install --frozen-lockfile && pnpm typecheck && pnpm lint && pnpm knip
 
 check-scripts: ## Skripte prüfen (shellcheck, Tests von scripts/crm und scripts/lib.sh)
 	shellcheck -x scripts/*.sh
@@ -396,8 +396,8 @@ website-dev: ## Astro Dev-Server starten (http://localhost:4321), liest docs/ li
 website-build: ## Website bauen (Astro Build → website/dist)
 	cd website && pnpm build
 
-check-website: ## Website prüfen (Lint, Vitest, astro check, Build)
-	cd website && pnpm install --frozen-lockfile && pnpm lint && pnpm test && pnpm check
+check-website: ## Website prüfen (Lint, knip, Vitest, astro check, Build)
+	cd website && pnpm install --frozen-lockfile && pnpm lint && pnpm knip && pnpm test && pnpm check
 
 # Port des selbst gestarteten Screenshot-Stacks (parametrierbar für parallele Läufe).
 E2E_SCREENSHOT_PORT ?= 8080

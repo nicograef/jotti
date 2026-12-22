@@ -16,8 +16,8 @@ export interface SeedZugangsdaten {
 
 // Admins landen auf der Auswertung. Servicekräfte und Serviceleitung landen
 // im zuletzt genutzten Arbeitsmodus (frischer Browser: Tischauswahl).
-export const STARTSEITE_ADMIN = /\/admin\/auswertung$/
-export const STARTSEITE_SERVICE = /\/service\/(tische|direktverkauf)$/
+const STARTSEITE_ADMIN = /\/admin\/auswertung$/
+const STARTSEITE_SERVICE = /\/service\/(tische|direktverkauf)$/
 
 // Antwort von POST /api/test/reset-and-seed — keine Zugangsdaten hart kodieren.
 type SeedAntwort = Record<
