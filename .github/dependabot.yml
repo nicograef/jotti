@@ -15,97 +15,42 @@ updates:
         patterns:
           - '*'
 
+  # windows/relay and windows/starter have no dependencies. windows/einzeldatei replaces backend and
+  # reverse-proxy: when a bump changes their graph, run `go mod tidy` there on the PR.
   - package-ecosystem: 'gomod'
-    directory: '/backend'
+    directories:
+      - '/backend'
+      - '/resolver'
+      - '/reverse-proxy'
+      - '/windows/einzeldatei'
     schedule:
       interval: 'monthly'
     groups:
-      backend-gomod:
+      gomod:
         patterns:
           - '*'
-
-  - package-ecosystem: 'gomod'
-    directory: '/resolver'
-    schedule:
-      interval: 'monthly'
-    groups:
-      resolver-gomod:
-        patterns:
-          - '*'
-
-  - package-ecosystem: 'gomod'
-    directory: '/reverse-proxy'
-    schedule:
-      interval: 'monthly'
-    groups:
-      reverse-proxy-gomod:
-        patterns:
-          - '*'
-
-  - package-ecosystem: 'gomod'
-    directory: '/windows/relay'
-    schedule:
-      interval: 'monthly'
-    groups:
-      relay-gomod:
-        patterns:
-          - '*'
-
-  - package-ecosystem: 'gomod'
-    directory: '/windows/starter'
-    schedule:
-      interval: 'monthly'
-    groups:
-      starter-gomod:
-        patterns:
-          - '*'
-
-  # Caddy and its two modules stay on the versions reverse-proxy/Dockerfile builds; they
-  # are bumped by hand with the caddy image bump of the docker group below.
-  # golang-migrate likewise stays on MIGRATE_VERSION of the migrate image and of
-  # scripts/setup-dev-tools.sh; bump all three by hand together.
-  - package-ecosystem: 'gomod'
-    directory: '/windows/einzeldatei'
-    schedule:
-      interval: 'monthly'
-    groups:
-      einzeldatei-gomod:
-        patterns:
-          - '*'
+    # Caddy and its two modules follow reverse-proxy/Dockerfile, golang-migrate follows MIGRATE_VERSION in
+    # database/migrate/Dockerfile and scripts/setup-dev-tools.sh. Bump each by hand with its counterpart.
     ignore:
       - dependency-name: 'github.com/caddyserver/caddy/v2'
       - dependency-name: 'github.com/caddy-dns/acmedns'
       - dependency-name: 'github.com/mholt/caddy-ratelimit'
       - dependency-name: 'github.com/golang-migrate/migrate/v4'
 
-  # scripts/check-pins.sh requires one prettier and one typescript version across
-  # frontend and e2e, so group-by bumps each of them in both in one PR.
+  # scripts/check-pins.sh requires one packageManager across frontend, e2e and website.
   - package-ecosystem: 'npm'
     directories:
       - '/frontend'
       - '/e2e'
+      - '/website'
     schedule:
       interval: 'monthly'
     groups:
-      node-tools:
-        patterns:
-          - 'prettier'
-          - 'typescript'
-        group-by: dependency-name
-      frontend-e2e-npm:
+      npm:
         patterns:
           - '*'
-
-  - package-ecosystem: 'npm'
-    directory: '/website'
-    schedule:
-      interval: 'monthly'
-    groups:
-      website-npm:
-        patterns:
-          - '*'
-    # TypeScript stays on 6.x until astro check supports TypeScript 7; it refuses
-    # 7.0 (peer typescript ^5.0.0 || ^6.0.0). Minor and patch updates stay allowed.
+    # The website stays on TypeScript 6 until astro check supports 7 (peer typescript ^5.0.0 || ^6.0.0).
+    # The ignore also holds back majors in frontend and e2e.
     ignore:
       - dependency-name: 'typescript'
         update-types: ['version-update:semver-major']
@@ -123,9 +68,10 @@ updates:
       - '/reverse-proxy'
     multi-ecosystem-group: 'docker'
     patterns: ['*']
-    # Node is only a build tool in the images; stay on the Active LTS (24) until
-    # the next LTS line is out. Minor and patch stay allowed.
+    # The Node major follows .node-version, the golang minor the go directive of go.mod and go.work.
     ignore:
+      - dependency-name: 'golang'
+        update-types: ['version-update:semver-minor']
       - dependency-name: 'node'
         update-types: ['version-update:semver-major']
       - dependency-name: 'postgres'
@@ -134,8 +80,10 @@ updates:
     directory: '/'
     multi-ecosystem-group: 'docker'
     patterns: ['*']
-    # Node and Postgres as above.
+    # As above.
     ignore:
+      - dependency-name: 'golang'
+        update-types: ['version-update:semver-minor']
       - dependency-name: 'node'
         update-types: ['version-update:semver-major']
       - dependency-name: 'postgres'

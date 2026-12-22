@@ -3,9 +3,8 @@ name: Release
 # Produktweite SemVer-Tags (vX.Y.Z) auf main sind der einzige Publish-Mechanismus:
 # Tag-Push baut, smoke-testet, pusht die Images nach GHCR und veröffentlicht das
 # Windows-ZIP; Dispatch ist ein Dry-Run (Version dev-<shortsha>) ohne Publish.
-# Kein Test-Rerun: die CI war auf dem getaggten Commit bereits grün; geprüft wird
-# nur, was sie nicht abdeckt — der Stack aus docker-compose.release.yml und
-# /api/health.
+# Zuerst prüft der Job `ci` alle Bereiche des Commits; erst danach baut `release`
+# und testet, was die CI nicht abdeckt: den Stack aus docker-compose.release.yml.
 
 on:
   push:
@@ -23,7 +22,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  ci:
+    # actionlint 1.7.12 rejects the $/ self-repository form zizmor suggests.
+    uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository]
+    with:
+      all: true
+
   release:
+    needs: ci
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -136,10 +142,7 @@ jobs:
           echo "Smoke-Test fehlgeschlagen: /api/health wurde nicht healthy."
           exit 1
 
-      # Backup- und Verify-Pfad Ende-zu-Ende gegen den laufenden Release-Stack;
-      # der Restore-Pfad bleibt bewusst unautomatisiert (sein psql-Kern ist mit
-      # dem Verify identisch). Der Verify bekommt den Dump explizit übergeben,
-      # nicht „neuester im Verzeichnis".
+      # The upgrade-path job of ci.yml covers the restore over an upgraded database.
       # prod-backup-verify.sh fails on an empty kassenjournal; the demo seed
       # gives the fresh stack events to back up.
       - name: Smoke test — seed demo data

@@ -1,6 +1,6 @@
 # The `changes` job runs scripts/changed-areas.sh over scripts/areas, the map `make check` reads,
 # and each area job runs only when its area changed. A push diffs against its `before` commit.
-# The schedule and a manual dispatch run every area.
+# The schedule, a manual dispatch and release.yml's call run every area.
 name: CI
 
 # Every push on any branch, so a feature branch is measured while it is still a branch.
@@ -14,8 +14,13 @@ on:
   # Advisories and gitleaks rules change without a code change; the schedule runs every area.
   schedule:
     - cron: '0 4 * * 1'
-  # A full run of every job on one commit; make prod-release requires one on the tag commit.
   workflow_dispatch:
+  # release.yml calls this workflow with all: true, so a release never rests on a scoped run.
+  workflow_call:
+    inputs:
+      all:
+        type: boolean
+        default: false
 
 # Least-privilege token; a job that needs more requests its scopes at job level.
 permissions:
@@ -43,7 +48,6 @@ jobs:
       windows: ${{ steps.areas.outputs.windows == 'true' }}
       einzeldatei: ${{ steps.areas.outputs.einzeldatei == 'true' }}
       website: ${{ steps.areas.outputs.website == 'true' }}
-      scripts: ${{ steps.areas.outputs.scripts == 'true' }}
       e2e: ${{ steps.areas.outputs.e2e == 'true' }}
       ci: ${{ steps.areas.outputs.ci == 'true' }}
       golangci-lint: ${{ steps.lint-version.outputs.version }}
@@ -65,20 +69,18 @@ jobs:
         id: areas
         shell: bash
         env:
-          ALL: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+          ALL: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || inputs.all == true }}
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: |
           if [ "$ALL" = true ]; then set -- --all; else set -- --base "$BASE"; fi
           scripts/changed-areas.sh "$@" | sed 's/$/=true/' | tee -a "$GITHUB_OUTPUT"
 
+  # sqlc reads the queries and database/migrations, so database/** changes run this job too.
   backend-ci:
     needs: changes
     if: ${{ (needs.changes.outputs.backend == 'true') || (needs.changes.outputs.database == 'true') || (needs.changes.outputs.ci == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: ./backend
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -87,143 +89,47 @@ jobs:
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
-
-      - name: Download dependencies
-        run: go mod download
-
-      - name: Verify dependencies
-        run: go mod verify
-
-      - name: Check go.mod tidiness
-        run: go mod tidy -diff
-
-      - name: Vet and check format
-        working-directory: .
-        run: make lint-backend
-
-      # sqlc reads the queries and database/migrations, so database/** changes
-      # run this job too.
-      - name: Check generated sqlc code
-        working-directory: .
-        run: make check-sqlc
-
-      - name: Build
-        run: go build -v ./...
-
-      - name: Test
-        run: go test -count=1 -shuffle=on -v -race -coverprofile=coverage.out ./...
-
-      - name: Report test coverage
-        run: |
-          go tool cover -func=coverage.out
-          COVERAGE=$(go tool cover -func=coverage.out | grep total | awk '{print $3}')
-          echo "Total coverage: ${COVERAGE}"
-
-  backend-golangci:
-    needs: changes
-    if: ${{ (needs.changes.outputs.backend == 'true') || (needs.changes.outputs.ci == 'true') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: ./backend
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
-
-      - name: golangci-lint
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
-        with:
-          version: ${{ needs.changes.outputs.golangci-lint }}
-          # go install through the module proxy retries; the binary download does not.
-          install-mode: goinstall
-          working-directory: ./backend
-
-  resolver-ci:
-    needs: changes
-    if: ${{ (needs.changes.outputs.resolver == 'true') || (needs.changes.outputs.ci == 'true') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: resolver/go.mod
-          cache-dependency-path: resolver/go.sum
 
       - name: Install golangci-lint
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           version: ${{ needs.changes.outputs.golangci-lint }}
-          install-mode: goinstall
           install-only: true
+          working-directory: backend # with install-only it only gives the job its own lint cache
 
       - name: Check the module
-        run: make check-resolver
+        run: make check-backend
+
+  # The small Go modules share one job, because the setup takes longer than their checks.
+  go-modules-ci:
+    needs: changes
+    if: ${{ (needs.changes.outputs.resolver == 'true') || (needs.changes.outputs.proxy == 'true') || (needs.changes.outputs.windows == 'true') || (needs.changes.outputs.ci == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.work
+          cache-dependency-path: |
+            resolver/go.sum
+            reverse-proxy/go.sum
+
+      - name: Install golangci-lint
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
+        with:
+          version: ${{ needs.changes.outputs.golangci-lint }}
+          install-only: true
+
+      - name: Check the modules
+        run: make check-resolver check-proxy check-windows
 
       # docker-compose.rocks.yml builds this image on its host; no other job
       # builds it.
-      - name: Build image
-        working-directory: ./resolver
-        run: docker build .
-
-  local-proxy-ci:
-    needs: changes
-    if: ${{ (needs.changes.outputs.proxy == 'true') || (needs.changes.outputs.ci == 'true') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: reverse-proxy/go.mod
-          cache-dependency-path: reverse-proxy/go.sum
-
-      - name: Install golangci-lint
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
-        with:
-          version: ${{ needs.changes.outputs.golangci-lint }}
-          install-mode: goinstall
-          install-only: true
-
-      - name: Check the module
-        run: make check-local-proxy
-
-  windows-ci:
-    needs: changes
-    if: ${{ (needs.changes.outputs.windows == 'true') || (needs.changes.outputs.ci == 'true') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      matrix:
-        module: [relay, starter]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: windows/${{ matrix.module }}/go.mod
-          cache: false
-
-      - name: Install golangci-lint
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
-        with:
-          version: ${{ needs.changes.outputs.golangci-lint }}
-          install-mode: goinstall
-          install-only: true
-
-      - name: Check the module
-        run: make check-${{ matrix.module }}
+      - name: Build the resolver image
+        run: docker build resolver
 
   # The starter's _windows.go code calls Win32 security APIs; only a Windows host runs it.
   windows-native:
@@ -264,16 +170,16 @@ jobs:
           cache-dependency-path: windows/einzeldatei/go.sum
 
       - name: Install golangci-lint
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           version: ${{ needs.changes.outputs.golangci-lint }}
-          install-mode: goinstall
           install-only: true
+          working-directory: windows/einzeldatei # own lint cache, as in backend-ci
 
       - name: Check the module
         run: make check-einzeldatei
 
-  # Cross-compiles jotti.exe as the release does; einzeldatei-windows runs it.
+  # Cross-compiles jotti.exe with its embedded assets; einzeldatei-windows runs it.
   einzeldatei-build:
     needs: changes
     if: ${{ (needs.changes.outputs.einzeldatei == 'true') || (needs.changes.outputs.ci == 'true') }}
@@ -293,7 +199,7 @@ jobs:
           package_json_file: frontend/package.json
           run_install: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: 'pnpm'
@@ -418,9 +324,6 @@ jobs:
     if: ${{ (needs.changes.outputs.frontend == 'true') || (needs.changes.outputs.ci == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: ./frontend
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -431,26 +334,14 @@ jobs:
           package_json_file: frontend/package.json
           run_install: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: 'pnpm'
           cache-dependency-path: frontend/pnpm-lock.yaml
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Typecheck
-        run: pnpm run typecheck
-
-      - name: Run lint
-        run: pnpm run lint
-
-      - name: Run tests
-        run: pnpm run test
-
-      - name: Build
-        run: pnpm run build
+      - name: Check the frontend
+        run: make check-frontend
 
   website-ci:
     needs: changes
@@ -467,40 +358,21 @@ jobs:
           package_json_file: website/package.json
           run_install: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: 'pnpm'
           cache-dependency-path: website/pnpm-lock.yaml
 
-      - name: Install dependencies
-        working-directory: ./website
-        run: pnpm install --frozen-lockfile
+      - name: Check the website
+        run: make check-website
 
-      - name: Website checks
-        run: make website-check
-
-      # Like resolver-ci: only the jotti.rocks host builds the rocks target, the
-      # proxy image plus the website.
+      # Only the jotti.rocks host builds the rocks target, the proxy image plus the website.
       - name: Build image
         run: docker build -f reverse-proxy/Dockerfile --target rocks .
 
-  shellcheck-ci:
-    needs: changes
-    if: ${{ (needs.changes.outputs.scripts == 'true') || (needs.changes.outputs.ci == 'true') }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Run shellcheck
-        run: shellcheck -x scripts/*.sh
-
-  # Repo-wide gates that belong to no single component: the check-*.sh scripts,
-  # actionlint, zizmor and the repo-wide Prettier check. Always-on: every gate reads the whole
-  # tree, so no area narrows it correctly.
+  # The gates of `make check-repo` and check-format read the whole tree, so no area narrows them.
+  # The script and workflow gates take seconds and run with them.
   repo-checks:
     if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository }}
     runs-on: ubuntu-latest
@@ -522,21 +394,17 @@ jobs:
           package_json_file: frontend/package.json
           run_install: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: 'pnpm'
           cache-dependency-path: frontend/pnpm-lock.yaml
 
-      - name: Install dependencies
-        working-directory: ./frontend
-        run: pnpm install --frozen-lockfile
-
       # make check-repo runs the handbook's check-docs.sh from this clone; the ref pins its rules.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: nicograef/handbook
-          ref: 9391144973d706fcdeafeabb2c97888c50de293e
+          ref: 3f396ff909045b3cbe83bf3106c248263f4c6ed9
           path: .handbook
           persist-credentials: false
 
@@ -546,20 +414,23 @@ jobs:
           ATTRIBUTION_RANGE: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || format('{0}..{1}', github.event.before, github.sha) }}
         run: make check-repo
 
+      - name: Check scripts
+        run: make check-scripts
+
       # scripts/setup-dev-tools.sh holds the pin, as for golangci-lint.
       - name: Lint workflows
         run: |
           VERSION="$(sed -n 's/^ACTIONLINT_VERSION="\(.*\)"$/\1/p' scripts/setup-dev-tools.sh)"
           [ -n "$VERSION" ] || { echo "No ACTIONLINT_VERSION in scripts/setup-dev-tools.sh."; exit 1; }
           go install "github.com/rhysd/actionlint/cmd/actionlint@$VERSION"
-          make check-workflows
+          make check-ci
 
       # Public repo with fork PRs: audit the workflows for injection and token risks.
       # The online audits read action refs and advisories with the job token.
       - name: Audit workflows
         env:
           GH_TOKEN: ${{ github.token }}
-        run: pipx run zizmor==1.31.1 .github/workflows
+        run: pipx run zizmor==1.33.1 .github/workflows
 
       - name: Check formatting
         run: make check-format
@@ -596,49 +467,24 @@ jobs:
     if: ${{ (needs.changes.outputs.backend == 'true') || (needs.changes.outputs.resolver == 'true') || (needs.changes.outputs.proxy == 'true') || (needs.changes.outputs.windows == 'true') || (needs.changes.outputs.einzeldatei == 'true') || (needs.changes.outputs.ci == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        # windows/relay and windows/starter have no dependencies and no go.sum, so the module
-        # cache cannot resolve cache-dependency-path; they run without it, as windows-ci does.
-        include:
-          - { module: backend, cache: true }
-          - { module: resolver, cache: true }
-          - { module: reverse-proxy, cache: true }
-          - { module: windows/relay, cache: false }
-          - { module: windows/starter, cache: false }
-          - { module: windows/einzeldatei, cache: true }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: ${{ matrix.module }}/go.mod
-          cache: ${{ matrix.cache }}
-          cache-dependency-path: ${{ matrix.module }}/go.sum
+          go-version-file: backend/go.mod
+          cache-dependency-path: '**/go.sum'
 
-      # Fails only on vulnerabilities reachable from this module's code; backend/go.mod holds
-      # the govulncheck pin.
+      # Fails only on vulnerabilities reachable from a module's code.
       - name: govulncheck
-        env:
-          MODULE: ${{ matrix.module }}
-        run: make check-govulncheck GO_MODULES="$MODULE"
+        run: make check-govulncheck
 
   vuln-scan-npm:
     needs: changes
     if: ${{ (needs.changes.outputs.frontend == 'true') || (needs.changes.outputs.website == 'true') || (needs.changes.outputs.ci == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        project:
-          - frontend
-          - website
-    defaults:
-      run:
-        working-directory: ./${{ matrix.project }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -646,57 +492,23 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          package_json_file: ${{ matrix.project }}/package.json
+          package_json_file: frontend/package.json
           run_install: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
-          cache: 'pnpm'
-          cache-dependency-path: ${{ matrix.project }}/pnpm-lock.yaml
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      # Blocking: production dependencies only, red from "high" upward. For frontend this is
-      # what ships in the browser bundle; for website, the build chain of the static site.
-      - name: pnpm audit (prod, high and above)
-        working-directory: .
-        env:
-          PROJECT: ${{ matrix.project }}
-        run: make check-audit AUDIT_PROJECTS="$PROJECT"
-
-      # Informational: the full audit including dev dependencies never fails the job.
-      - name: pnpm audit (full, informational)
-        if: ${{ always() }}
-        run: pnpm audit --audit-level high || true
+      # Reads the lockfiles, so nothing is installed. For frontend the production dependencies
+      # are what ships in the browser bundle; for website, the build chain of the static site.
+      - name: pnpm audit
+        run: make check-audit
 
   backend-integration-tests:
     needs: changes
     if: ${{ (needs.changes.outputs.backend == 'true') || (needs.changes.outputs.database == 'true') || (needs.changes.outputs.ci == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    services:
-      postgres:
-        image: postgres:17.11
-        env:
-          POSTGRES_USER: admin
-          POSTGRES_PASSWORD: admin
-          POSTGRES_DB: jotti
-        ports:
-          - 5432:5432
-        # Health check over TCP instead of the unix socket: during initialization
-        # the postgres image runs a temporary socket-only server that is restarted
-        # afterwards; only the final server accepts TCP connections. Matches the
-        # startup-race hardening in start_throwaway_postgres in scripts/lib.sh.
-        options: >-
-          --health-cmd "pg_isready -h 127.0.0.1 -U admin -d jotti"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    defaults:
-      run:
-        working-directory: ./backend
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -706,36 +518,18 @@ jobs:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
 
-      - name: Download dependencies
-        run: go mod download
-
-      - name: Build the migrate image
-        working-directory: .
-        run: docker build -t jotti-migrate:ci -f database/migrate/Dockerfile database
-
-      - name: Run database migrations up
+      # scripts/setup-dev-tools.sh holds the pin, as for golangci-lint.
+      - name: Install golang-migrate
         run: |
-          docker run --rm --network host jotti-migrate:ci \
-            /usr/local/bin/migrate -path /migrations -database "postgres://admin:admin@localhost:5432/jotti?sslmode=disable" up
+          VERSION="$(sed -n 's/^MIGRATE_VERSION="\(.*\)"$/\1/p' scripts/setup-dev-tools.sh)"
+          [ -n "$VERSION" ] || { echo "No MIGRATE_VERSION in scripts/setup-dev-tools.sh."; exit 1; }
+          go install -tags postgres "github.com/golang-migrate/migrate/v4/cmd/migrate@$VERSION"
 
       - name: Run integration tests
-        env:
-          POSTGRES_HOST: localhost
-          POSTGRES_PORT: '5432'
-          POSTGRES_USER: admin
-          POSTGRES_PASSWORD: admin
-          POSTGRES_DBNAME: jotti
-          JWT_SECRET: test-secret
-          RELAY_AUTH_TOKEN: test-relay-token
-        # -p 1: see scripts/test-integration.sh.
-        run: go test -tags=integration -count=1 -shuffle=on -v -race -p 1 ./...
+        run: make check-integration
 
-  # Upgrade-path harness: a database migrated and filled with the previous
-  # release's images must survive the upgrade to the current checkout (migrate
-  # up, boot with its projection rebuild), and its backup must restore. The previous
-  # release is the latest published GitHub release (release.yml publishes it only
-  # after its images are on GHCR); the job is the mandatory gate for
-  # schema changes. Details: database/migrations/README.md.
+  # A database filled by the previous release's images must survive the upgrade to this checkout, roll back
+  # from its pre-update dump and restore from a new one. Details: database/migrations/README.md.
   upgrade-path:
     needs: changes
     if: ${{ (needs.changes.outputs.backend == 'true') || (needs.changes.outputs.database == 'true') || (needs.changes.outputs.ci == 'true') }}
@@ -751,6 +545,8 @@ jobs:
       POSTGRES_DBNAME: jotti
       JWT_SECRET: upgrade-harness-jwt-secret
       RELAY_AUTH_TOKEN: upgrade-harness-relay-token
+      # Schema version and event count; the rollback must bring both back.
+      STATE_QUERY: SELECT (SELECT version FROM schema_migrations) || '/' || (SELECT count(*) FROM kassenjournal)
       DATABASE_URL: postgres://admin:upgrade-harness-postgres-password@localhost:5432/jotti?sslmode=disable
     services:
       postgres:
@@ -763,8 +559,8 @@ jobs:
           POSTGRES_DB: jotti
         ports:
           - 5432:5432
-        # Health check over TCP instead of the unix socket, see the
-        # backend-integration-tests service above.
+        # TCP, not the socket: the image's init server listens on the socket only and
+        # restarts, so a socket probe reports ready before the real server is up.
         options: >-
           --health-cmd "pg_isready -h 127.0.0.1 -U admin -d jotti"
           --health-interval 2s
@@ -807,6 +603,15 @@ jobs:
             -e JOTTI_ALLOW_SEED=1 \
             "ghcr.io/nicograef/jotti-backend:${PREVIOUS_VERSION}" seed
 
+      # Dumped like scripts/prod-backup.sh does before an update.
+      - name: Dump the previous version's database
+        env:
+          SOURCE: ${{ job.services.postgres.id }}
+        run: |
+          docker exec "$SOURCE" pg_dump --clean --if-exists -U "$POSTGRES_USER" -d "$POSTGRES_DBNAME" \
+            > "$RUNNER_TEMP/pre-update.sql"
+          echo "PREVIOUS_STATE=$(docker exec "$SOURCE" psql -U "$POSTGRES_USER" -d "$POSTGRES_DBNAME" -tAc "$STATE_QUERY")" >> "$GITHUB_ENV"
+
       - name: Build the current migrate image
         run: docker build -t jotti-migrate:ci -f database/migrate/Dockerfile database
 
@@ -839,8 +644,24 @@ jobs:
           echo "Backend did not become healthy."
           exit 1
 
-      # The rollback of a forward-only migration is a backup restore. The dump is taken
-      # like scripts/prod-backup.sh takes it; prod-backup-verify.sh needs a .env.
+      # The rollback of a forward-only migration is a backup restore, here with the psql options of
+      # scripts/prod-restore.sh. Tables the update added would block the dump's own DROPs.
+      - name: Roll back to the previous version's dump
+        env:
+          SOURCE: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i "$SOURCE" psql -q -U "$POSTGRES_USER" -d "$POSTGRES_DBNAME" -1 -v ON_ERROR_STOP=1 \
+            -c 'DROP SCHEMA public CASCADE' -c 'CREATE SCHEMA public' -f - < "$RUNNER_TEMP/pre-update.sql" > /dev/null
+          STATE="$(docker exec "$SOURCE" psql -U "$POSTGRES_USER" -d "$POSTGRES_DBNAME" -tAc "$STATE_QUERY")"
+          echo "schema version/events: before the update $PREVIOUS_STATE, after the rollback $STATE"
+          [ "$STATE" = "$PREVIOUS_STATE" ]
+
+      - name: Repeat the update after the rollback
+        run: |
+          docker run --rm --network host jotti-migrate:ci \
+            /usr/local/bin/migrate -path /migrations -database "$DATABASE_URL" up
+
+      # The dump is taken like scripts/prod-backup.sh takes it; prod-backup-verify.sh needs a .env.
       - name: Restore drill on the upgraded data
         env:
           SOURCE: ${{ job.services.postgres.id }}
@@ -869,13 +690,13 @@ jobs:
           package_json_file: e2e/package.json
           run_install: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: 'pnpm'
           cache-dependency-path: e2e/pnpm-lock.yaml
 
-      - name: Install dependencies, check format, types and lint
+      - name: Check types and lint
         run: make check-e2e
 
       - name: Install Playwright Chromium
@@ -898,37 +719,3 @@ jobs:
             e2e/playwright-report/
             e2e/test-results/
           retention-days: 7
-
-  # The one job a required check names: skipped jobs pass, a failed or cancelled one fails it.
-  ci-ok:
-    if: ${{ always() }}
-    needs:
-      - changes
-      - backend-ci
-      - backend-golangci
-      - resolver-ci
-      - local-proxy-ci
-      - windows-ci
-      - windows-native
-      - einzeldatei-ci
-      - einzeldatei-build
-      - einzeldatei-windows
-      - frontend-ci
-      - website-ci
-      - shellcheck-ci
-      - repo-checks
-      - secrets
-      - vuln-scan-go
-      - vuln-scan-npm
-      - backend-integration-tests
-      - upgrade-path
-      - e2e
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Every job passed or skipped
-        env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
-        run: |
-          echo "results: $RESULTS"
-          case " $RESULTS " in *" failure "*|*" cancelled "*) exit 1 ;; esac
