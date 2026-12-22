@@ -39,7 +39,6 @@ Usability mit echten Vereinshelfern und die Abnahme-Entscheidungen selbst.
       unter `dist/`; ZIP auf dem echten Windows-Rechner entpacken und bis zum ersten Login
       smoke-testen. Der API-Roundtrip auf Linux-Hosts läuft bereits über
       `scripts/ops-smoke.sh install`; hier zählt nur der reale Windows-Start.
-- [ ] Verzeichnisrechte des Starters (#174) auf dem echten Windows-Rechner prüfen: `icacls` auf dem Datenverzeichnis zeigt SYSTEM und Administratoren mit Vollzugriff und den angemeldeten Benutzer mit Ändern, sonst niemanden.
 
 ### Block C: fiskaly-Konto und TSE-Inbetriebnahme
 
@@ -93,8 +92,8 @@ Setup-Wizard-Durchlauf oben.
 
 - [ ] Alle Suiten-Läufe grün: `make verify` (DSFinV-K-Validator, Berechtigungs-Matrix,
       Parallelzugriffstest, Fuzz-Seed-Korpus, Repo-Gates), `make test-e2e`, `make test-tse-live`,
-      `scripts/ops-smoke.sh install|ops`, Schwachstellen-Scans in
-      `.github/workflows/security-scans.yml`.
+      `scripts/ops-smoke.sh install|ops`, Schwachstellen-Scans
+      (Jobs `vuln-scan-go` und `vuln-scan-npm` in `.github/workflows/ci.yml`).
 - [ ] Blöcke A–G durchgespielt und abgenommen.
 - [ ] Go/No-Go-Entscheidung für den v1.0.0-Tag getroffen.
 
@@ -109,15 +108,15 @@ Setup-Wizard-Durchlauf oben.
 - [ ] `docs/leitfaden/aktualisieren.md` prüfen: Relay-Tausch beim Update und die Neuladen-Ausnahme
       für Versionen vor 0.17.3 gegen den 1.0.0-Stand halten
 - [ ] Release-Datum im Abschnitt `[1.0.0]` der `CHANGELOG.md` eintragen
-- [ ] CI auf `main` grün: jeder CI-Lauf seit dem letzten Tag ist erfolgreich, keiner abgebrochen.
-      `make prod-release` prüft das selbst. Die Jobs decken `make verify` und
-      `make lint-backend-full` ab.
+- [ ] CI auf der Spitze von `main` grün, als Push-Lauf. Den vollen Lauf über alle Bereiche startet
+      `release.yml` beim Tag-Push und veröffentlicht nur, wenn er besteht.
 - [ ] Version-Bump auf 1.0.0 (Image-Tags/`JOTTI_VERSION`, `VERSION` für den Windows-Build,
       ldflags-Version), dann `make prod-release VERSION=1.0.0`: setzt und pusht Tag `v1.0.0`;
       `release.yml` baut Images, Windows-ZIP und Release-Notes (git-cliff) und veröffentlicht
       das GitHub-Release.
 - [ ] Release-Text (Abschnitt „Release-Text“ unten) vor die git-cliff-Notes stellen; die
-      Laufzeit-Versionen (Go, Node, pnpm) müssen darin stehen
+      Laufzeit-Versionen beim Schneiden aus `backend/go.mod`, `.node-version`,
+      `frontend/package.json`, `docker-compose.prod.yml` und `reverse-proxy/Dockerfile` eintragen
 - [ ] Block I: `bash scripts/ops-smoke.sh release v1.0.0` auf frischem Server (nicht der
       Build-Host) mit den gepinnten 1.0.0-Images: prüft `prod-init`, ersten Login, einen Verkauf,
       einen Beleg, einen Export automatisiert. Hier nur das Ergebnis abnehmen.
@@ -136,16 +135,6 @@ Admins verwalten Produkte, Tische und Benutzer. Alle Vorgänge werden von einer 
 Cloud-TSE signiert, das Kassenjournal ist append-only und der DSFinV-K-Export liegt bereit.
 
 Alle Funktionen und Änderungen im Detail: Abschnitt `[1.0.0]` in `CHANGELOG.md`.
-
-### Enthaltene Laufzeit-Versionen
-
-| Laufzeit   | Version     | Quelle                                                          |
-| ---------- | ----------- | --------------------------------------------------------------- |
-| Go         | 1.27.5      | `backend/go.mod`, `backend/Dockerfile` (`golang:1.27-alpine`)   |
-| Node       | 26 (Alpine) | `reverse-proxy/Dockerfile` (`node:26-alpine`)                   |
-| pnpm       | 12.11.2     | `frontend/package.json` (`packageManager`)                      |
-| PostgreSQL | 17.11       | `docker-compose.prod.yml` (`postgres:17.11`)                    |
-| Caddy      | 2.11.9      | `reverse-proxy/Dockerfile` (`caddy:2.11.9`)                     |
 
 ### Aktualisieren
 

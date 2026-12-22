@@ -44,7 +44,8 @@ Volume `caddy-data`.
    sudo ss -lntp 'sport = :53'
    ```
 
-2. Provider-Firewall (z. B. Hetzner Cloud Firewall) erlaubt eingehend 53/UDP und 53/TCP.
+2. Die netcup-Firewall erlaubt eingehend 53/UDP und 53/TCP. Die Handbuch-Policy `web-server`
+   allein sperrt Port 53 und damit den resolver.
 3. DNS-Hoster unterstützt NS-Records für Subdomain-Delegation (Standard).
 
 ## 3. DNS-Hoster-Einträge (einmalig, manuell)

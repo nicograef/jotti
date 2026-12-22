@@ -20,9 +20,6 @@ Offene Produktentscheidungen und Folgekandidaten ohne Release-Bezug.
 - [ ] Windows: `jotti-restore.cmd` liest nur `jotti-*.sql` aus dem Volume; für `manuell-*.sql` auf
       dem Host gibt es keinen dokumentierten Weg. Restore-Weg dokumentieren oder das Skript
       erweitern.
-- [ ] `JOTTI_DOMAIN` bei jedem Compose-Befehl des Public-Stacks: Jeder Compose-Befehl
-      mit `docker-compose.prod.yml` (auch `make prod-down`, `make prod-logs`) verlangt die
-      Variable. Die Pflicht hinnehmen und das ausdrücklich festhalten.
 - [ ] Rabatt und Gutschrift: Ein Verein fragt danach. Eine Gutschrift für ein reklamiertes Getränk deckt
       die Stornierung ab. Ein Rabatt bräuchte eine negative Positionszeile vom Typ „Rabatt" je Steuersatz
       (DSFinV-K Tz. 4.2.4) und Folgeversionen der Zahlungs-Events. Offen: nur bei weiterer Nachfrage.
