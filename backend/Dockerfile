@@ -15,7 +15,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
   --mount=type=cache,target=/root/.cache/go-build \
   go build -ldflags "-X main.version=${VERSION}" -o /go/bin/jotti ./main.go
 
-FROM alpine:3.24
+FROM alpine:3.25
 
 # Unprivilegiert: das Backend schreibt nicht ins Dateisystem und lauscht auf 3000 (>1024).
 RUN addgroup -S jotti && adduser -S -G jotti jotti
