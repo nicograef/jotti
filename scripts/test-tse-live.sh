@@ -25,7 +25,7 @@ TSE_PG_PORT="${TSE_PG_PORT:-5453}"
 
 cleanup() {
   info "Removing $TSE_PG_CONTAINER ..."
-  docker rm -f "$TSE_PG_CONTAINER" >/dev/null 2>&1 || true
+  docker rm -fv "$TSE_PG_CONTAINER" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 

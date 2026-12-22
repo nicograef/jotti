@@ -29,7 +29,7 @@ TEST_RUN="${TEST_RUN:-}"
 
 cleanup() {
   info "Removing $TEST_PG_CONTAINER ..."
-  docker rm -f "$TEST_PG_CONTAINER" >/dev/null 2>&1 || true
+  docker rm -fv "$TEST_PG_CONTAINER" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 

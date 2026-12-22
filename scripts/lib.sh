@@ -291,7 +291,7 @@ start_throwaway_postgres() {
   local migrations
   migrations="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/database/migrations"
 
-  docker rm -f "$container" >/dev/null 2>&1 || true
+  docker rm -fv "$container" >/dev/null 2>&1 || true
 
   info "Starting $image on port $port ..."
   docker run -d \
