@@ -404,7 +404,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: nicograef/handbook
-          ref: 3f396ff909045b3cbe83bf3106c248263f4c6ed9
+          ref: ba9b4e99bef8e0c37f4ba1189b30931484ba0210
           path: .handbook
           persist-credentials: false
 
