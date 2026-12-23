@@ -213,9 +213,9 @@ Leitfaden, nach `docs/leitfaden/bilder/`. Admin-Bilder als Aufnahme des Inhaltsb
 
 ### Acceptance criteria
 
-- [ ] Der Lauf erzeugt alle Bilder: `make website-screenshots && for f in website/src/assets/screenshots/{tischuebersicht,bestellansicht,zahlung,direktverkauf,auswertung}-{light,dark} docs/leitfaden/bilder/{passwort-festlegen,helfer-code,bondrucker,tse-assistent,kasse-abschliessen,kasse-eroeffnen,modus-wechseln}; do test -s "$f.png" || exit 1; done`
-- [ ] Jede Seite der Anleitung hat ein Vorschaubild: `make website-build && grep -q 'property="og:image" content="https://jotti.rocks/og.png"' website/dist/docs/leitfaden/installation/index.html && test -s website/dist/og.png`
-- [ ] Gates sind grün: `make check-e2e check-website check-repo`
+- [x] Der Lauf erzeugt alle Bilder: `make website-screenshots && for f in website/src/assets/screenshots/{tischuebersicht,bestellansicht,zahlung,direktverkauf,auswertung}-{light,dark} docs/leitfaden/bilder/{passwort-festlegen,helfer-code,bondrucker,tse-assistent,kasse-abschliessen,kasse-eroeffnen,modus-wechseln}; do test -s "$f.png" || exit 1; done`
+- [x] Jede Seite der Anleitung hat ein Vorschaubild: `make website-build && grep -q 'property="og:image" content="https://jotti.rocks/og.png"' website/dist/docs/leitfaden/installation/index.html && test -s website/dist/og.png`
+- [x] Gates sind grün: `make check-e2e check-website check-repo`
 
 ## Phase 6: Leitfaden mit Bildern
 
