@@ -70,7 +70,7 @@ export function ProductList(props: ProductListComponentProps) {
                     setAktiveKategorie(kategorie)
                   }}
                   className={cn(
-                    'h-9 rounded-full px-4 text-sm font-medium transition-colors',
+                    'h-12 rounded-full px-4 text-sm font-medium transition-colors',
                     aktiv
                       ? 'bg-foreground text-background'
                       : 'border text-foreground',
@@ -83,32 +83,33 @@ export function ProductList(props: ProductListComponentProps) {
           </div>
         </div>
       )}
-      <div className={cn('space-y-5', !props.ohneProduktnamen && 'mt-4')}>
-        {sichtbareProdukte.map((product) => (
-          <div key={product.id}>
-            {!props.ohneProduktnamen && (
-              <h2 className="mb-1 text-[13px] font-semibold text-muted-foreground">
-                {product.name}
-              </h2>
-            )}
-            <div>
-              {product.varianten.map((variant) => (
-                <VariantRow
-                  key={variant.id}
-                  variant={variant}
-                  pfandCents={verknuepfungen.get(variant.id)?.preisCents}
-                  menge={props.variantMengen[variant.id] ?? 0}
-                  onAdd={() => {
-                    props.onAdd(variant.id)
-                  }}
-                  onRemove={() => {
-                    props.onRemove(variant.id)
-                  }}
-                />
-              ))}
+      {/* Der Container umfasst nur die Produkte, die Kategorieleiste klebt außerhalb. */}
+      <div className={cn('@container', !props.ohneProduktnamen && 'mt-4')}>
+        <div className="grid grid-cols-1 gap-x-8 gap-y-5 @3xl:grid-cols-2">
+          {sichtbareProdukte.map((product) => (
+            <div key={product.id}>
+              {!props.ohneProduktnamen && (
+                <h2 className="mb-1 text-base font-semibold">{product.name}</h2>
+              )}
+              <div>
+                {product.varianten.map((variant) => (
+                  <VariantRow
+                    key={variant.id}
+                    variant={variant}
+                    pfandCents={verknuepfungen.get(variant.id)?.preisCents}
+                    menge={props.variantMengen[variant.id] ?? 0}
+                    onAdd={() => {
+                      props.onAdd(variant.id)
+                    }}
+                    onRemove={() => {
+                      props.onRemove(variant.id)
+                    }}
+                  />
+                ))}
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     </div>
   )
@@ -132,7 +133,7 @@ function VariantRow({
   return (
     <div
       className={cn(
-        'flex items-center gap-3 border-b py-2 last:border-b-0',
+        'relative flex items-center gap-3 border-b py-2 last:border-b-0',
         menge > 0 && 'bg-primary/[0.04]',
       )}
     >
@@ -157,6 +158,7 @@ function VariantRow({
           addLabel="Variante hinzufügen"
           removeLabel="Variante entfernen"
           minusNurAbEins
+          ganzeZeile
         />
       </div>
     </div>
@@ -168,7 +170,7 @@ export function ProductListSkeleton() {
     <div className="mt-4 space-y-5">
       {Array.from({ length: 2 }).map((_, gruppe) => (
         <div key={`skeleton-gruppe-${gruppe.toString()}`}>
-          <Skeleton className="mb-1 h-4 w-24" />
+          <Skeleton className="mb-1 h-6 w-24" />
           <div>
             {Array.from({ length: 2 }).map((_eintrag, zeile) => (
               <div
