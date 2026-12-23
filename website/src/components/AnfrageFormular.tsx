@@ -10,7 +10,7 @@ import {
   hatFehler,
   validateAnfrage,
 } from '../lib/anfrage-mailto'
-import { installationUrl, nutzungsbedingungenUrl } from '../lib/links'
+import { nutzungsbedingungenUrl } from '../lib/links'
 
 const feldKlassen =
   'w-full rounded-[11px] border border-card-border bg-background px-3.5 text-[15px] text-foreground outline-none transition-colors focus:border-brand focus:ring-[3px] focus:ring-[color:var(--ring)]'
@@ -24,6 +24,56 @@ const leereFelder: AnfrageFelder = {
   message: '',
 }
 
+type Pflichtfeld = keyof AnfrageFehler
+
+interface TextfeldProps {
+  name: Pflichtfeld
+  label: string
+  placeholder: string
+  type?: 'text' | 'email'
+  value: string
+  fehler: string | undefined
+  onChange: (name: Pflichtfeld, value: string) => void
+}
+
+function Textfeld({
+  name,
+  label,
+  placeholder,
+  type = 'text',
+  value,
+  fehler,
+  onChange,
+}: TextfeldProps) {
+  const fehlerId = useId()
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-[15px] font-semibold">{label}</span>
+      <input
+        name={name}
+        type={type}
+        value={value}
+        onChange={(event) => {
+          onChange(name, event.target.value)
+        }}
+        placeholder={placeholder}
+        required
+        aria-invalid={fehler ? true : undefined}
+        aria-describedby={fehler ? fehlerId : undefined}
+        className={`${feldKlassen} h-[46px]`}
+      />
+      {fehler && (
+        <p
+          id={fehlerId}
+          className="mt-1.5 text-[15px] text-[var(--sp-red-text)]"
+        >
+          {fehler}
+        </p>
+      )}
+    </label>
+  )
+}
+
 export default function AnfrageFormular() {
   const [felder, setFelder] = useState<AnfrageFelder>(leereFelder)
   const [fehler, setFehler] = useState<AnfrageFehler>({})
@@ -34,7 +84,6 @@ export default function AnfrageFormular() {
   )
 
   const formRef = useRef<HTMLFormElement>(null)
-  const uid = useId()
 
   function setFeld<K extends keyof AnfrageFelder>(
     key: K,
@@ -113,32 +162,24 @@ export default function AnfrageFormular() {
           >
             <Check size={46} strokeWidth={2.4} aria-hidden="true" />
           </div>
-          <h2 className="font-brand mt-6 text-[26px] font-bold tracking-[-0.02em]">
+          <h3 className="font-brand mt-6 text-[26px] font-bold tracking-[-0.02em]">
             E-Mail-Entwurf geöffnet
-          </h2>
+          </h3>
           <p className="mt-3 max-w-[34em] text-[15.5px] leading-relaxed text-muted">
             Der Entwurf ist geöffnet. Prüft ihn in eurem Mailprogramm und{' '}
             <strong>sendet ihn ab</strong>. Erst damit ist die
             Nutzungsvereinbarung geschlossen.
           </p>
-          <p className="mt-4 max-w-[34em] text-[14px] leading-relaxed text-muted">
-            Es gibt keine Freigabe und keine Zugangsdaten. Mit dem Absenden
-            könnt ihr{' '}
-            <a
-              href={installationUrl}
-              className="font-semibold text-brand hover:underline"
-            >
-              installieren
-            </a>
-            . Antwortet der Autor, kann die E-Mail in eurem Spam-Ordner landen —
-            dort lohnt sich ein Blick.
-          </p>
+          <a href="#herunterladen" className="btn btn-primary mt-5">
+            Weiter zu Schritt 2
+            <ArrowRight size={17} aria-hidden="true" />
+          </a>
           <div className="mt-5 w-full text-left">
-            <p className="text-[13px] text-muted">
+            <p className="text-[15px] text-muted">
               Öffnet sich kein Entwurf oder habt ihr kein Mailprogramm? Kopiert
               die Angaben unten und verschickt die E-Mail selbst.
             </p>
-            <dl className="mt-2.5 flex flex-col gap-1 text-[13px]">
+            <dl className="mt-2.5 flex flex-col gap-1 text-[15px]">
               <div className="flex gap-1.5">
                 <dt className="font-semibold">An:</dt>
                 <dd className="select-all">{mail.empfaenger}</dd>
@@ -149,12 +190,12 @@ export default function AnfrageFormular() {
               </div>
             </dl>
             <label className="mt-2.5 block">
-              <span className="mb-1 block text-[12px] font-semibold">Text</span>
+              <span className="mb-1 block text-[15px] font-semibold">Text</span>
               <textarea
                 readOnly
                 value={mail.text}
                 rows={7}
-                className="w-full resize-y rounded-[11px] border border-card-border bg-background px-3.5 py-2.5 text-[13px] leading-relaxed text-foreground outline-none focus:border-brand focus:ring-[3px] focus:ring-[color:var(--ring)]"
+                className="w-full resize-y rounded-[11px] border border-card-border bg-background px-3.5 py-2.5 text-[15px] leading-relaxed text-foreground outline-none focus:border-brand focus:ring-[3px] focus:ring-[color:var(--ring)]"
               />
             </label>
             <button
@@ -177,7 +218,7 @@ export default function AnfrageFormular() {
               )}
             </button>
             {kopieren === 'fehler' && (
-              <p className="mt-1.5 text-[13px] text-[var(--sp-red-text)]">
+              <p className="mt-1.5 text-[15px] text-[var(--sp-red-text)]">
                 Kopieren war nicht möglich. Bitte den Text im Feld markieren und
                 manuell kopieren.
               </p>
@@ -198,8 +239,6 @@ export default function AnfrageFormular() {
     )
   }
 
-  const fehlerId = (feld: string) => `${uid}-${feld}-error`
-
   return (
     <form
       ref={formRef}
@@ -217,121 +256,42 @@ export default function AnfrageFormular() {
         {ankuendigung}
       </div>
 
-      <h2 className="font-brand text-[22px] font-bold tracking-[-0.02em]">
-        Nutzungsvereinbarung abschließen
-      </h2>
-      <p className="mt-1.5 mb-[22px] text-[14px] text-muted">
-        Eine einzige E-Mail schließt die Vereinbarung ab — danach könnt ihr
-        direkt loslegen.
-      </p>
-
       <div className="flex flex-col gap-[15px]">
+        <Textfeld
+          name="verein"
+          label="Verein / Organisation"
+          placeholder="TSV Musterhausen e.V."
+          value={felder.verein}
+          fehler={fehler.verein}
+          onChange={setFeld}
+        />
+        <Textfeld
+          name="sitz"
+          label="Sitz"
+          placeholder="Musterhausen"
+          value={felder.sitz}
+          fehler={fehler.sitz}
+          onChange={setFeld}
+        />
+        <Textfeld
+          name="name"
+          label="Ansprechperson"
+          placeholder="Vor- und Nachname"
+          value={felder.name}
+          fehler={fehler.name}
+          onChange={setFeld}
+        />
+        <Textfeld
+          name="email"
+          label="E-Mail"
+          placeholder="vorstand@musterhausen.de"
+          type="email"
+          value={felder.email}
+          fehler={fehler.email}
+          onChange={setFeld}
+        />
         <label className="block">
-          <span className="mb-1.5 block text-[13px] font-semibold">
-            Verein / Organisation
-          </span>
-          <input
-            name="verein"
-            type="text"
-            value={felder.verein}
-            onChange={(event) => {
-              setFeld('verein', event.target.value)
-            }}
-            placeholder="TSV Musterhausen e.V."
-            required
-            aria-invalid={fehler.verein ? true : undefined}
-            aria-describedby={fehler.verein ? fehlerId('verein') : undefined}
-            className={`${feldKlassen} h-[46px]`}
-          />
-          {fehler.verein && (
-            <p
-              id={fehlerId('verein')}
-              className="mt-1.5 text-[13px] text-[var(--sp-red-text)]"
-            >
-              {fehler.verein}
-            </p>
-          )}
-        </label>
-
-        <label className="block">
-          <span className="mb-1.5 block text-[13px] font-semibold">Sitz</span>
-          <input
-            name="sitz"
-            type="text"
-            value={felder.sitz}
-            onChange={(event) => {
-              setFeld('sitz', event.target.value)
-            }}
-            placeholder="Musterhausen"
-            required
-            aria-invalid={fehler.sitz ? true : undefined}
-            aria-describedby={fehler.sitz ? fehlerId('sitz') : undefined}
-            className={`${feldKlassen} h-[46px]`}
-          />
-          {fehler.sitz && (
-            <p
-              id={fehlerId('sitz')}
-              className="mt-1.5 text-[13px] text-[var(--sp-red-text)]"
-            >
-              {fehler.sitz}
-            </p>
-          )}
-        </label>
-
-        <label className="block">
-          <span className="mb-1.5 block text-[13px] font-semibold">
-            Ansprechperson
-          </span>
-          <input
-            name="name"
-            type="text"
-            value={felder.name}
-            onChange={(event) => {
-              setFeld('name', event.target.value)
-            }}
-            placeholder="Vor- und Nachname"
-            required
-            aria-invalid={fehler.name ? true : undefined}
-            aria-describedby={fehler.name ? fehlerId('name') : undefined}
-            className={`${feldKlassen} h-[46px]`}
-          />
-          {fehler.name && (
-            <p
-              id={fehlerId('name')}
-              className="mt-1.5 text-[13px] text-[var(--sp-red-text)]"
-            >
-              {fehler.name}
-            </p>
-          )}
-        </label>
-
-        <label className="block">
-          <span className="mb-1.5 block text-[13px] font-semibold">E-Mail</span>
-          <input
-            name="email"
-            type="email"
-            value={felder.email}
-            onChange={(event) => {
-              setFeld('email', event.target.value)
-            }}
-            placeholder="vorstand@musterhausen.de"
-            required
-            aria-invalid={fehler.email ? true : undefined}
-            aria-describedby={fehler.email ? fehlerId('email') : undefined}
-            className={`${feldKlassen} h-[46px]`}
-          />
-          {fehler.email && (
-            <p
-              id={fehlerId('email')}
-              className="mt-1.5 text-[13px] text-[var(--sp-red-text)]"
-            >
-              {fehler.email}
-            </p>
-          )}
-        </label>
-
-        <label className="block">
-          <span className="mb-1.5 block text-[13px] font-semibold">
+          <span className="mb-1.5 block text-[15px] font-semibold">
             Rechtsform
           </span>
           <select
@@ -351,7 +311,7 @@ export default function AnfrageFormular() {
         </label>
 
         <label className="block">
-          <span className="mb-1.5 block text-[13px] font-semibold">
+          <span className="mb-1.5 block text-[15px] font-semibold">
             Nachricht <span className="font-normal text-muted">(optional)</span>
           </span>
           <textarea
@@ -398,7 +358,7 @@ export default function AnfrageFormular() {
         Vereinbarung abschließen
         <ArrowRight size={17} aria-hidden="true" />
       </button>
-      <p className="mt-3.5 text-center text-[12px] leading-[1.5] text-muted">
+      <p className="mt-3.5 text-center text-[15px] leading-[1.5] text-muted">
         Kostenlos für Organisationen ohne Gewinnerzielungsabsicht. Das Formular
         öffnet nur einen vorbefüllten E-Mail-Entwurf — absenden müsst ihr ihn
         selbst.

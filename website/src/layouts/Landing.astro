@@ -171,7 +171,7 @@ const footerSpalten = [
             navLinks.map((link) => (
               <a
                 href={link.href}
-                class="text-sm font-medium text-muted hover:text-foreground"
+                class="text-[15px] font-medium text-muted hover:text-foreground"
               >
                 {link.label}
               </a>
@@ -215,7 +215,7 @@ const footerSpalten = [
                 >jotti</span
               >
             </a>
-            <p class="mt-4 max-w-[30em] text-[14.5px] leading-relaxed text-muted">
+            <p class="mt-4 max-w-[30em] text-[15px] leading-relaxed text-muted">
               Das kostenlose Kassensystem für Vereinsfeste.
             </p>
             <div
@@ -223,7 +223,7 @@ const footerSpalten = [
               style="background: var(--spectral);"
               aria-hidden="true">
             </div>
-            <p class="mt-5 max-w-[30em] text-[13px] leading-relaxed text-muted">
+            <p class="mt-5 max-w-[30em] text-[15px] leading-relaxed text-muted">
               © 2025–2026 Nico Gräf. Alle Rechte vorbehalten. Source-available.
             </p>
           </div>
@@ -232,7 +232,7 @@ const footerSpalten = [
             footerSpalten.map((spalte) => (
               <nav aria-label={spalte.titel}>
                 <p
-                  class="text-[12px] font-bold tracking-[0.1em] text-muted uppercase"
+                  class="text-[15px] font-bold tracking-[0.1em] text-muted uppercase"
                 >
                   {spalte.titel}
                 </p>
@@ -243,7 +243,7 @@ const footerSpalten = [
                         href={link.href}
                         target={link.extern ? '_blank' : undefined}
                         rel={link.extern ? 'noopener noreferrer' : undefined}
-                        class="text-[14.5px] text-foreground/80 hover:text-brand"
+                        class="text-[15px] text-foreground/80 hover:text-brand"
                       >
                         {link.label}
                       </a>
