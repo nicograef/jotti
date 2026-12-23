@@ -371,7 +371,7 @@ Prüfung:
   - Menüpunkt `2` liefert ein Einmalpasswort, mit dem sich der Admin neu anmeldet.
   - Nach `taskkill //F //IM postgres.exe` ist `/api/health` binnen 30 s wieder grün.
   - Die Firewall-Regel nennt das Programm der laufenden Version.
-  - `sc.exe qpreshutdowninfo jotti` nennt 180000 Millisekunden.
+  - `PreshutdownTimeout` im Dienstschlüssel der Registry nennt 180000 Millisekunden.
   - Menüpunkt `1` stoppt den Dienst; danach läuft kein `postgres.exe` mehr.
 - Die Modi `messung` und `lan` laufen gegen den Dienst weiter. Der Modus `start` entfällt mit dem Konsolenbetrieb.
 
