@@ -19,7 +19,7 @@ const (
 	databaseName = "jotti"
 )
 
-// LoadConfig liest die Zugangsdaten aus der .env und ergänzt die festen Werte der Einzeldatei.
+// LoadConfig liest die Zugangsdaten aus zugangsdaten.env und ergänzt die festen Werte der Einzeldatei.
 func LoadConfig(envPath string) (config.Config, error) {
 	env, err := readEnv(envPath)
 	if err != nil {

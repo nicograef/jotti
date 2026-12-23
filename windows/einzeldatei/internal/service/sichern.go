@@ -17,6 +17,7 @@ import (
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/postgres"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/schema"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/sicherung"
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/uebernahme"
 	"github.com/nicograef/jotti/windows/starter/core"
 	"github.com/nicograef/jotti/windows/starter/host"
 )
@@ -33,6 +34,10 @@ func (s Stack) sichereVorUpdate(ctx context.Context, cfg config.Config, cluster 
 	lv := ReadLastVersion(s.Paths.LastVersion)
 	if !core.ShouldBackup(lv, s.Version, hatDaten) {
 		return nil
+	}
+	// Bei einer Übernahme liegt der Dump der Quelle schon da.
+	if zettel, err := uebernahme.LiesZettel(s.Paths); err != nil || zettel != nil {
+		return err
 	}
 	da, err := schema.DatabaseExists(ctx, ConnString(cfg, "postgres"), cfg.Postgres.DBName)
 	if err != nil || !da {
@@ -118,7 +123,7 @@ func (s Stack) spieleEin(ctx context.Context, cfg config.Config, cluster postgre
 	if !auftrag.Getauscht(s.Paths) {
 		neu := cluster
 		neu.Data = einspielOrdner(s.Paths)
-		if err := s.fuelle(ctx, cfg, neu, auftrag.Datei); err != nil {
+		if err := s.fuelle(ctx, cfg, neu, auftrag.Datei, nil); err != nil {
 			return fmt.Errorf("backup %s nicht einspielbar: %w", auftrag.Datei, err)
 		}
 		if err := sicherung.Tausche(context.WithoutCancel(ctx), s.Paths, auftrag, neu.Data); err != nil {
@@ -130,6 +135,36 @@ func (s Stack) spieleEin(ctx context.Context, cfg config.Config, cluster postgre
 		return sicherung.LoescheAuftrag(s.Paths)
 	}
 	return sicherung.SchreibeLetzteVersion(ctx, s.Paths, s.Version)
+}
+
+// uebernimm spielt den Dump einer Docker-Installation ein. pgdata entsteht erst, wenn der Inhalt mit
+// der Quelle übereinstimmt; bis zum ersten gesunden Start bleibt der Merkzettel liegen.
+func (s Stack) uebernimm(ctx context.Context, cfg config.Config, cluster postgres.Cluster) error {
+	zettel, err := uebernahme.LiesZettel(s.Paths)
+	if err != nil || zettel == nil || cluster.Initialized() {
+		return err
+	}
+	if zettel.Dump == "" {
+		return errors.New("die Uebernahme aus Docker wurde vor dem Dump unterbrochen")
+	}
+	slog.Info("Daten aus der Docker-Installation werden eingespielt", "datei", zettel.Dump)
+	neu := cluster
+	neu.Data = einspielOrdner(s.Paths)
+	err = s.fuelle(ctx, cfg, neu, zettel.Dump, func(ctx context.Context, db *sql.DB) error {
+		ziel, err := uebernahme.LiesKennzahlen(ctx, db)
+		if err != nil {
+			return err
+		}
+		if a := uebernahme.Abgleich(zettel.Kennzahlen, ziel); len(a) > 0 {
+			return uebernahme.AbweichungError(a)
+		}
+		slog.Info("Die Daten stimmen mit der Docker-Installation ueberein", "journal", ziel.Journal, "seriennummer", ziel.Seriennummer)
+		return nil
+	})
+	if err != nil {
+		return fmt.Errorf("uebernahme aus Docker: %w", err)
+	}
+	return sicherung.Umbenennen(context.WithoutCancel(ctx), neu.Data, s.Paths.PGData)
 }
 
 // errHalbeMigration heißt: Ein Stromausfall hat eine Migration unterbrochen.
@@ -146,8 +181,12 @@ func (s Stack) verwirfHalbeMigration(ctx context.Context, cluster postgres.Clust
 	if err != nil {
 		return err
 	}
-	if auftrag != nil {
-		return sicherung.Verwirf(ctx, s.Paths)
+	zettel, err := uebernahme.LiesZettel(s.Paths)
+	if err != nil {
+		return err
+	}
+	if auftrag != nil || zettel != nil {
+		return sicherung.Verwirf(ctx, s.Paths, s.Paths.PGData)
 	}
 	update, err := sicherung.LiesUpdate(s.Paths)
 	if err != nil {
@@ -161,9 +200,11 @@ func (s Stack) verwirfHalbeMigration(ctx context.Context, cluster postgres.Clust
 	})
 }
 
-// fuelle legt den Cluster neu an, spielt datei ein, prüft das Ergebnis und stoppt ihn wieder. Nach
-// einem Fehler bleibt nichts davon liegen.
-func (s Stack) fuelle(ctx context.Context, cfg config.Config, neu postgres.Cluster, datei string) (err error) {
+// fuelle legt den Cluster neu an, spielt datei ein, prüft das Ergebnis, auch mit pruefe, und stoppt ihn
+// wieder. Nach einem Fehler bleibt nichts davon liegen, außer abweichenden Daten einer Übernahme.
+func (s Stack) fuelle(ctx context.Context, cfg config.Config, neu postgres.Cluster, datei string,
+	pruefe func(ctx context.Context, db *sql.DB) error,
+) (err error) {
 	hoechste, err := sicherung.HoechsteMigration(s.Migrations)
 	if err != nil {
 		return err
@@ -174,6 +215,11 @@ func (s Stack) fuelle(ctx context.Context, cfg config.Config, neu postgres.Clust
 	}
 	defer func() {
 		if err == nil {
+			return
+		}
+		var abweichung uebernahme.AbweichungError
+		if errors.As(err, &abweichung) {
+			err = errors.Join(err, sicherung.Verwirf(context.WithoutCancel(ctx), s.Paths, neu.Data))
 			return
 		}
 		if rmErr := os.RemoveAll(neu.Data); rmErr != nil {
@@ -201,6 +247,11 @@ func (s Stack) fuelle(ctx context.Context, cfg config.Config, neu postgres.Clust
 	defer db.Close() //nolint:errcheck // Postgres stoppt direkt danach
 	if err := pruefeEingespielt(ctx, db, hoechste); err != nil {
 		return err
+	}
+	if pruefe != nil {
+		if err := pruefe(ctx, db); err != nil {
+			return err
+		}
 	}
 	return sicherung.SchreibeDatenVersion(ctx, neu.Data, s.Version)
 }
@@ -235,6 +286,9 @@ func (s Stack) bereiteDatenVor(ctx context.Context, cfg config.Config, cluster p
 	}
 	if msg := host.CheckPorts(bootCtx, []string{LoopbackAddr(PostgresPort)}); msg != "" {
 		return false, errors.New(msg)
+	}
+	if err := s.uebernimm(ctx, cfg, cluster); err != nil {
+		return false, err
 	}
 	if err := s.spieleEin(ctx, cfg, cluster); err != nil {
 		return false, err
@@ -273,7 +327,10 @@ func (s Stack) raeumeAuf(ctx context.Context) error {
 	if err := sicherung.LoescheAuftrag(s.Paths); err != nil {
 		return err
 	}
-	return sicherung.LoescheUpdate(s.Paths)
+	if err := sicherung.LoescheUpdate(s.Paths); err != nil {
+		return err
+	}
+	return uebernahme.LoescheZettel(s.Paths)
 }
 
 // pruefeDatenbankDa verweigert den Start, wenn zu einer gelaufenen Installation pgdata fehlt:

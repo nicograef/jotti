@@ -155,7 +155,7 @@ func TestZurueckholen_Abgebrochen(t *testing.T) {
 			a := Auftrag{Version: "v1.0.0", Vorher: "v1.1.0", LetzteVersion: "v1.1.0"}
 			pruefeFehler(t, Tausche(t.Context(), p, &a, neu)) // Fertig bleibt gesetzt, als ließe der Auftrag sich nicht mehr schreiben.
 			if schritte >= 2 {
-				pruefeFehler(t, Verwirf(t.Context(), p))
+				pruefeFehler(t, Verwirf(t.Context(), p, p.PGData))
 			}
 			if schritte >= 3 {
 				pruefeFehler(t, os.Rename(filepath.Join(p.Data, a.Verworfen), p.PGData))

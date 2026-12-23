@@ -33,8 +33,8 @@ func TestEntscheide(t *testing.T) {
 		spur   string // Datei im Datenverzeichnis
 		want   Entscheidung
 	}{
-		{"Volume da, keine Spuren", Vorhanden, "", Verweigern},
-		{"Volume da, .env", Vorhanden, ".env", Verweigern},
+		{"Volume da, keine Spuren", Vorhanden, "", Uebernehmen},
+		{"Volume da, .env", Vorhanden, ".env", Uebernehmen},
 		{"kein Volume, untergeschobene .env", Fehlt, ".env", Anlegen},
 		{"kein Volume", Fehlt, "", Anlegen},
 		{"Docker aus, .env", Unbekannt, ".env", DockerStarten},

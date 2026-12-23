@@ -50,6 +50,11 @@ func Name(zeit time.Time, version string) string {
 	return "jotti-" + zeit.Format(zeitFormat) + "-" + version + ".dump"
 }
 
+// UebernahmeName ist der Dateiname des Dumps aus einer Docker-Installation. Die Rotation lässt ihn stehen.
+func UebernahmeName(zeit time.Time, version string) string {
+	return "uebernahme-" + strings.TrimPrefix(Name(zeit, version), "jotti-")
+}
+
 // VersionAus liest die Version aus dem Namen eines Backups; leer heißt unbekannt.
 func VersionAus(name string) string {
 	if m := dumpName.FindStringSubmatch(name); m != nil {
@@ -119,23 +124,23 @@ type Auftrag struct {
 }
 
 // LiesUpdate liefert nil, wenn kein Update offen ist.
-func LiesUpdate(p layout.Paths) (*Update, error) { return lies[Update](p, updateDatei) }
+func LiesUpdate(p layout.Paths) (*Update, error) { return LiesZettel[Update](p, updateDatei) }
 
 // SchreibeUpdate ersetzt den Merkzettel des Updates.
 func SchreibeUpdate(ctx context.Context, p layout.Paths, u Update) error {
-	return schreibe(ctx, p, updateDatei, u)
+	return SchreibeZettel(ctx, p, updateDatei, u)
 }
 
 // LiesAuftrag liefert nil, wenn nichts einzuspielen ist.
-func LiesAuftrag(p layout.Paths) (*Auftrag, error) { return lies[Auftrag](p, auftragDatei) }
+func LiesAuftrag(p layout.Paths) (*Auftrag, error) { return LiesZettel[Auftrag](p, auftragDatei) }
 
 // SchreibeAuftrag ersetzt den Auftrag.
 func SchreibeAuftrag(ctx context.Context, p layout.Paths, a Auftrag) error {
-	return schreibe(ctx, p, auftragDatei, a)
+	return SchreibeZettel(ctx, p, auftragDatei, a)
 }
 
 // LoescheUpdate entfernt den Merkzettel des Updates.
-func LoescheUpdate(p layout.Paths) error { return entferne(filepath.Join(p.Auftraege, updateDatei)) }
+func LoescheUpdate(p layout.Paths) error { return LoescheZettel(p, updateDatei) }
 
 // LoescheAuftrag entfernt den Auftrag und die Kopie einer fremden Datei, die für ihn angelegt wurde.
 // Eine Kopie, die liegen bleibt, schadet nicht.
@@ -144,7 +149,7 @@ func LoescheAuftrag(p layout.Paths) error {
 	if err != nil || a == nil {
 		return err
 	}
-	if err := entferne(filepath.Join(p.Auftraege, auftragDatei)); err != nil {
+	if err := LoescheZettel(p, auftragDatei); err != nil {
 		return err
 	}
 	if filepath.Dir(a.Datei) == p.Auftraege {
@@ -155,7 +160,8 @@ func LoescheAuftrag(p layout.Paths) error {
 	return nil
 }
 
-func lies[T any](p layout.Paths, name string) (*T, error) {
+// LiesZettel liefert nil, wenn der Merkzettel name fehlt.
+func LiesZettel[T any](p layout.Paths, name string) (*T, error) {
 	data, err := os.ReadFile(filepath.Join(p.Auftraege, name))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil //nolint:nilnil // kein Merkzettel ist kein Fehler
@@ -170,14 +176,19 @@ func lies[T any](p layout.Paths, name string) (*T, error) {
 	return &v, nil
 }
 
-// schreibe legt erst eine vollständige Datei daneben, damit ein Stromausfall keinen halben Merkzettel hinterlässt.
-func schreibe(ctx context.Context, p layout.Paths, name string, v any) error {
+// SchreibeZettel legt erst eine vollständige Datei daneben, damit ein Stromausfall keinen halben Merkzettel hinterlässt.
+func SchreibeZettel(ctx context.Context, p layout.Paths, name string, v any) error {
 	data, err := json.Marshal(v)
 	if err != nil {
 		return err
 	}
 	ziel := filepath.Join(p.Auftraege, name)
 	return kopiere(ctx, bytes.NewReader(data), ziel)
+}
+
+// LoescheZettel entfernt den Merkzettel name, falls es ihn gibt.
+func LoescheZettel(p layout.Paths, name string) error {
+	return entferne(filepath.Join(p.Auftraege, name))
 }
 
 func entferne(path string) error {

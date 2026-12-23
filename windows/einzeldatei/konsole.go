@@ -58,6 +58,10 @@ func konsole(ctx context.Context, ein *eingabe) error {
 	if err != nil {
 		return ratlos("Der Zustand von jotti ist nicht lesbar: %w", err)
 	}
+	zustand, exe, err = beendeUebernahme(ctx, paths, zustand, exe)
+	if err != nil {
+		return err
+	}
 	installiert := paths.VersionOf(exe)
 	plan := layout.PlanUpdate(installiert, version)
 	if plan != layout.Einrichten { // Dort ist last-version erst nach AdoptData glaubwürdig.
@@ -72,10 +76,7 @@ func konsole(ctx context.Context, ein *eingabe) error {
 		return fmt.Errorf("Start verweigert: Installiert ist Version %s, diese Datei ist %s.\n"+ //nolint:staticcheck // Konsolentext
 			"  Bitte die Datei der installierten oder einer neueren Version nutzen: %s", installiert, version, downloadURL)
 	case layout.Einrichten:
-		if err := einrichten(ctx, ein, paths, zustand); err != nil {
-			return err
-		}
-		if err := starten(ctx, paths); err != nil {
+		if err := einrichtenUndStarten(ctx, ein, paths, zustand); err != nil {
 			return err
 		}
 	case layout.Update:
@@ -108,10 +109,45 @@ func pruefeInstallation(ctx context.Context, ein *eingabe, paths layout.Paths, z
 		return nil
 	}
 	fmt.Println("Der Installation fehlen Dateien. Sie wird repariert ...")
+	return einrichtenUndStarten(ctx, ein, paths, zustand)
+}
+
+func einrichtenUndStarten(ctx context.Context, ein *eingabe, paths layout.Paths, zustand service.Zustand) error {
 	if err := einrichten(ctx, ein, paths, zustand); err != nil {
 		return err
 	}
-	return starten(ctx, paths)
+	zettel, err := uebernahme.LiesZettel(paths)
+	if err != nil {
+		return err
+	}
+	if err := starten(ctx, paths); err != nil {
+		return err
+	}
+	if zettel != nil {
+		meldeUebernahme()
+	}
+	return nil
+}
+
+// beendeUebernahme bringt eine unterbrochene Übernahme zu einem klaren Ende, bevor irgendetwas anderes
+// geschieht: Die Docker-Installation kann inzwischen weitere Buchungen haben.
+func beendeUebernahme(ctx context.Context, paths layout.Paths, zustand service.Zustand, exe string) (service.Zustand, string, error) {
+	zettel, err := uebernahme.LiesZettel(paths)
+	if err != nil || zettel == nil {
+		return zustand, exe, err
+	}
+	if zustand == service.Laeuft {
+		if err := warteAufKasse(ctx, paths); err != nil {
+			return zustand, exe, brichUebernahmeAb(ctx, paths, err)
+		}
+		return zustand, exe, nil
+	}
+	fmt.Println("Eine Uebernahme aus Docker wurde unterbrochen. Sie wird zurueckgenommen ...")
+	fertig, err := nimmUebernahmeZurueck(ctx, paths)
+	if err != nil || fertig {
+		return zustand, exe, err
+	}
+	return service.Status()
 }
 
 func unversehrt(paths layout.Paths) (bool, error) {
@@ -148,8 +184,12 @@ func pruefeDowngrade(paths layout.Paths) error {
 // einrichten legt Programmordner, Datenverzeichnis, Firewall-Regel und Dienst an. Jeder Schritt
 // darf sich wiederholen: Nach einem Abbruch beginnt der nächste Doppelklick von vorn.
 func einrichten(ctx context.Context, ein *eingabe, paths layout.Paths, zustand service.Zustand) error {
-	if err := pruefeDocker(ctx, ein, paths); err != nil {
+	docker, err := pruefeDocker(ctx, ein, paths)
+	if err != nil {
 		return err
+	}
+	if docker != nil {
+		defer docker.Schliesse()
 	}
 	if zustand != service.NichtEingerichtet {
 		fmt.Println("Die installierte Version wird beendet ...")
@@ -159,7 +199,14 @@ func einrichten(ctx context.Context, ein *eingabe, paths layout.Paths, zustand s
 	}
 
 	fmt.Println("jotti wird eingerichtet. Beim ersten Mal dauert das bis zu einer Minute.")
-	if err := datenverzeichnis(paths, zustand == service.NichtEingerichtet); err != nil {
+	if docker != nil {
+		return uebernehmen(ctx, ein, paths, docker)
+	}
+	var fremd []string
+	if zustand == service.NichtEingerichtet {
+		fremd = eigeneDateien(paths)
+	}
+	if err := datenverzeichnis(paths, fremd); err != nil {
 		return err
 	}
 	if err := pruefeDowngrade(paths); err != nil {
@@ -171,38 +218,44 @@ func einrichten(ctx context.Context, ein *eingabe, paths layout.Paths, zustand s
 	return aktiviereVersion(ctx, version)
 }
 
-// pruefeDocker verweigert eine leere Datenbank neben einer Docker-Installation mit Daten.
-func pruefeDocker(ctx context.Context, ein *eingabe, paths layout.Paths) error {
+// pruefeDocker sucht vor einer leeren Datenbank nach einer Docker-Installation mit Daten. Es liefert sie,
+// wenn ihre Daten übernommen werden sollen.
+func pruefeDocker(ctx context.Context, ein *eingabe, paths layout.Paths) (*uebernahme.Docker, error) {
 	datenbank, err := vorhanden(paths.PGData)
 	if err != nil || datenbank {
-		return err
+		return nil, err
 	}
 	spuren, err := uebernahme.Spuren(paths.Data)
 	if err != nil {
-		return ratlos("Datenverzeichnis %s nicht lesbar: %w", paths.Data, err)
+		return nil, ratlos("Datenverzeichnis %s nicht lesbar: %w", paths.Data, err)
 	}
-	if err := host.PrepareProgramDir(paths.Program, dienstSID()); err != nil {
-		return ratlos("Programmordner nicht bereit: %w", err)
+	docker, err := findeDocker(ctx, paths)
+	if err != nil {
+		return nil, err
 	}
-	befund := uebernahme.SucheVolume(ctx, filepath.Dir(paths.ProgramRoot), paths.Program)
+	befund := docker.Erkenne(ctx)
+	if uebernahme.Entscheide(befund, spuren) == uebernahme.Uebernehmen {
+		fmt.Println("Auf diesem Rechner liegt eine jotti-Installation mit Docker. jotti.exe kopiert ihre Daten, laesst sie dort liegen und ersetzt sie.")
+		if frage(ctx, ein, "Daten aus der Docker-Installation uebernehmen?") {
+			return docker, nil
+		}
+		docker.Schliesse()
+		return nil, fmt.Errorf("Nichts geaendert. Bitte weiter jotti-start.exe nutzen: %s", releasesURL) //nolint:staticcheck // Konsolentext
+	}
+	docker.Schliesse()
 	switch uebernahme.Entscheide(befund, spuren) {
-	case uebernahme.Verweigern:
-		return fmt.Errorf("Start verweigert: Auf diesem Rechner liegt eine jotti-Installation mit Docker.\n"+ //nolint:staticcheck // Konsolentext
-			"  Eure Daten liegen im Docker-Volume; diese Datei kann sie noch nicht uebernehmen.\n"+
-			"  Bitte weiter jotti-start.exe aus dem ZIP nutzen: %s", releasesURL)
 	case uebernahme.Nachfragen:
 		fmt.Println("Docker Desktop ist auf diesem Rechner installiert, antwortet aber nicht.")
 		fmt.Println("Lief jotti hier schon einmal, dann liegen eure Buchungen dort. In diesem Fall Enter druecken.")
 		fmt.Println("Lief jotti auf diesem Rechner noch nie, \"nie\" eingeben.")
-		if antwort, _ := ein.Zeile(ctx); strings.EqualFold(antwort, "nie") {
-			return nil
+		if antwort, _ := ein.Zeile(ctx); !strings.EqualFold(antwort, "nie") {
+			return nil, errDockerStarten
 		}
-		return errDockerStarten
 	case uebernahme.DockerStarten:
-		return errDockerStarten
-	case uebernahme.Anlegen:
+		return nil, errDockerStarten
+	case uebernahme.Anlegen, uebernahme.Uebernehmen:
 	}
-	return nil
+	return nil, nil //nolint:nilnil // keine Übernahme ist kein Fehler
 }
 
 var errDockerStarten = errors.New("Start verweigert: Docker Desktop ist installiert, laeuft aber nicht. Ob dort jotti-Daten liegen, ist deshalb offen.\n" + //nolint:staticcheck // Konsolentext
@@ -251,14 +304,19 @@ func programmordner(ctx context.Context, ein *eingabe, paths layout.Paths) error
 	return nil
 }
 
+// eigeneDateien gehören zu einer Datenbank des Dienstes; ohne sie stammen sie nicht von jotti.exe.
+func eigeneDateien(paths layout.Paths) []string {
+	return []string{paths.Env, paths.InstallState, paths.LastVersion, paths.Caddy, paths.Auftraege}
+}
+
 // uebernimmNurEigenes verlangt, dass der Dienst selbst pgdata angelegt hat. Ohne Datenbank legt es
-// Dateien beiseite, die schon dalagen.
-func uebernimmNurEigenes(paths layout.Paths) error {
-	fremd := []string{paths.Env, paths.InstallState, paths.LastVersion, paths.Caddy, paths.Auftraege}
-	for i := range fremd {
-		fremd[i] = filepath.Base(fremd[i])
+// die Dateien in fremd beiseite.
+func uebernimmNurEigenes(paths layout.Paths, fremd []string) error {
+	namen := make([]string, len(fremd))
+	for i, path := range fremd {
+		namen[i] = filepath.Base(path)
 	}
-	beiseite, err := host.AdoptData(paths.Data, paths.PGData, dienstSID(), fremd)
+	beiseite, err := host.AdoptData(paths.Data, paths.PGData, dienstSID(), namen)
 	if err != nil {
 		return fmt.Errorf("Start verweigert: Die Datenbank wurde nicht von jotti auf diesem Rechner angelegt: %w\n"+ //nolint:staticcheck // Konsolentext
 			"  Bitte den Ordner %s umbenennen, jotti.exe neu starten und ein Backup zurueckspielen (3)", err, paths.PGData)
@@ -269,9 +327,9 @@ func uebernimmNurEigenes(paths layout.Paths) error {
 	return nil
 }
 
-// datenverzeichnis sperrt den Datenordner und ergänzt, was fehlt. erstmals heißt: Kein Dienst ist
-// eingerichtet, also kann ein anderer Benutzer den Ordner vorbereitet haben.
-func datenverzeichnis(paths layout.Paths, erstmals bool) error {
+// datenverzeichnis sperrt den Datenordner und ergänzt, was fehlt. Ohne eingerichteten Dienst kann ein
+// anderer Benutzer den Ordner vorbereitet haben; fremd nennt, was dann nicht gilt.
+func datenverzeichnis(paths layout.Paths, fremd []string) error {
 	if err := host.PrepareStateDir(paths.Data, "jotti.exe", dienstSID()); err != nil {
 		return err
 	}
@@ -279,8 +337,8 @@ func datenverzeichnis(paths layout.Paths, erstmals bool) error {
 	if err != nil {
 		return err
 	}
-	if erstmals || datenbank {
-		if err := uebernimmNurEigenes(paths); err != nil {
+	if len(fremd) > 0 || datenbank {
+		if err := uebernimmNurEigenes(paths, fremd); err != nil {
 			return err
 		}
 	}
@@ -307,7 +365,7 @@ func datenverzeichnis(paths layout.Paths, erstmals bool) error {
 	}
 	_, err = core.MaterializeEnv(paths.Env, vorhanden, layout.WriteFileSync)
 	if err != nil {
-		return ratlos("Konfiguration (.env) konnte nicht erstellt werden: %w", err)
+		return ratlos("Zugangsdaten konnten nicht angelegt werden: %w", err)
 	}
 	return nil
 }
@@ -362,6 +420,10 @@ func updateHinweis(current, latest string) string {
 }
 
 func starteDienst(ctx context.Context, paths layout.Paths) error {
+	// jotti-start.exe setzt die Rechte dieses Ordners auf den angemeldeten Benutzer; der Dienst läse dann nichts.
+	if err := host.PrepareStateDir(paths.Data, "jotti.exe", dienstSID()); err != nil {
+		return err
+	}
 	msg := host.CheckPorts(ctx, []string{
 		":80", ":443", service.LoopbackAddr(service.StatusPort), service.LoopbackAddr(service.BackendPort),
 	})

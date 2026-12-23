@@ -18,6 +18,7 @@ import (
 
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/layout"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/sicherung"
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/uebernahme"
 	"github.com/nicograef/jotti/windows/starter/core"
 )
 
@@ -110,7 +111,9 @@ func (c club) fertig(version string) bool {
 	ok(c.t, err)
 	auftrag, err := sicherung.LiesAuftrag(c.pfade)
 	ok(c.t, err)
-	if ReadLastVersion(c.pfade.LastVersion) != version || update != nil || auftrag != nil {
+	zettel, err := uebernahme.LiesZettel(c.pfade)
+	ok(c.t, err)
+	if ReadLastVersion(c.pfade.LastVersion) != version || update != nil || auftrag != nil || zettel != nil {
 		return false
 	}
 	ctx, cancel := context.WithTimeout(c.t.Context(), time.Second)
@@ -279,4 +282,68 @@ func TestStack_AbgeschnittenesBackup(t *testing.T) {
 	ok(t, err)
 	ok(t, sicherung.Zurueckholen(t.Context(), c.pfade, *offen))
 	ok(t, c.starte(neu, gut, c.buchungen("42")))
+}
+
+// Die Quelle ist hier der Cluster eines anderen Vereins; aus Docker liest sie uebernahme_integration_test.go.
+func TestStack_Uebernahme(t *testing.T) {
+	quelle := neuerClub(t)
+	quelle.buche()
+	zettel := uebernahme.Zettel{LetzteVersion: "v0.19.1"}
+	ok(t, quelle.starte(alt, nil, func(db *sql.DB) {
+		_, err := db.ExecContext(t.Context(), "UPDATE tse_konfiguration SET api_key = 'k', api_secret = 's', tss_id = 'tss-7', client_id = 'c'")
+		ok(t, err)
+		zettel.Kennzahlen, err = uebernahme.LiesKennzahlen(t.Context(), db)
+		ok(t, err)
+	}))
+	ok(t, quelle.starte(neu, gut, nil))
+	dump := quelle.backups()[0]
+
+	uebernehme := func(t *testing.T, aendere func(z *uebernahme.Zettel)) club {
+		c := neuerClub(t)
+		z := zettel
+		z.Dump = filepath.Join(c.pfade.Backups, "uebernahme-20270102-030405-v0.19.1.dump")
+		ok(t, sicherung.Kopiere(t.Context(), dump, z.Dump))
+		ok(t, os.WriteFile(c.pfade.LastVersion, []byte("v0.19.1\n"), 0o600))
+		if aendere != nil {
+			aendere(&z)
+		}
+		ok(t, z.Schreibe(t.Context(), c.pfade))
+		return c
+	}
+	verworfen := func(t *testing.T, c club) int {
+		t.Helper()
+		namen, err := filepath.Glob(c.pfade.PGData + "-verworfen-*")
+		ok(t, err)
+		return len(namen)
+	}
+	vollstaendig := func(c club) func(db *sql.DB) {
+		return func(db *sql.DB) {
+			c.buchungen("42")(db)
+			var tss string
+			ok(c.t, db.QueryRowContext(c.t.Context(), "SELECT tss_id FROM tse_konfiguration").Scan(&tss))
+			if tss != "tss-7" {
+				c.t.Fatalf("TSS = %q", tss)
+			}
+		}
+	}
+
+	t.Run("gleicher Inhalt", func(t *testing.T) {
+		c := uebernehme(t, nil)
+		ok(t, c.starte(neu, gut, vollstaendig(c)))
+		if n := len(c.backups()); n != 0 || verworfen(t, c) != 0 {
+			t.Fatalf("%d Backups, %d verworfene Datenbanken; want keine", n, verworfen(t, c))
+		}
+	})
+	t.Run("abweichender Inhalt", func(t *testing.T) {
+		c := uebernehme(t, func(z *uebernahme.Zettel) { z.Kennzahlen.Journal++ })
+		c.scheitert(alt, nil, "hoechste Journal-ID")
+		if _, err := os.Stat(c.pfade.PGData); !os.IsNotExist(err) || verworfen(t, c) != 1 {
+			t.Fatalf("pgdata: %v, %d verworfene Datenbanken; want keines und eine", err, verworfen(t, c))
+		}
+	})
+	t.Run("Stromausfall in der Migration", func(t *testing.T) {
+		c := uebernehme(t, nil)
+		c.scheitert(neu, kaputt, "gibt_es_nicht")
+		ok(t, c.starte(neu, gut, vollstaendig(c)))
+	})
 }

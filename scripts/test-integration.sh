@@ -16,7 +16,8 @@
 #   1. Starts a fresh Postgres container and waits until a TCP query passes.
 #   2. Applies every migration in database/migrations.
 #   3. Runs `go test -tags=integration` serially and removes the container on exit.
-#   4. Runs the service tests of windows/einzeldatei inside the Postgres image, because the
+#   4. Runs the takeover test of windows/einzeldatei against the same container.
+#   5. Runs the service tests of windows/einzeldatei inside the Postgres image, because the
 #      service starts and stops its own Postgres.
 set -euo pipefail
 
@@ -50,16 +51,21 @@ run_args=()
 if [[ -n "$TEST_RUN" ]]; then
   run_args=(-run "$TEST_RUN" -v)
 fi
-POSTGRES_HOST=localhost \
-POSTGRES_PORT="$TEST_PG_PORT" \
-POSTGRES_USER=admin \
-POSTGRES_PASSWORD=admin \
-POSTGRES_DBNAME=jotti \
-JWT_SECRET=test-secret \
-RELAY_AUTH_TOKEN=test-relay-token \
+export TEST_PG_CONTAINER
+export POSTGRES_HOST=localhost
+export POSTGRES_PORT="$TEST_PG_PORT"
+export POSTGRES_USER=admin
+export POSTGRES_PASSWORD=admin
+export POSTGRES_DBNAME=jotti
+export JWT_SECRET=test-secret
+export RELAY_AUTH_TOKEN=test-relay-token
 go test -tags=integration -count=1 -shuffle=on -race -p 1 "${run_args[@]}" "${test_pkgs[@]}"
 
 if [[ "$EINZELDATEI" -eq 1 ]]; then
+  info "Running the takeover test of jotti.exe ..."
+  (cd "$PROJECT_ROOT/windows/einzeldatei" &&
+    go test -tags=integration -count=1 -race "${run_args[@]}" ./internal/uebernahme/)
+
   info "Running the service tests of jotti.exe inside $POSTGRES_IMAGE ..."
   TEST_DIR="$(mktemp -d)"
   # Without cgo, because the image may carry an older glibc than this host.

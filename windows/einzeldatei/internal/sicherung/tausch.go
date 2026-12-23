@@ -59,7 +59,7 @@ func Zurueckholen(ctx context.Context, p layout.Paths, a Auftrag) error {
 		if err := SchreibeAuftrag(ctx, p, a); err != nil {
 			return err
 		}
-		if err := Verwirf(ctx, p); err != nil {
+		if err := Verwirf(ctx, p, p.PGData); err != nil {
 			return err
 		}
 	}
@@ -74,9 +74,9 @@ func Zurueckholen(ctx context.Context, p layout.Paths, a Auftrag) error {
 	return LoescheAuftrag(p)
 }
 
-// Verwirf legt pgdata als pgdata-verworfen-<zeit> beiseite. Postgres muss stehen.
-func Verwirf(ctx context.Context, p layout.Paths) error {
-	return Umbenennen(ctx, p.PGData, filepath.Join(p.Data, verworfenName(p)))
+// Verwirf legt die Datenbank in dir als pgdata-verworfen-<zeit> beiseite. Postgres muss stehen.
+func Verwirf(ctx context.Context, p layout.Paths, dir string) error {
+	return Umbenennen(ctx, dir, filepath.Join(p.Data, verworfenName(p)))
 }
 
 // SchreibeLetzteVersion hält fest, welche Version die Daten zuletzt geschrieben hat; leer heißt keine.

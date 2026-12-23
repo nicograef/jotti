@@ -10,17 +10,14 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/laufzeit"
 )
 
-const (
-	// volume hält die Datenbank der Docker-Installation (Compose-Projekt jotti-local).
-	volume      = "jotti-local_postgres-data"
-	herausgeber = "Docker Inc"
-)
+const herausgeber = "Docker Inc"
 
 // Befund sagt, ob das Volume existiert.
 type Befund int
@@ -36,7 +33,7 @@ type Entscheidung int
 
 const (
 	Anlegen Entscheidung = iota
-	Verweigern
+	Uebernehmen
 	DockerStarten // ohne Antwort von Docker ist offen, ob Buchungen im Volume liegen
 	Nachfragen    // dasselbe, aber nichts deutet auf jotti mit Docker hin
 )
@@ -45,7 +42,7 @@ const (
 func Entscheide(befund Befund, spuren bool) Entscheidung {
 	switch {
 	case befund == Vorhanden:
-		return Verweigern
+		return Uebernehmen
 	case befund == Fehlt:
 		return Anlegen
 	case spuren:
@@ -78,23 +75,47 @@ type rechner struct {
 	sperren func(path string) (freigeben func(), err error)
 }
 
-// SucheVolume fragt Docker Desktop. privat ist ein Ordner, den nur Administratoren beschreiben; dort
-// liegt eine docker.exe aus einem Benutzerprofil, solange sie läuft.
-func SucheVolume(ctx context.Context, programFiles, privat string) Befund {
+// Docker ist Docker Desktop auf diesem Rechner.
+type Docker struct {
+	exe         string   // leer: keine docker.exe, die mit Administratorrechten laufen darf
+	args        []string // vor jedem Befehl
+	installiert bool
+	freigeben   func()
+}
+
+// Finde sucht Docker Desktop; der Aufrufer schließt es danach mit Schliesse. privat ist ein Ordner, den
+// nur Administratoren beschreiben; dort liegt eine docker.exe aus einem Benutzerprofil, solange sie läuft.
+func Finde(ctx context.Context, programFiles, privat string) *Docker {
 	profile, registriert := anzeichen()
 	r := rechner{
 		programFiles: programFiles, profile: profile, registriert: registriert,
 		sperren: func(path string) (func(), error) { return laufzeit.Sperren(path, herausgeber) },
 	}
-	docker, freigeben, installiert := r.finde(ctx, privat)
-	defer freigeben()
-	if !installiert {
+	exe, freigeben, installiert := r.finde(ctx, privat)
+	return &Docker{exe: exe, installiert: installiert, freigeben: freigeben, args: []string{
+		// Diese Konfiguration gibt es nicht: Die aus dem Benutzerprofil könnte auf einen anderen Server zeigen.
+		"--config", filepath.Join(filepath.Dir(exe), "jotti-ohne-konfiguration"),
+		"--host", "npipe:////./pipe/docker_engine",
+	}}
+}
+
+// Schliesse gibt docker.exe frei.
+func (d *Docker) Schliesse() {
+	d.freigeben()
+	d.freigeben = func() {}
+}
+
+// Erkenne sucht die Datenbank der Docker-Installation.
+func (d *Docker) Erkenne(ctx context.Context) Befund {
+	if !d.installiert {
 		return Fehlt
 	}
-	if docker == "" {
+	if d.exe == "" {
 		return Unbekannt
 	}
-	return frageDocker(ctx, docker)
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	return d.sucheVolume(ctx, volumeDaten)
 }
 
 // finde liefert eine docker.exe, die mit Administratorrechten laufen darf, und ob Docker Desktop hier
@@ -129,14 +150,8 @@ func dockerExe(ordner string) string {
 	return filepath.Join(ordner, "resources", "bin", "docker.exe")
 }
 
-// frageDocker gibt docker eine Konfiguration vor, die es nicht gibt: Die aus dem Benutzerprofil könnte
-// auf einen anderen Server zeigen.
-func frageDocker(ctx context.Context, docker string) Befund {
-	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
-	defer cancel()
-	config := filepath.Join(filepath.Dir(docker), "jotti-ohne-konfiguration")
-	out, err := exec.CommandContext(ctx, docker, "--config", config,
-		"--host", "npipe:////./pipe/docker_engine", "volume", "inspect", volume).CombinedOutput()
+func (d *Docker) sucheVolume(ctx context.Context, volume string) Befund {
+	out, err := exec.CommandContext(ctx, d.exe, append(slices.Clone(d.args), "volume", "inspect", volume)...).CombinedOutput()
 	return deute(string(out), err)
 }
 

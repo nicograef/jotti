@@ -10,6 +10,7 @@ import (
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/layout"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/service"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/sicherung"
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/uebernahme"
 	"github.com/nicograef/jotti/windows/starter/host"
 )
 
@@ -47,7 +48,7 @@ func aktualisieren(ctx context.Context, ein *eingabe, neu layout.Paths, alt stri
 	if err := service.Stop(ctx); err != nil {
 		return ratlos("jotti %s laesst sich nicht beenden: %w", alt, err)
 	}
-	if err := datenverzeichnis(neu, false); err != nil {
+	if err := datenverzeichnis(neu, nil); err != nil {
 		return errors.Join(err, starteDienst(ctx, altePfade))
 	}
 	offen, err := sicherung.LiesUpdate(neu)
@@ -78,6 +79,13 @@ func rueckweg(ctx context.Context, paths layout.Paths, ursache error) error {
 	// Wer das Fenster schließt, bricht nichts ab: Der Dienst macht allein weiter.
 	if ctx.Err() != nil {
 		return ursache
+	}
+	zettel, err := uebernahme.LiesZettel(paths)
+	if err != nil {
+		return errors.Join(ursache, err)
+	}
+	if zettel != nil {
+		return brichUebernahmeAb(ctx, paths, ursache)
 	}
 	auftrag, err := sicherung.LiesAuftrag(paths)
 	if err != nil {

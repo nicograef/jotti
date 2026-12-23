@@ -27,13 +27,7 @@ func (c Cluster) Dump(ctx context.Context, z Zugang, ziel string) error {
 	teil := ziel + sicherung.TeilEndung
 	err := c.client(ctx, z, "pg_dump", "-Fc", "-f", teil)
 	if err == nil {
-		err = c.Lesbar(ctx, teil)
-	}
-	if err == nil {
-		err = aufDiePlatte(teil)
-	}
-	if err == nil {
-		err = sicherung.Umbenennen(ctx, teil, ziel)
+		err = c.Abschliessen(ctx, ziel)
 	}
 	if err != nil {
 		if rmErr := os.Remove(teil); rmErr != nil && !errors.Is(rmErr, os.ErrNotExist) {
@@ -42,6 +36,18 @@ func (c Cluster) Dump(ctx context.Context, z Zugang, ziel string) error {
 		return fmt.Errorf("backup: %w", err)
 	}
 	return nil
+}
+
+// Abschliessen prüft den fertig geschriebenen Dump <ziel>.teil und gibt ihm seinen Namen.
+func (c Cluster) Abschliessen(ctx context.Context, ziel string) error {
+	teil := ziel + sicherung.TeilEndung
+	if err := c.Lesbar(ctx, teil); err != nil {
+		return err
+	}
+	if err := aufDiePlatte(teil); err != nil {
+		return err
+	}
+	return sicherung.Umbenennen(ctx, teil, ziel)
 }
 
 // Lesbar liest eine .dump-Datei von Anfang bis Ende.
