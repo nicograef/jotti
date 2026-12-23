@@ -84,7 +84,7 @@ func Rotiere(dir string, gebraucht ...string) error {
 
 // RaeumeTeile löscht halbe Backups abgebrochener Läufe.
 func RaeumeTeile(dir string) error {
-	teile, err := filepath.Glob(filepath.Join(dir, "jotti-*.dump"+TeilEndung))
+	teile, err := filepath.Glob(filepath.Join(dir, "*.dump"+TeilEndung))
 	for _, teil := range teile {
 		err = errors.Join(err, os.Remove(teil))
 	}
@@ -191,11 +191,18 @@ func LoescheZettel(p layout.Paths, name string) error {
 	return entferne(filepath.Join(p.Auftraege, name))
 }
 
+// entferne wartet bis zu zehn Sekunden: Windows löscht keine Datei, die die Konsole oder ein Virenscanner gerade liest.
 func entferne(path string) error {
-	if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return err
+	for versuch := 1; ; versuch++ {
+		err := os.Remove(path)
+		if err == nil || errors.Is(err, fs.ErrNotExist) {
+			return nil
+		}
+		if versuch == 100 {
+			return err
+		}
+		time.Sleep(100 * time.Millisecond)
 	}
-	return nil
 }
 
 // kopiere schreibt nach ziel+".neu", zwingt die Daten auf die Platte und benennt dann um.

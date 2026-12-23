@@ -254,3 +254,20 @@ func TestNeuesUpdate(t *testing.T) {
 		t.Errorf("nach einem gescheiterten Update: %+v", got)
 	}
 }
+
+// Ein Ordner mit Inhalt lässt sich so wenig löschen wie unter Windows eine Datei, die jemand gerade liest.
+func TestLoescheZettel_WartetAufLeser(t *testing.T) {
+	p := layout.NewPaths(t.TempDir(), t.TempDir(), "v1.0.0")
+	gesperrt := filepath.Join(p.Auftraege, "update.json")
+	leser := filepath.Join(gesperrt, "leser")
+	if err := os.MkdirAll(leser, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	time.AfterFunc(300*time.Millisecond, func() { _ = os.Remove(leser) })
+	if err := LoescheUpdate(p); err != nil {
+		t.Fatal(err)
+	}
+	if istDa(gesperrt) {
+		t.Fatal("der Merkzettel liegt noch da")
+	}
+}
