@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/signal"
 	"strings"
@@ -24,7 +25,8 @@ const aufruf = `Aufruf:
   fiskaly-test anlegen <Seriennummer> [Datei]
                                         legt eine TSS mit Client an, gibt "<TSS-ID> <Client-ID>" aus;
                                         schreibt die TSS-ID vorher in die Datei, für den Abbau nach einem Abbruch
-  fiskaly-test abbauen <TSS-ID> [PIN]   deaktiviert eine TSS; ohne PIN nur eine selbst angelegte`
+  fiskaly-test abbauen <TSS-ID> [-]     deaktiviert eine TSS, ohne "-" nur eine selbst angelegte;
+                                        mit "-" stehen PIN und PUK in je einer Zeile auf stdin`
 
 // mindestalter spares the TSS of runs still in progress.
 const mindestalter = 2 * time.Hour
@@ -61,9 +63,8 @@ func run(ctx context.Context, args []string) error {
 			return err
 		}
 	case (len(args) == 2 || len(args) == 3) && args[0] == "abbauen":
-		pin := strings.Join(args[2:], "")
 		befehl = func(client *tse_repo.FiskalyTSESetupClient) error {
-			return client.DeaktiviereTSS(ctx, args[1], pin)
+			return baueAb(ctx, client, args[1], args[2:])
 		}
 	default:
 		return errors.New("falscher Aufruf\n" + aufruf)
@@ -74,6 +75,27 @@ func run(ctx context.Context, args []string) error {
 		return err
 	}
 	return befehl(client)
+}
+
+// baueAb reads PIN and PUK from stdin if quelle is "-", which keeps both out of the process list. The PUK
+// may be missing.
+func baueAb(ctx context.Context, client *tse_repo.FiskalyTSESetupClient, tssID string, quelle []string) error {
+	if len(quelle) == 0 {
+		return client.DeaktiviereTSS(ctx, tssID, "", "")
+	}
+	if quelle[0] != "-" {
+		return errors.New("PIN und PUK kommen über stdin, nie als Argument\n" + aufruf)
+	}
+	inhalt, err := io.ReadAll(os.Stdin)
+	if err != nil {
+		return err
+	}
+	pin, puk, _ := strings.Cut(string(inhalt), "\n")
+	pin, puk = strings.TrimSpace(pin), strings.TrimSpace(puk)
+	if pin == "" {
+		return errors.New("keine PIN auf stdin")
+	}
+	return client.DeaktiviereTSS(ctx, tssID, pin, puk)
 }
 
 // testkonto returns a client that is proven to act on a TEST account.

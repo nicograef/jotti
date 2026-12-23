@@ -191,18 +191,22 @@ func TestLegeTestTSSAn_AbbruchBeimAnlegen(t *testing.T) {
 
 func TestDeaktiviereTSS_OhnePINNurEigene(t *testing.T) {
 	fake, client := neuesFakeFiskaly(t, map[string]*fakeTSS{
-		"fremd": {State: "INITIALIZED", pin: "1234567890"},
+		"fremd":    {State: "INITIALIZED", pin: "1234567890"},
+		"ohne-pin": {State: "UNINITIALIZED"},
 	})
-	if err := client.DeaktiviereTSS(t.Context(), "fremd", ""); err == nil {
+	if err := client.DeaktiviereTSS(t.Context(), "fremd", "", ""); err == nil {
 		t.Error("erwartet einen Fehler für eine fremde TSS ohne PIN")
 	}
 	if fake.schreibzugriffe["fremd"] {
 		t.Error("fremde TSS wurde angefasst")
 	}
-	if err := client.DeaktiviereTSS(t.Context(), "nie-angelegt", ""); err != nil {
+	if err := client.DeaktiviereTSS(t.Context(), "nie-angelegt", "", ""); err != nil {
 		t.Errorf("nicht vorhandene TSS: %v, want nil", err)
 	}
-	if err := client.DeaktiviereTSS(t.Context(), "fremd", "1234567890"); err != nil || fake.tss["fremd"].State != "DISABLED" {
+	if err := client.DeaktiviereTSS(t.Context(), "fremd", "1234567890", ""); err != nil || fake.tss["fremd"].State != "DISABLED" {
 		t.Errorf("mit PIN: Fehler %v, Zustand %s, want DISABLED", err, fake.tss["fremd"].State)
+	}
+	if err := client.DeaktiviereTSS(t.Context(), "ohne-pin", "4711", fakePUK); err != nil || fake.tss["ohne-pin"].State != "DISABLED" {
+		t.Errorf("mit PUK vor der ersten PIN: Fehler %v, Zustand %s, want DISABLED", err, fake.tss["ohne-pin"].State)
 	}
 }

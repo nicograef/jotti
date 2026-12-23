@@ -113,8 +113,9 @@ func (c *FiskalyTSESetupClient) richteTestTSSEin(ctx context.Context, tss TestTS
 }
 
 // DeaktiviereTSS disables the TSS and confirms that it is DISABLED; one that does not exist is done.
-// An empty pin stands for TestTSSPIN and is refused for a TSS without our metadata.
-func (c *FiskalyTSESetupClient) DeaktiviereTSS(ctx context.Context, tssID, pin string) error {
+// An empty pin stands for TestTSSPIN and is refused for a TSS without our metadata. The puk, if known,
+// sets the pin on a TSS whose setup stopped before it had one.
+func (c *FiskalyTSESetupClient) DeaktiviereTSS(ctx context.Context, tssID, pin, puk string) error {
 	if pin == "" {
 		tss, err := c.leseTestTSS(ctx, tssID)
 		if istNichtGefunden(err) {
@@ -128,7 +129,7 @@ func (c *FiskalyTSESetupClient) DeaktiviereTSS(ctx context.Context, tssID, pin s
 		}
 		pin = TestTSSPIN
 	}
-	return c.fuehreNachDisabled(ctx, tssID, "", pin)
+	return c.fuehreNachDisabled(ctx, tssID, puk, pin)
 }
 
 // DeaktiviereAlteTestTSS disables marked TSS older than mindestalter, so parallel runs survive.
@@ -186,12 +187,17 @@ func (c *FiskalyTSESetupClient) ExportiereTAR(ctx context.Context, tssID string)
 		}
 	}
 
-	datei, err := c.sendOnce(ctx, c.httpClient, http.MethodGet, c.baseURL+pfad+"/file", nil, true)
+	return c.ladeDatei(ctx, pfad+"/file")
+}
+
+// ladeDatei returns a binary answer, which doJSONRequest would try to decode.
+func (c *fiskalyClient) ladeDatei(ctx context.Context, pfad string) ([]byte, error) {
+	datei, err := c.sendOnce(ctx, c.httpClient, http.MethodGet, c.baseURL+pfad, nil, true)
 	if err != nil {
-		return nil, fmt.Errorf("TAR-Datei laden: %w", err)
+		return nil, fmt.Errorf("datei laden: %w", err)
 	}
 	if datei.status != http.StatusOK {
-		return nil, fmt.Errorf("TAR-Datei laden: %w", mapAPIError(datei.status, datei.body))
+		return nil, fmt.Errorf("datei laden: %w", mapAPIError(datei.status, datei.body))
 	}
 	return datei.body, nil
 }
