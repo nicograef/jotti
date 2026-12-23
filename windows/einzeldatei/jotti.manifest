@@ -3,8 +3,8 @@
   requireAdministrator: jotti.exe schreibt nach %ProgramFiles% und startet Postgres
   und Caddy auf den Ports 80 und 443. Ein Doppelklick loest eine UAC-Abfrage aus.
 
-  Aus dieser XML erzeugt `rsrc` das eingecheckte rsrc_windows_amd64.syso
-  (Makefile-Ziel `einzeldatei-syso`); der Go-Linker bindet es nur bei windows/amd64-Builds ein.
+  scripts/einzeldatei-build.sh erzeugt daraus mit internal/dateiinfo die ungetrackte Datei
+  rsrc_windows_amd64.syso; der Go-Linker bindet sie nur bei windows/amd64-Builds ein.
 -->
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
   <assemblyIdentity version="1.0.0.0" processorArchitecture="amd64" name="jotti.einzeldatei" type="win32" />

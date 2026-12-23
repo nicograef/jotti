@@ -17,7 +17,8 @@
 #   messung    requires a host jotti never ran on, appends groesse_bytes to <tsv>, sets jotti up,
 #              stops the service, starts it again from the menu and appends erststart_s and
 #              folgestart_s (process start until serving), one "<key>\t<value>" line each. An Enter
-#              sent during the setup must not close the console. Leaves the service running.
+#              sent during the setup must not close the console. The file properties must name the
+#              version that health answers. Leaves the service running.
 #   lan        checks what the network sees: the status page and the backend answer on loopback
 #              only, health answers on the LAN IP with a certificate of the internal CA, and the
 #              firewall rule exists. Set ACMEDNS_BASE_URL=http://127.0.0.1:9 when jotti is set up,
@@ -84,6 +85,14 @@ expired() {
 # data_dir prints %PROGRAMDATA%\jotti (folder ID 35) as a Git Bash path.
 data_dir() {
   printf '%s/jotti\n' "$(cygpath -F 35)"
+}
+
+# file_version EXE prints the product version in the file properties of EXE.
+file_version() {
+  # shellcheck disable=SC2016 # PowerShell variables
+  FILE="$(cygpath -aw "$1")" timeout "$TIMEOUT" powershell -NoProfile -Command '
+    $v = (Get-Item -LiteralPath $env:FILE).VersionInfo
+    if ($v.ProductName -eq "jotti" -and $v.LegalCopyright) { $v.ProductVersion }' | tr -d '\r'
 }
 
 # postgres_running succeeds while any postgres.exe process exists.
@@ -210,8 +219,10 @@ stop_jotti() {
 }
 
 mode_messung() {
-  local exe="$1" tsv="$2" dir started erststart
+  local exe="$1" tsv="$2" dir started erststart version
   [[ -f "$exe" ]] || fatal "$exe not found."
+  version="$(file_version "$exe")"
+  [[ -n "$version" ]] || fail "The file properties lack product name, version or copyright."
   # Folder ID 38 is %ProgramFiles%; an earlier run would turn the first start into a later one.
   for dir in "$(data_dir)" "$(cygpath -F 38)/jotti"; do
     [[ ! -e "$dir" ]] || fatal "$dir exists; messung needs a host jotti never ran on."
@@ -227,6 +238,7 @@ mode_messung() {
   wait_served "$started"
   erststart="$SERVED_S"
   printf 'erststart_s\t%s\n' "$erststart" >>"$tsv"
+  curl -kfsS --max-time 10 "$API/health" | grep -qF "\"$version\"" || fail "health does not name $version, the version in the file properties."
   console_close
   cat "$WORK/console.log" >&2
 
@@ -518,7 +530,11 @@ removed() {
 
 mode_betrieb() {
   local old="$1" new="$2" broken="$3" data first dump stick backup set_aside pg_dump before docker
-  local v_old=v0.0.1-ci v_new=v0.0.2-ci v_broken=v0.0.3-ci
+  local v_old v_new v_broken
+  v_old="$(file_version "$old")"
+  v_new="$(file_version "$new")"
+  v_broken="$(file_version "$broken")"
+  [[ -n "$v_old" && -n "$v_new" && -n "$v_broken" ]] || fatal "betrieb reads the versions from the file properties; one file has none."
   data="$(data_dir)"
   PASSWORD="Smoke-$RANDOM-$RANDOM!"
   if [[ -n "$(service_state)" ]]; then

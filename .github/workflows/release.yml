@@ -5,7 +5,7 @@ name: Release
 # Windows-ZIP; Dispatch ist ein Dry-Run (Version dev-<shortsha>) ohne Publish.
 # Zuerst prüft der Job `ci` alle Bereiche des Commits, und `tse-live` signiert gegen
 # fiskaly TEST; erst danach baut `release` und testet, was die CI nicht abdeckt: den
-# Stack aus docker-compose.release.yml.
+# Stack aus docker-compose.release.yml. Nur der Dry-Run baut und prüft auch jotti.exe.
 
 on:
   push:
@@ -36,8 +36,109 @@ jobs:
       FISKALY_TEST_API_KEY: ${{ secrets.FISKALY_TEST_API_KEY }}
       FISKALY_TEST_API_SECRET: ${{ secrets.FISKALY_TEST_API_SECRET }}
 
+  # jotti.exe wie im Release gebaut, dazu zwei spätere Testversionen für den Smoke-Modus betrieb.
+  # v0.0.0-<sha> statt dev-<sha>: Die Datei verweigert ein Downgrade nur zwischen Versionsnummern.
+  einzeldatei:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: windows/einzeldatei/go.mod
+          cache: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: frontend/package.json
+          run_install: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      - name: jotti.exe bauen
+        run: make build-einzeldatei-windows VERSION="v0.0.0-${GITHUB_SHA::7}"
+
+      - name: Spätere Testversionen bauen
+        run: |
+          VERSION=v9999.0.1-ci ./scripts/einzeldatei-build.sh dist/jotti-neu.exe
+          VERSION=v9999.0.2-ci KAPUTT=1 ./scripts/einzeldatei-build.sh dist/jotti-kaputt.exe
+
+      # ci.yml läuft im selben Workflow-Lauf und belegt den Namen jotti-exe.
+      - name: jotti.exe hochladen
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: jotti-exe-release
+          path: windows/einzeldatei/jotti.exe
+          retention-days: 7
+
+      - name: Testversionen hochladen
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: jotti-exe-release-spaeter
+          path: dist/jotti-*.exe
+          retention-days: 1
+
+  einzeldatei-pruefen:
+    needs: einzeldatei
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: jotti.exe und Testversionen laden
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: jotti-exe-release*
+          merge-multiple: true
+
+      # Eine Release-Datei ignoriert ACMEDNS_BASE_URL. Ohne diese Sperre registrierte sich jeder Lauf
+      # bei auth.jotti.rocks und verbrauchte Let's-Encrypt-Limits. IIS hält auf dem Runner Port 80.
+      - name: Zertifikatsbezug sperren, Port 80 freigeben
+        shell: pwsh
+        run: |
+          Add-Content -Path "$env:SystemRoot\System32\drivers\etc\hosts" -Value "`r`n127.0.0.1 auth.jotti.rocks"
+          foreach ($name in 'W3SVC', 'WAS') {
+            if (Get-Service -Name $name -ErrorAction SilentlyContinue) { Stop-Service -Name $name -Force }
+          }
+
+      - name: 'smoke: messung'
+        run: bash scripts/einzeldatei-smoke.sh messung ./jotti.exe messung.tsv
+
+      # Smart App Control sperrt auf manchen Rechnern Programme ohne gültige Signatur.
+      - name: Dateien ohne gültige Signatur auflisten
+        shell: pwsh
+        run: |
+          $ordner = Join-Path $env:ProgramFiles 'jotti'
+          $dateien = @(Get-ChildItem $ordner -Recurse -Include *.exe, *.dll)
+          if (-not $dateien) { throw "Keine EXE oder DLL in $ordner." }
+          $ohne = @($dateien | ForEach-Object { Get-AuthenticodeSignature -LiteralPath $_.FullName } | Where-Object Status -ne 'Valid')
+          @("### Ohne gültige Signatur: $($ohne.Count) von $($dateien.Count)", '', '| Datei | Status |', '| --- | --- |') +
+            ($ohne | ForEach-Object { "| $([IO.Path]::GetRelativePath($ordner, $_.Path)) | $($_.Status) |" }) >> $env:GITHUB_STEP_SUMMARY
+
+      - name: 'smoke: dienst'
+        run: bash scripts/einzeldatei-smoke.sh dienst ./jotti.exe
+
+      - name: 'smoke: betrieb'
+        run: bash scripts/einzeldatei-smoke.sh betrieb ./jotti.exe ./jotti-neu.exe ./jotti-kaputt.exe
+
   release:
-    needs: [ci, tse-live]
+    needs: [ci, tse-live, einzeldatei-pruefen]
+    # Beim Tag entfällt einzeldatei-pruefen; ohne eigene Bedingung entfiele dieser Job mit.
+    if: >-
+      ${{ !cancelled() && needs.ci.result == 'success' && needs.tse-live.result == 'success' &&
+      (github.event_name == 'push' || needs.einzeldatei-pruefen.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -182,6 +283,25 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: make release-windows VERSION="$VERSION"
+
+      # Nur im Dry-Run: Ein Tag veröffentlicht das ZIP allein.
+      - name: jotti.exe laden
+        if: steps.version.outputs.publish != 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: jotti-exe-release
+          path: dist
+
+      - name: jotti.exe, jotti-relay.exe und Prüfsummen bereitlegen
+        if: steps.version.outputs.publish != 'true'
+        run: |
+          cp windows/relay/jotti-relay.exe dist/
+          cd dist
+          for datei in jotti.exe jotti-relay.exe; do
+            sha256sum "$datei" > "$datei.sha256"
+            sha256sum -c "$datei.sha256"
+          done
+          { echo '### Windows-Dateien'; echo '```'; cat ./*.sha256; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       # Ab hier nur beim echten Release (Tag-Push); der Dry-Run endet hier.
       - name: GHCR-Login

@@ -39,6 +39,8 @@ a.out
 /windows/relay/relay
 /resolver/resolver
 /reverse-proxy/reverse-proxy
+# Manifest and file properties of jotti.exe (scripts/einzeldatei-build.sh)
+/windows/einzeldatei/rsrc_windows_amd64.syso
 # Assets of jotti.exe (scripts/einzeldatei-assets.sh); .gitkeep keeps the embed valid
 /windows/einzeldatei/assets/files/*
 !/windows/einzeldatei/assets/files/.gitkeep

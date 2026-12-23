@@ -65,6 +65,11 @@ if [[ "${KAPUTT:-}" == 1 ]]; then
   echo 'SELECT fehlt FROM kaputt;' >"${broken[1]}"
 fi
 
+copyright="$(sed -nE 's/^Copyright \(c\) ([0-9-]+ [^,]+),.*/\1/p' "$PROJECT_ROOT/LICENSE")"
+[[ -n "$copyright" ]] || fatal "LICENSE names no copyright holder."
+GOWORK=off go run ./internal/dateiinfo -version "$VERSION" -copyright "(c) $copyright" \
+  -manifest jotti.manifest -o rsrc_windows_amd64.syso
+
 # -w drops 18 MB of debug information; the symbol table stays for the check below.
 info "Building $OUTPUT ($VERSION) with Caddy $version without $LEFT_OUT ..."
 GOWORK="$build/go.work" GOOS=windows GOARCH=amd64 go build -ldflags "-w -X main.version=$VERSION" -o "$OUTPUT" .

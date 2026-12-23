@@ -6,7 +6,7 @@ CLASS_developer := init hooks up up-attached down restart logs status \
 	test test-frontend server-vm-test test-tse-live test-tse-wizard test-e2e fuzz \
 	lint-backend lint-frontend lint-e2e lint-website lint fmt-backend fmt-frontend fmt-repo fmt \
 	build-relay build-starter-windows build-relay-windows \
-	build-einzeldatei-windows build-einzeldatei-test starter-syso einzeldatei-syso release-windows sqlc \
+	build-einzeldatei-windows build-einzeldatei-test starter-syso release-windows sqlc \
 	local-up local-down local-logs db-shell seed clean \
 	check-backend check-sqlc check-relay check-starter check-einzeldatei check-resolver check-proxy \
 	check-format check-frontend check-e2e check-website check-scripts check-ci check-repo crm \
@@ -159,9 +159,6 @@ build-einzeldatei-test: ## Drei jotti.exe für den Smoke-Modus betrieb nach dist
 
 starter-syso: ## Windows-Manifest (rsrc_windows_amd64.syso) aus jotti-start.manifest neu erzeugen (selten noetig)
 	cd windows/starter && go run github.com/akavel/rsrc@v0.10.2 -manifest jotti-start.manifest -arch amd64 -o rsrc_windows_amd64.syso
-
-einzeldatei-syso: ## Windows-Manifest der Einzeldatei (rsrc_windows_amd64.syso) aus jotti.manifest neu erzeugen (selten noetig)
-	cd windows/einzeldatei && go run github.com/akavel/rsrc@v0.10.2 -manifest jotti.manifest -arch amd64 -o rsrc_windows_amd64.syso
 
 release-windows: build-starter-windows build-relay-windows ## Release-ZIP (Exes + Release-Compose + Doku) unter dist/ bauen (VERSION=… setzen; baut KEINE Images)
 	rm -rf "$(RELEASE_DIR)"
