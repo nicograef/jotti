@@ -33,29 +33,34 @@ export function Stepper({
 
   return (
     <div className="flex items-center gap-2">
-      {minusZeigen && (
-        <>
-          <Button
-            size="icon"
-            variant="outline"
-            className={cn(
-              'size-11 rounded-full transition-transform duration-100 ease-linear active:not-aria-[haspopup]:scale-[.92]',
-              ganzeZeile && 'relative z-10',
-            )}
-            aria-label={removeLabel}
-            disabled={leer}
-            onClick={(e) => {
-              e.stopPropagation()
-              onRemove()
-            }}
-          >
-            <Minus />
-          </Button>
-          <span className="w-7 text-center text-[17px] font-bold tabular-nums">
-            {menge}
-          </span>
-        </>
-      )}
+      <div
+        className={cn(
+          'flex items-center gap-2',
+          // Auch bei 0 fängt der Platz Tipps ab: Der zweite Tipp auf ein verschwundenes Minus legte sonst wieder ein Stück dazu.
+          ganzeZeile && 'relative z-10 h-11 w-20',
+        )}
+      >
+        {minusZeigen && (
+          <>
+            <Button
+              size="icon"
+              variant="outline"
+              className="size-11 rounded-full transition-transform duration-100 ease-linear active:not-aria-[haspopup]:scale-[.92]"
+              aria-label={removeLabel}
+              disabled={leer}
+              onClick={(e) => {
+                e.stopPropagation()
+                onRemove()
+              }}
+            >
+              <Minus />
+            </Button>
+            <span className="w-7 text-center text-[17px] font-bold tabular-nums">
+              {menge}
+            </span>
+          </>
+        )}
+      </div>
       <Button
         size="icon"
         className={cn(

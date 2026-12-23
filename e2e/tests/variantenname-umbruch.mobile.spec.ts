@@ -158,4 +158,15 @@ test('Tipp auf den Namen legt ein Stück in den Korb, Minus nimmt eines heraus',
     zeile.getByRole('button', { name: 'Variante entfernen' }),
   )
   await expect(zeile.getByText('1', { exact: true })).toBeVisible()
+
+  // Der erste Tipp blendet Minus aus, der zweite trifft dieselbe Stelle.
+  await zeile
+    .getByRole('button', { name: 'Variante entfernen' })
+    .dblclick({ delay: 60 })
+  await expect(
+    zeile.getByRole('button', { name: 'Variante entfernen' }),
+  ).toHaveCount(0)
+  await expect(
+    page.getByRole('button', { name: /Bestellung überprüfen/ }),
+  ).toBeDisabled()
 })
