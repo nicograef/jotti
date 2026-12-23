@@ -27,7 +27,7 @@ export async function erwarteKeinenHorizontalenUeberlauf(
 // horizontaler Überlauf (scrollWidth ≤ clientWidth) und bündiges Kleben der
 // Kategorieleiste (Offset ≈ 0, nicht ≈ 56). Gemessen wird die Spalte, nicht
 // document.scrollingElement: sie ist overflow-y-auto, ⇒ overflow-x rechnet zu
-// auto, der Vollbreiten-Ausbruch träte also als Scrollbalken der Spalte auf.
+// auto, eine zu breite Leiste träte also als Scrollbalken der Spalte auf.
 // Startpunkt ist ein Kategorie-Chip statt eines Test-Hooks.
 export async function erwarteBuendigeKategorieleisteImSplit(
   kategorieChip: Locator,

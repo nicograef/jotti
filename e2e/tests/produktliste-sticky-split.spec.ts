@@ -7,7 +7,7 @@ import { erwarteBuendigeKategorieleisteImSplit } from '../support/viewport'
 
 // Regression der Sticky-Kategorieleiste im Zweispalten-Service-Layout (ab lg).
 // Die Leiste klebt bündig an der Oberkante der Auswahl-Spalte, nicht 56 px tiefer
-// (top-14). Ihr Vollbreiten-Ausbruch erzeugt keinen horizontalen Scrollbalken der
+// (top-14). Sie erzeugt keinen horizontalen Scrollbalken der
 // Spalte. Unter lg deckt tischservice-viewport-ueberlauf.mobile.spec.ts den
 // Überlauf ab. Geprüft werden beide Bildschirme mit ProductList: Tisch-„Bestellen"
 // und Direktverkauf.
