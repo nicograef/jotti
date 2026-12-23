@@ -242,10 +242,10 @@ Risiken:
 
 ### Acceptance criteria
 
-- [ ] Nur der Schritt nach `UNINITIALIZED` wartet 60 s, die übrigen 10 s: `cd backend && go test -count=1 -run '^TestFiskalySetupClient_FristReichtFuerPersonalisierung$' -v ./repository/tse_repo/ | grep -- '--- PASS: TestFiskalySetupClient_FristReichtFuerPersonalisierung '`
-- [ ] Aufräumen trifft nur alte TSS mit Metadaten, gegen einen lokalen HTTP-Server: `cd backend && go test -tags=integration -count=1 -run '^TestDeaktiviereAlteTestTSS$' -v ./repository/tse_repo/ | grep -- '--- PASS: TestDeaktiviereAlteTestTSS '`
-- [ ] Ein Lauf nur mit Key und Secret signiert und hinterlässt keine aktive TSS: `! grep -q TSS_ID .env.fiskaly-test.example && make test-tse-live`
-- [ ] Kein Text spricht von unlöschbaren TSS: `! git grep -n -e 'unlöschbar' -e 'undeletable' -e 'test-tse-live-setup' -- ':!docs/plans/'`
+- [x] Nur der Schritt nach `UNINITIALIZED` wartet 60 s, die übrigen 10 s: `cd backend && go test -count=1 -run '^TestFiskalySetupClient_FristReichtFuerPersonalisierung$' -v ./repository/tse_repo/ | grep -- '--- PASS: TestFiskalySetupClient_FristReichtFuerPersonalisierung '`
+- [x] Aufräumen trifft nur alte TSS mit Metadaten, gegen einen lokalen HTTP-Server: `cd backend && go test -tags=integration -count=1 -run '^TestDeaktiviereAlteTestTSS$' -v ./repository/tse_repo/ | grep -- '--- PASS: TestDeaktiviereAlteTestTSS '`
+- [x] Ein Lauf nur mit Key und Secret signiert und hinterlässt keine aktive TSS: `! grep -q TSS_ID .env.fiskaly-test.example && make test-tse-live`
+- [x] Kein Text spricht von unlöschbaren TSS: `! git grep -n -e 'unlöschbar' -e 'undeletable' -e 'test-tse-live-setup' -- ':!docs/plans/'`
 
 ## Phase 5: Workflow `tse-live.yml` als Bedingung des Release
 
