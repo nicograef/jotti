@@ -97,7 +97,18 @@ func TestBons_Textraster(t *testing.T) {
 	bratwurst := kasse.Position{ProduktName: "Bratwurst", VarianteName: "Normal", Menge: 2, Kommentar: "bitte ohne Zwiebeln und ohne Kümmel, dafür mit extra viel Senf"}
 	pommes := kasse.Position{ProduktName: "Pommes", VarianteName: "Groß", Menge: 1}
 
+	const langerTisch = "Biertischgarnitur 12"
+	// 100 characters; the last word alone is wider than the paper.
+	langerArtikel := kasse.Position{
+		ProduktName:  "Hausgemachter Kartoffelsalat mit Speck und Gurken",
+		VarianteName: "Donaudampfschifffahrtsgesellschaftskapitaensteller",
+		Menge:        12, Kommentar: "ohne Speck",
+	}
+
 	bons := map[string][]byte{
+		"sammelbon-lange-namen":      escpos.FormatSammelBon([]kasse.Position{langerArtikel, pommes}, langerTisch, "maria", sommernacht, ""),
+		"positionsbon-lange-namen":   escpos.FormatPositionBon(langerArtikel, langerTisch, "maria", sommernacht, ""),
+		"testbon-langer-name":        escpos.FormatTestbon("Kuchen und Torten im Zelt neben dem Haupteingang", sommernacht),
 		"kassenbeleg":                escpos.FormatKassenbeleg(kassenbeleg()),
 		"stornobeleg":                escpos.FormatKassenbeleg(stornobeleg()),
 		"kassenbeleg-ausfallvermerk": escpos.FormatKassenbeleg(belegMitAusfallvermerk()),

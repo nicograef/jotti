@@ -49,6 +49,20 @@ func TestWrapLine_BreaksOnWordBoundary(t *testing.T) {
 	}
 }
 
+func TestWrapLine_LangesWortBrichtHart(t *testing.T) {
+	cases := []struct{ in, want string }{
+		{"abcdefghijkl", "abcde\nfghij\nkl"},
+		{"2x abcdefgh i", "2x ab\ncdefg\nh i"},
+		{"abcd efghijkl", "abcd\nefghi\njkl"},
+		{"abcde fghij k", "abcde\nfghij\nk"},
+	}
+	for _, tc := range cases {
+		if got := wrapLine(tc.in, 5); got != tc.want {
+			t.Errorf("wrapLine(%q, 5) = %q, want %q", tc.in, got, tc.want)
+		}
+	}
+}
+
 func TestPrintable_ErsetztZeichenOhneCP437(t *testing.T) {
 	cases := []struct {
 		in   string

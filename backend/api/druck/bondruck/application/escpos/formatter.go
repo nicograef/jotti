@@ -81,7 +81,8 @@ func FormatPositionBon(
 
 	buf.WriteString(TextDoubleHigh)
 	buf.WriteString(BoldOn)
-	writeLine(&buf, fmt.Sprintf("%dx %s", pos.Menge, pos.Bezeichnung()))
+	buf.WriteString(wrapCP437(fmt.Sprintf("%dx %s", pos.Menge, pos.Bezeichnung()), lineWidth))
+	buf.WriteByte('\n')
 	buf.WriteString(BoldOff)
 	buf.WriteString(TextNormal)
 
@@ -123,11 +124,10 @@ func FormatSammelBon(
 	buf.WriteString(TextDoubleHigh)
 	buf.WriteString(BoldOn)
 	for _, pos := range positionen {
-		artikel := fmt.Sprintf("%dx %s", pos.Menge, pos.Bezeichnung())
-		writeLine(&buf, artikel)
+		writeMitEinzug(&buf, fmt.Sprintf("%dx ", pos.Menge), pos.Bezeichnung())
 		if pos.Kommentar != "" {
 			buf.WriteString(TextNormal)
-			writePositionsKommentar(&buf, pos.Kommentar)
+			writeMitEinzug(&buf, "  ", pos.Kommentar)
 			buf.WriteString(TextDoubleHigh)
 		}
 	}
@@ -147,13 +147,13 @@ func FormatSammelBon(
 	return buf.Bytes()
 }
 
-// writePositionsKommentar writes the Positionskommentar under its left-aligned position line, each
-// wrapped line indented by two spaces; the caller sets size and weight.
-func writePositionsKommentar(buf *bytes.Buffer, kommentar string) {
-	for zeile := range strings.SplitSeq(wrapCP437(kommentar, lineWidth-2), "\n") {
-		buf.WriteString("  ")
+// writeMitEinzug writes s after the ASCII prefix; wrapped lines align under the start of s.
+func writeMitEinzug(buf *bytes.Buffer, prefix, s string) {
+	for zeile := range strings.SplitSeq(wrapCP437(s, lineWidth-len(prefix)), "\n") {
+		buf.WriteString(prefix)
 		buf.WriteString(zeile)
 		buf.WriteByte('\n')
+		prefix = strings.Repeat(" ", len(prefix))
 	}
 }
 
@@ -165,7 +165,10 @@ func writeArbeitsbonKopf(buf *bytes.Buffer, tischName string) {
 	buf.WriteString(AlignCenter)
 	buf.WriteString(TextDoubleAll)
 	buf.WriteString(BoldOn)
-	writeLine(buf, fmt.Sprintf("== %s ==", tischName))
+	// Double width halves the columns; each line carries its own markers.
+	for zeile := range strings.SplitSeq(wrapCP437(tischName, lineWidth/2-len("==  ==")), "\n") {
+		fmt.Fprintf(buf, "== %s ==\n", zeile)
+	}
 	buf.WriteString(BoldOff)
 	buf.WriteString(TextNormal)
 	buf.WriteString("\n")
@@ -209,7 +212,8 @@ func FormatTestbon(stationsName string, zeitpunkt time.Time) []byte {
 	buf.WriteString(TextNormal)
 	buf.WriteString("\n")
 
-	writeLine(&buf, fmt.Sprintf("Station: %s", stationsName))
+	buf.WriteString(wrapCP437("Station: "+stationsName, lineWidth))
+	buf.WriteByte('\n')
 	writeLine(&buf, zeitpunkt.In(zeit.Berlin).Format("02.01.2006 15:04:05"))
 	buf.WriteString("\n")
 	writeLine(&buf, "Drucker und Netzwerk funktionieren.")
@@ -485,30 +489,31 @@ func truncate(s string, maxLen int) string {
 	return string(runes[:maxLen-1]) + "…"
 }
 
+// wrapLine breaks at spaces; a word longer than width fills the current line and breaks hard.
 func wrapLine(s string, width int) string {
 	if utf8.RuneCountInString(s) <= width {
 		return s
 	}
-	var result strings.Builder
-	words := strings.Fields(s)
-	line := ""
-	for _, w := range words {
-		if line == "" {
-			line = w
-			continue
+	var zeilen []string
+	var zeile []rune
+	for wort := range strings.FieldsSeq(s) {
+		rest := []rune(wort)
+		if len(zeile) > 0 {
+			if len(zeile)+1+len(rest) <= width || (len(rest) > width && len(zeile)+1 < width) {
+				zeile = append(zeile, ' ')
+			} else {
+				zeilen = append(zeilen, string(zeile))
+				zeile = nil
+			}
 		}
-		if utf8.RuneCountInString(line)+1+utf8.RuneCountInString(w) > width {
-			result.WriteString(line)
-			result.WriteByte('\n')
-			line = w
-			continue
+		for len(zeile)+len(rest) > width {
+			platz := width - len(zeile)
+			zeilen = append(zeilen, string(zeile)+string(rest[:platz]))
+			zeile, rest = nil, rest[platz:]
 		}
-		line += " " + w
+		zeile = append(zeile, rest...)
 	}
-	if line != "" {
-		result.WriteString(line)
-	}
-	return result.String()
+	return strings.Join(append(zeilen, string(zeile)), "\n")
 }
 
 func formatCents(cents int) string {
