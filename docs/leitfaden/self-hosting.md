@@ -129,3 +129,6 @@ mit einem davon, etwa `make prod-admin-zuruecksetzen BENUTZER=anna`.
 Der Befehl zeigt Benutzername und Einmalpasswort an. Wählt damit auf der Anmeldeseite
 „Neues Passwort festlegen". Das alte Passwort gilt nicht mehr, und alle Geräte dieses
 Admins sind abgemeldet.
+
+Nutzt das Einmalpasswort, bevor ihr den Stack neu startet. Sonst führt den Befehl noch
+einmal aus.

@@ -141,6 +141,9 @@ Kassenrechner ein neues Einmalpasswort. jotti muss dazu laufen:
 3. Das Fenster zeigt Benutzername und Einmalpasswort. Auf der Anmeldeseite „Neues
    Passwort festlegen" wählen und beides eingeben.
 
+Nutzt das Einmalpasswort, bevor ihr jotti neu startet. Sonst führt das Skript noch
+einmal aus.
+
 Das alte Passwort gilt danach nicht mehr, und alle Geräte dieses Admins sind
 abgemeldet. Bestellungen, Zahlungen und Einstellungen bleiben unverändert.
 
