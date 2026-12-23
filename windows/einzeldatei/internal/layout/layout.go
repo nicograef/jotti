@@ -19,6 +19,7 @@ type Paths struct {
 	Program     string // %ProgramFiles%\jotti\<version>
 	PostgresBin string // <Program>\postgres\bin
 	App         string // <Program>\app
+	Laufzeit    string // <Program>\laufzeit, nur während der Installation der Visual-C++-Laufzeit
 	Data        string // core.StateDir(): %PROGRAMDATA%\jotti
 	Env         string // <Data>\.env
 	LastVersion string // <Data>\last-version
@@ -41,6 +42,7 @@ func NewPaths(programFiles, data, version string) Paths {
 		Program:     program,
 		PostgresBin: filepath.Join(program, "postgres", "bin"),
 		App:         filepath.Join(program, "app"),
+		Laufzeit:    filepath.Join(program, "laufzeit"),
 		Data:        data,
 		Env:         filepath.Join(data, ".env"),
 		LastVersion: filepath.Join(data, lastVersionFile),
@@ -68,7 +70,7 @@ func DockerInstallation(dataDir string) (bool, error) {
 // extractedMarker liegt im Programmordner, sobald Extract ihn vollständig befüllt hat.
 const extractedMarker = ".entpackt"
 
-// Extract entpackt postgres.zip nach <dst>\postgres und kopiert app/ nach <dst>\app.
+// Extract entpackt postgres.zip nach <dst>\postgres und kopiert app/ und lizenzen/ nach <dst>.
 // Ein vollständig entpackter Ordner trägt die Marker-Datei; ein zweiter Aufruf ändert dann nichts.
 func Extract(src fs.FS, dst string) error {
 	marker := filepath.Join(dst, extractedMarker)
@@ -77,7 +79,7 @@ func Extract(src fs.FS, dst string) error {
 		return err
 	}
 	// Ein abgebrochener Lauf hinterlässt halbe Ordner ohne Marker.
-	for _, dir := range []string{"postgres", "app"} {
+	for _, dir := range []string{"postgres", "app", "lizenzen"} {
 		if err := os.RemoveAll(filepath.Join(dst, dir)); err != nil {
 			return err
 		}
@@ -90,12 +92,14 @@ func Extract(src fs.FS, dst string) error {
 	if err := unzip(zipData, filepath.Join(dst, "postgres")); err != nil {
 		return fmt.Errorf("postgres.zip: %w", err)
 	}
-	app, err := fs.Sub(src, "app")
-	if err != nil {
-		return err
-	}
-	if err := os.CopyFS(filepath.Join(dst, "app"), app); err != nil {
-		return fmt.Errorf("app: %w", err)
+	for _, dir := range []string{"app", "lizenzen"} {
+		sub, err := fs.Sub(src, dir)
+		if err != nil {
+			return err
+		}
+		if err := os.CopyFS(filepath.Join(dst, dir), sub); err != nil {
+			return fmt.Errorf("%s: %w", dir, err)
+		}
 	}
 	return os.WriteFile(marker, nil, 0o600)
 }

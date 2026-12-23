@@ -1,5 +1,6 @@
 // Package assets bettet ein, was scripts/einzeldatei-assets.sh nach files/ legt:
-// postgres.zip, den App-Build unter app/ und die Migrationen unter migrations/.
+// postgres.zip, den App-Build unter app/, die Lizenztexte unter lizenzen/ und die
+// Migrationen unter migrations/.
 package assets
 
 import "embed"

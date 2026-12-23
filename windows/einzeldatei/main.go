@@ -31,6 +31,7 @@ import (
 	dbpkg "github.com/nicograef/jotti/backend/db"
 	"github.com/nicograef/jotti/reverse-proxy/caddyconf"
 	"github.com/nicograef/jotti/windows/einzeldatei/assets"
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/laufzeit"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/layout"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/postgres"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/proxy"
@@ -103,6 +104,18 @@ func (k *enterKey) Pressed() <-chan struct{} {
 	return k.pressed
 }
 
+// Wait wartet auf Enter und schaltet die Taste danach wieder ab, damit sie für Pressed() nicht zählt.
+// false heißt: ctx endete vorher.
+func (k *enterKey) Wait(ctx context.Context) bool {
+	defer k.armed.Store(false)
+	select {
+	case <-k.Pressed():
+		return true
+	case <-ctx.Done():
+		return false
+	}
+}
+
 func run(ctx context.Context, enter *enterKey) int {
 	fmt.Printf("jotti %s\n\n", version)
 
@@ -167,6 +180,15 @@ func run(ctx context.Context, enter *enterKey) int {
 	fmt.Printf("Programmdateien: %s\n", paths.Program)
 	if err := layout.Extract(files, paths.Program); err != nil {
 		fmt.Printf("Programmdateien konnten nicht entpackt werden: %v\n", err)
+		return 1
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		fmt.Printf("Ordner von jotti.exe nicht ermittelbar: %v\n", err)
+		return 1
+	}
+	if err := laufzeit.New(filepath.Dir(exe), paths.Laufzeit, os.Stdout, enter.Wait).Sicherstellen(ctx); err != nil {
+		fmt.Printf("Visual-C++-Laufzeit fehlt: %v.\n", err)
 		return 1
 	}
 
