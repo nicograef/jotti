@@ -361,6 +361,19 @@
   animation: shimmer 1.6s linear infinite;
 }
 
+/* Der Buchungsknopf eines Blatts liegt über dem Knopf, der es öffnet: Ein Doppeltipp
+   buchte sonst sofort. Mit !important gilt die Sperre auch bei reduzierter Bewegung. */
+@keyframes tippsperre {
+  from,
+  to {
+    pointer-events: none;
+  }
+}
+
+[data-slot='drawer-footer'] {
+  animation: tippsperre 500ms !important;
+}
+
 /* Barrierefreiheit: reduzierte Bewegung nullt alle Animationen und Transitions
    global (erfasst auch tw-animate-css und die Bestands-Übergänge). */
 @media (prefers-reduced-motion: reduce) {

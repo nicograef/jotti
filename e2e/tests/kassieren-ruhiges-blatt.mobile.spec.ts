@@ -255,3 +255,39 @@ test('Zahlung ohne Antwort: Nichts verrutscht, der zweite Tipp sendet dasselbe',
   expect(gesendet).toHaveLength(2)
   expect(gesendet[1]).toBe(gesendet[0])
 })
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`Ein Doppeltipp auf „Alles kassieren" trifft keinen Knopf im Blatt (${reducedMotion})`, async ({
+    page,
+    request,
+  }) => {
+    await page.emulateMedia({ reducedMotion })
+    const zugangsdaten = await resetAndSeed(request)
+    await anmelden(page, zugangsdaten.service)
+    await oeffneTisch(page, 'Tisch 13')
+    await bestellePosition(page, 'Bratwurst', 'Normal', 2)
+    await page.setViewportSize({ width: 360, height: 640 })
+    await page.getByRole('tab', { name: 'Kassieren' }).click()
+
+    // Im Browser gemessen: Der Weg über Playwright dauerte länger als ein Doppeltipp.
+    const getroffen = await page
+      .getByRole('button', { name: /^Alles kassieren/ })
+      .evaluate(async (knopf: HTMLElement) => {
+        const { x, y, width, height } = knopf.getBoundingClientRect()
+        knopf.click()
+        await new Promise((resolve) => setTimeout(resolve, 250))
+        const ziel = document.elementFromPoint(x + width / 2, y + height / 2)
+        return {
+          imBlatt: ziel?.closest('[role="dialog"]') != null,
+          knopf: ziel?.closest('button')?.textContent ?? null,
+        }
+      })
+    expect(getroffen).toEqual({ imBlatt: true, knopf: null })
+
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Kassieren' })
+      .click()
+    await expect(page.getByText('Zahlung erfolgreich.').first()).toBeVisible()
+  })
+}
