@@ -420,9 +420,9 @@ Zwei Browser-Kontexte im Viewport des Projekts, einer als `service`, einer als `
 
 ### Acceptance criteria
 
-- [ ] Update, Rückweg und Wiederholung laufen über die Betreiber-Skripte: `grep -q 'prod-restore.sh --no-start' .github/workflows/ci.yml && lauf_gruen ci.yml upgrade-path`
-- [ ] Die Härtung hält auf einem echten Ubuntu: `lauf_gruen ci.yml prod-harden`
-- [ ] Eine Änderung am Restore-Skript startet den Job: `grep -E '^database ' scripts/areas | grep -q 'scripts/prod-restore.sh' && make check-ci check-scripts`
+- [x] Update, Rückweg und Wiederholung laufen über die Betreiber-Skripte: `grep -q 'prod-restore.sh --no-start' .github/workflows/ci.yml && lauf_gruen ci.yml upgrade-path`
+- [x] Die Härtung hält auf einem echten Ubuntu: `lauf_gruen ci.yml prod-harden`
+- [x] Eine Änderung am Restore-Skript startet den Job: `grep -E '^database ' scripts/areas | grep -q 'scripts/prod-restore.sh' && make check-ci check-scripts`
 
 ## Phase 11: Rauchtest auf einem frischen Server in der VM
 
