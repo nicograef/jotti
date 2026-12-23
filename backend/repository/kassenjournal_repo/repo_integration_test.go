@@ -1638,7 +1638,15 @@ func TestWriteEvent_TagesabschlussErstellt(t *testing.T) {
 	}
 	e := newTestEvent(userID, "tagesabschluss-erstellt:v1", subject, 1, data)
 
-	_, err := repo.WriteEvent(context.Background(), e, kasse.StreamTypeKassensitzung, ksNr)
+	// Without the barrier a booking could still slip past the sums.
+	if err := repo.WriteAbschlussEvent(context.Background(), e, ksNr, 0); !errors.Is(err, dbpkg.ErrConflict) {
+		t.Fatalf("expected ErrConflict while offen, got %v", err)
+	}
+	if _, err := repo.db.Exec("UPDATE kassensitzungen SET status = 'wird_abgeschlossen' WHERE z_nr = $1", ksNr); err != nil {
+		t.Fatalf("set barrier status: %v", err)
+	}
+
+	err := repo.WriteAbschlussEvent(context.Background(), e, ksNr, 0)
 	if err != nil {
 		t.Fatalf("Expected no error, got %v", err)
 	}

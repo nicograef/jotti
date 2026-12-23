@@ -26,6 +26,34 @@ func (r Repository) WriteEvent(ctx context.Context, e event.Event, streamType ka
 	return ids[0], nil
 }
 
+// WriteAbschlussEvent stores a closing event only while the Kassensitzung still holds exactly
+// erwarteteEvents events; otherwise it fails with db.ErrConflict. A count also catches a booking that
+// got its ID early and committed late.
+func (r Repository) WriteAbschlussEvent(ctx context.Context, e event.Event, kassensitzungNr, erwarteteEvents int) error {
+	eingereiht := false
+	err := db.WithTx(ctx, r.db, func(qtx *dbgen.Queries) error {
+		var err error
+		if _, eingereiht, err = r.writeEventInTx(ctx, qtx, e, kasse.StreamTypeKassensitzung, kassensitzungNr); err != nil {
+			return err
+		}
+		// Counted under the row lock and behind the barrier, so no booking is still in flight.
+		anzahl, err := qtx.CountKassensitzungEvents(ctx, kassensitzungNr)
+		if err != nil {
+			return db.Error(err)
+		}
+		if anzahl != erwarteteEvents+1 {
+			return db.ErrConflict
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+
+	notifySignaturWorker(eingereiht)
+	return nil
+}
+
 // NeuesEvent is one event of an atomic multi-event write. Event carries its final subject and version;
 // a non-nil BuildAuftraege derives print jobs from the stored event, generated ID included, in the
 // same transaction (transactional outbox).
@@ -127,6 +155,10 @@ func (r Repository) writeEventInTx(ctx context.Context, qtx *dbgen.Queries, e ev
 	}
 	switch kasse.KassensitzungStatus(status) {
 	case kasse.KassensitzungOffen:
+		// Another Abschluss lifted the barrier under this one; bookings may already have followed.
+		if kasse.IsAbschlussEventType(e.Type) {
+			return event.Event{}, false, db.ErrConflict
+		}
 	case kasse.KassensitzungWirdAbgeschlossen:
 		if !kasse.IsAbschlussEventType(e.Type) {
 			return event.Event{}, false, ErrKassensitzungWirdAbgeschlossen

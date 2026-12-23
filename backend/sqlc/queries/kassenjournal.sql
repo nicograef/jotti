@@ -70,6 +70,9 @@ ORDER BY id ASC;
 -- name: GetMaxVersion :one
 SELECT COALESCE(MAX(version), 0)::int AS version FROM kassenjournal WHERE subject = $1;
 
+-- name: CountKassensitzungEvents :one
+SELECT COUNT(*)::int AS anzahl FROM kassenjournal WHERE kassensitzung_nr = $1;
+
 -- name: GetDistinctTischSessionSubjects :many
 -- Nur Tisch-Session-Subjects (enthalten "/tisch-"); Filterung in SQL für RebuildAllProjections.
 SELECT DISTINCT subject FROM kassenjournal WHERE subject LIKE '%/tisch-%' ORDER BY subject ASC;

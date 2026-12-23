@@ -391,12 +391,12 @@ type teilfehlerJournalRepo struct {
 	failedOnce bool
 }
 
-func (f *teilfehlerJournalRepo) WriteEvent(ctx context.Context, evt e.Event, streamType kasse.StreamType, kassensitzungNr int) (int, error) {
+func (f *teilfehlerJournalRepo) WriteAbschlussEvent(ctx context.Context, evt e.Event, kassensitzungNr, erwarteteEvents int) error {
 	if !f.failedOnce && evt.Type == f.failType {
 		f.failedOnce = true
-		return 0, errors.New("injizierter Teilfehler")
+		return errors.New("injizierter Teilfehler")
 	}
-	return f.kassenjournalRepo.WriteEvent(ctx, evt, streamType, kassensitzungNr)
+	return f.kassenjournalRepo.WriteAbschlussEvent(ctx, evt, kassensitzungNr, erwarteteEvents)
 }
 
 // abschlussProtokoll renders the closing events of the Kassensitzung stream with their amounts.

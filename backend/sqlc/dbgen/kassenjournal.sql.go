@@ -12,6 +12,17 @@ import (
 	"time"
 )
 
+const countKassensitzungEvents = `-- name: CountKassensitzungEvents :one
+SELECT COUNT(*)::int AS anzahl FROM kassenjournal WHERE kassensitzung_nr = $1
+`
+
+func (q *Queries) CountKassensitzungEvents(ctx context.Context, kassensitzungNr int) (int, error) {
+	row := q.db.QueryRowContext(ctx, countKassensitzungEvents, kassensitzungNr)
+	var anzahl int
+	err := row.Scan(&anzahl)
+	return anzahl, err
+}
+
 const getDirektverkauf = `-- name: GetDirektverkauf :one
 SELECT id, user_id, user_name, version, type, subject, data, timestamp
 FROM kassenjournal

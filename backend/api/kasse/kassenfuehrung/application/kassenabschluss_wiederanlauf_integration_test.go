@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/nicograef/jotti/backend/domain/event"
 	"github.com/nicograef/jotti/backend/domain/kasse"
 	"github.com/nicograef/jotti/backend/repository/kassenjournal_repo"
 	"github.com/nicograef/jotti/backend/repository/kassensitzungen_repo"
@@ -295,5 +296,87 @@ func TestKasseAbschliessen_RetryNachDifferenzbuchung_LaeuftDurch(t *testing.T) {
 	}
 	if status != string(kasse.KassensitzungAbgeschlossen) {
 		t.Errorf("erwartet Status %q, gespeichert: %q", kasse.KassensitzungAbgeschlossen, status)
+	}
+}
+
+// unterbrochenesJournalRepo runs unterbrechung once, right before the closing event vorTyp is written:
+// after the Abschluss has read what the event states.
+type unterbrochenesJournalRepo struct {
+	kassenjournalRepo
+	vorTyp        kasse.EventType
+	unterbrechung func()
+	unterbrochen  bool
+}
+
+func (u *unterbrochenesJournalRepo) WriteAbschlussEvent(ctx context.Context, e event.Event, kassensitzungNr, erwarteteEvents int) error {
+	if e.Type == string(u.vorTyp) && !u.unterbrochen {
+		u.unterbrochen = true
+		u.unterbrechung()
+	}
+	return u.kassenjournalRepo.WriteAbschlussEvent(ctx, e, kassensitzungNr, erwarteteEvents)
+}
+
+// verkaufNachAbbruch: an Abschluss with an outdated Soll fails and lifts the barrier; a sale of 350 follows.
+func verkaufNachAbbruch(ctx context.Context, t *testing.T, db *sql.DB, userID int) {
+	t.Helper()
+	signaturauftraegeErledigen(t, db)
+	if _, err := gateCommand(db).KasseAbschliessen(ctx, userID, "B", 600, 9999); !errors.Is(err, ErrBuchungenNachKassensturz) {
+		t.Fatalf("zweiter Abschluss: erwartet ErrBuchungenNachKassensturz, bekam %v", err)
+	}
+	bezahlteBestellungAmTisch(ctx, t, db, userID, 350)
+}
+
+func setzeBarriere(ctx context.Context, t *testing.T, db *sql.DB) {
+	t.Helper()
+	sitzungen := kassensitzungen_repo.NewRepository(db)
+	ks, err := sitzungen.GetAktiveKassensitzung(ctx)
+	if err != nil || ks == nil {
+		t.Fatalf("aktive Sitzung: %v (err %v)", ks, err)
+	}
+	if _, err := sitzungen.SetKassensitzungWirdAbgeschlossen(ctx, ks.ZNr); err != nil {
+		t.Fatalf("Barriere setzen: %v", err)
+	}
+}
+
+// A second Abschluss with an outdated Soll fails and lifts the barrier under the first one, and a sale of
+// 350 gets in. The first Abschluss must not write figures read before that sale: neither into the open
+// session nor behind the barrier a third Abschluss has set again.
+func TestKasseAbschliessen_VerkaufNachFremdemAbbruch(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		vorTyp       kasse.EventType
+		neueBarriere bool
+		wantStatus   kasse.KassensitzungStatus
+	}{
+		{"vor dem Kassensturz, Sitzung offen", kasse.EventTypeKassensturzDurchgefuehrtV1, false, kasse.KassensitzungOffen},
+		{"vor dem Kassensturz, Barriere wieder gesetzt", kasse.EventTypeKassensturzDurchgefuehrtV1, true, kasse.KassensitzungWirdAbgeschlossen},
+		{"vor dem Tagesabschluss, Sitzung offen", kasse.EventTypeTagesabschlussErstelltV1, false, kasse.KassensitzungOffen},
+		{"vor dem Tagesabschluss, Barriere wieder gesetzt", kasse.EventTypeTagesabschlussErstelltV1, true, kasse.KassensitzungWirdAbgeschlossen},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, _, db, userID := setupKassenfuehrungIntegration(t)
+			erster := gateCommand(db)
+			erster.KassenjournalRepo = &unterbrochenesJournalRepo{
+				kassenjournalRepo: erster.KassenjournalRepo,
+				vorTyp:            tc.vorTyp,
+				unterbrechung: func() {
+					verkaufNachAbbruch(ctx, t, db, userID)
+					if tc.neueBarriere {
+						setzeBarriere(ctx, t, db)
+					}
+				},
+			}
+
+			_, err := erster.KasseAbschliessen(ctx, userID, "A", 500, 0)
+			if !errors.Is(err, ErrConflict) {
+				t.Errorf("erster Abschluss: erwartet ErrConflict, bekam %v", err)
+			}
+			if count := countJournalEvents(t, db, string(tc.vorTyp)); count != 0 {
+				t.Errorf("erwartet kein %s-Event, gespeichert: %d", tc.vorTyp, count)
+			}
+			if status := kassensitzungStatus(t, db); status != string(tc.wantStatus) {
+				t.Errorf("Status = %q, erwartet %q", status, tc.wantStatus)
+			}
+		})
 	}
 }

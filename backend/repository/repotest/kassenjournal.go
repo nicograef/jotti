@@ -101,6 +101,33 @@ func (m *KassenjournalRepo) WriteEvent(_ context.Context, e event.Event, _ kasse
 	return newID, nil
 }
 
+// WriteAbschlussEvent mirrors the event count check of the real repository, not the barrier status.
+func (m *KassenjournalRepo) WriteAbschlussEvent(ctx context.Context, e event.Event, kassensitzungNr, erwarteteEvents int) error {
+	anzahl, err := m.CountKassensitzungEvents(ctx, kassensitzungNr)
+	if err != nil {
+		return err
+	}
+	if anzahl != erwarteteEvents {
+		return db.ErrConflict
+	}
+	_, err = m.WriteEvent(ctx, e, kasse.StreamTypeKassensitzung, kassensitzungNr)
+	return err
+}
+
+func (m *KassenjournalRepo) CountKassensitzungEvents(_ context.Context, kassensitzungNr int) (int, error) {
+	if m.err != nil {
+		return 0, m.err
+	}
+	subject := kasse.KassensitzungSubject(kassensitzungNr)
+	anzahl := 0
+	for _, e := range m.events {
+		if e.Subject == subject || strings.HasPrefix(e.Subject, subject+"/") {
+			anzahl++
+		}
+	}
+	return anzahl, nil
+}
+
 // WriteEventsAtomic stores all events or none, like the transaction of the real repository.
 func (m *KassenjournalRepo) WriteEventsAtomic(_ context.Context, _ int, events []kassenjournal_repo.NeuesEvent) error {
 	if m.writeErr != nil {

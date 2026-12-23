@@ -169,6 +169,16 @@ func (r Repository) GetMaxVersion(ctx context.Context, subject string) (int, err
 	return version, nil
 }
 
+// CountKassensitzungEvents counts the Kassensitzung's events of all streams.
+func (r Repository) CountKassensitzungEvents(ctx context.Context, kassensitzungNr int) (int, error) {
+	anzahl, err := r.q.CountKassensitzungEvents(ctx, kassensitzungNr)
+	if err != nil {
+		return 0, db.Error(err)
+	}
+
+	return anzahl, nil
+}
+
 // EventExistsByTypeAndVorgangsID wird nur auf dem Fehler-Pfad (nach UniqueViolation)
 // aufgerufen, um idempotente Einreichung von echtem OCC-Konflikt zu unterscheiden.
 func (r Repository) EventExistsByTypeAndVorgangsID(ctx context.Context, eventType, vorgangsID, jsonKey string) (bool, error) {

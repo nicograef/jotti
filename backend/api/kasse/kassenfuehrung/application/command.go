@@ -17,7 +17,9 @@ import (
 type kassenjournalRepo interface {
 	EroeffneKassensitzung(ctx context.Context, datum time.Time, bezeichnung string, build func(zNr int) (event.Event, error)) (int, error)
 	WriteEvent(ctx context.Context, e event.Event, streamType kasse.StreamType, kassensitzungNr int) (int, error)
+	WriteAbschlussEvent(ctx context.Context, e event.Event, kassensitzungNr, erwarteteEvents int) error
 	GetMaxVersion(ctx context.Context, subject string) (int, error)
+	CountKassensitzungEvents(ctx context.Context, kassensitzungNr int) (int, error)
 	ReadEventsBySubject(ctx context.Context, subject string) ([]event.Event, error)
 	GetKassenbestand(ctx context.Context, kassensitzungNr int) (kasse.Kassenbestand, error)
 	GetTischSessionsByKassensitzungNr(ctx context.Context, kassensitzungNr int) ([]kasse.TischSession, error)
@@ -66,6 +68,42 @@ func (c Command) writeKassensitzungEvent(ctx context.Context, e event.Event, kas
 	if _, err := c.KassenjournalRepo.WriteEvent(ctx, e, kasse.StreamTypeKassensitzung, kassensitzungNr); err != nil {
 		return sentinels.Schreibfehler(ctx, err, "subject", subject, "version", e.Version)
 	}
+	return nil
+}
+
+// abschlussAnker is the journal state an Abschluss reads its sums from: the Kassensitzung stream's
+// version and the event count over all streams of the Kassensitzung.
+type abschlussAnker struct {
+	version int
+	events  int
+}
+
+// leseAbschlussAnker must run behind the barrier and before every other journal read of the Abschluss.
+func (c Command) leseAbschlussAnker(ctx context.Context, zNr int) (*abschlussAnker, error) {
+	log := logging.FromContext(ctx)
+
+	events, err := c.KassenjournalRepo.CountKassensitzungEvents(ctx, zNr)
+	if err != nil {
+		log.Error("Failed to count events for Kassenabschluss", "error", err, "z_nr", zNr)
+		return nil, ErrDatabase
+	}
+	version, err := c.KassenjournalRepo.GetMaxVersion(ctx, kasse.KassensitzungSubject(zNr))
+	if err != nil {
+		log.Error("Failed to load max version for Kassenabschluss", "error", err, "z_nr", zNr)
+		return nil, ErrDatabase
+	}
+	return &abschlussAnker{version: version, events: events}, nil
+}
+
+// writeAbschlussEvent advances anker by the written event. ErrConflict means that a concurrent
+// Abschluss or a booking changed the journal since anker was read.
+func (c Command) writeAbschlussEvent(ctx context.Context, e event.Event, kassensitzungNr int, anker *abschlussAnker) error {
+	e.Version = anker.version + 1
+	if err := c.KassenjournalRepo.WriteAbschlussEvent(ctx, e, kassensitzungNr, anker.events); err != nil {
+		return sentinels.Schreibfehler(ctx, err, "subject", e.Subject, "version", e.Version)
+	}
+	anker.version++
+	anker.events++
 	return nil
 }
 
@@ -236,8 +274,8 @@ func (c Command) KasseAbschliessen(ctx context.Context, userID int, userName str
 		return KassenabschlussErgebnis{}, ErrKasseNichtGeoeffnet
 	}
 
-	// Fehler nach dem Statuswechsel setzen die Sitzung best effort zurück auf 'offen'. Ausnahme: Ein
-	// Versionskonflikt bedeutet einen konkurrierenden zweiten Abschluss — dann darf diese Instanz die
+	// Fehler nach dem Statuswechsel setzen die Sitzung best effort zurück auf 'offen'. Ausnahme:
+	// ErrConflict bedeutet einen konkurrierenden zweiten Abschluss — dann darf diese Instanz die
 	// Barriere nicht unter dem gewinnenden Abschluss wegräumen.
 	defer func() {
 		if err != nil && !errors.Is(err, ErrConflict) {
@@ -249,12 +287,11 @@ func (c Command) KasseAbschliessen(ctx context.Context, userID int, userName str
 
 	subject := kasse.KassensitzungSubject(ks.ZNr)
 
-	// OCC-Anker für die Abschluss-Events: Die Barriere verhindert bereits neue Buchungen; der
-	// Anker erkennt zusätzlich einen konkurrierenden zweiten Abschluss (Versionskonflikt).
-	expectedVersion, err := c.KassenjournalRepo.GetMaxVersion(ctx, subject)
+	// Ein konkurrierender zweiter Abschluss kann die Barriere zurücksetzen und Buchungen
+	// durchlassen; der Anker erkennt beides beim Schreiben.
+	anker, err := c.leseAbschlussAnker(ctx, ks.ZNr)
 	if err != nil {
-		log.Error("Failed to load max version for Kassenabschluss", "error", err, "z_nr", ks.ZNr)
-		return KassenabschlussErgebnis{}, ErrDatabase
+		return KassenabschlussErgebnis{}, err
 	}
 
 	bestand, err := c.ermittleAbschlussBestand(ctx, ks.ZNr, istBestandCents, angezeigterSollCents)
@@ -272,10 +309,9 @@ func (c Command) KasseAbschliessen(ctx context.Context, userID int, userName str
 			log.Error("Failed to create kassensturz-durchgefuehrt event", "error", err, "z_nr", ks.ZNr)
 			return KassenabschlussErgebnis{}, err
 		}
-		if err := c.writeKassensitzungEvent(ctx, kassensturzEvt, ks.ZNr, expectedVersion); err != nil {
+		if err := c.writeAbschlussEvent(ctx, kassensturzEvt, ks.ZNr, anker); err != nil {
 			return KassenabschlussErgebnis{}, err
 		}
-		expectedVersion++
 	}
 
 	if bestand.differenzCents() != 0 {
@@ -284,13 +320,12 @@ func (c Command) KasseAbschliessen(ctx context.Context, userID int, userName str
 			log.Error("Failed to create differenz-soll-ist-gebucht event", "error", err, "z_nr", ks.ZNr)
 			return KassenabschlussErgebnis{}, err
 		}
-		if err := c.writeKassensitzungEvent(ctx, diffEvt, ks.ZNr, expectedVersion); err != nil {
+		if err := c.writeAbschlussEvent(ctx, diffEvt, ks.ZNr, anker); err != nil {
 			return KassenabschlussErgebnis{}, err
 		}
-		expectedVersion++
 	}
 
-	if err := c.schreibeTagesabschluss(ctx, ks, userID, userName, expectedVersion); err != nil {
+	if err := c.schreibeTagesabschluss(ctx, ks, userID, userName, anker); err != nil {
 		return KassenabschlussErgebnis{}, err
 	}
 
@@ -377,7 +412,7 @@ func (c Command) pruefeTischSalden(ctx context.Context, zNr int) error {
 
 // schreibeTagesabschluss: Kassensturz- und Differenz-Events sind bereits committed (kein
 // In-Memory-Anhängen nötig; die Differenzbuchung ist summen-neutral).
-func (c Command) schreibeTagesabschluss(ctx context.Context, ks *kasse.Kassensitzung, userID int, userName string, expectedVersion int) error {
+func (c Command) schreibeTagesabschluss(ctx context.Context, ks *kasse.Kassensitzung, userID int, userName string, anker *abschlussAnker) error {
 	log := logging.FromContext(ctx)
 
 	sitzungEvents, err := c.KassenjournalRepo.ReadKassensitzungEvents(ctx, ks.ZNr)
@@ -402,7 +437,7 @@ func (c Command) schreibeTagesabschluss(ctx context.Context, ks *kasse.Kassensit
 		log.Error("Failed to create tagesabschluss-erstellt event", "error", err, "z_nr", ks.ZNr)
 		return err
 	}
-	return c.writeKassensitzungEvent(ctx, tagesabschlussEvt, ks.ZNr, expectedVersion)
+	return c.writeAbschlussEvent(ctx, tagesabschlussEvt, ks.ZNr, anker)
 }
 
 // raeumeDruckOutboxAuf runs best effort after the committed Tagesabschluss and returns no error, or a
