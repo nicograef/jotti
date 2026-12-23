@@ -4,11 +4,11 @@ import type { ComponentProps } from 'react'
 import type { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { type Tisch } from '@/admin/components/tische/Tisch'
 import { FakeBackend } from '@/test/FakeBackend'
 import { renderWithBackend } from '@/test/render'
 
 import { NewTischDialog } from './NewTischDialog'
-import { type Tisch } from './Tisch'
 import { Tische } from './Tische'
 
 vi.mock('sonner', () => ({

@@ -3,6 +3,9 @@ import { Trash2 } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 
+import { tischBackend } from '@/admin/components/tische/hooks'
+import { type Tisch } from '@/admin/components/tische/Tisch'
+import { UpdateTischSchema } from '@/admin/components/tische/TischBackend'
 import { NameField } from '@/components/common/FormFields'
 import {
   AlertDialog,
@@ -31,10 +34,6 @@ import { Spinner } from '@/components/ui/spinner'
 import { useActionSubmit } from '@/hooks/use-action-submit'
 import { useFormActionSubmit } from '@/hooks/use-form-action-submit'
 import { formatEuro } from '@/lib/utils'
-
-import { tischBackend } from './hooks'
-import { type Tisch } from './Tisch'
-import { UpdateTischSchema } from './TischBackend'
 
 const FormDataSchema = UpdateTischSchema.omit({ id: true })
 type FormData = z.infer<typeof FormDataSchema>

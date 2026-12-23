@@ -4,6 +4,12 @@ import { useId, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 
+import { tischBackend } from '@/admin/components/tische/hooks'
+import type { Tisch } from '@/admin/components/tische/Tisch'
+import {
+  CreateTischSchema,
+  TischAnzahlSchema,
+} from '@/admin/components/tische/TischBackend'
 import { NameField } from '@/components/common/FormFields'
 import { Button } from '@/components/ui/button'
 import {
@@ -28,10 +34,6 @@ import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
 import { useFormActionSubmit } from '@/hooks/use-form-action-submit'
-
-import { tischBackend } from './hooks'
-import type { Tisch } from './Tisch'
-import { CreateTischSchema, TischAnzahlSchema } from './TischBackend'
 
 // anzahl null: ein einzelner Tisch; NaN: Reihe gewählt, Anzahl noch leer.
 const FormDataSchema = CreateTischSchema.extend({

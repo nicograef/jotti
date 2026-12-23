@@ -2,6 +2,12 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import {
+  ALLE_USERS_KEY,
+  useAllUsers,
+  userBackend,
+} from '@/admin/components/benutzer/hooks'
+import type { User } from '@/admin/components/benutzer/User'
 import { useActionSubmit } from '@/hooks/use-action-submit'
 import { AuthSingleton } from '@/lib/Auth'
 import { EntityStatus } from '@/lib/entityStatus'
@@ -11,9 +17,7 @@ import { AdminPageHeader } from '../components/AdminPageHeader'
 import { EditUserDialog } from './EditUserDialog'
 import { type Einmalcode, EinmalcodeDialog } from './EinmalcodeDialog'
 import { HelferPanels } from './HelferPanels'
-import { ALLE_USERS_KEY, useAllUsers, userBackend } from './hooks'
 import { NewUserDialog } from './NewUserDialog'
-import type { User } from './User'
 import { rolleLabel } from './UserRolle'
 import { Users } from './Users'
 

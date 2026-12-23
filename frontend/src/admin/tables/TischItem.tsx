@@ -1,8 +1,7 @@
+import type { Tisch } from '@/admin/components/tische/Tisch'
 import { Switch } from '@/components/ui/switch'
 import { EntityStatus } from '@/lib/entityStatus'
 import { cn, formatEuro } from '@/lib/utils'
-
-import type { Tisch } from './Tisch'
 
 interface TischItemProps {
   loading: boolean

@@ -2,6 +2,9 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 
+import { userBackend } from '@/admin/components/benutzer/hooks'
+import type { User } from '@/admin/components/benutzer/User'
+import { UpdateUserSchema } from '@/admin/components/benutzer/UserBackend'
 import { NameField, UsernameField } from '@/components/common/FormFields'
 import { Button } from '@/components/ui/button'
 import {
@@ -18,10 +21,7 @@ import { FieldGroup } from '@/components/ui/field'
 import { Spinner } from '@/components/ui/spinner'
 import { useFormActionSubmit } from '@/hooks/use-form-action-submit'
 
-import { userBackend } from './hooks'
 import { RoleField } from './RoleField'
-import type { User } from './User'
-import { UpdateUserSchema } from './UserBackend'
 
 const FormDataSchema = UpdateUserSchema.omit({ id: true })
 type FormData = z.infer<typeof FormDataSchema>

@@ -4,6 +4,9 @@ import { useEffect, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 
+import { produktBackend } from '@/admin/components/produkte/hooks'
+import { defaultSteuersatzByKategorie } from '@/admin/components/produkte/Produkt'
+import { CreateProduktSchema } from '@/admin/components/produkte/ProduktBackend'
 import { EuroField, NameField, TextField } from '@/components/common/FormFields'
 import { Button } from '@/components/ui/button'
 import {
@@ -23,10 +26,7 @@ import { useFormActionSubmit } from '@/hooks/use-form-action-submit'
 import { Kategorie } from '@/lib/produktSchemas'
 
 import { CategoryField } from './CategoryField'
-import { produktBackend } from './hooks'
 import { PfandField } from './PfandField'
-import { defaultSteuersatzByKategorie } from './Produkt'
-import { CreateProduktSchema } from './ProduktBackend'
 import { SteuersatzField } from './SteuersatzField'
 
 const FormDataSchema = CreateProduktSchema

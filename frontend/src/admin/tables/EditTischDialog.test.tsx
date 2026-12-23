@@ -3,11 +3,11 @@ import userEvent from '@testing-library/user-event'
 import type { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { type Tisch } from '@/admin/components/tische/Tisch'
 import { FakeBackend } from '@/test/FakeBackend'
 import { renderWithBackend } from '@/test/render'
 
 import { EditTischDialog } from './EditTischDialog'
-import { type Tisch } from './Tisch'
 
 vi.mock('sonner', () => ({
   toast: {

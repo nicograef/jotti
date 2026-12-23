@@ -3,11 +3,11 @@ import userEvent from '@testing-library/user-event'
 import type { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { type User } from '@/admin/components/benutzer/User'
 import { signIn, signOut } from '@/test/auth'
 import { FakeBackend } from '@/test/FakeBackend'
 import { renderWithBackend } from '@/test/render'
 
-import { type User } from './User'
 import { Users } from './Users'
 
 vi.mock('sonner', () => ({

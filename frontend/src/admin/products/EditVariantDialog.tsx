@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 
+import { produktBackend } from '@/admin/components/produkte/hooks'
+import { UpdateVarianteSchema } from '@/admin/components/produkte/ProduktBackend'
 import { NameField } from '@/components/common/FormFields'
 import {
   AlertDialog,
@@ -32,11 +34,9 @@ import { useActionSubmit } from '@/hooks/use-action-submit'
 import { useFormActionSubmit } from '@/hooks/use-form-action-submit'
 import type { Produkt, Variante } from '@/lib/produktSchemas'
 
-import { produktBackend } from './hooks'
 import { PfandVarianteField } from './PfandVarianteField'
 import { pfandOptionen, verliertPfand } from './pfandVerknuepfung'
 import { PriceField } from './PriceField'
-import { UpdateVarianteSchema } from './ProduktBackend'
 
 const FormDataSchema = UpdateVarianteSchema.omit({ id: true })
 type FormData = z.infer<typeof FormDataSchema>

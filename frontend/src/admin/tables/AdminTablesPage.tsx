@@ -2,14 +2,14 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { ALLE_TISCHE_KEY, useAllTische } from '@/admin/components/tische/hooks'
+import type { Tisch } from '@/admin/components/tische/Tisch'
 import { EntityStatus } from '@/lib/entityStatus'
 import { formatAnzahl } from '@/lib/utils'
 
 import { AdminPageHeader } from '../components/AdminPageHeader'
 import { EditTischDialog } from './EditTischDialog'
-import { ALLE_TISCHE_KEY, useAllTische } from './hooks'
 import { NewTischDialog } from './NewTischDialog'
-import type { Tisch } from './Tisch'
 import { Tische } from './Tische'
 
 export function AdminTablesPage() {

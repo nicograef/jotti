@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 
+import { Richtung } from '@/admin/components/produkte/Produkt'
 import { VariantNamePreis } from '@/components/common/VariantNamePreis'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
@@ -9,7 +10,6 @@ import type { Produkt, Variante } from '@/lib/produktSchemas'
 import { cn } from '@/lib/utils'
 
 import { EditVariantDialog } from './EditVariantDialog'
-import { Richtung } from './Produkt'
 
 interface VariantChipProps {
   product: Produkt

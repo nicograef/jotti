@@ -3,11 +3,15 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { useDruckstationen } from '@/admin/components/druck/hooks'
+import {
+  ALLE_PRODUKTE_KEY,
+  produktBackend,
+  useAllProdukte,
+} from '@/admin/components/produkte/hooks'
 import type { Produkt } from '@/lib/produktSchemas'
 
 import { AdminPageHeader } from '../components/AdminPageHeader'
 import { EditProductDialog } from './EditProductDialog'
-import { ALLE_PRODUKTE_KEY, produktBackend, useAllProdukte } from './hooks'
 import { NewProductDialog } from './NewProductDialog'
 import { produktUnterzeile } from './productGrouping'
 import { Products } from './Products'

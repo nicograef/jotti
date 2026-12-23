@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
+import { type Tisch } from '@/admin/components/tische/Tisch'
 import { at } from '@/test/at'
 
-import { type Tisch } from './Tisch'
 import { gruppiereTische } from './tischGrouping'
 
 function tisch(id: number, name: string, saldoCents = 0): Tisch {

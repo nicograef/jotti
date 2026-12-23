@@ -10,6 +10,8 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 
+import { produktBackend } from '@/admin/components/produkte/hooks'
+import { Richtung } from '@/admin/components/produkte/Produkt'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -38,10 +40,8 @@ import { useActionSubmit } from '@/hooks/use-action-submit'
 import { EntityStatus } from '@/lib/entityStatus'
 import type { Produkt } from '@/lib/produktSchemas'
 
-import { produktBackend } from './hooks'
 import { NewVariantDialog } from './NewVariantDialog'
 import { verliertPfand } from './pfandVerknuepfung'
-import { Richtung } from './Produkt'
 import { VariantChip } from './VariantChip'
 
 interface ProductItemProps {

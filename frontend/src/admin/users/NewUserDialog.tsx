@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 
+import { userBackend } from '@/admin/components/benutzer/hooks'
+import { CreateUserSchema } from '@/admin/components/benutzer/UserBackend'
 import { NameField, UsernameField } from '@/components/common/FormFields'
 import { Button } from '@/components/ui/button'
 import {
@@ -22,9 +24,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { useFormActionSubmit } from '@/hooks/use-form-action-submit'
 import { UserRole } from '@/lib/identity'
 
-import { userBackend } from './hooks'
 import { RoleField } from './RoleField'
-import { CreateUserSchema } from './UserBackend'
 
 const FormDataSchema = CreateUserSchema
 type FormData = z.infer<typeof FormDataSchema>

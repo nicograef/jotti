@@ -1,11 +1,11 @@
 import { LayoutGrid } from 'lucide-react'
 
+import { tischBackend } from '@/admin/components/tische/hooks'
+import { type Tisch } from '@/admin/components/tische/Tisch'
 import { EmptyState } from '@/components/common/EmptyState'
 import { useActionSubmit } from '@/hooks/use-action-submit'
 
 import { HinweisKarte } from '../components/HinweisKarte'
-import { tischBackend } from './hooks'
-import { type Tisch } from './Tisch'
 import { gruppiereTische } from './tischGrouping'
 import { TischItem } from './TischItem'
 

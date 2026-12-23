@@ -1,11 +1,11 @@
 import { Users as UsersIcon } from 'lucide-react'
 
+import { userBackend } from '@/admin/components/benutzer/hooks'
+import { type User } from '@/admin/components/benutzer/User'
 import { EmptyState } from '@/components/common/EmptyState'
 import { useActionSubmit } from '@/hooks/use-action-submit'
 import { AuthSingleton } from '@/lib/Auth'
 
-import { userBackend } from './hooks'
-import { type User } from './User'
 import { UserRow } from './UserRow'
 import { BENUTZER_SPALTEN } from './UsersSpalten'
 

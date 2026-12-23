@@ -1,6 +1,7 @@
 import { KeyRound, MoreHorizontal, Pen, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 
+import type { User } from '@/admin/components/benutzer/User'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,7 +24,6 @@ import {
 import { Switch } from '@/components/ui/switch'
 import { EntityStatus } from '@/lib/entityStatus'
 
-import type { User } from './User'
 import { RolleBadge } from './UserRolle'
 import { BENUTZER_SPALTEN } from './UsersSpalten'
 

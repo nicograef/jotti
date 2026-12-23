@@ -3,6 +3,8 @@ import { type ReactNode, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 
+import { produktBackend } from '@/admin/components/produkte/hooks'
+import { CreateVarianteSchema } from '@/admin/components/produkte/ProduktBackend'
 import { NameField } from '@/components/common/FormFields'
 import { Button } from '@/components/ui/button'
 import {
@@ -21,11 +23,9 @@ import { Spinner } from '@/components/ui/spinner'
 import { useFormActionSubmit } from '@/hooks/use-form-action-submit'
 import type { Produkt } from '@/lib/produktSchemas'
 
-import { produktBackend } from './hooks'
 import { PfandVarianteField } from './PfandVarianteField'
 import { pfandOptionen } from './pfandVerknuepfung'
 import { PriceField } from './PriceField'
-import { CreateVarianteSchema } from './ProduktBackend'
 
 const FormDataSchema = CreateVarianteSchema.omit({ produktId: true })
 type FormData = z.infer<typeof FormDataSchema>
