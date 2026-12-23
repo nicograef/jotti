@@ -357,7 +357,7 @@ mode_dienst() {
   page="$(curl -fsS --max-time 20 "$STATUS_PAGE")"
   ! grep -qE "$code|class=\"code\"" <<<"$page" || fail "The status page still shows a code after the password was set."
   no_secret_logged "$code" "The one-time code"
-  no_secret_logged "$(read_env POSTGRES_PASSWORD "$(data_dir)/.env")" "The database password"
+  no_secret_logged "$(read_env POSTGRES_PASSWORD "$(data_dir)/zugang/zugangsdaten.env")" "The database password"
   info "One-time code redeemed; no secret in a log."
 
   sale "$TOKEN"
@@ -515,13 +515,13 @@ mode_betrieb() {
   [[ ! -e "$data" ]] || mv "$data" "$data-vorher"
 
   # Another user prepared the folder: its secrets must not become ours.
-  mkdir "$data"
-  printf 'JWT_SECRET=untergeschoben\n' >"$data/.env"
+  mkdir -p "$data/zugang"
+  printf 'JWT_SECRET=untergeschoben\n' >"$data/zugang/zugangsdaten.env"
   icacls "$(cygpath -w "$data")" //setowner '*S-1-5-32-544' //T >/dev/null
   setup_fresh "$old"
-  ! grep -q untergeschoben "$data/.env" || fail "The setup adopted a planted .env."
-  set_aside="$(find "$data" -maxdepth 1 -name '.env-vorgefunden-*')"
-  [[ -n "$set_aside" ]] || fail "The planted .env is gone instead of renamed."
+  ! grep -q untergeschoben "$data/zugang/zugangsdaten.env" || fail "The setup adopted planted secrets."
+  set_aside="$(find "$data" -maxdepth 1 -name 'zugang-vorgefunden-*')"
+  [[ -n "$set_aside" ]] || fail "The planted secrets are gone instead of renamed."
   sale "$TOKEN"
   first="$(bookings "$TOKEN")" || exit 1
   state_is "$v_old" "$first" "Setup"

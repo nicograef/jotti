@@ -27,7 +27,8 @@ type Paths struct {
 	App          string // <Program>\app
 	Laufzeit     string // <Program>\laufzeit, nur während der Installation der Visual-C++-Laufzeit
 	Data         string // core.StateDir(): %PROGRAMDATA%\jotti
-	Env          string // <Data>\zugangsdaten.env; die .env daneben gehört der Docker-Installation
+	Zugang       string // <Data>\zugang, privat: Dateien direkt in Data öffnet jotti-start.exe dem angemeldeten Benutzer
+	Env          string // <Zugang>\zugangsdaten.env; <Data>\.env gehört der Docker-Installation
 	LastVersion  string // <Data>\last-version
 	PGData       string // <Data>\pgdata
 	InstallState string // <Data>\install.json, Zugangsdaten der grünen Adresse
@@ -57,7 +58,8 @@ func NewPaths(programFiles, data, version string) Paths {
 		App:          filepath.Join(program, "app"),
 		Laufzeit:     filepath.Join(program, "laufzeit"),
 		Data:         data,
-		Env:          filepath.Join(data, "zugangsdaten.env"),
+		Zugang:       filepath.Join(data, "zugang"),
+		Env:          filepath.Join(data, "zugang", "zugangsdaten.env"),
 		LastVersion:  filepath.Join(data, lastVersionFile),
 		PGData:       filepath.Join(data, pgdataDir),
 		InstallState: filepath.Join(data, "install.json"),

@@ -40,7 +40,8 @@ Phasennummern sind feste Kennungen, keine Reihenfolge. Es gilt `Depends on`:
   Ab Phase 8 gleicht `check-pins.sh` auch Caddy, seine beiden Plugins und golang-migrate ab.
 - **Ablage.** Der Programmordner `%ProgramFiles%\jotti\<version>\` hält `jotti.exe`, `postgres\` und `app\`, behalten werden die aktuelle und die vorige Version.
   Das Datenverzeichnis kommt aus `core.StateDir()` (`%PROGRAMDATA%\jotti`).
-  Es hält `.env`, `last-version`, `pgdata\`, `caddy\`, `install.json`, `logs\`, `backups\` und `auftraege\`.
+  Die Zugangsdaten liegen in `zugang\zugangsdaten.env`, weil `jotti-start.exe` die `.env` und die Rechte dieses Ordners neu setzt.
+  Es hält `last-version`, `pgdata\`, `caddy\`, `install.json`, `logs\`, `backups\` und `auftraege\`.
 - **Dateiname.** Das Release-Asset heißt immer `jotti.exe`. So verlinkt die Website `releases/latest/download/jotti.exe` direkt.
   Die Version steht in den Dateieigenschaften und in der ersten Konsolenzeile.
 - **Ports.** Postgres lauscht auf `127.0.0.1:15432`, das Backend auf `127.0.0.1:13000`, die Status-Seite auf `127.0.0.1:8484`, Caddy auf 80 und 443.

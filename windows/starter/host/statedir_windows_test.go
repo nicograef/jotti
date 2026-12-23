@@ -164,6 +164,36 @@ func TestPreparePrivateDirACL(t *testing.T) {
 	}
 }
 
+// TestPrivateDirUeberstehtDockerStarter: jotti-start.exe setzt die Rechte des Zustandsverzeichnisses auf
+// den angemeldeten Benutzer. Die Zugangsdaten der Einzeldatei darunter liest er trotzdem nicht.
+func TestPrivateDirUeberstehtDockerStarter(t *testing.T) {
+	state := filepath.Join(programDataTempDir(t), "jotti")
+	if err := PrepareStateDir(state, "jotti.exe", testDienstSID); err != nil {
+		t.Fatal(err)
+	}
+	zugang := filepath.Join(state, "zugang")
+	if err := PreparePrivateDir(zugang, testDienstSID); err != nil {
+		t.Fatal(err)
+	}
+	env := filepath.Join(zugang, "zugangsdaten.env")
+	if err := os.WriteFile(env, []byte("POSTGRES_PASSWORD=x\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := PrepareStateDir(state, "jotti-start.exe", ""); err != nil {
+		t.Fatal(err)
+	}
+
+	for path, flags := range map[string]byte{zugang: aceFlagsDirInherit, env: aceFlagInherited} {
+		_, got := readDACL(t, path)
+		assertACEs(t, path, got, []ace{
+			{aceTypeAllowed, flags, maskFullAccess, "S-1-5-18"},
+			{aceTypeAllowed, flags, maskFullAccess, "S-1-5-32-544"},
+			{aceTypeAllowed, flags, maskFullAccess, testDienstSID},
+		})
+	}
+}
+
 // prepareFuncs sind die Funktionen, die einen vorgefundenen Ordner nur pruefend uebernehmen.
 var prepareFuncs = []struct {
 	name    string

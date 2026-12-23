@@ -306,7 +306,7 @@ func programmordner(ctx context.Context, ein *eingabe, paths layout.Paths) error
 
 // eigeneDateien gehören zu einer Datenbank des Dienstes; ohne sie stammen sie nicht von jotti.exe.
 func eigeneDateien(paths layout.Paths) []string {
-	return []string{paths.Env, paths.InstallState, paths.LastVersion, paths.Caddy, paths.Auftraege}
+	return []string{paths.Zugang, paths.InstallState, paths.LastVersion, paths.Caddy, paths.Auftraege}
 }
 
 // uebernimmNurEigenes verlangt, dass der Dienst selbst pgdata angelegt hat. Ohne Datenbank legt es
@@ -343,8 +343,8 @@ func datenverzeichnis(paths layout.Paths, fremd []string) error {
 		}
 	}
 	// Eigene DACL ohne den angemeldeten Benutzer: pgdata und Caddys CA-Schlüssel ließen ihn sonst
-	// Code als Dienst ausführen, Dumps enthalten Passwort-Hashes. pgdata legt der Dienst an.
-	private := []string{paths.Logs, paths.Caddy, paths.Backups, paths.Auftraege}
+	// Code als Dienst ausführen, zugang hält das Datenbankpasswort, Dumps enthalten Passwort-Hashes. pgdata legt der Dienst an.
+	private := []string{paths.Zugang, paths.Logs, paths.Caddy, paths.Backups, paths.Auftraege}
 	if datenbank {
 		private = append(private, paths.PGData)
 	}
