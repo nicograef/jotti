@@ -329,10 +329,10 @@ Die Suite endet mit drei Untertests auf der abgeschlossenen Kassensitzung:
 
 ### Acceptance criteria
 
-- [ ] Einrichtung, Verkauf und Export laufen gegen fiskaly TEST: `make test-tse-wizard`
-- [ ] Die Schwärzung ersetzt jeden Wert, auch mitten in der Zeile und mit Sonderzeichen: `grep -q schwaerze scripts/test-lib.sh && make check-scripts`
-- [ ] Die Konfiguration zeichnet nichts auf: `test "$(grep -cE "(trace|screenshot|video): 'off'" e2e/playwright.live.config.ts)" -eq 3 && make check-e2e`
-- [ ] Der Lauf in Actions ist grün: `lauf_gruen release.yml 'tse-live / wizard'`
+- [x] Einrichtung, Verkauf und Export laufen gegen fiskaly TEST: `make test-tse-wizard`
+- [x] Die Schwärzung ersetzt jeden Wert, auch mitten in der Zeile und mit Sonderzeichen: `grep -q schwaerze scripts/test-lib.sh && make check-scripts`
+- [x] Die Konfiguration zeichnet nichts auf: `test "$(grep -cE "(trace|screenshot|video): 'off'" e2e/playwright.live.config.ts)" -eq 3 && make check-e2e`
+- [x] Der Lauf in Actions ist grün: `lauf_gruen release.yml 'tse-live / wizard'`
 
 ## Phase 8: Bons als Bild prüfen, QR-Code lesen
 
