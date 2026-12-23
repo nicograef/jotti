@@ -11,7 +11,7 @@ import { useErfolgsPop } from '@/hooks/use-erfolgs-pop'
 import { useErstAufbau } from '@/hooks/use-erst-aufbau'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useVorgang, type Vorgang } from '@/hooks/use-vorgang'
-import { cn, formatEuro } from '@/lib/utils'
+import { formatEuro } from '@/lib/utils'
 
 import { toMengen } from '../drawerUtils'
 import { ErfolgsPop } from '../ErfolgsPop'
@@ -19,7 +19,6 @@ import { PFANDRUECKGABE_HISTORIE_KEY } from '../pfand/hooks'
 import { PfandrueckgabenAbschnitt } from '../pfand/PfandrueckgabenAbschnitt'
 import { useAktiveProdukte } from '../product/hooks'
 import { dockFreiraum, ServiceDock } from '../ServiceDock'
-import { seitenHoehe } from '../ServiceLayout'
 import { BestellungTab } from './BestellungTab'
 import { useTischHistorie, useTischState } from './hooks'
 import type { UnbezahltePosition } from './Tisch'
@@ -310,7 +309,7 @@ function TischSeite({ tischId }: { tischId: number }) {
         </>
       ) : (
         // Höhenbegrenzte Flex-Spalte; der aktive Tab füllt via flex-1 den Rest.
-        <Tabs defaultValue="order" className={cn('flex flex-col', seitenHoehe)}>
+        <Tabs defaultValue="order" className="flex h-full flex-col">
           {kopf}
           <div className="mt-4 mb-4 max-w-md space-y-1">
             {tabsLockedHinweis}

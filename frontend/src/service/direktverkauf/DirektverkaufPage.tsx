@@ -6,14 +6,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useErfolgsPop } from '@/hooks/use-erfolgs-pop'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useVorgang } from '@/hooks/use-vorgang'
-import { cn } from '@/lib/utils'
 
 import { ErfolgsPop } from '../ErfolgsPop'
 import { PFANDRUECKGABE_HISTORIE_KEY } from '../pfand/hooks'
 import { PfandrueckgabenAbschnitt } from '../pfand/PfandrueckgabenAbschnitt'
 import { useAktiveProdukte } from '../product/hooks'
 import { dockFreiraum, ServiceDock } from '../ServiceDock'
-import { seitenHoehe } from '../ServiceLayout'
 import { VorgangHistorie } from '../VorgangHistorie'
 import { DirektverkaufTab } from './DirektverkaufTab'
 import { direktverkaufBackend, useDirektverkaufHistorie } from './hooks'
@@ -113,7 +111,7 @@ export function DirektverkaufPage() {
 
   return (
     <>
-      <Tabs defaultValue="verkaufen">
+      <Tabs defaultValue="verkaufen" className="lg:h-full">
         {isMobile ? (
           <ServiceDock leiste={tabTrigger}>
             <TabsContent value="verkaufen" className={dockFreiraum}>
@@ -125,7 +123,7 @@ export function DirektverkaufPage() {
           </ServiceDock>
         ) : (
           // Höhenbegrenzte Flex-Spalte; der Split füllt via h-full den Rest.
-          <div className={cn('flex flex-col', seitenHoehe)}>
+          <div className="flex h-full flex-col">
             <div className="mb-4 max-w-md">{tabTrigger}</div>
             <TabsContent value="verkaufen" className="min-h-0 flex-1">
               {verkaufenInhalt}
