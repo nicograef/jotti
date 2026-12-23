@@ -8,11 +8,9 @@ Offene Produktentscheidungen und Folgekandidaten. Die Reihenfolge bis v1.0.0 ste
 | Punkt                                                      | Plan                                             |
 | ---------------------------------------------------------- | ------------------------------------------------ |
 | Tische mit eigenen offenen Bestellungen automatisch zeigen | [UI und UX](plans/plan-ui-ux.md)                 |
-| Letzter Admin hat sein Passwort vergessen                  | [Einzeldatei](plans/plan-windows-einzeldatei.md) |
 | Bondrucker hängt still, Relay meldet nichts                | [Einzeldatei](plans/plan-windows-einzeldatei.md) |
 | Eigenes Backup unter Windows zurückspielen                 | [Einzeldatei](plans/plan-windows-einzeldatei.md) |
 | `dsfinvkpruefung` prüft `MaxLength`                        | [QA](plans/plan-qa-automatisierung.md)           |
-| TSE-Tabellen ohne Schutz gegen Löschen in der Datenbank    | [QA](plans/plan-qa-automatisierung.md)           |
 | Bons auf Druckern mit 42 Zeichen je Zeile                  | [QA](plans/plan-qa-automatisierung.md)           |
 | Englische Domänennamen im Frontend                         | [Roadmap](plans/plan-release-v1.0.0.md)          |
 
