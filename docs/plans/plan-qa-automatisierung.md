@@ -52,15 +52,15 @@ Prüfdienst, für Phase 12: `gh api -X PUT repos/nicograef/jotti/environments/ds
 
 Kein Rest hält v1.0.0 auf. Meldet ein Verein einen Fehler, behebt ihn die nächste Version.
 
-| Rest                                                     | Umgang                                                                                            |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Amtliches Urteil „konform"                               | gibt es vorab nicht; Caseware nennt kostenlos die Zahl kritischer Fehler, der IDEA-Import kostet  |
-| Steuerliche Richtigkeit: Steuersatz und Geschäftsvorfall | Referenztests nach den amtlichen Beispielen; im Zweifel ein Steuerberater                         |
-| LIVE-TSS und ihre Zertifikatskette                       | API und URL sind dieselben wie in TEST                                                            |
-| Echtes Papier: Schnitt, Vorschub, Druckbild              | Emulatoren mit mehreren Geräteprofilen (Phase 13) und Abgleich mit der Herstellerdoku             |
-| Echtes WLAN mit vielen Handys, Bedienung durch Erstnutzer | Rückmeldung nach dem Release                                                                      |
-| Zweite Meinung zu einem gedruckten Beleg                 | freiwillig: Die kostenlose App fiskalcheck von fiskaly prüft Signatur, Zertifikat und Felder des QR-Codes |
-| Konten, Schlüssel und Verträge                           | Nico, je einmal                                                                                   |
+| Rest                                                      | Umgang                                                                                                    |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Amtliches Urteil „konform"                                | gibt es vorab nicht; Caseware nennt kostenlos die Zahl kritischer Fehler, der IDEA-Import kostet          |
+| Steuerliche Richtigkeit: Steuersatz und Geschäftsvorfall  | Referenztests nach den amtlichen Beispielen; im Zweifel ein Steuerberater                                 |
+| LIVE-TSS und ihre Zertifikatskette                        | API und URL sind dieselben wie in TEST                                                                    |
+| Echtes Papier: Schnitt, Vorschub, Druckbild               | Emulatoren mit mehreren Geräteprofilen (Phase 13) und Abgleich mit der Herstellerdoku                     |
+| Echtes WLAN mit vielen Handys, Bedienung durch Erstnutzer | Rückmeldung nach dem Release                                                                              |
+| Zweite Meinung zu einem gedruckten Beleg                  | freiwillig: Die kostenlose App fiskalcheck von fiskaly prüft Signatur, Zertifikat und Felder des QR-Codes |
+| Konten, Schlüssel und Verträge                            | Nico, je einmal                                                                                           |
 
 ## Inventory
 
@@ -341,11 +341,12 @@ Die Suite endet mit drei Untertests auf der abgeschlossenen Kassensitzung:
 
 **Depends on**: none
 
-**Files**: `backend/api/druck/bondruck/application/escpos/escpostest/` (neu), `backend/api/druck/bondruck/application/escpos/testdata/` (neu), `backend/api/druck/bondruck/application/escpos/formatter_test.go`, `backend/api/druck/bondruck/application/escpos/formatter_kassenbeleg_test.go`, `backend/api/druck/bondruck/application/escpos/formatter_internal_test.go`, `backend/go.mod`, `backend/go.sum`, `go.work.sum`, `windows/einzeldatei/go.mod`, `windows/einzeldatei/go.sum`
+**Files**: `backend/api/druck/bondruck/application/escpos/escpostest/` (neu), `backend/api/druck/bondruck/application/escpos/testdata/` (neu), `backend/api/druck/bondruck/application/escpos/formatter.go`, `docs/compliance.md`, `backend/api/druck/bondruck/application/escpos/formatter_test.go`, `backend/api/druck/bondruck/application/escpos/formatter_kassenbeleg_test.go`, `backend/api/druck/bondruck/application/escpos/formatter_internal_test.go`, `backend/go.mod`, `backend/go.sum`, `go.work.sum`, `windows/einzeldatei/go.mod`, `windows/einzeldatei/go.sum`
 
 ### Context
 
 - jotti sendet den Text des QR-Codes; der Drucker zeichnet ihn. `qrVersionForLengthM()` und `qrModuleSizeByte()` schätzen die Größe selbst, 576 Punkte sind die Druckbreite.
+- Zwei Angaben des Kassenbelegs sind breiter als 48 Zeichen, der Drucker trennt sie mitten im Wort: die Zeilen der Steueraufteilung (60 bis 72) und die TSE-Seriennummer (84).
 - `escpos/constants.go` zählt alle Befehle auf, die jotti sendet. `backend/domain/tse/tsetest` ist das Vorbild für ein Testpaket.
 
 ### What to build
@@ -353,6 +354,8 @@ Die Suite endet mit drei Untertests auf der abgeschlossenen Kassensitzung:
 - Paket `escpostest` (neu), nur von Tests importiert. Es liest einen Bon Befehl für Befehl und scheitert bei jedem Befehl, den es nicht kennt.
   - Text wird ein Raster mit 48 Spalten: Ausrichtung, doppelte Breite und CP437 aufgelöst, Fett und doppelte Höhe als Marke am Zeilenanfang.
   - Der QR-Befehl wird ein Schwarzweißbild in der gesendeten Modulgröße, zentriert auf 576 Punkten, mit vier Modulen Rand. Passt es nicht, scheitert der Test.
+  - Eine Zeile über 48 Spalten lässt den Test scheitern.
+- `writeSteuermatrix()` druckt je Steuersatz zwei Zeilen: „A (19 %): Brutto 7,00 EUR", darunter eingerückt „Netto 5,88 EUR, Steuer 1,12 EUR". Die Seriennummer bricht um wie die Signatur. Der Musterbeleg in `docs/compliance.md` zieht mit.
 - Raster je Bon als Textdatei in `testdata/`, neu geschrieben mit `-update`: Kassenbeleg, Stornobeleg, Beleg mit Ausfallvermerk, Sammelbon, Positionsbon, Abholbon, Testbon.
   Ein Bild mit gerendertem Text entfällt: Es bräuchte eine Schrift und wäre im Diff nicht lesbar.
 - Der QR-Code des Kassenbelegs wird aus dem Bild gelesen und mit dem gesendeten Text verglichen: amtliches Beispiel, 505 und 600 Byte.
@@ -364,6 +367,7 @@ Die Suite endet mit drei Untertests auf der abgeschlossenen Kassensitzung:
 - [ ] Jede Bonart entspricht ihrem Raster: `cd backend && go test -count=1 -run '^TestBons_Textraster$' -v ./api/druck/bondruck/application/escpos/ | grep -- '--- PASS: TestBons_Textraster '`
 - [ ] Der gelesene QR-Code ist der gesendete Text: `cd backend && go test -count=1 -run '^TestKassenbeleg_QRCodeLesbar$' -v ./api/druck/bondruck/application/escpos/ | grep -- '--- PASS: TestKassenbeleg_QRCodeLesbar '`
 - [ ] Ein unbekannter Befehl fällt auf: `cd backend && go test -count=1 -run '^TestLies_UnbekannterBefehl$' -v ./api/druck/bondruck/application/escpos/escpostest/ | grep -- '--- PASS: TestLies_UnbekannterBefehl '`
+- [ ] Eine zu breite Zeile fällt auf: `cd backend && go test -count=1 -run '^TestLies_ZuBreiteZeile$' -v ./api/druck/bondruck/application/escpos/escpostest/ | grep -- '--- PASS: TestLies_ZuBreiteZeile '`
 - [ ] Die Abhängigkeit steckt nicht im Programm: `cd backend && grep -q makiuchi-d/gozxing go.mod && ! go list -deps . | grep gozxing`
 
 ## Phase 9: Zwei Handys am selben Tisch

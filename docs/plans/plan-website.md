@@ -7,7 +7,7 @@
 Ein Kassenwart findet auf jotti.rocks in wenigen Minuten vier Antworten: Was ist das? Was kostet es? Passt es zu uns? Wie fangen wir an?
 Jede Aussage stimmt mit Leitfaden, `TERMS.md` und App überein.
 
-Die Startseite hat sieben Abschnitte statt elf und am Handy höchstens 10 Bildschirme statt 20.
+Die Startseite behält ihr Gesicht. Sie wird aufgefrischt: ohne Wiederholungen, am Handy höchstens 17 Bildschirme statt 20, Kosten auf dem vierten statt dem vierzehnten.
 Der Leitfaden zeigt an den Stellen, an denen Laien stocken, ein Bild.
 Zu v1.0.0 führt ein Knopf direkt zu `jotti.exe`.
 
@@ -16,24 +16,20 @@ Phasen 1 und 2 laufen sofort. Phasen 3 bis 6 gehören in Etappe 5 der Roadmap (`
 
 ## Architectural decisions
 
-- **Richtung „Der Kassenzettel".** Die Seite sieht aus wie ein klarer Aushang am Vereinsbrett. Ihr einziges Schmuckstück ist ein echter Bon von jotti.
-  - Es entfallen Farbverläufe, Leuchtkugeln, schwebendes Telefon, Geräterahmen, Kachelraster mit Icons, Kleinüberschriften in Großbuchstaben und jede Animation.
-  - Den Regenbogen trägt nur noch das Logo-Symbol.
-- **Schrift.** Inter für alles, Space Grotesk entfällt. Fließtext 18 px, H1 höchstens 48 px, H2 höchstens 32 px, nichts unter 15 px. Linksbündig, Zeilen höchstens 36em.
-  Der Bon nutzt die Festbreitenschrift des Systems (`ui-monospace, Menlo, Consolas, monospace`); als Abbild eines Bons darf er kleiner sein.
-- **Farbe und Fläche.** Es bleiben die Tokens `--bg`, `--fg`, `--card2`, `--muted-fg`, `--border` und `--primary` aus `brand.css`. Grün steht nur für Knöpfe und Links.
-  Abschnitte trennt Weißraum und eine Haarlinie. Schatten hat nur die Papierkante des Bons, der auch im Dunkelmodus weiß bleibt.
-- **Hell und dunkel** folgen dem System, ohne Schalter auf der Startseite. Der Schalter der Anleitung und `website/public/theme-init.js` bleiben. Bilder gibt es nur hell.
+- **Auffrischen, nicht neu gestalten.** Farben, Verlauf, Space Grotesk, Karten, Telefon im Hero, Geräterahmen, Animationen, Kopfzeile und der Schalter für Hell und Dunkel bleiben.
+  Es ändert sich nur, was falsch, doppelt, zu klein oder zu weit hinten ist. Wer eine Phase baut, erfindet keinen neuen Stil dazu.
+- **Das Fest steht vorn, nicht der Entwickler.** Über Nico steht nur ein kleiner, ruhiger Absatz am Ende der Startseite, direkt vor der Fußzeile.
+- **Lesbarkeit.** Kein Text in Seiten und Komponenten liegt unter 15 px. Bons sind Abbilder und dürfen kleiner sein; sie nutzen die Festbreitenschrift des Systems.
 - **Ton.** „ihr" wie im Leitfaden, „Helfer" und „Servicekräfte", kurze Sätze, keine Wortpaare als Slogan. Fachbegriffe folgen `docs/language.md`: Bondrucker, Kassenbeleg, Tagesabschluss, Kassensitzung.
   Technische Wörter wie „self-hosted", „BYOD" oder „append-only" werden zu ihrer Wirkung.
 - **Ein Name für den Einstieg.** Jeder Knopf heißt „jotti starten" und führt auf `/fuer-vereine/`. Die Adresse bleibt, weil Mails und Datenschutzerklärung sie nennen.
 - **Seiten.** `/`, `/fuer-vereine/`, `/nutzungsbedingungen/` (neu), `/docs/…`, Impressum, Datenschutz.
-  Kopfzeile: „So läuft's" (`/#ablauf`), „Kosten" (`/#kosten`), „Anleitung", Knopf „jotti starten".
+  Kopfzeile und Handy-Menü: „Funktionen", „Kosten" (`/#preis`), „Ablauf", „Leitfaden", Knopf „jotti starten". Die übrigen Anker bleiben gültig.
 - **Installationsweg an einer Stelle.** Nur `website/src/components/Herunterladen.astro` (neu) sagt, was man unter Windows lädt, und das ist von Anfang an `jotti.exe`.
 - **Der Bon bleibt wahr.** Die Startseite zeigt das Textraster, das `TestBons_Textraster` aus dem echten Formatierer schreibt. Ändert sich der Bon, ändert sich die Seite.
-- **Bilder aus dem Skript.** App-Bilder erzeugt `e2e/website/screenshots.mjs`, Windows-Bilder `scripts/windows-vm.sh`. Keine Stockfotos, keine generierten Bilder.
+- **Bilder aus dem Skript.** Die Startseite zeigt App-Bilder hell und dunkel, der Leitfaden nur hell. App-Bilder erzeugt `e2e/website/screenshots.mjs`, Windows-Bilder `scripts/windows-vm.sh`. Keine Stockfotos, keine generierten Bilder.
 - **Weiterleitungen** stehen als `redirects` in `website/astro.config.mjs`, nicht im Caddyfile. Ein Probebau erzeugt dafür Seiten, die die Produktiv-CSP zulässt.
-- **JavaScript** braucht nur das Formular auf `/fuer-vereine/`. Fragen sind `<details>`, die Kopfzeile kommt ohne Menüknopf aus.
+- **JavaScript.** Es bleiben die vorhandenen Inseln; neue Komponenten kommen ohne aus.
 - **Docker-Änderung.** `reverse-proxy/Dockerfile` und `Dockerfile.dockerignore` geben dem Bau der Website `TERMS.md` und die Textraster dazu. Dieser Plan ist dafür die Freigabe.
 - **Tests.** Neu ist nur der Test zum Zeilenumbruch der Mail. Alles andere prüft der Bau oder ein Kriterium an der gebauten Seite.
 
@@ -41,8 +37,8 @@ Zwei Prüfbefehle kommen mehrfach vor:
 
 - **Linkprüfung**, nach `make website-build` im Repo-Wurzelverzeichnis; jedes interne Ziel existiert:
   `(cd website/dist && ! grep -rhoE 'href="/[^"#?]*' --include='*.html' . | cut -c7- | sort -u | while read -r p; do test -e ".$p" || echo "tot: $p"; done | grep .)`
-- **Längenmaß**, nach `make website-build`; ganze Seite höchstens 10 Handy-Bildschirme, Kosten spätestens auf dem fünften:
-  `cd e2e && pnpm install --frozen-lockfile && pnpm exec playwright install chromium && node --input-type=module -e 'import{chromium,devices}from"@playwright/test";import{startStaticServer}from"./website/csp-server.mjs";const s=await startStaticServer("../website/dist"),b=await chromium.launch(),p=await b.newPage(devices["Pixel 7"]);await p.goto(s.url);const m=await p.evaluate(()=>[document.body.scrollHeight,document.querySelector("#kosten").offsetTop].map(x=>x/innerHeight));console.log(m);await b.close();await s.close();process.exit(m[0]<=10&&m[1]<=5?0:1)'`
+- **Längenmaß**, nach `make website-build`; ganze Seite höchstens 17 Handy-Bildschirme, Kosten nach höchstens 4, der Absatz über den Entwickler höchstens ein halber:
+  `cd e2e && pnpm install --frozen-lockfile && pnpm exec playwright install chromium && node --input-type=module -e 'import{chromium,devices}from"@playwright/test";import{startStaticServer}from"./website/csp-server.mjs";const s=await startStaticServer("../website/dist"),b=await chromium.launch(),p=await b.newPage(devices["Pixel 7"]);await p.goto(s.url);const m=await p.evaluate(()=>[document.body.scrollHeight,document.querySelector("#preis").offsetTop,document.querySelector("#autor").offsetHeight].map(x=>x/innerHeight));console.log(m);await b.close();await s.close();process.exit(m[0]<=17&&m[1]<=4&&m[2]<=0.5?0:1)'`
 
 ## Inventory
 
@@ -63,11 +59,9 @@ Zwei Prüfbefehle kommen mehrfach vor:
 
 Offen, die Empfehlung gilt bis zu Nicos Einspruch:
 
-1. **Foto und Zahlen.** „Wer steckt dahinter?" ist ohne beides vollständig. Empfehlung: ein Foto und einen Satz nachreichen: „27 Vereine haben die Vereinbarung geschlossen, einer lief zwei Festtage mit über 1.600 Tischbestellungen."
-   Die Zahlen stehen anonym in `docs/feldfeedback.md`. Den Text in Ich-Form liest Nico einmal gegen.
-2. **§ 8 der Nutzungsbedingungen.** Beide Seiten können jederzeit ohne Grund beenden. Empfehlung: § 8 bleibt, die Website verspricht kein „für immer".
-3. **demo.jotti.rocks.** Empfehlung: nicht verlinken. Der Server ist laut `docs/jotti-rocks-infra.md` die Testumgebung des Autors.
-4. **Ausrollen.** `git pull --ff-only && make rocks-up` läuft auf dem Server und gehört Nico oder der Sitzung mit Zugang. Empfehlung:
+1. **§ 8 der Nutzungsbedingungen.** Beide Seiten können jederzeit ohne Grund beenden. Empfehlung: § 8 bleibt, die Website verspricht kein „für immer".
+2. **demo.jotti.rocks.** Empfehlung: nicht verlinken. Der Server ist laut `docs/jotti-rocks-infra.md` die Testumgebung des Autors.
+3. **Ausrollen.** `git pull --ff-only && make rocks-up` läuft auf dem Server und gehört Nico oder der Sitzung mit Zugang. Empfehlung:
    - nach Phase 2, damit die falschen Aussagen verschwinden;
    - direkt nach v0.20.0, damit der Leitfaden zu dieser Version passt;
    - nicht mehr, sobald `plan-windows-einzeldatei` Phase 13 auf `main` steht. Leitfaden und Startseite beschreiben dann `jotti.exe`, die es noch nicht zu laden gibt;
@@ -99,6 +93,11 @@ Nur Text und Entfernen; Aufbau und Gestaltung bleiben.
   - Bondrucker 119–225 €, einmalig. Eigener Server ca. 10 € im Monat, nur ohne Windows-Rechner.
   - „Brauchen wir spezielle Hardware?" beginnt mit „Ja, einen Bondrucker." Der unbelegte Vergleich „30 bis 200 € im Monat" entfällt.
   - „Keine Hardware-Bindung" entfällt in `Hero.astro`, `Preis.astro` und `README.md`: Ohne Bondrucker geht es nicht.
+- **Hero.** Die Überschrift bleibt. Darunter: „Eure Helfer nehmen am eigenen Handy Bestellungen auf und kassieren bar, am Tisch oder an der Theke. Das Programm läuft auf einem Windows-Rechner bei euch vor Ort."
+  Die drei Häkchen beantworten die ersten Fragen:
+  - „0 € für jotti. Dazu die TSE, rund 13 € im Monat, und ein Bondrucker ab 119 €"
+  - „Für Vereine und andere Organisationen ohne Gewinnerzielungsabsicht"
+  - „Ihr braucht Windows-Rechner, WLAN, Internet und Bondrucker"
 - **Knöpfe.** In Kopfzeile, Hero und Preis steht „jotti starten". Der Download-Knopf zeigt auf `${githubUrl}/releases/latest`.
 - **Nutzungsbedingungen** stehen im Formular direkt über dem Absende-Knopf, mit Link (`nutzungsbedingungenUrl` neu in `links.ts`, vorerst `TERMS.md` auf GitHub):
   - jotti ist für euren Verein kostenlos, für eure eigenen Veranstaltungen.
@@ -182,39 +181,39 @@ Nur Text und Entfernen; Aufbau und Gestaltung bleiben.
 
 ### What to build
 
-`make website-screenshots` erzeugt alle App-Bilder, nur hell, mit Faktor 2. Das Skript bekommt je Ziel eine Liste mit Name und Motiv.
+`make website-screenshots` erzeugt alle App-Bilder mit Faktor 2, für die Startseite hell und dunkel, für den Leitfaden nur hell.
 
-Startseite, nach `website/src/assets/screenshots/`. Handy-Bilder im Fenster 390 × 560: kurz genug für die Startseite, ohne Beschnitt.
+Startseite, nach `website/src/assets/screenshots/`, wie heute je als `<Name>-light.png` und `<Name>-dark.png`:
 
-| Datei              | Motiv                                                                             |
-| ------------------ | --------------------------------------------------------------------------------- |
-| `meine-tische.png` | Tischübersicht mit „Deine offenen Tische" und offenen Beträgen                     |
-| `bestellen.png`    | Bestellung an einem Tisch mit zwei Gerichten und einem Hugo, Leiste mit Summe     |
-| `kassieren.png`    | Zahlung mit zurückgenommenem Pfand, erhaltenem Betrag und Rückgeld                |
-| `tagesbericht.png` | Bericht einer abgeschlossenen Sitzung, Ausschnitt ab „Umsatz nach Steuersatz"     |
-| `direktverkauf.png`| Direktverkauf am Tablet, 1194 × 834                                               |
+| Name              | Motiv                                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------------ |
+| `tischuebersicht` | Tischübersicht mit „Deine offenen Tische" und offenen Beträgen                                   |
+| `bestellansicht`  | Tisch 1 mit zwei Bratwürsten und zwei Pommes, dazu zwei Hugo in der Summe, wie auf den Bons      |
+| `zahlung`         | Zahlung mit zurückgenommenem Pfand, erhaltenem Betrag und Rückgeld                               |
+| `direktverkauf`   | Direktverkauf am Tablet, 1194 × 834                                                              |
+| `auswertung`      | Bericht einer abgeschlossenen Sitzung, Ausschnitt ab „Umsatz nach Steuersatz", ohne Seitenleiste |
 
 Leitfaden, nach `docs/leitfaden/bilder/`. Admin-Bilder als Aufnahme des Inhaltsbereichs, Fenster 1024 px breit.
 
-| Datei                     | Motiv                                                          |
-| ------------------------- | -------------------------------------------------------------- |
-| `passwort-festlegen.png`  | „Neues Passwort festlegen" mit Benutzername und Einmalpasswort |
-| `helfer-code.png`         | Neuer Helfer mit angezeigtem Einmalpasswort                    |
-| `bondrucker.png`          | Druckstationen mit Drucker-IP und Bonmodus                     |
-| `tse-assistent.png`       | Erster Schritt der geführten TSE-Einrichtung                   |
-| `kasse-abschliessen.png`  | Gezählter Bestand und Differenz, alle Tische bezahlt           |
-| `kasse-eroeffnen.png`     | Anfangsbestand vor dem ersten Verkauf                          |
-| `modus-wechseln.png`      | Benutzermenü mit „Zu Direktverkauf wechseln"                   |
+| Datei                    | Motiv                                                          |
+| ------------------------ | -------------------------------------------------------------- |
+| `passwort-festlegen.png` | „Neues Passwort festlegen" mit Benutzername und Einmalpasswort |
+| `helfer-code.png`        | Neuer Helfer mit angezeigtem Einmalpasswort                    |
+| `bondrucker.png`         | Druckstationen mit Drucker-IP und Bonmodus                     |
+| `tse-assistent.png`      | Erster Schritt der geführten TSE-Einrichtung                   |
+| `kasse-abschliessen.png` | Gezählter Bestand und Differenz, alle Tische bezahlt           |
+| `kasse-eroeffnen.png`    | Anfangsbestand vor dem ersten Verkauf                          |
+| `modus-wechseln.png`     | Benutzermenü mit „Zu Direktverkauf wechseln"                   |
 
 - `kasse-eroeffnen.png` entsteht zuletzt, weil die Demo-Sitzung dafür abgeschlossen sein muss; `settleAlleOffenenTische()` räumt die Tische vorher ab.
 - Das Vorschaubild für geteilte Links liegt unter fester Adresse in `website/public/og.png`. `Landing.astro` und Starlights `head` in `astro.config.mjs` nennen es, `og-startseite.png` entfällt.
-- Hilfetext und Kommentar des Make-Ziels beschreiben beide Zielordner statt „hell+dunkel".
-- Die alten Bildpaare bleiben, bis Phase 4 sie nicht mehr einbindet.
+- Hilfetext und Kommentar des Make-Ziels nennen beide Zielordner.
+- `stornierung`, `produkte`, `benutzer`, `geldtransit` und `produktverwaltung` nimmt das Skript nicht mehr auf. Ihre Dateien bleiben, bis Phase 4 sie nicht mehr einbindet.
 - Sieh dir jedes Bild an: keine Entwicklerversion, kein Warnpunkt, kein Fokusrahmen, kein Wochentag neben einem falschen Datum.
 
 ### Acceptance criteria
 
-- [ ] Der Lauf erzeugt alle Bilder: `make website-screenshots && for f in website/src/assets/screenshots/{meine-tische,bestellen,kassieren,tagesbericht,direktverkauf} docs/leitfaden/bilder/{passwort-festlegen,helfer-code,bondrucker,tse-assistent,kasse-abschliessen,kasse-eroeffnen,modus-wechseln}; do test -s "$f.png" || exit 1; done`
+- [ ] Der Lauf erzeugt alle Bilder: `make website-screenshots && for f in website/src/assets/screenshots/{tischuebersicht,bestellansicht,zahlung,direktverkauf,auswertung}-{light,dark} docs/leitfaden/bilder/{passwort-festlegen,helfer-code,bondrucker,tse-assistent,kasse-abschliessen,kasse-eroeffnen,modus-wechseln}; do test -s "$f.png" || exit 1; done`
 - [ ] Jede Seite der Anleitung hat ein Vorschaubild: `make website-build && grep -q 'property="og:image" content="https://jotti.rocks/og.png"' website/dist/docs/leitfaden/installation/index.html && test -s website/dist/og.png`
 - [ ] Gates sind grün: `make check-e2e check-website check-repo`
 
@@ -245,7 +244,7 @@ Leitfaden, nach `docs/leitfaden/bilder/`. Admin-Bilder als Aufnahme des Inhaltsb
   `remarkDocLinks()` macht daraus Starlights `caution`, `danger`, `tip` und `note` (Knoten `containerDirective`). Ein unbekannter Typ bricht den Bau ab.
 - **Serverbefehle** wie `make prod-init` und Hinweise auf `.env` stehen nur auf den Seiten zum eigenen Server.
 - **Kopf der Anleitung.** Logo über Starlights Option `logo`. `DocsLinks.astro` überschreibt `SocialIcons` und zeigt den Knopf „jotti starten", auch im Handy-Menü.
-- `starlight.css`: Fließtext 18 px wie auf der Startseite; der Kommentar zu Space Grotesk entfällt.
+- `starlight.css`: Fließtext 17 px wie auf der Startseite.
 
 ### Acceptance criteria
 
@@ -258,103 +257,96 @@ Leitfaden, nach `docs/leitfaden/bilder/`. Admin-Bilder als Aufnahme des Inhaltsb
 - [ ] Linkprüfung ohne Treffer
 - [ ] Gates sind grün: `make check-website check-scripts check-repo check-format`
 
-## Phase 4: Neue Startseite
+## Phase 4: Startseite auffrischen
 
 **Depends on**: 6, `plan-qa-automatisierung` Phase 8 (Textraster der Bons)
 
-**Files**: `website/src/pages/index.astro`, `website/src/layouts/Landing.astro`, `website/src/components/`, `website/src/lib/links.ts`, `website/src/styles/landing.css`, `website/src/assets/screenshots/`, `website/package.json`, `website/pnpm-lock.yaml`, `website/public/og.png`, `backend/api/druck/bondruck/application/escpos/`, `reverse-proxy/Dockerfile`, `reverse-proxy/Dockerfile.dockerignore`, `scripts/areas`
+**Files**: `website/src/pages/index.astro`, `website/src/layouts/Landing.astro`, `website/src/components/`, `website/src/lib/links.ts`, `website/src/styles/landing.css`, `website/src/assets/`, `website/public/og.png`, `e2e/website/screenshots.mjs`, `backend/api/druck/bondruck/application/escpos/`, `reverse-proxy/Dockerfile`, `reverse-proxy/Dockerfile.dockerignore`, `scripts/areas`
+
+### Context
+
+- Am Handy (390 × 844) ist die Seite 20,5 Bildschirme lang; die Kosten beginnen nach 13,5. `Screenshots` füllt 3,1, `Betriebsarten` 2,8, `Sicherheit` 2,0, die Demo 1,6.
+- `Screenshots` zeigt Bilder, die schon im Hero und bei den Betriebsarten stehen, dazu Vorschaubilder in unlesbarer Größe.
+- Rund 115 Textstellen sind kleiner als 15 px.
 
 ### What to build
 
-**Bon.** `TestBons_Textraster` bekommt zwei Fälle mit Festdaten des TSV Musterstadt: einen Kassenbeleg mit Bratwurst, Hugo und Pfand und einen Arbeitsbon für die Küche.
-`Bon.astro` (neu) bindet ein Raster mit `?raw` ein und zeigt es als `<pre>` auf Papier mit Abrisskante. Die Marken für Fett und doppelte Größe setzt es in Schrift um.
-Der Kassenbeleg endet vor „TSE-Daten:"; darunter steht „Danach folgen TSE-Daten und QR-Code." Eine Bildunterschrift sagt Vorlesegeräten, was zu sehen ist.
-Der Bau im Container bekommt den Ordner `testdata/`, die Bereichszeile `website` in `scripts/areas` ebenso.
+Neun Abschnitte unter dem Hero, mit den vorhandenen Ankern und im vorhandenen Stil. Neu sortiert wird nur der Preis; der Absatz `autor` kommt dazu. Helle und getönte Flächen wechseln sich weiter ab.
 
-**Sieben Abschnitte**, in dieser Reihenfolge, jeder als `<section id="…">`:
+- **`features`** bleibt.
+- **`preis`** rückt direkt dahinter. Überschrift „Was kostet das?". Die große Karte mit 0 € bleibt; die zweite Karte nennt TSE, Bondrucker und Server mit den Beträgen aus Phase 1. Bei der TSE steht „gesetzlich vorgeschriebene Signatur".
+- **`ablauf`** behält die vier Schritte. Darunter liegen zwei Bons derselben Bestellung nebeneinander, „Küche" und „Theke", mit dem Satz „Jede Station druckt nur, was sie ausgibt."
+  - `Bon.astro` (neu) bindet ein Textraster mit `?raw` ein und zeigt es als `<pre>` auf weißem Papier mit Abrisskante, auch im Dunkelmodus.
+  - `TestBons_Textraster` bekommt dafür zwei Fälle: Tisch 1, 18:12 Uhr, Bedienung maria. Küche: 2x Bratwurst Normal, 2x Pommes Groß. Theke: 2x Hugo 0,2l.
+  - Der Bau im Container bekommt den Ordner `testdata/`, die Bereichszeile `website` in `scripts/areas` ebenso.
+- **`betriebsarten`** behält beide Karten mit Bild und höchstens zwei Punkten je Karte. Der Kasten darunter wird ein Satz: Der Modus gilt je Gerät, beide laufen gleichzeitig. Dazu der Link „Welcher Modus passt?" in den Leitfaden.
+- **`fuerwen`** behält „Geeignet für" und „Nicht geeignet für"; „Feste ohne Internet" kommt zur zweiten Liste.
+- **`sicherheit`** heißt „Was das Finanzamt verlangt" und hat zwei Karten statt sechs, daneben oder darunter das Bild `auswertung`:
+  - „Das macht jotti": jeden Vorgang mit der TSE signieren; Belege mit QR-Code drucken; jede Buchung unveränderbar festhalten; den Export fürs Finanzamt erstellen (DSFinV-K).
+  - „Das macht ihr", je mit Link in den Leitfaden. Einmal: TSE-Vertrag schließen, Kasse innerhalb eines Monats melden, Verfahrensdokumentation ausfüllen. An jedem Festtag: Belege anbieten, Export sichern und 10 Jahre aufbewahren.
+  - Der Hinweis bleibt: Eine geprüfte Konformität wird nicht zugesichert, verantwortlich ist der Verein.
+- **`faq`** verliert „Was kostet jotti?" und „Für welche Vereine ist jotti gedacht?", weil die Abschnitte es sagen. Zwei Fragen kommen dazu:
+  - „Was, wenn das Internet ausfällt?" Ihr verkauft weiter, jotti signiert später nach. Lädt die gewohnte Adresse nicht, nehmt ihr die zweite Adresse auf der Status-Seite.
+  - „Was, wenn jotti nicht mehr weiterentwickelt wird?" Programm und Daten liegen auf eurem Rechner und laufen weiter. Es fehlen dann neue Versionen und die Adresse ohne Browserwarnung.
+- **`download`** behält die Karte. Den Inhalt liefert `Herunterladen.astro` (unten).
+- **`autor`** (`Autor.astro`, neu) steht als Letztes vor der Fußzeile: klein, ohne Karte, ohne Verlauf, ohne große Überschrift.
+  - Ein rundes Bild mit 72 px, daneben ein kurzer Text und der Link auf `https://nicograef.de`:
+    „jotti entwickelt Nico Gräf, Softwareentwickler in Freiburg, neben seinem Beruf. 27 Vereine und Organisationen haben die Vereinbarung geschlossen. Einer davon nahm an zwei Festtagen über 1.600 Tischbestellungen auf."
+  - Die Zahlen kommen beim Bau frisch aus `docs/feldfeedback.md`. Kein Verein wird genannt.
+  - Das Bild ist `public/assets/img/nico-small.webp` aus dem Repo `nicograef/website`, nur zugeschnitten, als `website/src/assets/nico.webp`.
 
-1. `Hero.astro`, `id="start"`. H1 „Die Kasse für euer Vereinsfest."
-   Text: „Eure Helfer nehmen am eigenen Handy Bestellungen auf und kassieren bar. Das Programm läuft auf einem Windows-Rechner im Vereinsheim."
-   Knopf „jotti starten", daneben Link „Was kostet das?". Ab 860 px `meine-tische.png` neben dem Kassenbeleg, am Handy nur der Kassenbeleg.
-2. `Ablauf.astro`, `id="ablauf"`. „So läuft der Abend". Vier Schritte mit je einem Bild und einem Satz:
-   - „Bestellen am Tisch": `bestellen.png`. Die Helfer tippen die Bestellung ins Handy.
-   - „Der Bon kommt in der Küche heraus": Arbeitsbon. Jede Station druckt nur, was sie ausgibt.
-   - „Kassieren, wenn die Gäste zahlen": `kassieren.png`. jotti rechnet Pfand und Rückgeld aus, auch wenn jeder einzeln zahlt.
-   - „Abends zählen und abschließen": `tagesbericht.png`. jotti vergleicht das gezählte Geld mit dem erwarteten Bestand und erstellt den Tagesabschluss.
-   - Darunter ein Absatz zur Theke mit `direktverkauf.png`: ein Tablet, ein Schritt, der Gast nimmt gleich mit. Link „Welcher Modus passt?".
-3. `Kosten.astro` (neu, ersetzt `Preis.astro`), `id="kosten"`. „Was kostet das?" als Tabelle im Papier-Stil des Bons, Zahlen und Fußnote wie in Phase 1.
-4. `FuerWen.astro`, `id="passt"`. „Passt jotti zu euch?" mit drei Listen:
-   - Ja: eingetragene Vereine und andere Organisationen ohne Gewinnerzielungsabsicht; Feste, Märkte und Konzerte; Teams bis 30 Helfer; Barzahlung.
-   - Nein: täglicher Betrieb wie Restaurant oder Vereinsheim; Kartenzahlung; gewerbliche Betriebe; Feste ohne Internet.
-   - Das braucht ihr: Rechner mit Windows 10 (22H2) oder 11, 64 Bit, und Administratorrechten; WLAN vom Rechner bis zum letzten Tisch; Internet für die TSE; Bondrucker mit 80-mm-Papier und Netzwerkanschluss.
-5. `Finanzamt.astro` (neu, ersetzt `Sicherheit.astro`), `id="finanzamt"`. „Was das Finanzamt verlangt", zwei Spalten:
-   - Das macht jotti: jeden Vorgang mit der TSE signieren; Kassenbelege mit QR-Code drucken; jede Buchung unveränderbar festhalten; den Export nach DSFinV-K erstellen.
-   - Das macht ihr, je mit Link in den Leitfaden: TSE-Vertrag mit fiskaly schließen; Kasse innerhalb eines Monats melden; Belege anbieten; Export sichern und 10 Jahre aufbewahren; Verfahrensdokumentation ausfüllen.
-   - Darunter: „Eine geprüfte Konformität sichere ich nicht zu. Verantwortlich für den Betrieb ist euer Verein."
-6. `Autor.astro` (neu), `id="autor"`. „Wer steckt dahinter?" in Ich-Form, vollständig ohne Foto:
-   „Ich bin Nico Gräf aus Freiburg. jotti ist mein persönliches Projekt. Einen Anspruch auf Support gibt es nicht, aber schreibt mir, wenn etwas klemmt. Einrichtung und Schulung biete ich auf Anfrage gegen Bezahlung an.
-   Programm und Daten liegen auf eurem Rechner und laufen auch ohne mich. An mir hängen nur neue Versionen und die Adresse ohne Browserwarnung." „Einrichtung und Schulung" verlinkt `SERVICE.md` auf GitHub.
-7. `Starten.astro` (neu), `id="starten"`. „jotti starten" in drei Schritten: Vereinbarung per E-Mail schließen, herunterladen (`Herunterladen.astro`), Handys mit dem QR-Code verbinden. Knopf „jotti starten".
-   Darunter `Faq.astro` mit fünf `<details>` und dem Link „Alle Fragen" in den Leitfaden:
-   Braucht jotti am Fest Internet? · Was, wenn das Internet ausfällt? · Brauchen die Helfer eine App? · Dürfen Vereine aus Österreich oder der Schweiz jotti nutzen? · Ist der Quellcode offen?
-
-**Installationsweg.** `Herunterladen.astro` (neu, ersetzt `Download.astro`):
+**Installationsweg.** `Herunterladen.astro` (neu) steht in `Download.astro` und auf `/fuer-vereine/`:
 
 - Knopf „jotti.exe herunterladen" auf `https://github.com/nicograef/jotti/releases/latest/download/jotti.exe`.
 - Darunter die Größe aus dem Probelauf von `release.yml`, auf 10 MB gerundet, die Windows-Versionen und der Link „Was ist neu?" auf `releases/latest`.
   Keine Versionsnummer: Der Link liefert immer die neueste Datei, die Website wird seltener gebaut.
 - „Doppelklicken, Hinweise von Windows bestätigen, fertig." Daneben `smartscreen.png` aus `docs/leitfaden/bilder/`.
-  Ein Satz erklärt „Unbekannter Herausgeber": Die Datei trägt keine Signatur. Startet sie gar nicht, hilft der Link auf „Installation und Start".
+  Zwei Sätze erklären den Hinweis: „Windows meldet einen unbekannten Herausgeber, weil die Datei keine Signatur trägt. Klickt auf ‚Weitere Informationen' und dann auf ‚Trotzdem ausführen'." Startet sie gar nicht, hilft der Link auf „Installation und Start".
 - Unter 860 px steht über dem Knopf: „Ladet die Datei am Windows-Rechner. Öffnet dort jotti.rocks."
 - „Ihr nutzt jotti schon mit Docker? So zieht ihr um." mit Link auf `/docs/leitfaden/umzug/`.
 
-**Kopf und Fuß.** Kopfzeile mit Logo, drei Links und Knopf; unter 860 px stehen die Links in einer zweiten Zeile. Fußzeile: Leitfaden, Versionen, GitHub, Nutzungsbedingungen, Lizenz, Impressum, Datenschutz, je mindestens 24 px hoch.
+**Entfällt.** `Screenshots.astro`, seine Klassen `device-browser*` in `landing.css` und die fünf Bildpaare aus Phase 3, die niemand mehr einbindet.
 
-**Entfällt.** `Features`, `FeatureExplorer`, `Betriebsarten`, `Screenshots`, `Preis`, `Sicherheit`, `Download`, `FaqAccordion`, `ThemeImage`, `ThemeToggle`, `MobileNav`, die alten Bildpaare und ihre Klassen in `landing.css`.
-Klassen, die noch `/fuer-vereine/` oder das Formular nutzen, räumt Phase 5 ab. Abhängigkeiten, die `knip` als ungenutzt meldet, entfallen.
+**Text ab 15 px** in allen Komponenten der Startseite.
 
-**Vorschaubild.** `node e2e/website/screenshots.mjs og` nimmt den neuen Hero auf.
+**Vorschaubild.** `node e2e/website/screenshots.mjs og` nimmt den Hero neu auf.
 
 ### Acceptance criteria
 
-- [ ] Sieben Abschnitte in dieser Reihenfolge: `make website-build && test "$(grep -oE '<section id="[a-z]+"' website/dist/index.html | cut -d'"' -f2 | tr '\n' ' ')" = 'start ablauf kosten passt finanzamt autor starten '`
+- [ ] Neun Abschnitte in dieser Reihenfolge: `make website-build && test "$(grep -oE '<section id="[a-z]+"' website/dist/index.html | cut -d'"' -f2 | tr '\n' ' ')" = 'features preis ablauf betriebsarten fuerwen sicherheit faq download autor '`
 - [ ] Längenmaß besteht
-- [ ] Die Startseite lädt kein React und zeigt keine alte Gestaltung: `! grep -oE 'astro-island|spectral|eyebrow|hero-(orb|glow|phone)|device-(phone|tablet|browser)|reveal' website/dist/index.html`
-- [ ] Der Bon ist das Raster des Formatierers: `cd backend && go test -count=1 -run '^TestBons_Textraster$' -v ./api/druck/bondruck/application/escpos/ | grep -- '--- PASS: TestBons_Textraster ' && grep -q 'KASSENBELEG' ../website/dist/index.html && grep -rqE 'testdata/.+\?raw' ../website/src/components`
+- [ ] Das Gesicht der Seite bleibt: `for k in spectral-text hero-phone device-tablet eyebrow; do grep -q "$k" website/dist/index.html || exit 1; done; test -e website/public/fonts/SpaceGrotesk-Variable.woff2`
+- [ ] Der Absatz am Ende führt zur Website des Entwicklers: `grep -o '<section id="autor".*' website/dist/index.html | grep -q 'href="https://nicograef.de'`
+- [ ] Die Bons sind Raster des Formatierers: `cd backend && go test -count=1 -run '^TestBons_Textraster$' -v ./api/druck/bondruck/application/escpos/ | grep -- '--- PASS: TestBons_Textraster ' && grep -q 'Bratwurst Normal' ../website/dist/index.html && grep -rqE 'testdata/.+\?raw' ../website/src/components`
 - [ ] Die Startseite lädt die Datei direkt und führt zum Umzug: `grep -q 'releases/latest/download/jotti.exe' website/dist/index.html && grep -q 'href="/docs/leitfaden/umzug/"' website/dist/index.html`
 - [ ] Der alte Weg ist weg: `! grep -rnE 'Docker Desktop|ZIP|jotti-(start|relay|stop)' website/src --include='*.astro' --include='*.tsx'`
-- [ ] Kein altes Bildpaar bleibt: `! git ls-files website/src/assets/screenshots | grep -E -- '-(dark|light)\.png$'`
+- [ ] Kein unbenutztes Bild bleibt: `! git ls-files website/src/assets/screenshots | grep -E '/(stornierung|produkte|benutzer|geldtransit|produktverwaltung)-'`
 - [ ] Linkprüfung ohne Treffer
 - [ ] Der Bau im Container findet die Raster: `docker build -f reverse-proxy/Dockerfile --target website-builder .`
-- [ ] Gates sind grün: `make check-website check-backend check-scripts check-repo`
+- [ ] Gates sind grün: `make check-website check-e2e check-backend check-scripts check-repo`
 
-## Phase 5: „jotti starten" und die übrigen Seiten im neuen Bild
+## Phase 5: „jotti starten" führt durch drei Schritte
 
 **Depends on**: 4
 
-**Files**: `website/src/pages/fuer-vereine.astro`, `website/src/pages/nutzungsbedingungen.astro`, `website/src/pages/impressum.astro`, `website/src/pages/datenschutz.astro`, `website/src/components/AnfrageFormular.tsx`, `website/oxlintrc.ratchet.json`, `website/src/layouts/Landing.astro`, `website/src/styles/landing.css`, `website/src/styles/brand.css`, `website/public/fonts/`, `website/public/icons/`, `frontend/src/index.css`, `assets/README.md`, `website/package.json`, `website/pnpm-lock.yaml`
+**Files**: `website/src/pages/fuer-vereine.astro`, `website/src/pages/`, `website/src/components/AnfrageFormular.tsx`, `website/oxlintrc.ratchet.json`, `website/src/layouts/Landing.astro`, `website/public/icons/`, `assets/README.md`
 
 ### What to build
 
-- `/fuer-vereine/` heißt „jotti starten" und führt durch drei nummerierte Schritte untereinander:
+- `/fuer-vereine/` heißt „jotti starten" und führt durch drei nummerierte Schritte untereinander, im vorhandenen Stil:
   1. **Vereinbarung schließen.** Das Formular, darüber zwei Sätze: „Eine E-Mail genügt. Es gibt keine Freigabe und keine Zugangsdaten."
   2. **Herunterladen.** `Herunterladen.astro`, dieselbe Komponente wie auf der Startseite.
   3. **Einrichten.** Link auf „Installation und Start" und die Checkliste.
-  - Darunter klein: Österreich und Schweiz, Spam-Ordner, direkte Mailadresse. Die Liste „Das ist drin" entfällt, die Startseite sagt es.
+  - Darunter: Österreich und Schweiz, Spam-Ordner, direkte Mailadresse. Die Liste „Das ist drin" entfällt, die Startseite sagt es.
 - Nach dem Absenden zeigt das Formular den Mailtext zum Kopieren und den Link zu Schritt 2. Formular, Prüfung und Kopier-Fallback arbeiten wie bisher.
-- Impressum und Datenschutz nutzen `.prosa` statt eigener Klassen; ihr Wortlaut bleibt. Die Datenschutzerklärung stimmt weiter: Der Schalter für das Design steht in der Anleitung.
-- Aufräumen: Space Grotesk mit Lizenzdatei, `--font-heading` samt `--font-brand`, `--shadow`, `--spectral` und alle `--sp-*` entfallen aus `brand.css`; Fehlertexte bekommen `--fehler: #c03f1c`, im Dunkelmodus `#e2603f`.
-  In `landing.css` entfallen Keyframes, `.reveal`, `.eyebrow` und `.demo-pop`.
-- Die Kommentare zur Spektral-Marke in `frontend/src/index.css` verweisen auf `brand.css`; sie nennen danach die App selbst als Quelle.
+- Text ab 15 px auf allen Seiten und im Layout.
 - `website/public/icons/apple-touch-icon.png` (neu, 180 px, aus `assets/jotti-logo-icon-light.png`) ersetzt die 530 KB große Kopie. `assets/README.md` nennt die Datei.
 
 ### Acceptance criteria
 
 - [ ] Drei Schritte in der richtigen Reihenfolge: `make website-build && grep -oE 'Vereinbarung schließen|Herunterladen|Einrichten' website/dist/fuer-vereine/index.html | awk '!s[$0]++' | tr '\n' ' ' | grep -x 'Vereinbarung schließen Herunterladen Einrichten '`
 - [ ] Auch diese Seite lädt die Datei direkt: `grep -q 'releases/latest/download/jotti.exe' website/dist/fuer-vereine/index.html`
-- [ ] Die alte Gestaltung ist überall weg: `! grep -rnE 'spectral|--sp-|eyebrow|reveal|demo-pop|Space ?Grotesk|@keyframes' website/src website/public --include='*.astro' --include='*.tsx' --include='*.css' --include='*.txt' && test ! -e website/public/fonts/SpaceGrotesk-Variable.woff2`
-- [ ] Kein Text unter 15 px: `! grep -rnE 'text-(xs|sm)\b|text-\[(1[0-4](\.[0-9]+)?px|0\.[0-8][0-9]*rem)\]' website/src`
+- [ ] Kein Text unter 15 px: `! grep -rnE 'text-(xs|sm)\b|text-\[(1[0-4](\.[0-9]+)?px|0\.[0-8][0-9]*rem)\]' website/src --include='*.astro' --include='*.tsx'`
 - [ ] Das Touch-Icon ist klein: `test "$(stat -c %s website/public/icons/apple-touch-icon.png)" -lt 40000 && test ! -e website/public/icons/jotti-logo-icon-light.png`
-- [ ] Kein Kommentar der App verweist auf entfernte Tokens: `! grep -n 'website/src/styles/brand.css' frontend/src/index.css`
 - [ ] Linkprüfung ohne Treffer
-- [ ] Gates sind grün: `make check-website check-frontend check-repo`
+- [ ] Gates sind grün: `make check-website check-repo`
