@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Calculator } from 'lucide-react'
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
+import { NavLink } from 'react-router'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
@@ -65,12 +66,51 @@ function signaturenAusstehendMeldung(anzahl: number): string {
   return `Der Abschluss wartet: ${kern}. Die TSE holt gerade auf – bitte gleich erneut abschließen.`
 }
 
-function offeneTischeWarnung(
-  anzahl: number,
-  saldoCents: number,
-): string | null {
-  if (anzahl <= 0) return null
-  return `${formatAnzahl(anzahl, 'Tisch ist', 'Tische sind')} noch offen (${formatEuro(saldoCents)}).`
+// Ab diesem Betrag rät die Rückfrage zum Nachzählen.
+const GROSSE_DIFFERENZ_CENTS = 2000
+
+// Anzeige-Differenz als Ist − Soll: negativ = Fehlbetrag, positiv = Überschuss.
+// Das gebuchte Event trägt Soll − Ist (`abschlussBestand.differenzCents`); nur das Anzeige-Vorzeichen ist gedreht.
+function anzeigeDifferenz(
+  sollCents: number | null,
+  istCents: number | null,
+): number | null {
+  return sollCents === null || istCents === null ? null : istCents - sollCents
+}
+
+function OffeneTischeWarnung({
+  liveData,
+  abschlussUnterbrochen,
+}: {
+  liveData: LiveReportingData | null
+  abschlussUnterbrochen: boolean
+}) {
+  if (liveData === null || liveData.offeneTische.length === 0) return null
+  const { offeneTische: tische, offeneSaldiCents: saldoCents } = liveData
+  return (
+    <WarnKarte className="mt-4">
+      <p>
+        <strong className="text-destructive">
+          {`${formatAnzahl(tische.length, 'Tisch ist', 'Tische sind')} noch offen (${formatEuro(saldoCents)}).`}
+        </strong>{' '}
+        {abschlussUnterbrochen
+          ? 'Schließ erneut ab, danach lassen sich die Tische abrechnen.'
+          : 'Erst abrechnen lassen — solange Tische offen sind, lehnt jotti den Abschluss ab.'}
+      </p>
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+        {tische.map((tisch) => (
+          <li key={tisch.tischId}>
+            <NavLink
+              to={`/service/tische/${String(tisch.tischId)}`}
+              className="underline underline-offset-4"
+            >
+              {`${tisch.tischName}: ${formatEuro(tisch.saldoCents)}`}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </WarnKarte>
+  )
 }
 
 function euroOderStrich(
@@ -106,7 +146,7 @@ function BestandVergleich({
   differenzCents,
 }: {
   sollBestandCents: number | null
-  gezaehltCents: number
+  gezaehltCents: number | null
   differenzCents: number | null
 }) {
   return (
@@ -115,7 +155,7 @@ function BestandVergleich({
         {euroOderStrich(sollBestandCents)}
       </VergleichsWert>
       <VergleichsWert label="Gezählt">
-        {formatEuro(gezaehltCents)}
+        {euroOderStrich(gezaehltCents)}
       </VergleichsWert>
       <VergleichsWert
         label="Differenz"
@@ -134,16 +174,19 @@ function Zeile({
   label,
   wert,
   hervorgehoben = false,
+  warnend = false,
 }: {
   label: string
   wert: string
   hervorgehoben?: boolean
+  warnend?: boolean
 }) {
   return (
     <div
       className={cn(
         'flex justify-between gap-4',
         hervorgehoben && 'font-medium',
+        warnend && 'text-destructive',
       )}
     >
       <dt className={hervorgehoben ? undefined : 'text-muted-foreground'}>
@@ -173,6 +216,9 @@ function AbschlussBestaetigungDialog({
   summary: LiveReportingData['summary'] | null
   onAbschliessen: () => void
 }) {
+  const grosseDifferenz =
+    differenzCents !== null &&
+    Math.abs(differenzCents) >= GROSSE_DIFFERENZ_CENTS
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
@@ -198,8 +244,14 @@ function AbschlussBestaetigungDialog({
               label="Differenz"
               wert={euroOderStrich(differenzCents, formatEuroMitVorzeichen)}
               hervorgehoben
+              warnend={grosseDifferenz}
             />
           </dl>
+          {grosseDifferenz && (
+            <p className="text-destructive">
+              Das ist viel. Zähl das Bargeld noch einmal, bevor du abschließt.
+            </p>
+          )}
 
           <div>
             <p className="mb-1 font-medium">Z-Bon-Vorschau</p>
@@ -238,23 +290,30 @@ function AbschlussBestaetigungDialog({
   )
 }
 
-type FormData = z.infer<typeof KasseAbschliessenSchema>
+type FormEingabe = z.input<typeof KasseAbschliessenSchema>
+type FormData = z.output<typeof KasseAbschliessenSchema>
 
 export function KasseAbschliessenSection({
   kassensitzungNr,
+  abschlussUnterbrochen,
   onSuccess,
 }: {
   kassensitzungNr: number
+  abschlussUnterbrochen: boolean
   onSuccess: () => void
 }) {
   const { kassenbestand } = useKassenbestand(kassensitzungNr)
-  const { liveData } = useLiveReporting()
+  const {
+    liveData,
+    isPending: tischeLaden,
+    isError: tischeFehler,
+  } = useLiveReporting()
   const [dialogOpen, setDialogOpen] = useState(false)
   const [zaehlhilfeOpen, setZaehlhilfeOpen] = useState(false)
   const [istBestandCents, setIstBestandCents] = useState<number | null>(null)
 
-  const form = useForm<FormData>({
-    defaultValues: { istBestandCents: 0 },
+  const form = useForm<FormEingabe, unknown, FormData>({
+    defaultValues: { istBestandCents: null },
     resolver: zodResolver(KasseAbschliessenSchema),
     mode: 'onTouched',
   })
@@ -303,20 +362,15 @@ export function KasseAbschliessenSection({
     control: form.control,
     name: 'istBestandCents',
   })
-  // Anzeige-Differenz als Ist − Soll: negativ = Fehlbetrag, positiv = Überschuss.
-  // Das gebuchte Event trägt Soll − Ist (`abschlussBestand.differenzCents`); nur das Anzeige-Vorzeichen ist gedreht.
-  const liveDifferenzCents =
-    sollBestandCents === null ? null : gezaehltCents - sollBestandCents
+  const liveDifferenzCents = anzeigeDifferenz(sollBestandCents, gezaehltCents)
+  const differenzCents = anzeigeDifferenz(sollBestandCents, istBestandCents)
 
-  const differenzCents =
-    sollBestandCents === null || istBestandCents === null
-      ? null
-      : istBestandCents - sollBestandCents
-
-  const offeneTischeAnzahl = liveData?.offeneTische.length ?? 0
-  const warnungText = liveData
-    ? offeneTischeWarnung(offeneTischeAnzahl, liveData.offeneSaldiCents)
-    : null
+  // Im unterbrochenen Abschluss lehnt das Backend jede Zahlung ab; erst ein
+  // neuer Versuch gibt die Tische frei. Ohne Tischdaten entscheidet das Backend.
+  const tischeSperren =
+    !abschlussUnterbrochen &&
+    !tischeFehler &&
+    (tischeLaden || liveData?.offeneTische.length !== 0)
 
   const onSubmit = (data: FormData) => {
     setIstBestandCents(data.istBestandCents)
@@ -340,15 +394,10 @@ export function KasseAbschliessenSection({
         machen.
       </p>
 
-      {warnungText !== null && (
-        <WarnKarte className="mt-4">
-          <span>
-            <strong className="text-destructive">{warnungText}</strong> Erst
-            abrechnen lassen — solange Tische offen sind, lehnt jotti den
-            Abschluss ab.
-          </span>
-        </WarnKarte>
-      )}
+      <OffeneTischeWarnung
+        liveData={liveData}
+        abschlussUnterbrochen={abschlussUnterbrochen}
+      />
 
       <form
         onSubmit={(e) => {
@@ -364,6 +413,7 @@ export function KasseAbschliessenSection({
             label="Gezählter Ist-Bestand"
             placeholder="z.B. 342,50"
             className="w-44"
+            leerIstNull
           />
           <Button
             type="button"
@@ -383,7 +433,11 @@ export function KasseAbschliessenSection({
             gezaehltCents={gezaehltCents}
             differenzCents={liveDifferenzCents}
           />
-          <Button type="submit" variant="warn">
+          <Button
+            type="submit"
+            variant="warn"
+            disabled={sollBestandCents === null || tischeSperren}
+          >
             Kasse endgültig abschließen…
           </Button>
         </div>

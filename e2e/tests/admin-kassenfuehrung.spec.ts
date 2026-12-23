@@ -5,12 +5,11 @@ import { leseSollBestandCents } from '../support/kasse'
 import { resetAndSeed } from '../support/seed'
 
 // Deckt die Kassenführung aus Admin-Sicht ab: die laufende Kassensitzung wird
-// angezeigt, ein Geldtransit lässt sich buchen, und der Kassenabschluss prüft
-// offene Tischsalden, bevor er den Tagesabschluss zulässt (Seed-Sonntag hat
-// mehrere offene Tische).
+// angezeigt, ein Geldtransit lässt sich buchen, und offene Tische sperren den
+// Kassenabschluss (Seed-Sonntag hat mehrere offene Tische).
 
 test.describe('Admin führt die Kasse', () => {
-  test('Geldtransit buchen und Kassenabschluss meldet offene Tischsalden', async ({
+  test('Geldtransit buchen und offene Tische sperren den Kassenabschluss', async ({
     page,
     request,
   }) => {
@@ -39,24 +38,19 @@ test.describe('Admin führt die Kasse', () => {
     // Die Einlage erhöht den Soll-Bestand um genau 25,00 €.
     expect((await leseSollBestandCents(page)) - sollVorher).toBe(2500)
 
-    // Kasse abschließen anstoßen: Soll-Bestand zählen und Dialog öffnen.
+    // Seed-Sonntag hat mehrere offene Tische: Auch mit Zählung bleibt der
+    // Abschluss gesperrt, jeder offene Tisch ist verlinkt.
     await page.getByLabel('Gezählter Ist-Bestand').fill('500,00')
-    await page
-      .getByRole('button', { name: /Kasse endgültig abschließen/ })
-      .click()
-
-    const confirmDialog = page.getByRole('alertdialog')
-    await expect(confirmDialog.getByText('Soll-Bestand')).toBeVisible()
-    await expect(confirmDialog.getByText('Z-Bon-Vorschau')).toBeVisible()
-    await confirmDialog
-      .getByRole('button', { name: 'Kasse abschließen' })
-      .click()
-
-    // Seed-Sonntag hat mehrere offene Tische — der Abschluss wird blockiert.
+    await expect(page.getByText(/Tische sind noch offen/)).toBeVisible()
     await expect(
-      page.getByText(
-        'Es gibt noch offene Tische mit ausstehenden Beträgen. Bitte alle Tische abrechnen.',
-      ),
-    ).toBeVisible()
+      page.getByRole('button', { name: /Kasse endgültig abschließen/ }),
+    ).toBeDisabled()
+
+    const tischLink = page
+      .getByRole('link', { name: /: [\d.]+,\d{2}\s*€$/ })
+      .first()
+    await expect(tischLink).toHaveAttribute('href', /^\/service\/tische\/\d+$/)
+    await tischLink.click()
+    await expect(page).toHaveURL(/\/service\/tische\/\d+$/)
   })
 })

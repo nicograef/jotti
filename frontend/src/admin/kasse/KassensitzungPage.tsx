@@ -230,6 +230,7 @@ export function KassensitzungPage() {
                   )}
                   <KasseAbschliessenSection
                     kassensitzungNr={kassensitzung.zNr}
+                    abschlussUnterbrochen={abschlussUnterbrochen}
                     onSuccess={() => void refetch()}
                   />
                 </>

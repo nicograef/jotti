@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { cleanup, screen, waitFor } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import userEvent, { type UserEvent } from '@testing-library/user-event'
+import type { ReactNode } from 'react'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -8,19 +9,21 @@ import type { AktiveKassensitzung } from '@/admin/components/kasse/KasseBackend'
 import type { GeldtransitBuchung } from '@/admin/components/kasse/Kassensitzung'
 import { LIVE_REPORTING_KEY } from '@/admin/components/reporting/hooks'
 import type { OffenerTisch } from '@/admin/components/reporting/types'
-import {
-  TSE_KONFIGURATION_KEY,
-  TSE_STATUS_KEY,
-} from '@/admin/components/tse/hooks'
+import { TSE_KONFIGURATION_KEY } from '@/admin/components/tse/hooks'
 import { BackendError } from '@/lib/Backend'
 import { VorgangsRegisterSingleton } from '@/lib/VorgangsRegister'
 import { at } from '@/test/at'
 import { FakeBackend } from '@/test/FakeBackend'
 import { renderWithBackend } from '@/test/render'
 
-import { EroeffnenSection } from './EroeffnenSection'
 import { KasseAbschliessenSection } from './KasseAbschliessenSection'
 import { KassensitzungPage } from './KassensitzungPage'
+
+vi.mock('react-router', () => ({
+  NavLink: ({ children, to }: { children?: ReactNode; to: string }) => (
+    <a href={to}>{children}</a>
+  ),
+}))
 
 vi.mock('sonner', () => ({
   toast: {
@@ -38,6 +41,11 @@ const sommerfest: AktiveKassensitzung = {
   status: 'offen',
   eroeffnetAm: '2026-07-11T08:02:00Z',
 }
+
+const zweiOffeneTische: OffenerTisch[] = [
+  { tischId: 1, tischName: 'Tisch 1', saldoCents: 25000 },
+  { tischId: 2, tischName: 'Tisch 2', saldoCents: 16200 },
+]
 
 function liveReporting(offeneTische: OffenerTisch[], offeneSaldiCents: number) {
   return {
@@ -70,14 +78,12 @@ function backend({
   offeneTische = [],
   offeneSaldiCents = 0,
   tseKonfiguriert = false,
-  tseUmgebung = 'LIVE',
 }: {
   kassensitzung?: AktiveKassensitzung | null
   buchungen?: GeldtransitBuchung[]
   offeneTische?: OffenerTisch[]
   offeneSaldiCents?: number
   tseKonfiguriert?: boolean
-  tseUmgebung?: 'TEST' | 'LIVE'
 } = {}): FakeBackend {
   return new FakeBackend()
     .respond('admin/get-aktive-kassensitzung', kassensitzung)
@@ -101,7 +107,7 @@ function backend({
       istKonfiguriert: tseKonfiguriert,
     })
     .respond('admin/get-tse-status', {
-      umgebung: tseUmgebung,
+      umgebung: 'LIVE',
       istKonfiguriert: tseKonfiguriert,
     })
     .respond('admin/kassensitzung-eroeffnen', { zNr: 1 })
@@ -123,25 +129,34 @@ function renderPage(fake: FakeBackend = backend()) {
   return renderWithBackend(<KassensitzungPage />, fake)
 }
 
-async function renderEroeffnen(fake: FakeBackend) {
-  const { queryClient } = renderWithBackend(
-    <EroeffnenSection onSuccess={vi.fn<() => void>()} />,
-    fake,
-  )
-  await geladen(queryClient, TSE_KONFIGURATION_KEY)
-}
-
 // Returns once Soll-Bestand and the open tables have loaded.
 async function renderAbschluss(fake: FakeBackend = backend()) {
   const { queryClient } = renderWithBackend(
     <KasseAbschliessenSection
       kassensitzungNr={1}
+      abschlussUnterbrochen={false}
       onSuccess={vi.fn<() => void>()}
     />,
     fake,
   )
   await screen.findByText('340,00 €')
   await geladen(queryClient, LIVE_REPORTING_KEY)
+}
+
+async function zaehle(user: UserEvent, betrag: string) {
+  await user.type(await screen.findByLabelText('Gezählter Ist-Bestand'), betrag)
+}
+
+function abschliessenKnopf() {
+  return screen.getByRole('button', { name: 'Kasse endgültig abschließen…' })
+}
+
+async function oeffneRueckfrage(user: UserEvent, betrag: string) {
+  await zaehle(user, betrag)
+  await waitFor(() => {
+    expect(abschliessenKnopf()).toBeEnabled()
+  })
+  await user.click(abschliessenKnopf())
 }
 
 beforeEach(() => {
@@ -306,13 +321,7 @@ describe('KassensitzungPage', () => {
       const user = userEvent.setup()
       renderPage(fake)
 
-      await user.type(
-        await screen.findByLabelText('Gezählter Ist-Bestand'),
-        '342,50',
-      )
-      await user.click(
-        screen.getByRole('button', { name: 'Kasse endgültig abschließen…' }),
-      )
+      await oeffneRueckfrage(user, '342,50')
       await user.click(
         screen.getByRole('button', { name: 'Kasse abschließen' }),
       )
@@ -338,13 +347,7 @@ describe('KassensitzungPage', () => {
     const user = userEvent.setup()
     const { queryClient } = renderPage(fake)
 
-    await user.type(
-      await screen.findByLabelText('Gezählter Ist-Bestand'),
-      '342,50',
-    )
-    await user.click(
-      screen.getByRole('button', { name: 'Kasse endgültig abschließen…' }),
-    )
+    await oeffneRueckfrage(user, '342,50')
     await user.click(screen.getByRole('button', { name: 'Kasse abschließen' }))
 
     await waitFor(() => {
@@ -392,123 +395,98 @@ describe('KassensitzungPage', () => {
   })
 })
 
-describe('EroeffnenSection', () => {
-  it('fragt ohne TSE-Konfiguration nach; Abbrechen eröffnet nicht, Bestätigen eröffnet', async () => {
-    const fake = backend({ tseKonfiguriert: false })
-    const user = userEvent.setup()
-    await renderEroeffnen(fake)
-
-    await user.type(screen.getByLabelText('Bezeichnung'), 'Sommerfest Tag 1')
-    await user.type(screen.getByLabelText('Anfangsbestand'), '150,00')
-    await user.click(
-      screen.getByRole('button', { name: 'Kassensitzung eröffnen' }),
-    )
-
-    expect(screen.getByText('Keine TSE konfiguriert')).toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'Abbrechen' }))
-    expect(fake.bodies('admin/kassensitzung-eroeffnen')).toEqual([])
-
-    await user.click(
-      screen.getByRole('button', { name: 'Kassensitzung eröffnen' }),
-    )
-    await user.click(screen.getByRole('button', { name: 'Trotzdem eröffnen' }))
-    await waitFor(() => {
-      expect(fake.bodies('admin/kassensitzung-eroeffnen')).toEqual([
-        { bezeichnung: 'Sommerfest Tag 1', betragCents: 15000 },
-      ])
-    })
-  })
-
-  it('eröffnet mit konfigurierter TSE direkt ohne Dialog', async () => {
-    const fake = backend({ tseKonfiguriert: true })
-    const user = userEvent.setup()
-    await renderEroeffnen(fake)
-
-    await user.type(screen.getByLabelText('Bezeichnung'), 'Sommerfest Tag 1')
-    await user.type(screen.getByLabelText('Anfangsbestand'), '150,00')
-    await user.click(
-      screen.getByRole('button', { name: 'Kassensitzung eröffnen' }),
-    )
-
-    expect(screen.queryByText('Keine TSE konfiguriert')).not.toBeInTheDocument()
-    await waitFor(() => {
-      expect(fake.bodies('admin/kassensitzung-eroeffnen')).toEqual([
-        { bezeichnung: 'Sommerfest Tag 1', betragCents: 15000 },
-      ])
-    })
-  })
-
-  it('fragt bei einer TSE in der Test-Umgebung nach', async () => {
-    const fake = backend({ tseKonfiguriert: true, tseUmgebung: 'TEST' })
-    const user = userEvent.setup()
-    const { queryClient } = renderWithBackend(
-      <EroeffnenSection onSuccess={vi.fn<() => void>()} />,
-      fake,
-    )
-    await geladen(queryClient, TSE_KONFIGURATION_KEY)
-    await geladen(queryClient, TSE_STATUS_KEY)
-
-    await user.type(screen.getByLabelText('Bezeichnung'), 'Sommerfest Tag 1')
-    await user.click(
-      screen.getByRole('button', { name: 'Kassensitzung eröffnen' }),
-    )
-
-    expect(
-      screen.getByText('TSE läuft in der Test-Umgebung'),
-    ).toBeInTheDocument()
-    expect(fake.bodies('admin/kassensitzung-eroeffnen')).toEqual([])
-  })
-
-  it('eröffnet mit 0 € Anfangsbestand (kein Wechselgeld)', async () => {
-    const fake = backend({ tseKonfiguriert: true })
-    const user = userEvent.setup()
-    await renderEroeffnen(fake)
-
-    await user.type(screen.getByLabelText('Bezeichnung'), 'Sommerfest')
-    await user.type(screen.getByLabelText('Anfangsbestand'), '0,00')
-    await user.click(
-      screen.getByRole('button', { name: 'Kassensitzung eröffnen' }),
-    )
-
-    await waitFor(() => {
-      expect(fake.bodies('admin/kassensitzung-eroeffnen')).toEqual([
-        { bezeichnung: 'Sommerfest', betragCents: 0 },
-      ])
-    })
-  })
-
-  it('akzeptiert Standardwert 0 € (leeres Betrag-Feld) ohne Validierungsfehler', async () => {
-    const fake = backend({ tseKonfiguriert: true })
-    const user = userEvent.setup()
-    await renderEroeffnen(fake)
-
-    await user.type(screen.getByLabelText('Bezeichnung'), 'Sommerfest')
-    await user.click(
-      screen.getByRole('button', { name: 'Kassensitzung eröffnen' }),
-    )
-
-    expect(
-      screen.queryByText('Betrag muss mindestens 0 Cent sein.'),
-    ).not.toBeInTheDocument()
-    await waitFor(() => {
-      expect(fake.bodies('admin/kassensitzung-eroeffnen')).toEqual([
-        { bezeichnung: 'Sommerfest', betragCents: 0 },
-      ])
-    })
-  })
-})
-
 describe('KasseAbschliessenSection', () => {
-  it('rechnet die Differenz live als Ist − Soll, Fehlbetrag negativ in Rot', async () => {
+  it('verlangt eine Zählung vor der Rückfrage', async () => {
     const user = userEvent.setup()
     await renderAbschluss()
 
-    // Soll 340,00 € comes from the faked Kassenbestand.
-    expect(screen.getByText('340,00 €')).toBeInTheDocument()
-    expect(screen.getByText('0,00 €')).toBeInTheDocument()
-    const leerDifferenz = screen.getByText('-340,00 €')
-    expect(leerDifferenz).toHaveClass('text-destructive')
+    expect(screen.getByText('Gezählt').nextSibling).toHaveTextContent('—')
+    expect(screen.getByText('Differenz').nextSibling).toHaveTextContent('—')
+
+    await user.click(abschliessenKnopf())
+
+    expect(
+      await screen.findByText('Trag den gezählten Betrag ein.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Kasse abschließen?')).not.toBeInTheDocument()
+  })
+
+  it('schließt mit gezählten 0,00 € ab', async () => {
+    const fake = backend()
+    const user = userEvent.setup()
+    await renderAbschluss(fake)
+
+    await oeffneRueckfrage(user, '0')
+    expect(screen.getByLabelText('Gezählter Ist-Bestand')).toHaveValue('0,00')
+    await user.click(screen.getByRole('button', { name: 'Kasse abschließen' }))
+
+    await waitFor(() => {
+      expect(fake.bodies('admin/kasse-abschliessen')).toEqual([
+        { istBestandCents: 0 },
+      ])
+    })
+  })
+
+  it('sperrt den Abschluss ohne Soll-Bestand', async () => {
+    const { queryClient } = renderWithBackend(
+      <KasseAbschliessenSection
+        kassensitzungNr={1}
+        abschlussUnterbrochen={false}
+        onSuccess={vi.fn<() => void>()}
+      />,
+      backend().fail(
+        'admin/get-kassenbestand',
+        new BackendError(400, 'test_fehler'),
+      ),
+    )
+    await geladen(queryClient, LIVE_REPORTING_KEY)
+
+    expect(abschliessenKnopf()).toBeDisabled()
+  })
+
+  it('lässt den Abschluss zu, wenn die offenen Tische nicht laden', async () => {
+    renderWithBackend(
+      <KasseAbschliessenSection
+        kassensitzungNr={1}
+        abschlussUnterbrochen={false}
+        onSuccess={vi.fn<() => void>()}
+      />,
+      backend().fail(
+        'admin/get-live-reporting',
+        new BackendError(400, 'test_fehler'),
+      ),
+    )
+
+    await waitFor(() => {
+      expect(abschliessenKnopf()).toBeEnabled()
+    })
+  })
+
+  it.each([
+    ['319,99', true],
+    ['320,00', true],
+    ['320,01', false],
+    ['359,99', false],
+    ['360,00', true],
+  ])(
+    'rät bei großer Differenz zum Nachzählen (gezählt %s → %s)',
+    async (betrag, raet) => {
+      const user = userEvent.setup()
+      await renderAbschluss()
+
+      await oeffneRueckfrage(user, betrag)
+
+      expect(
+        screen.queryAllByText(
+          'Das ist viel. Zähl das Bargeld noch einmal, bevor du abschließt.',
+        ),
+      ).toHaveLength(raet ? 1 : 0)
+    },
+  )
+
+  it('rechnet die Differenz live als Ist − Soll, Fehlbetrag negativ in Rot', async () => {
+    const user = userEvent.setup()
+    await renderAbschluss()
 
     await user.type(screen.getByLabelText('Gezählter Ist-Bestand'), '337,50')
     const fehlbetrag = screen.getByText('-2,50 €')
@@ -526,20 +504,43 @@ describe('KasseAbschliessenSection', () => {
     expect(ueberschuss).not.toHaveClass('text-destructive')
   })
 
-  it('warnt bei offenen Tischen mit Anzahl und Betrag, ohne offene Tische fehlt die Warnung', async () => {
+  it('sperrt den Abschluss bei offenen Tischen und verlinkt jeden Tisch', async () => {
     await renderAbschluss(
-      backend({
-        offeneTische: [
-          { tischId: 1, tischName: 'Tisch 1', saldoCents: 25000 },
-          { tischId: 2, tischName: 'Tisch 2', saldoCents: 16200 },
-        ],
-        offeneSaldiCents: 41200,
-      }),
+      backend({ offeneTische: zweiOffeneTische, offeneSaldiCents: 41200 }),
     )
 
     expect(
       screen.getByText('2 Tische sind noch offen (412,00 €).'),
     ).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: /^Tisch 1: 250,00\s€$/ }),
+    ).toHaveAttribute('href', '/service/tische/1')
+    expect(
+      screen.getByRole('link', { name: /^Tisch 2: 162,00\s€$/ }),
+    ).toHaveAttribute('href', '/service/tische/2')
+    expect(abschliessenKnopf()).toBeDisabled()
+  })
+
+  it('lässt einen unterbrochenen Abschluss trotz offener Tische wiederholen', async () => {
+    const fake = backend({
+      kassensitzung: { ...sommerfest, status: 'wird_abgeschlossen' },
+      offeneTische: zweiOffeneTische,
+      offeneSaldiCents: 41200,
+    })
+    const user = userEvent.setup()
+    renderPage(fake)
+
+    expect(
+      await screen.findByText('2 Tische sind noch offen (412,00 €).'),
+    ).toBeInTheDocument()
+    await oeffneRueckfrage(user, '342,50')
+    await user.click(screen.getByRole('button', { name: 'Kasse abschließen' }))
+
+    await waitFor(() => {
+      expect(fake.bodies('admin/kasse-abschliessen')).toEqual([
+        { istBestandCents: 34250 },
+      ])
+    })
   })
 
   it('zeigt ohne offene Tische keine Warnung', async () => {
@@ -552,10 +553,7 @@ describe('KasseAbschliessenSection', () => {
     const user = userEvent.setup()
     await renderAbschluss()
 
-    await user.type(screen.getByLabelText('Gezählter Ist-Bestand'), '342,50')
-    await user.click(
-      screen.getByRole('button', { name: 'Kasse endgültig abschließen…' }),
-    )
+    await oeffneRueckfrage(user, '342,50')
 
     expect(screen.getByText('Kasse abschließen?')).toBeInTheDocument()
     // Der Ist-Bestand steht in der Live-Rechnung und im Dialog — zweimal.
@@ -587,10 +585,7 @@ describe('KasseAbschliessenSection', () => {
       }),
     )
 
-    await user.type(screen.getByLabelText('Gezählter Ist-Bestand'), '342,50')
-    await user.click(
-      screen.getByRole('button', { name: 'Kasse endgültig abschließen…' }),
-    )
+    await oeffneRueckfrage(user, '342,50')
     await user.click(screen.getByRole('button', { name: 'Kasse abschließen' }))
 
     await waitFor(() => {
@@ -614,10 +609,7 @@ describe('KasseAbschliessenSection', () => {
       ),
     )
 
-    await user.type(screen.getByLabelText('Gezählter Ist-Bestand'), '342,50')
-    await user.click(
-      screen.getByRole('button', { name: 'Kasse endgültig abschließen…' }),
-    )
+    await oeffneRueckfrage(user, '342,50')
     await user.click(screen.getByRole('button', { name: 'Kasse abschließen' }))
 
     await waitFor(() => {
@@ -654,10 +646,7 @@ describe('KasseAbschliessenSection im Vorgangs-Register', () => {
     const user = userEvent.setup()
     await renderAbschluss(fake)
 
-    await user.type(screen.getByLabelText('Gezählter Ist-Bestand'), '342,50')
-    await user.click(
-      screen.getByRole('button', { name: 'Kasse endgültig abschließen…' }),
-    )
+    await oeffneRueckfrage(user, '342,50')
     await user.click(screen.getByRole('button', { name: 'Kasse abschließen' }))
 
     await waitFor(() => {

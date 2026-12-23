@@ -25,7 +25,7 @@ import {
   InputOTPSlot,
 } from '@/components/ui/input-otp'
 import { toUsername } from '@/lib/identity'
-import { formatCents, parseCents } from '@/lib/utils'
+import { formatCents, parseCentsOderNull } from '@/lib/utils'
 
 import { EuroInput } from './EuroInput'
 
@@ -207,8 +207,8 @@ export function OTPField<AllFormFields extends FieldValues>({
   )
 }
 
-const centsToDisplay = (value: unknown): string =>
-  typeof value === 'number' && value > 0 ? formatCents(value) : ''
+const centsToDisplay = (value: number | null, leerIstNull: boolean): string =>
+  value !== null && (value > 0 || leerIstNull) ? formatCents(value) : ''
 
 interface EuroFieldProps<TField extends FieldValues> {
   form: UseFormReturn<TField>
@@ -216,6 +216,8 @@ interface EuroFieldProps<TField extends FieldValues> {
   label: string
   placeholder?: string
   className?: string
+  /** An empty field yields null instead of 0, and the value 0 shows as "0,00". */
+  leerIstNull?: boolean
 }
 
 /** Euro amount field: the form value is integer cents, the display a Euro string. */
@@ -225,6 +227,7 @@ export function EuroField<TField extends FieldValues>({
   label,
   placeholder,
   className,
+  leerIstNull = false,
 }: EuroFieldProps<TField>) {
   return (
     <Controller
@@ -239,6 +242,7 @@ export function EuroField<TField extends FieldValues>({
           label={label}
           placeholder={placeholder}
           className={className}
+          leerIstNull={leerIstNull}
         />
       )}
     />
@@ -252,6 +256,7 @@ function EuroFieldControl({
   label,
   placeholder,
   className,
+  leerIstNull,
 }: {
   field: ControllerRenderProps
   fieldState: ControllerFieldState
@@ -259,20 +264,23 @@ function EuroFieldControl({
   label: string
   placeholder?: string | undefined
   className?: string | undefined
+  leerIstNull: boolean
 }) {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the euro field holds cents
-  const cents = field.value as number
-  const [display, setDisplay] = useState<string>(() => centsToDisplay(cents))
-  const lastEmitted = useRef<number>(cents)
+  const cents = field.value as number | null
+  const [display, setDisplay] = useState<string>(() =>
+    centsToDisplay(cents, leerIstNull),
+  )
+  const lastEmitted = useRef<number | null>(cents)
 
   // Reflect external changes (e.g. form.reset after a successful booking) in the
   // display without overwriting an amount the user is currently typing.
   useEffect(() => {
     if (cents !== lastEmitted.current) {
-      setDisplay(centsToDisplay(cents))
+      setDisplay(centsToDisplay(cents, leerIstNull))
       lastEmitted.current = cents
     }
-  }, [cents])
+  }, [cents, leerIstNull])
 
   return (
     <Field data-invalid={fieldState.invalid} className="gap-1">
@@ -285,7 +293,7 @@ function EuroFieldControl({
         value={display}
         onValueChange={(raw) => {
           setDisplay(raw)
-          const next = parseCents(raw)
+          const next = parseCentsOderNull(raw) ?? (leerIstNull ? null : 0)
           lastEmitted.current = next
           field.onChange(next)
         }}

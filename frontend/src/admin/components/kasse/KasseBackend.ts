@@ -37,8 +37,16 @@ export const GeldtransitBuchenSchema = z.object({
   kommentar: KommentarSchema,
 })
 
+// null steht für „noch nicht gezählt"; gezählte 0,00 € sind gültig.
 export const KasseAbschliessenSchema = z.object({
-  istBestandCents: BetragCentsSchema,
+  istBestandCents: BetragCentsSchema.nullable().transform((cents, ctx) => {
+    if (cents !== null) return cents
+    ctx.addIssue({
+      code: 'custom',
+      message: 'Trag den gezählten Betrag ein.',
+    })
+    return z.NEVER
+  }),
 })
 
 // ausfallResteAnzahl: Vorgänge, die die TSE noch nachsigniert.
