@@ -402,7 +402,7 @@ export function DruckstationConfigPage() {
         titel="Bondrucker"
         unterzeile="Jede Station bekommt einen Drucker im WLAN/LAN zugewiesen. Ohne Drucker wird für die Station nichts gedruckt."
       />
-      {inhalt}
+      <div className="mt-6">{inhalt}</div>
     </div>
   )
 }
