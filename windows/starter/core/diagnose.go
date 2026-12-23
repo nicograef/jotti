@@ -38,6 +38,13 @@ const (
 
 const typischePortVerursacher = "z. B. VMware Workstation, IIS (World Wide Web Publishing Service) oder Skype"
 
+// PortOwner ist ein Prozess, der auf einem Port lauscht; ProcessName ist leer, wenn er unbekannt ist.
+type PortOwner struct {
+	LocalPort   int
+	PID         int
+	ProcessName string
+}
+
 func PortBelegtDiagnose(port int, owners []PortOwner) string {
 	if len(owners) == 0 {
 		return fmt.Sprintf(
