@@ -125,7 +125,8 @@ jobs:
           if (-not $dateien) { throw "Keine EXE oder DLL in $ordner." }
           $ohne = @($dateien | ForEach-Object { Get-AuthenticodeSignature -LiteralPath $_.FullName } | Where-Object Status -ne 'Valid')
           @("### Ohne gültige Signatur: $($ohne.Count) von $($dateien.Count)", '', '| Datei | Status |', '| --- | --- |') +
-            ($ohne | ForEach-Object { "| $([IO.Path]::GetRelativePath($ordner, $_.Path)) | $($_.Status) |" }) >> $env:GITHUB_STEP_SUMMARY
+            ($ohne | ForEach-Object { "| $([IO.Path]::GetRelativePath($ordner, $_.Path)) | $($_.Status) |" }) |
+            Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
 
       - name: 'smoke: dienst'
         run: bash scripts/einzeldatei-smoke.sh dienst ./jotti.exe
