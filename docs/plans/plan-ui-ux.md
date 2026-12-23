@@ -183,10 +183,10 @@ Risiken:
 
 ### Acceptance criteria
 
-- [ ] Ein neuer Tisch ist sofort aktiv: `cd backend && go test -count=1 -run '^TestTischErstellen_IstAktiv$' -v ./api/stammdaten/tisch/application/ | grep -- '--- PASS: TestTischErstellen_IstAktiv '`
-- [ ] Eine neue Variante ist sofort aktiv: `grep -q 'v.Status != ActiveStatus' backend/domain/produkt/variante_test.go && cd backend && go test -count=1 -run '^TestNewVariante_Preisgrenze$' ./domain/produkt/`
-- [ ] Ein neuer Helfer meldet sich ohne Zutun des Admins an, eine neue Variante ist verkaufbar: `! grep -q 'inaktiv' e2e/tests/admin-benutzer-verwalten.spec.ts && E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test admin-benutzer-verwalten admin-produkte-verwalten`
-- [ ] Oberfläche und Handbuch versprechen keine Aktivierung mehr: `! grep -rq 'später aktiviert\|Admin aktiviert' frontend/src docs/handbuch.md`
+- [x] Ein neuer Tisch ist sofort aktiv: `cd backend && go test -count=1 -run '^TestTischErstellen_IstAktiv$' -v ./api/stammdaten/tisch/application/ | grep -- '--- PASS: TestTischErstellen_IstAktiv '`
+- [x] Eine neue Variante ist sofort aktiv: `grep -q 'v.Status != ActiveStatus' backend/domain/produkt/variante_test.go && cd backend && go test -count=1 -run '^TestNewVariante_Preisgrenze$' ./domain/produkt/`
+- [x] Ein neuer Helfer meldet sich ohne Zutun des Admins an, eine neue Variante ist verkaufbar: `! grep -q 'inaktiv' e2e/tests/admin-benutzer-verwalten.spec.ts && E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test admin-benutzer-verwalten admin-produkte-verwalten`
+- [x] Oberfläche und Handbuch versprechen keine Aktivierung mehr: `! grep -rq 'später aktiviert\|Admin aktiviert' frontend/src docs/handbuch.md`
 
 ## Phase 4: Eine Anmeldung hält einen Festtag
 
