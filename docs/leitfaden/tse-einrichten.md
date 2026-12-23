@@ -11,7 +11,7 @@ Die TSE (Technische Sicherheitseinrichtung) signiert jeden Kassenvorgang fälsch
 >
 > Jeder Übungsverkauf bleibt für immer im Kassenjournal seiner Installation und
 > in jedem Datenbank-Backup. Auf dem Kassenrechner, der auf LIVE geht, liegt
-> deshalb keine Übungs-Kassensitzung.
+> deshalb kein Übungs-Kassentag.
 
 ## Schritt 1: fiskaly-Konto und API-Key
 
@@ -35,8 +35,8 @@ Mehr ist im HUB nicht nötig. Die TSS (so heißt eure TSE im fiskaly-Konto) anle
 > verkaufen. Vorgänge, die ihr ohne eingerichtete TSE bucht, signiert jotti aber
 > nie nach.
 
-Einrichten, übernehmen, ändern oder leeren könnt ihr die TSE nur ohne offene
-Kassensitzung. Ist eine offen oder der Abschluss unterbrochen, führt zuerst den
+Einrichten, übernehmen, ändern oder leeren könnt ihr die TSE nur ohne offenen
+Kassentag. Ist einer offen oder der Abschluss unterbrochen, führt zuerst den
 Kassenabschluss durch.
 
 1. Im Admin-Bereich „Finanzamt & TSE" öffnen, in der Schrittkarte „2 · TSE aktiv" auf „TSE einrichten" klicken.

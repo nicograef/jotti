@@ -8,7 +8,7 @@ Fachbegriffe der Domäne mit ihrer Entsprechung in Go, TypeScript, JSON, API-Pfa
 
 2. **Infrastruktur-Code bleibt englisch.** Authentifizierung, Konfiguration, HTTP-Framework und generische Sub-Domains verwenden englische Bezeichnungen. Beispiele: `User`, `Role`, `Token`, `Config`, `Middleware`. Technische Felder (z. B. `created_at`, `status`, `id`) bleiben in allen Schichten englisch.
 
-3. **Benutzer-sichtbare Strings sind deutsch.** Alle UI-Labels, Fehlermeldungen, Platzhalter und Hilfetexte werden auf Deutsch formuliert. Im UI heißt es „Benutzer" (nicht „User"), „Einmalpasswort" (nicht „OnetimePassword"), „Getränke" (nicht „beverage"). Die Oberfläche sagt „Kassentag" und „Einmalpasswort". Code, API, Rechtstexte und die übrige Dokumentation sagen „Kassensitzung".
+3. **Benutzer-sichtbare Strings sind deutsch.** Alle UI-Labels, Fehlermeldungen, Platzhalter und Hilfetexte werden auf Deutsch formuliert. Im UI heißt es „Benutzer" (nicht „User"), „Einmalpasswort" (nicht „OnetimePassword"), „Getränke" (nicht „beverage"). Oberfläche und Leitfaden sagen „Kassentag" und „Einmalpasswort". Code, API, Rechtstexte, Handbuch und die übrige Dokumentation sagen „Kassensitzung".
 
 4. **Verben folgen dem Command/Query + Schicht-Prinzip.** Zustandsändernde Domänen-Commands — Vorgänge, die das Fiskalrecht oder ein Kassenwart benennt — tragen deutsche Fachverben: `BestellungAufnehmen`, `ZahlungKassieren`, `KasseAbschliessen`, `GeldtransitBuchen`. Queries, Derivationen, Persistence und Infrastruktur tragen englische Verben: `ComputeAbschlussSummen`, `DetermineSignaturstatus`, `GetHistorieFromEvents`, `SetKassensitzungOffen`. Neue Kombinationen aus englischem Verb und deutschem Nomen sind der Normalfall (`ComputeAbschlussSummen`, `ensureKeineAktiveKassensitzung`).
 

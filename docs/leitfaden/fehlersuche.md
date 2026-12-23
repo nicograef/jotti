@@ -102,7 +102,7 @@ ganz normal weiter. Die in der Ausfallzeit gebuchten Vorgänge signiert es
 automatisch nach, sobald die Verbindung zur TSE zurück ist.
 
 Lehnt die TSE einen einzelnen Vorgang wiederholt ab, bleibt er unsigniert. Solange
-die Kassensitzung nicht abgeschlossen ist, steht er unter „Läuft alles?" als
+der Kassentag nicht abgeschlossen ist, steht er unter „Läuft alles?" als
 fehlgeschlagen.
 
 Die Störung wird dabei automatisch dokumentiert; nachsignierte Belege tragen den

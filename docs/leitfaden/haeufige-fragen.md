@@ -25,7 +25,7 @@ Reicht das WLAN nicht über das ganze Gelände, erreichen die Handys jotti auch
 über Mobilfunk. Das geht nur mit eigenem Server (siehe [Self-Hosting](self-hosting.md)).
 
 **Was passiert bei einem Stromausfall?** Der Kassenrechner geht aus, eure Daten
-bleiben erhalten. Die Kassensitzung bleibt offen, ihr macht danach einfach weiter.
+bleiben erhalten. Der Kassentag bleibt offen, ihr macht danach einfach weiter.
 
 Kommt der Strom zurück, startet ihr `jotti-start.exe` und für Bons `jotti-relay.exe`
 neu. Die Status-Seite zeigt danach die dann gültige Adresse.
@@ -123,8 +123,8 @@ seine eigene Nutzungsvereinbarung und betreibt eine eigene Installation.
 Jeder Beleg, der Z-Bon und der Export für das Finanzamt tragen Namen und Steuernummer
 genau eines Betreibers. Verkäufe eines anderen Vereins stünden sonst unter eurem Namen.
 
-**Wie läuft ein mehrtägiges Fest?** Jeder Festtag bekommt eine eigene
-Kassensitzung. Den Ablauf beschreibt [Mehrtägiges Fest](veranstaltungstag.md#mehrtägiges-fest).
+**Wie läuft ein mehrtägiges Fest?** Jeder Festtag bekommt einen eigenen
+Kassentag. Den Ablauf beschreibt [Mehrtägiges Fest](veranstaltungstag.md#mehrtägiges-fest).
 
 **Was kostet der Betrieb?** jotti ist für euch kostenlos. Laufende Kosten entstehen
 nur für die Cloud-TSE von fiskaly und, beim Experten-Weg, für den VPS

@@ -83,5 +83,5 @@ Für einen neuen API-Schlüssel tragt ihr die neuen Werte ein und speichert; lee
 die Felder dafür nicht. „Alle Felder leeren" entfernt die TSE ganz. Noch wartende
 Vorgänge signiert jotti danach nie mehr.
 
-Ändern und leeren könnt ihr die TSE nur ohne offene Kassensitzung (siehe
+Ändern und leeren könnt ihr die TSE nur ohne offenen Kassentag (siehe
 [TSE einrichten](tse-einrichten.md#schritt-2-geführter-assistent-in-jotti)).

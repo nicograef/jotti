@@ -10,11 +10,11 @@ Formaten bereit.
 Die sichere Aufbewahrung selbst ist eure Aufgabe als Betreiber. Zwei Dinge gehören
 ins Archiv.
 
-**DSFinV-K-Export je Kassensitzung (das Wichtigste).** Das ist die vom Finanzamt
+**DSFinV-K-Export je Kassentag (das Wichtigste).** Das ist die vom Finanzamt
 erwartete Standardform eurer Kassendaten, lesbar mit jeder Tabellenkalkulation. So
 sichert ihr ihn nach jedem Veranstaltungstag:
 
-1. Im Admin-Bereich unter „Berichte & Export" die abgeschlossene Kassensitzung
+1. Im Admin-Bereich unter „Berichte & Export" den abgeschlossenen Kassentag
    auswählen.
 2. Auf „Archiv herunterladen (ZIP)" klicken. jotti lädt eine ZIP-Datei in den
    Download-Ordner.
@@ -29,7 +29,7 @@ Ein späterer Export nimmt die dann aktuellen Betreiberdaten, Tischnamen und die
 jotti-Version.
 
 Ändert ihr Betreiberdaten oder Tischnamen, exportiert und archiviert vorher alle
-abgeschlossenen Kassensitzungen.
+abgeschlossenen Kassentage.
 
 **Datenbank-Backup als Sicherheitsnetz.** Es enthält das vollständige Kassenjournal
 im Rohformat samt TSE-Signaturen und Stammdaten.

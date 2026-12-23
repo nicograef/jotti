@@ -42,8 +42,8 @@ des laufenden Betriebs sein, haltet euch an diese Reihenfolge.
 1. **Ansagen, bevor ihr etwas anfasst.** „Zwei Minuten Pause, bitte keine neue
    Bestellung anfangen." Wer gerade tippt, schickt die Bestellung vorher ab. Wer
    gerade kassiert, macht das fertig.
-2. **Die Kassensitzung bleibt offen.** Für ein Update braucht es keinen
-   Tagesabschluss. Die Sitzung liegt in der Datenbank und übersteht das Update
+2. **Der Kassentag bleibt offen.** Für ein Update braucht es keinen
+   Tagesabschluss. Er liegt in der Datenbank und übersteht das Update
    unverändert.
 3. **Die drei Schritte von oben ausführen:** `jotti-stop.cmd`, neues ZIP
    entpacken, `jotti-start.exe`. In dieser Zeit erreicht kein Handy die Kasse.
