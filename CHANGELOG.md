@@ -90,23 +90,32 @@ Wer schon mit jotti arbeitet, sollte aktualisieren: Diese Version behebt Fehler,
 - Buchen bei schlechtem WLAN: Kommt keine Antwort, hält jotti Bestellung, Zahlung, Pfandrückgabe und Direktverkauf fest. Erst nochmal tippen, dann geht es weiter; doppelt gebucht wird nicht.
 - Neu laden: Auswahl und Kommentare bleiben nach dem Neuladen der Seite erhalten, bis zu 12 Stunden. Auch danach bucht ein zweiter Versuch nicht doppelt.
 - Deaktivierte Artikel: War eine Bestellung schon gebucht und der Artikel danach deaktiviert, meldete der zweite Versuch einen Fehler. Jetzt meldet er richtig, dass gebucht ist.
+- Pfand beim Kassieren: Hatte ein anderes Handy die Auswahl schon kassiert, konnte aus der Zahlung eine Pfandauszahlung werden. jotti sagt jetzt, dass die Auswahl nicht mehr offen ist.
 - Kassenabschluss: Ein Verkauf während des Abschlusses konnte im Tagesabschluss fehlen oder als Fehlbetrag erscheinen. jotti bricht dann ab und bittet um eine neue Zählung.
 - Kassenabschluss: Wurde nach einem unterbrochenen Abschluss noch gebucht, ging es nicht weiter. Jetzt zählt ihr neu und schließt ab.
 - Kassenabschluss: Ohne eingetragene Zählung ließ sich die Kasse mit 0,00 € abschließen. Das Feld ist jetzt leer und muss ausgefüllt werden.
 - Kassenbericht: Bei mehreren Zählungen an einem Tag summiert der Bericht alle Differenzen.
+- Kassenbericht: Der gedruckte Tagesbericht enthält alle Produkte. Bisher schnitt der Druck die Tabelle ab.
 - Abgerissene Bons: Blieb ein Drucker mitten im Bon stehen, galt der Bon als gedruckt. Jetzt fragt jotti nach dem Bon beim Drucker nach und druckt ihn sonst erneut. Dabei kann ein Bon doppelt kommen.
 - Abgeschnittene Bons: Antwortete ein Drucker verspätet, konnte jotti den laufenden Bon abschneiden. Das passiert nur noch bei sehr langsamen Druckern.
 - Stumme Drucker: Meldet sich ein Drucker offline oder antwortet er nicht mehr, steht das im Admin-Bereich beim Bon. Drucker, die nie eine Rückmeldung geben, kann jotti nicht prüfen.
 - Schmale Drucker: Bons passen auch auf Drucker mit 42 Zeichen je Zeile, samt QR-Code. Lange Namen und große Beträge brechen um, statt abzureißen.
+- Kurze Ausfälle: Hing die Festplatte einige Sekunden, startete die Datenbank neu, und alle Handys zeigten Fehler. Das passiert nicht mehr, weder unter Windows noch auf dem Server.
 
 ### Service
 
 - Die Tischübersicht zeigt alle Tische auf einen Blick, eure eigenen offenen zuerst. Favoriten entfallen; die Suche erscheint ab 21 Tischen.
+- „Alles kassieren“ wählt mit einem Tipp den ganzen Tisch und öffnet das Zahlungsblatt. Schließt ihr das Blatt ohne Zahlung, ist auch die Auswahl wieder weg.
+- Offene Positionen anderer Helfer stehen gleich mit in der Liste, unter dem Namen des Helfers.
 - Beim Kassieren stehen Betrag und Rückgeld groß oben. „Passend“ und runde Beträge wie 20 € oder 50 € wählt ihr mit einem Tipp.
 - Trinkgeld, Pfand und Kommentar klappt ihr beim Kassieren am Tisch bei Bedarf auf. Das Blatt bleibt beim schnellen Tippen ruhig stehen.
+- Knöpfe und Felder sind groß genug für den Daumen. Ein Tipp irgendwo auf die Produktzeile legt ein Stück dazu.
+- Ein versehentlicher Doppeltipp bucht nicht: Der Knopf zum Buchen reagiert erst kurz nach dem Öffnen des Blatts.
+- Nach jeder Buchung lädt jotti den Tisch sofort neu. Kassieren lässt sich immer nur der aktuelle Stand.
 - Klappt eine Buchung nicht, steht der Grund direkt über dem Knopf und sagt, was zu tun ist. Nach 10 Sekunden ohne Antwort wartet jotti nicht länger.
 - Bei einem Funkloch bleibt der Bildschirm stehen, und ein Band nennt das Alter der Daten. Ein Tipp lädt neu.
 - Ist die Kasse noch geschlossen oder wird sie gerade abgeschlossen, steht das auf jeder Service-Seite.
+- Texte und Beträge haben mehr Kontrast, hell wie dunkel, und Vorleseprogramme kommen besser zurecht. Das Bestellen klappt auch im Querformat und mit großer Schrift.
 
 ### Anmelden
 
@@ -116,6 +125,7 @@ Wer schon mit jotti arbeitet, sollte aktualisieren: Diese Version behebt Fehler,
 
 ### Einrichten und verwalten
 
+- Überall steht jetzt dasselbe Wort: „Kassentag“ statt Kassensitzung und „Einmalpasswort“ statt Code.
 - Nach der Installation zeigt die Übersicht, was bis zum ersten Verkauf noch fehlt. Erledigtes hakt sich selbst ab.
 - Neue Helfer, Tische und Varianten sind sofort aktiv.
 - Ein neues Produkt bekommt seinen Preis gleich beim Anlegen.
@@ -123,6 +133,8 @@ Wer schon mit jotti arbeitet, sollte aktualisieren: Diese Version behebt Fehler,
 - Beim Kassenabschluss führt ein Tipp zu jedem noch offenen Tisch. Ab 20 € Differenz rät jotti, noch einmal zu zählen.
 - Beträge ab tausend Euro tragen einen Punkt: 1.290,00 €.
 - Die Übersicht sagt „Drucker bereit“ nur noch, wenn ein Drucker eingerichtet ist.
+- Die Seiten im Admin-Bereich passen auf ein Handy. Auf mittelgroßen Bildschirmen schneiden die Umsatz-Kacheln das „€“ nicht mehr ab.
+- „Finanzamt & TSE“ steht im Menü jetzt unter „Vorbereitung“.
 
 ### TSE und Finanzamt
 
