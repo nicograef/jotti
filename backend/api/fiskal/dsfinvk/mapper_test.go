@@ -609,7 +609,7 @@ func TestMapKorrekturGeldneutralWithReference(t *testing.T) {
 }
 
 // TestMapWarenruecknahmeNegativeWithZahlungReference guards the Warenrücknahme of paid
-// lines: a negative Bar Beleg (BON_STORNO=0) with REF_BON_ID to the payment. The cash
+// lines: a negative Bar Beleg with REF_BON_ID to the payment. The cash
 // balance offsets the preceding payment (no double booking).
 func TestMapWarenruecknahmeNegativeWithZahlungReference(t *testing.T) {
 	snapshot := testSnapshot()
@@ -643,14 +643,14 @@ func TestMapWarenruecknahmeNegativeWithZahlungReference(t *testing.T) {
 		}
 	}
 
-	// Bonkopf: the Warenrücknahme is a Beleg with negative revenue, without Vorgangs-Storno
-	// flag.
+	// Bonkopf: the Warenrücknahme is a Beleg with negative revenue that voids the whole
+	// payment.
 	transactions := tableByFile(t, archive, "transactions.csv")
 	if got := field(t, transactions, 2, "BON_TYP"); got != "Beleg" {
 		t.Errorf("warenruecknahme BON_TYP = %q, want Beleg", got)
 	}
-	if got := field(t, transactions, 2, "BON_STORNO"); got != "0" {
-		t.Errorf("warenruecknahme BON_STORNO = %q, want 0", got)
+	if got := field(t, transactions, 2, "BON_STORNO"); got != "1" {
+		t.Errorf("warenruecknahme BON_STORNO = %q, want 1", got)
 	}
 	if got := field(t, transactions, 2, "UMS_BRUTTO"); got != "-4,50" {
 		t.Errorf("warenruecknahme UMS_BRUTTO = %q, want -4.50", got)
@@ -976,8 +976,8 @@ func TestMapDirektverkaufUndStorno(t *testing.T) {
 		}
 	}
 
-	// Both Belege have BON_TYP "Beleg"; the Storno is a negative Beleg without
-	// Vorgangs-Storno flag (BON_STORNO=0).
+	// Both Belege have BON_TYP "Beleg"; the Storno is a negative Beleg that
+	// voids the whole sale.
 	transactions := tableByFile(t, archive, "transactions.csv")
 	if got := field(t, transactions, 0, "BON_TYP"); got != "Beleg" {
 		t.Errorf("direktverkauf BON_TYP = %q, want Beleg", got)
@@ -985,8 +985,8 @@ func TestMapDirektverkaufUndStorno(t *testing.T) {
 	if got := field(t, transactions, 0, "BON_STORNO"); got != "0" {
 		t.Errorf("direktverkauf BON_STORNO = %q, want 0", got)
 	}
-	if got := field(t, transactions, 1, "BON_STORNO"); got != "0" {
-		t.Errorf("direktverkauf-storno BON_STORNO = %q, want 0", got)
+	if got := field(t, transactions, 1, "BON_STORNO"); got != "1" {
+		t.Errorf("direktverkauf-storno BON_STORNO = %q, want 1", got)
 	}
 
 	// Direktverkäufe carry no Abrechnungskreis (no table).
@@ -1120,6 +1120,96 @@ func TestMapPfandrueckgabeUndStorno(t *testing.T) {
 	if got := field(t, closing, 0, "Z_SE_BARZAHLUNGEN"); got != "0,50" {
 		t.Errorf("Z_SE_BARZAHLUNGEN = %q, want 0,50", got)
 	}
+}
+
+// TestMapBonStorno guards BON_STORNO: "1" only when a single Storno takes back every line of its
+// origin Beleg (Tz. 4.2.2). Two partial ones that empty it together stay "0", and so do Korrektur
+// and Umbuchung, since orders are no Belege (Tz. 4.2.3).
+func TestMapBonStorno(t *testing.T) {
+	const (
+		ursprungID = "f1f1f1f1-f1f1-4f1f-8f1f-f1f1f1f1f1f1"
+		stornoID   = "f2f2f2f2-f2f2-4f2f-8f2f-f2f2f2f2f2f2"
+		folgeID    = "f3f3f3f3-f3f3-4f3f-8f3f-f3f3f3f3f3f3"
+	)
+	alle := []kasse.PositionEventData{pfandPosition("a", 2), pfandPosition("b", 1)}
+	arten := []struct {
+		name     string
+		subject  string
+		ursprung kasse.EventType
+		storno   kasse.EventType
+		original any
+		zurueck  func(id string, positionen []kasse.PositionEventData) any
+	}{
+		{
+			"Zahlung", kasse.TischSessionSubject(3, 42), kasse.EventTypeZahlungKassiertV1, kasse.EventTypeStornierungErteiltV1,
+			kasse.ZahlungKassiertV1Data{ZahlungID: ursprungID, GesamtZahlungCents: 600, Positionen: alle},
+			func(id string, positionen []kasse.PositionEventData) any {
+				return kasse.StornierungErteiltV1Data{StornierungID: id, ZahlungID: ursprungID, Positionen: positionen}
+			},
+		},
+		{
+			"Direktverkauf", kasse.DirektverkaufSubject(3, ursprungID), kasse.EventTypeDirektverkaufGetaetigtV1, kasse.EventTypeDirektverkaufStorniertV1,
+			kasse.DirektverkaufGetaetigtV1Data{VerkaufID: ursprungID, GesamtbetragCents: 600, Positionen: alle},
+			func(id string, positionen []kasse.PositionEventData) any {
+				return kasse.DirektverkaufStorniertV1Data{StornierungID: id, VerkaufID: ursprungID, Positionen: positionen}
+			},
+		},
+		{
+			"Pfandrückgabe", kasse.PfandrueckgabeSubject(3, ursprungID), kasse.EventTypePfandZurueckgegebenV1, kasse.EventTypePfandrueckgabeStorniertV1,
+			kasse.PfandZurueckgegebenV1Data{RueckgabeID: ursprungID, GesamtbetragCents: 600, Positionen: alle},
+			func(id string, positionen []kasse.PositionEventData) any {
+				return kasse.PfandrueckgabeStorniertV1Data{StornierungID: id, RueckgabeID: ursprungID, Positionen: positionen}
+			},
+		},
+	}
+	kennzeichen := func(t *testing.T, events ...event.Event) []string {
+		t.Helper()
+		archive, err := Map(testSnapshot(), events, nil)
+		if err != nil {
+			t.Fatalf("Map() error = %v", err)
+		}
+		transactions := tableByFile(t, archive, "transactions.csv")
+		var out []string
+		for row := range transactions.Records {
+			out = append(out, field(t, transactions, row, "BON_STORNO"))
+		}
+		return out
+	}
+	for _, art := range arten {
+		original := pfandEvent(t, 1, art.ursprung, art.subject, 1, 7, "anna", 0, art.original)
+		storno := func(id int, bonID string, positionen ...kasse.PositionEventData) event.Event {
+			return pfandEvent(t, id, art.storno, art.subject, id, 7, "anna", id, art.zurueck(bonID, positionen))
+		}
+		faelle := []struct {
+			name   string
+			events []event.Event
+			want   []string
+		}{
+			{"ganzer Beleg", []event.Event{original, storno(2, stornoID, alle[1], alle[0])}, []string{"0", "1"}},
+			{"Teilmenge", []event.Event{original, storno(2, stornoID, pfandPosition("a", 1), alle[1])}, []string{"0", "0"}},
+			{"Position fehlt", []event.Event{original, storno(2, stornoID, alle[0])}, []string{"0", "0"}},
+			{"Folge-Teil leert den Beleg", []event.Event{original, storno(2, stornoID, alle[0]), storno(3, folgeID, alle[1])}, []string{"0", "0", "0"}},
+		}
+		for _, fall := range faelle {
+			t.Run(art.name+"/"+fall.name, func(t *testing.T) {
+				if got := kennzeichen(t, fall.events...); !reflect.DeepEqual(got, fall.want) {
+					t.Errorf("BON_STORNO = %v, want %v", got, fall.want)
+				}
+			})
+		}
+	}
+
+	t.Run("Korrektur einer ganzen Bestellung", func(t *testing.T) {
+		if got, want := kennzeichen(t, bestellungEvent(t), korrekturEvent(t)), []string{"0", "0"}; !reflect.DeepEqual(got, want) {
+			t.Errorf("BON_STORNO = %v, want %v", got, want)
+		}
+	})
+	t.Run("Umbuchung einer ganzen Bestellung", func(t *testing.T) {
+		abgang, zugang := umbuchungEventPaar(t)
+		if got, want := kennzeichen(t, bestellungEvent(t), abgang, zugang), []string{"0", "0", "0"}; !reflect.DeepEqual(got, want) {
+			t.Errorf("BON_STORNO = %v, want %v", got, want)
+		}
+	})
 }
 
 // TestMapPfandVerkaufTraegtGvTypPfand guards the Anhang C GV_TYP "Pfand" on the Pfand lines of a

@@ -2,8 +2,10 @@ package dsfinvkpruefung
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -21,15 +23,17 @@ const (
 
 // Fixed DSFinV-K values the content rules check against (Anhang B/C/E, Anlage 2).
 const (
-	bonTypBeleg             = "Beleg"          // Anhang B: completed transaction (payment, return)
-	bonTypSonstige          = "AVSonstige"     // Anhang B: other transaction (Tagesabschluss)
-	refTypTransaktion       = "Transaktion"    // Anhang E: reference within the DSFinV-K
-	gvTypUmsatz             = "Umsatz"         // Anhang C: realised revenue; separates a Storno from a cash movement
-	gvTypPfand              = "Pfand"          // Anhang C: Pfand line of a sale; its Warenrücknahme is a Storno too
-	bonStornoKein           = "0"              // BON_STORNO: no voiding; jotti uses the negative representation
-	tagesabschlussName      = "Tagesabschluss" // jotti's BON_NAME for the AVSonstige closing bon
-	ustSchluesselRegel      = "1"              // Anlage 2: 19 % standard rate
-	ustSchluesselErmaessigt = "2"              // Anlage 2: 7 % reduced rate
+	bonTypBeleg             = "Beleg"             // Anhang B: completed transaction (payment, return)
+	bonTypSonstige          = "AVSonstige"        // Anhang B: other transaction (Tagesabschluss)
+	refTypTransaktion       = "Transaktion"       // Anhang E: reference within the DSFinV-K
+	gvTypUmsatz             = "Umsatz"            // Anhang C: realised revenue; separates a Storno from a cash movement
+	gvTypPfand              = "Pfand"             // Anhang C: Pfand line of a sale; its Warenrücknahme is a Storno too
+	gvTypPfandRueckzahlung  = "PfandRueckzahlung" // Anhang C: Pfand paid out; its Storno is a positive Beleg
+	bonStornoNein           = "0"                 // BON_STORNO: the bon voids no whole Beleg
+	bonStornoJa             = "1"                 // BON_STORNO: the bon voids the whole Beleg it references
+	tagesabschlussName      = "Tagesabschluss"    // jotti's BON_NAME for the AVSonstige closing bon
+	ustSchluesselRegel      = "1"                 // Anlage 2: 19 % standard rate
+	ustSchluesselErmaessigt = "2"                 // Anlage 2: 7 % reduced rate
 )
 
 // pruefeInhalt reads only declared, present CSVs with a matching header; the structure checks report the rest.
@@ -96,9 +100,9 @@ func ladeTabellendaten(dateien map[string][]byte, tabellen []indexTabelle) map[s
 	return out
 }
 
-// pruefeStornoReferenzen requires each Storno (negative "Beleg" bon with GV_TYP "Umsatz" or "Pfand") to carry
-// BON_STORNO "0" and a "Transaktion" reference with REF_BON_ID. Negative cash outflows (Geldtransit,
-// DifferenzSollIst) are no Stornos and need no reference; see docs/compliance.md §6.6.
+// pruefeStornoReferenzen requires each Storno to carry a "Transaktion" reference with REF_BON_ID, and
+// each "Beleg" the BON_STORNO that follows from its lines. A Storno is a negative Beleg with GV_TYP "Umsatz"
+// or "Pfand", or a positive one with "PfandRueckzahlung"; see docs/compliance.md §6.6.
 func pruefeStornoReferenzen(daten map[string]tabellendaten) []Befund {
 	transactions, ok := daten["transactions.csv"]
 	if !ok {
@@ -106,30 +110,35 @@ func pruefeStornoReferenzen(daten map[string]tabellendaten) []Befund {
 	}
 	refDaten := daten["references.csv"]
 	referenzen := referenzenNachBonID(refDaten)
-	umsatzBons := umsatzBonsAusLines(daten["lines.csv"])
+	lines := daten["lines.csv"]
+	umsatzBons := bonsMitGvTyp(lines, gvTypUmsatz, gvTypPfand)
+	rueckgabeBons := bonsMitGvTyp(lines, gvTypPfandRueckzahlung)
+	mengen := mengenNachBonID(lines)
 
 	var befunde []Befund
 	for _, zeile := range transactions.zeilen {
 		if transactions.wert(zeile, "BON_TYP") != bonTypBeleg {
 			continue
 		}
-		if !istNegativerBetrag(transactions.wert(zeile, "UMS_BRUTTO")) {
-			continue
-		}
 		bonID := transactions.wert(zeile, "BON_ID")
-		if !umsatzBons[bonID] {
-			continue
-		}
 
-		if bonStorno := transactions.wert(zeile, "BON_STORNO"); bonStorno != bonStornoKein {
+		erwartet := bonStornoNein
+		if hebtUrsprungAuf(mengen, bonID, transaktionsReferenzen(refDaten, referenzen[bonID])) {
+			erwartet = bonStornoJa
+		}
+		if bonStorno := transactions.wert(zeile, "BON_STORNO"); bonStorno != erwartet {
 			befunde = append(befunde, Befund{
 				Datei:   "transactions.csv",
 				Regel:   regelStornoBonStorno,
-				Meldung: fmt.Sprintf("Storno-Beleg %q: BON_STORNO = %q, erwartet %q (jotti nutzt die Negativdarstellung, keine Vorgangsaufhebung)", bonID, bonStorno, bonStornoKein),
+				Meldung: fmt.Sprintf("Beleg %q: BON_STORNO = %q, erwartet %q (1 nur, wenn der Beleg seinen Ursprungsbeleg ganz aufhebt)", bonID, bonStorno, erwartet),
 			})
 		}
 
-		if !hatTransaktionsReferenz(refDaten, referenzen[bonID]) {
+		storno := rueckgabeBons[bonID]
+		if istNegativerBetrag(transactions.wert(zeile, "UMS_BRUTTO")) {
+			storno = umsatzBons[bonID]
+		}
+		if storno && len(transaktionsReferenzen(refDaten, referenzen[bonID])) == 0 {
 			befunde = append(befunde, Befund{
 				Datei:   "references.csv",
 				Regel:   regelStornoReferenz,
@@ -138,6 +147,48 @@ func pruefeStornoReferenzen(daten map[string]tabellendaten) []Befund {
 		}
 	}
 	return befunde
+}
+
+// artikel identifies a line across a Storno and its origin, which share text and unit price.
+type artikel struct {
+	text  string
+	preis string
+}
+
+// mengenNachBonID sums MENGE per bon and artikel in thousandths.
+func mengenNachBonID(lines tabellendaten) map[string]map[artikel]int {
+	out := map[string]map[artikel]int{}
+	for _, zeile := range lines.zeilen {
+		bonID := lines.wert(zeile, "BON_ID")
+		if out[bonID] == nil {
+			out[bonID] = map[artikel]int{}
+		}
+		a := artikel{text: lines.wert(zeile, "ARTIKELTEXT"), preis: lines.wert(zeile, "STK_BR")}
+		out[bonID][a] += tausendstel(lines.wert(zeile, "MENGE"))
+	}
+	return out
+}
+
+// hebtUrsprungAuf reports whether the quantities of a bon and the bons it references cancel out.
+func hebtUrsprungAuf(mengen map[string]map[artikel]int, bonID string, ursprungIDs []string) bool {
+	summe := maps.Clone(mengen[bonID])
+	if len(summe) == 0 || len(ursprungIDs) == 0 {
+		return false
+	}
+	for _, id := range ursprungIDs {
+		if len(mengen[id]) == 0 {
+			return false
+		}
+		for a, menge := range mengen[id] {
+			summe[a] += menge
+		}
+	}
+	for _, menge := range summe {
+		if menge != 0 {
+			return false
+		}
+	}
+	return true
 }
 
 // referenzenNachBonID groups references.csv rows by the referencing BON_ID.
@@ -150,25 +201,26 @@ func referenzenNachBonID(refs tabellendaten) map[string][][]string {
 	return out
 }
 
-// umsatzBonsAusLines returns the BON_IDs with a GV_TYP "Umsatz" or "Pfand" line: sales and Stornos,
-// never cash movements or Pfand returns.
-func umsatzBonsAusLines(lines tabellendaten) map[string]bool {
+// bonsMitGvTyp returns the BON_IDs with at least one line of the given GV_TYPs.
+func bonsMitGvTyp(lines tabellendaten, gvTypen ...string) map[string]bool {
 	out := map[string]bool{}
 	for _, zeile := range lines.zeilen {
-		if gvTyp := lines.wert(zeile, "GV_TYP"); gvTyp == gvTypUmsatz || gvTyp == gvTypPfand {
+		if slices.Contains(gvTypen, lines.wert(zeile, "GV_TYP")) {
 			out[lines.wert(zeile, "BON_ID")] = true
 		}
 	}
 	return out
 }
 
-func hatTransaktionsReferenz(refs tabellendaten, zeilen [][]string) bool {
+// transaktionsReferenzen returns the filled REF_BON_IDs of the "Transaktion" references.
+func transaktionsReferenzen(refs tabellendaten, zeilen [][]string) []string {
+	var ids []string
 	for _, zeile := range zeilen {
-		if refs.wert(zeile, "REF_TYP") == refTypTransaktion && refs.wert(zeile, "REF_BON_ID") != "" {
-			return true
+		if id := refs.wert(zeile, "REF_BON_ID"); id != "" && refs.wert(zeile, "REF_TYP") == refTypTransaktion {
+			ids = append(ids, id)
 		}
 	}
-	return false
+	return ids
 }
 
 // pruefeKombiSteueraufteilung requires a bon with 7 % and 19 % in lines_vat.csv to keep both keys
@@ -332,6 +384,16 @@ func pruefeAbrechnungskreise(daten map[string]tabellendaten) []Befund {
 // istNegativerBetrag checks only the leading minus; the structure checks own the number format.
 func istNegativerBetrag(feld string) bool {
 	return strings.HasPrefix(strings.TrimSpace(feld), "-")
+}
+
+// tausendstel reads a MENGE with up to three decimals; the structure checks own the number format.
+func tausendstel(feld string) int {
+	ganz, bruch, _ := strings.Cut(feld, ",")
+	n, err := strconv.Atoi(ganz + (bruch + "000")[:3])
+	if err != nil {
+		return 0
+	}
+	return n
 }
 
 func istNumerisch(feld string) bool {

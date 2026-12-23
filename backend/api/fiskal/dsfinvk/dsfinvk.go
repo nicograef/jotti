@@ -53,9 +53,12 @@ func derefOrEmpty(s *string) string {
 	return *s
 }
 
-// stornoNein is the DSFinV-K flag "0" for BON_STORNO and P_STORNO; jotti always sets
-// it, as partial returns are shown negative (docs/compliance.md §6.6).
-const stornoNein = "0"
+// DSFinV-K flags for BON_STORNO and P_STORNO. Only a BON_STORNO that voids a whole Beleg
+// is "1"; P_STORNO stays "0", as partial returns are shown negative (docs/compliance.md §6.6).
+const (
+	stornoNein = "0"
+	stornoJa   = "1"
+)
 
 // formatAmount renders cents with a decimal comma and two decimals, e.g. -150 -> "-1,50".
 // The official index.xml sets DecimalSymbol ","; two decimals are the DSFinV-K norm

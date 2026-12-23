@@ -2,6 +2,7 @@ package dsfinvk
 
 import (
 	"fmt"
+	"maps"
 
 	"github.com/nicograef/jotti/backend/domain/event"
 	"github.com/nicograef/jotti/backend/domain/kasse"
@@ -18,7 +19,8 @@ type beleg struct {
 	gvTyp            string   // GV_TYP of the lines: "Umsatz", "PfandRueckzahlung" or a cash GV type; pfand overrides it per line
 	zahlart          string   // ZAHLART_TYP: "Bar"; empty for the cash-neutral AVBestellung
 	abrechnungskreis string   // ABRECHNUNGSKREIS (table name); empty without a table (e.g. Direktverkauf)
-	storno           bool     // negative Beleg (Warenrücknahme, Korrektur, Umbuchung Abgang, Pfand return): flips the sign; BON_STORNO stays 0
+	storno           bool     // negative Beleg (Warenrücknahme, Korrektur, Umbuchung Abgang, Pfand return): flips the sign
+	bonStorno        bool     // BON_STORNO 1: the Storno takes back every line of its origin Beleg (Tz. 4.2.2)
 	barabfluss       bool     // reduces the cash balance (Geldtransit withdrawal, shortfall); flips the sign like storno
 	geldneutral      bool     // AVBestellung or AVSonstige: TSE-signed, lines informative only; no revenue, VAT, Zahlart or cash effect
 	nichtSteuerbar   bool     // cash movement without VAT: one line with UST_SCHLUESSEL 5 instead of a tax split
@@ -158,6 +160,7 @@ func belegeFromEvents(events []event.Event, tischnamen map[int]string, signature
 		tischnamen:    tischnamen,
 		herkunft:      map[string]string{},
 		verkaufsPfand: map[string]map[string]bool{},
+		belegMengen:   map[string]map[string]int{},
 	}
 	var belege []beleg
 	for _, ev := range events {
@@ -193,6 +196,22 @@ type belegAbleitung struct {
 	// verkaufsPfand maps a sale's BON_ID to its Pfand positions; its Warenrücknahme takes the
 	// flags from there, since the frozen Storno events carry none.
 	verkaufsPfand map[string]map[string]bool
+	// belegMengen maps a Zahlung, Direktverkauf or Pfandrückgabe to its quantity per PositionID.
+	belegMengen map[string]map[string]int
+}
+
+// hebtBelegAuf reports whether one Storno takes back the whole origin Beleg. Several partial
+// ones never do, even if they empty it together (docs/compliance.md §6.6).
+func (a *belegAbleitung) hebtBelegAuf(ursprungID string, storniert []kasse.PositionEventData) bool {
+	return len(storniert) > 0 && maps.Equal(a.belegMengen[ursprungID], mengenJePosition(storniert))
+}
+
+func mengenJePosition(positionen []kasse.PositionEventData) map[string]int {
+	out := make(map[string]int, len(positionen))
+	for _, p := range positionen {
+		out[p.PositionID] += p.Menge
+	}
+	return out
 }
 
 // beleg derives the event's Beleg; false means the event yields none.
@@ -263,6 +282,7 @@ func (a *belegAbleitung) zahlung(ev event.Event) (beleg, error) {
 	}
 	positionen, pfand := verkaufsPositionen(data.Positionen)
 	a.verkaufsPfand[data.ZahlungID] = pfandJePosition(data.Positionen)
+	a.belegMengen[data.ZahlungID] = mengenJePosition(positionen)
 	return beleg{
 		bonID:            data.ZahlungID,
 		bonTyp:           bonTypBeleg,
@@ -290,6 +310,7 @@ func (a *belegAbleitung) warenruecknahme(ev event.Event) (beleg, error) {
 		zahlart:          zahlartBar,
 		storno:           true,
 		abrechnungskreis: abrechnungskreis(ev.Subject, a.tischnamen),
+		bonStorno:        a.hebtBelegAuf(data.ZahlungID, data.Positionen),
 		refBonIDs:        []string{data.ZahlungID},
 		positionen:       data.Positionen,
 		pfand:            ruecknahmePfand(data.Positionen, a.verkaufsPfand[data.ZahlungID]),
@@ -362,6 +383,7 @@ func (a *belegAbleitung) direktverkauf(ev event.Event) (beleg, error) {
 	basis := kasse.PositionenV2OhneKommentar(data.Positionen)
 	positionen, pfand := verkaufsPositionen(basis)
 	a.verkaufsPfand[data.VerkaufID] = pfandJePosition(basis)
+	a.belegMengen[data.VerkaufID] = mengenJePosition(positionen)
 	return beleg{
 		bonID:       data.VerkaufID,
 		bonTyp:      bonTypBeleg,
@@ -385,6 +407,7 @@ func (a *belegAbleitung) direktverkaufStorno(ev event.Event) (beleg, error) {
 		gvTyp:       gvTypUmsatz,
 		zahlart:     zahlartBar,
 		storno:      true,
+		bonStorno:   a.hebtBelegAuf(data.VerkaufID, data.Positionen),
 		refBonIDs:   []string{data.VerkaufID},
 		positionen:  data.Positionen,
 		pfand:       ruecknahmePfand(data.Positionen, a.verkaufsPfand[data.VerkaufID]),
@@ -400,6 +423,7 @@ func (a *belegAbleitung) pfandrueckgabe(ev event.Event) (beleg, error) {
 	if err != nil {
 		return beleg{}, err
 	}
+	a.belegMengen[data.RueckgabeID] = mengenJePosition(data.Positionen)
 	return beleg{
 		bonID:            data.RueckgabeID,
 		bonTyp:           bonTypBeleg,
@@ -425,6 +449,7 @@ func (a *belegAbleitung) pfandrueckgabeStorno(ev event.Event) (beleg, error) {
 		gvTyp:            gvTypPfandRueckzahlung,
 		zahlart:          zahlartBar,
 		abrechnungskreis: abrechnungskreisFuerTisch(data.TischID, a.tischnamen),
+		bonStorno:        a.hebtBelegAuf(data.RueckgabeID, data.Positionen),
 		refBonIDs:        []string{data.RueckgabeID},
 		positionen:       data.Positionen,
 		bruttoCents:      data.GesamtStornierungCents,

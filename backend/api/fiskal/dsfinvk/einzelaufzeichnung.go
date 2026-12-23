@@ -27,12 +27,14 @@ func buildTransactions(s Snapshot, erstellung string, belege []beleg) Table {
 		if b.geldneutral {
 			umsBrutto = 0
 		}
-		// BON_STORNO stays 0: jotti never voids a whole Beleg, the negative sign carries
-		// the correction (docs/compliance.md §6.6).
+		bonStorno := stornoNein
+		if b.bonStorno {
+			bonStorno = stornoJa
+		}
 		records = append(records, []string{
 			s.KasseSeriennummer, erstellung, itoa(s.KassensitzungNr),
 			b.bonID, itoa(b.bonNr), b.bonTyp, bonName(b),
-			"", stornoNein, b.zeitpunkt, b.zeitpunkt,
+			"", bonStorno, b.zeitpunkt, b.zeitpunkt,
 			itoa(b.bedienerID), b.bedienerName, formatAmount(umsBrutto),
 			"", "", "", "",
 			"", "", "", "",

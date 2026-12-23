@@ -64,6 +64,8 @@ const gutesInhaltIndexXML = `<?xml version="1.0" encoding="utf-8"?>
         <VariableColumn><Name>BON_ID</Name><AlphaNumeric /></VariableColumn>
         <VariableColumn><Name>ARTIKELTEXT</Name><AlphaNumeric /></VariableColumn>
         <VariableColumn><Name>GV_TYP</Name><AlphaNumeric /></VariableColumn>
+        <VariableColumn><Name>MENGE</Name><Numeric><Accuracy>3</Accuracy></Numeric></VariableColumn>
+        <VariableColumn><Name>STK_BR</Name><Numeric><Accuracy>2</Accuracy></Numeric></VariableColumn>
       </VariableLength>
     </Table>
     <Table>
@@ -130,8 +132,8 @@ const gutesInhaltIndexXML = `<?xml version="1.0" encoding="utf-8"?>
   </Media>
 </DataSet>`
 
-// Consistent CSVs: a Kombi sale (7 % + 19 %), its Warenrücknahme (negative Beleg with reference,
-// BON_STORNO 0) and a Tagesabschluss bon (AVSonstige).
+// Consistent CSVs: a Kombi sale (7 % + 19 %), a partial Warenrücknahme (negative Beleg with
+// reference, BON_STORNO 0) and a Tagesabschluss bon (AVSonstige).
 const (
 	// transit-1 is a negative Geldtransit outflow without reference; it must not trigger the Storno rule.
 	gutTransactionsCSV = "BON_ID;BON_TYP;BON_NAME;BON_STORNO;BEDIENER_ID;BEDIENER_NAME;UMS_BRUTTO\r\n" +
@@ -139,11 +141,11 @@ const (
 		"storno-1;Beleg;;0;3;felix;-3,00\r\n" +
 		"transit-1;Beleg;;0;2;thomas;-500,00\r\n" +
 		"abschluss-1;AVSonstige;Tagesabschluss;0;2;thomas;0,00\r\n"
-	gutLinesCSV = "BON_ID;ARTIKELTEXT;GV_TYP\r\n" +
-		"verkauf-1;Tagesgericht;Umsatz\r\n" +
-		"verkauf-1;Bier;Umsatz\r\n" +
-		"storno-1;Bier;Umsatz\r\n" +
-		"transit-1;Geldtransit;Geldtransit\r\n"
+	gutLinesCSV = "BON_ID;ARTIKELTEXT;GV_TYP;MENGE;STK_BR\r\n" +
+		"verkauf-1;Tagesgericht;Umsatz;1,000;4,50\r\n" +
+		"verkauf-1;Bier;Umsatz;1,000;3,00\r\n" +
+		"storno-1;Bier;Umsatz;-1,000;3,00\r\n" +
+		"transit-1;Geldtransit;Geldtransit;-1,000;500,00\r\n"
 	gutReferencesCSV = "BON_ID;POS_ZEILE;REF_TYP;REF_NAME;REF_BON_ID\r\n" +
 		"storno-1;;Transaktion;;verkauf-1\r\n"
 	gutLinesVatCSV = "BON_ID;UST_SCHLUESSEL;POS_BRUTTO\r\n" +
@@ -221,14 +223,66 @@ func TestInhalt_StornoMitLeeremRefBonID(t *testing.T) {
 	}
 }
 
-func TestInhalt_StornoMitBonStornoKennzeichen(t *testing.T) {
-	// BON_STORNO = 1 on the negative bon: jotti never voids (docs/compliance.md §6.6).
-	kaputt := strings.Replace(gutTransactionsCSV, "storno-1;Beleg;;0;", "storno-1;Beleg;;1;", 1)
-	d := ersetze(gutesInhaltArchiv(), "transactions.csv", kaputt)
-	befunde, _ := PruefenBytes(baueZip(t, d))
-	if !hatBefund(befunde, regelStornoBonStorno) {
-		t.Errorf("erwartet Befund %q, erhielt:\n%s", regelStornoBonStorno, befundText(befunde))
+// TestInhalt_BonStorno derives the expected BON_STORNO from lines.csv and references.csv alone and
+// checks both directions: a missing "1" and a wrong one.
+func TestInhalt_BonStorno(t *testing.T) {
+	const (
+		zeilenKopf  = "BON_ID;ARTIKELTEXT;GV_TYP;MENGE;STK_BR\r\n"
+		bonKopf     = "BON_ID;BON_TYP;BON_NAME;BON_STORNO;BEDIENER_ID;BEDIENER_NAME;UMS_BRUTTO\r\n"
+		referenzen  = "BON_ID;POS_ZEILE;REF_TYP;REF_NAME;REF_BON_ID\r\n"
+		verkauf     = "u;Bier;Umsatz;2,000;3,00\r\nu;Brezel;Umsatz;1,000;1,50\r\n"
+		rueckgabe   = "u;Pfand Glas;PfandRueckzahlung;-2,000;2,00\r\n"
+		bestellung  = "u;Bier;;2,000;3,00\r\n"
+		aufUrsprung = "s;;Transaktion;;u\r\n"
+	)
+	tests := []struct {
+		name       string
+		ursprung   string
+		storno     string
+		umsBrutto  string
+		referenzen string
+		want       string // the expected BON_STORNO of bon "s"
+	}{
+		{"ganzer Beleg", verkauf, "s;Brezel;Umsatz;-1,000;1,50\r\ns;Bier;Umsatz;-2,000;3,00\r\n", "-7,50", aufUrsprung, "1"},
+		{"Teilmenge", verkauf, "s;Brezel;Umsatz;-1,000;1,50\r\ns;Bier;Umsatz;-1,000;3,00\r\n", "-4,50", aufUrsprung, "0"},
+		{"Position fehlt", verkauf, "s;Bier;Umsatz;-2,000;3,00\r\n", "-6,00", aufUrsprung, "0"},
+		{"anderer Preis", verkauf, "s;Brezel;Umsatz;-1,000;1,00\r\ns;Bier;Umsatz;-2,000;3,00\r\n", "-7,00", aufUrsprung, "0"},
+		{"ganze Pfandrückgabe", rueckgabe, "s;Pfand Glas;PfandRueckzahlung;2,000;2,00\r\n", "4,00", aufUrsprung, "1"},
+		{"Teil einer Pfandrückgabe", rueckgabe, "s;Pfand Glas;PfandRueckzahlung;1,000;2,00\r\n", "2,00", aufUrsprung, "0"},
+		{"Beleg ohne Referenz", verkauf, "s;Bier;Umsatz;2,000;3,00\r\n", "6,00", "", "0"},
 	}
+	for _, tt := range tests {
+		for _, kennzeichen := range []string{"0", "1"} {
+			t.Run(tt.name+"/"+kennzeichen, func(t *testing.T) {
+				befunde := muessePruefen(t, baueZip(t, ersetze(ersetze(ersetze(gutesInhaltArchiv(),
+					"lines.csv", zeilenKopf+tt.ursprung+tt.storno),
+					"references.csv", referenzen+tt.referenzen),
+					"transactions.csv", bonKopf+"s;Beleg;;"+kennzeichen+";4;maria;"+tt.umsBrutto+"\r\n")))
+				if got, want := hatBefund(befunde, "storno-bon-storno-kennzeichen"), kennzeichen != tt.want; got != want {
+					t.Errorf("Befund = %t, erwartet %t; Befunde:\n%s", got, want, befundText(befunde))
+				}
+			})
+		}
+	}
+
+	t.Run("Korrektur hebt die Bestellung ganz auf und bleibt 0", func(t *testing.T) {
+		befunde := muessePruefen(t, baueZip(t, ersetze(ersetze(ersetze(gutesInhaltArchiv(),
+			"lines.csv", zeilenKopf+bestellung+"s;Bier;;-2,000;3,00\r\n"),
+			"references.csv", referenzen+aufUrsprung),
+			"transactions.csv", bonKopf+"s;AVBestellung;;0;4;maria;0,00\r\n")))
+		if hatBefund(befunde, "storno-bon-storno-kennzeichen") {
+			t.Errorf("erwartet keinen Befund, erhielt:\n%s", befundText(befunde))
+		}
+	})
+	t.Run("Storno einer Pfandrückgabe braucht eine Referenz", func(t *testing.T) {
+		befunde := muessePruefen(t, baueZip(t, ersetze(ersetze(ersetze(gutesInhaltArchiv(),
+			"lines.csv", zeilenKopf+"s;Pfand Glas;PfandRueckzahlung;1,000;2,00\r\n"),
+			"references.csv", referenzen),
+			"transactions.csv", bonKopf+"s;Beleg;;0;4;maria;2,00\r\n")))
+		if !hatBefund(befunde, "storno-referenz") {
+			t.Errorf("erwartet Befund storno-referenz, erhielt:\n%s", befundText(befunde))
+		}
+	})
 }
 
 func TestInhalt_BargeldabflussIstKeinStorno(t *testing.T) {
