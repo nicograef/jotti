@@ -22,8 +22,24 @@ import (
 // version wird per ldflags einkompiliert (-X main.version=<tag>).
 var version = "dev"
 
+// befehle maps each subcommand that needs the database to its function; without a subcommand the server starts.
+var befehle = map[string]func(db *sql.DB, args []string){
+	"admin-zuruecksetzen": adminZuruecksetzen,
+	"seed":                seedBefehl,
+}
+
 func main() {
 	slog.SetDefault(logging.New(os.Stdout))
+
+	subcommand, err := parseSubcommand(os.Args[1:])
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "FEHLER:", err)
+		os.Exit(2)
+	}
+	if subcommand == "admin-zuruecksetzen" {
+		// A volunteer reads this console: only the result and failures belong there.
+		slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn})))
+	}
 
 	cfg := config.Load()
 
@@ -36,29 +52,25 @@ func main() {
 
 	slog.Info("Connected to database")
 
-	subcommand := ""
-	if len(os.Args) > 1 {
-		subcommand = os.Args[1]
-	}
-
-	if subcommand == "seed" {
-		if !seed.AllowedByEnv(os.Getenv) {
-			fatal(fmt.Sprintf("seed refused: set %s=1 to allow demo seeding (never do this in production)", seed.AllowSeedEnv))
-		}
-		if err := seedDemodaten(db); err != nil {
-			fatal("Failed to seed demo data", "error", err)
-		}
-		return
-	}
-
-	if subcommand == "admin-zuruecksetzen" {
-		adminZuruecksetzen(db, os.Args[2:])
+	if subcommand != "" {
+		befehle[subcommand](db, os.Args[2:])
 		return
 	}
 
 	if err := run(cfg, db); err != nil {
 		fatal("Application error", "error", err)
 	}
+}
+
+// parseSubcommand rejects an unknown name: falling through would start a second server on the live database.
+func parseSubcommand(args []string) (string, error) {
+	if len(args) == 0 {
+		return "", nil
+	}
+	if _, ok := befehle[args[0]]; !ok {
+		return "", fmt.Errorf("unbekannter Unterbefehl %q", args[0])
+	}
+	return args[0], nil
 }
 
 func run(cfg config.Config, db *sql.DB) error {
@@ -72,6 +84,15 @@ func run(cfg config.Config, db *sql.DB) error {
 	defer stop()
 
 	return app.Serve(ctx, cfg, db, version)
+}
+
+func seedBefehl(db *sql.DB, _ []string) {
+	if !seed.AllowedByEnv(os.Getenv) {
+		fatal(fmt.Sprintf("seed refused: set %s=1 to allow demo seeding (never do this in production)", seed.AllowSeedEnv))
+	}
+	if err := seedDemodaten(db); err != nil {
+		fatal("Failed to seed demo data", "error", err)
+	}
 }
 
 func seedDemodaten(db *sql.DB) error {
