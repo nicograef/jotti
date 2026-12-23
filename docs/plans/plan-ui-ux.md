@@ -311,10 +311,10 @@ Risiken:
 
 ### Acceptance criteria
 
-- [ ] Auswahl, Kommentar und Schlüssel kehren zurück, ein Retry bucht unter demselben Schlüssel: `pnpm --dir frontend exec vitest run src/hooks/use-vorgang.test.ts --reporter=verbose | grep '✓.*stellt Auswahl, Kommentar und Schlüssel nach dem Neuladen wieder her'`
-- [ ] Fremde Benutzer, abgelaufene und kaputte Einträge liefern nichts: `pnpm --dir frontend exec vitest run src/lib/vorgangsAblage.test.ts`
-- [ ] Jeder Tisch behält seinen Korb: `pnpm --dir frontend exec vitest run src/service/table/TablePage.test.tsx --reporter=verbose | grep '✓.*behält je Tisch den eigenen Korb'`
-- [ ] Der Fall steht am echten Stack: `E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test verbindungsabbruch -g 'Vorgang übersteht Neuladen'`
+- [x] Auswahl, Kommentar und Schlüssel kehren zurück, ein Retry bucht unter demselben Schlüssel: `pnpm --dir frontend exec vitest run src/hooks/use-vorgang.test.ts --reporter=verbose | grep '✓.*stellt Auswahl, Kommentar und Schlüssel nach dem Neuladen wieder her'`
+- [x] Fremde Benutzer, abgelaufene und kaputte Einträge liefern nichts: `pnpm --dir frontend exec vitest run src/lib/vorgangsAblage.test.ts`
+- [x] Jeder Tisch behält seinen Korb: `pnpm --dir frontend exec vitest run src/service/table/TablePage.test.tsx --reporter=verbose | grep '✓.*behält je Tisch den eigenen Korb'`
+- [x] Der Fall steht am echten Stack: `E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test verbindungsabbruch -g 'Vorgang übersteht Neuladen'`
 
 ## Phase 8: Geschlossene Kasse ist sofort sichtbar
 
