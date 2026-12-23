@@ -61,9 +61,8 @@ Offen, die Empfehlung gilt bis zu Nicos Einspruch:
 
 1. **§ 8 der Nutzungsbedingungen.** Beide Seiten können jederzeit ohne Grund beenden. Empfehlung: § 8 bleibt, die Website verspricht kein „für immer".
 2. **demo.jotti.rocks.** Empfehlung: nicht verlinken. Der Server ist laut `docs/jotti-rocks-infra.md` die Testumgebung des Autors.
-3. **Ausrollen.** `git pull --ff-only && make rocks-up` läuft auf dem Server und gehört Nico oder der Sitzung mit Zugang. Empfehlung:
+3. **Ausrollen.** `git pull --ff-only && make rocks-up` läuft auf dem Server. Entschieden: Die Sitzung führt es per SSH aus.
    - nach Phase 2, damit die falschen Aussagen verschwinden;
-   - nach Phase 4 erst, wenn Nico Bilder der neuen Startseite gesehen und zugestimmt hat;
    - direkt nach v0.20.0, damit der Leitfaden zu dieser Version passt;
    - nicht mehr, sobald `plan-windows-einzeldatei` Phase 13 auf `main` steht. Leitfaden und Startseite beschreiben dann `jotti.exe`, die es noch nicht zu laden gibt;
    - wieder direkt nach dem Tag v1.0.0. `plan-release-v1.0.0` Phase 3 braucht dafür einen Schritt und dieses Kriterium:

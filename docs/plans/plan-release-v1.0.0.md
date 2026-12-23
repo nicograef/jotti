@@ -18,7 +18,9 @@ Kein Mensch prüft vor dem Tag etwas von Hand; das erledigen Workflows, Emulator
 - **Automatik statt Abnahme.** Ein Release-Kriterium ist ein grüner Lauf. Es gibt keinen Release-Kandidaten und keine Probezeit bei einem Verein.
 - **Freigabe.** Sind alle Kriterien grün, veröffentlicht die Sitzung v0.20.0 und v1.0.0 ohne Rückfrage.
 - **Nico sieht die Oberfläche zweimal.** Bilder vorher und nachher, einmal nach UI und UX Phase 17, einmal nach Website Phase 4.
-  Andere Arbeit läuft weiter. v0.20.0 wartet auf das Ja zur App, das Ausrollen der neuen Startseite auf das Ja zur Seite.
+  Die Sitzung schickt sie und wartet nicht. Einwände behebt die nächste Version oder das nächste Ausrollen.
+- **Ausrollen.** Die Sitzung führt `git pull --ff-only && make rocks-up` per SSH auf jotti.rocks aus: nach Website Phase 2, direkt nach v0.20.0 und direkt nach dem Tag v1.0.0.
+  Danach prüft sie die Seite, die Demo und den DNS-Dienst.
 - **Fehler nach dem Release.** Meldet ein Verein einen Fehler, behebt ihn die nächste Version.
 - **Freeze-Regeln gelten weiter.** Keine bestehende Migration und kein Event-Format ändert sich auf dem Weg zu 1.0.
 - **Nicht in 1.0.** DSFinV-K 3.0 (Pflicht für Aufzeichnungen nach dem 31.12.2028), Microsoft Store, winget und IPv6 im Public-Stack bleiben im Backlog.
@@ -45,7 +47,6 @@ Der fiskaly-TEST-Schlüssel liegt in der GitHub-Umgebung `fiskaly-test` und loka
 | Was                                                                                                                                                   | Wohin                                                                                                        | Schaltet frei                 | Ohne das                                                           |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------- | ------------------------------------------------------------------ |
 | Schlüssel für AmadeusVerify; die Anfrage bei Gastro-MIS läuft seit 23. Dezember 2026                                                                                              | API-Key in die Umgebung `dsfinvk-pruefer`                                                                    | QA Phase 12                   | eigene Prüfungen, einmal die kostenlose Prüfung von Caseware       |
-| `git pull --ff-only && make rocks-up` auf dem Server von jotti.rocks: nach Website Phase 2, direkt nach v0.20.0 und direkt nach dem Tag v1.0.0 | Server                                                                                                       | jeden neuen Stand der Website | die Website bleibt auf altem Stand, der Umzugslink führt ins Leere |
 
 ## Was keine Automatik prüft
 
@@ -76,7 +77,7 @@ Der fiskaly-TEST-Schlüssel liegt in der GitHub-Umgebung `fiskaly-test` und loka
   Im Abschnitt `[1.0.0]` entfallen die Zeilen zu Favoriten und zum abgebrochenen Kassenabschluss.
 - Die Leitfaden-Seiten zum Docker-Weg und `packaging/windows/KURZANLEITUNG.md` passen zu v0.20.0, auch `jotti-passwort.cmd` und der erste Login.
   `haeufige-fragen.md` nennt für 1.0 den Umzug statt „wie bei jedem Update". Vereine finden die Seiten danach über den Tag `v0.20.0`.
-- Nicos Ja zu den Bildern der App liegt vor, dann `make prod-release VERSION=0.20.0`.
+- Die Bilder der App sind an Nico geschickt, dann `make prod-release VERSION=0.20.0`.
 
 ### Acceptance criteria
 
