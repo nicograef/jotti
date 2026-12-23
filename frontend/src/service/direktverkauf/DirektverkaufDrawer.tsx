@@ -6,11 +6,12 @@ import type { Produkt } from '@/lib/produktSchemas'
 
 import { DockActionButton } from '../DockActionButton'
 import type { PfandVorgang } from '../pfand/pfandAuswahl'
+import { PfandZurueckKnopf } from '../PfandZurueckKnopf'
 import type { ReceiptPosition } from '../Receipt'
 import type { KommentiertePositionInput } from '../schemas'
 import { DockActionSlot } from '../ServiceDock'
 import { VersuchsHinweis } from '../VersuchsHinweis'
-import { versuchsHinweis } from '../versuchsSperre'
+import { dockKnoepfe, versuchsHinweis } from '../versuchsSperre'
 import { DirektverkaufAbschluss } from './DirektverkaufAbschluss'
 
 interface DirektverkaufDrawerProps {
@@ -31,32 +32,33 @@ interface DirektverkaufDrawerProps {
 export function DirektverkaufDrawer(props: DirektverkaufDrawerProps) {
   const [open, setOpen] = useState(false)
   const noPositionenSelected = props.positionen.length === 0
-  // Ohne Auswahl öffnet der Drawer nur für die Pfandrückgabe.
-  const nurPfand = noPositionenSelected && props.pfandProdukte.length > 0
-  // Ein ungeklärter Versuch öffnet immer: Seine Positionen können inzwischen fehlen.
-  const gesperrt =
-    noPositionenSelected &&
-    !nurPfand &&
-    props.vorgang.zustand === 'frei' &&
-    props.pfandVorgang.zustand === 'frei'
-
-  const onOpenChange = (isOpen: boolean) => {
-    setOpen(gesperrt ? false : isOpen)
-  }
+  const knoepfe = dockKnoepfe({
+    leer: noPositionenSelected,
+    pfandAngebot: props.pfandProdukte.length > 0,
+    zustand: props.vorgang.zustand,
+    pfandZustand: props.pfandVorgang.zustand,
+  })
 
   return (
-    <Drawer open={open} onOpenChange={onOpenChange}>
+    <Drawer open={open} onOpenChange={setOpen}>
       <DockActionSlot>
         <VersuchsHinweis
           text={versuchsHinweis(props.vorgang, props.pfandVorgang)}
         />
+        {knoepfe.pfandZurueck && (
+          <PfandZurueckKnopf
+            onOeffnen={() => {
+              setOpen(true)
+            }}
+          />
+        )}
       </DockActionSlot>
       <DrawerTrigger asChild>
         <DockActionButton
-          label={nurPfand ? 'Pfand zurück' : 'Kassieren'}
+          label="Kassieren"
           anzahl={props.anzahl}
           summeCents={props.totalCents}
-          disabled={gesperrt}
+          disabled={!knoepfe.kassieren}
         />
       </DrawerTrigger>
       <DirektverkaufAbschluss

@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentProps } from 'react'
 import type { toast } from 'sonner'
@@ -80,14 +80,17 @@ const bier: Produkt = {
   ],
 }
 
-function renderDirektverkauf(products: Produkt[] = [testProdukt]) {
+function renderDirektverkauf(
+  products: Produkt[] = [testProdukt],
+  pfandProdukte: Produkt[] = [],
+) {
   const fake = backend()
   // Der Aktionsbutton rendert per Portal in den ServiceDock; deshalb wird der
   // DirektverkaufTab hier in ein Dock eingebettet (leiste bleibt leer).
   renderWithBackend(
     <ServiceDock leiste={null}>
       <DirektverkaufTabHarness
-        pfandProdukte={[]}
+        pfandProdukte={pfandProdukte}
         products={products}
         productsLoading={false}
         onErfolg={vi.fn<(nachricht: string) => void>()}
@@ -105,6 +108,27 @@ describe('DirektverkaufTab', () => {
     expect(screen.getByText('Bratwurst')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Kassieren/ })).toBeDisabled()
     expect(screen.queryAllByRole('tab')).toHaveLength(0)
+  })
+
+  it('bietet ohne Auswahl nur die Pfandrückgabe an', async () => {
+    const user = userEvent.setup()
+    renderDirektverkauf([testProdukt], [pfandProdukt])
+
+    expect(screen.getByRole('button', { name: /Kassieren/ })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Pfand zurück' }))
+    const blatt = await screen.findByRole('dialog')
+    expect(
+      within(blatt).getByRole('button', { name: 'Variante hinzufügen' }),
+    ).toBeVisible()
+    await user.click(within(blatt).getByRole('button', { name: 'Abbrechen' }))
+
+    await user.click(
+      screen.getByRole('button', { name: 'Variante hinzufügen' }),
+    )
+    expect(screen.getByRole('button', { name: /Kassieren/ })).toBeEnabled()
+    expect(
+      screen.queryByRole('button', { name: 'Pfand zurück' }),
+    ).not.toBeInTheDocument()
   })
 
   it('schließt einen Verkauf über den Drawer mit genau einem Backend-Call ab und setzt zurück', async () => {
