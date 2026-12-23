@@ -19,10 +19,11 @@ func Befehl(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("dsfinvk-pruefen", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	flags.Usage = func() {
-		_, _ = fmt.Fprintln(stderr, "Aufruf: jotti dsfinvk-pruefen [-ohne-tse] <Datei|->")
+		_, _ = fmt.Fprintln(stderr, "Aufruf: jotti dsfinvk-pruefen [-ohne-tse] [-signaturen] <Datei|->")
 		flags.PrintDefaults()
 	}
 	ohneTSE := flags.Bool("ohne-tse", false, "fehlende TSE-Stammdaten nicht melden, für Kassen ohne eingerichtete TSE")
+	mitSignaturen := flags.Bool("signaturen", false, "jede TSE-Signatur kryptografisch prüfen")
 	if err := flags.Parse(args); err != nil {
 		return endeFehler
 	}
@@ -42,6 +43,15 @@ func Befehl(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return endeFehler
 	}
 
+	var signaturen SignaturErgebnis
+	if *mitSignaturen {
+		if signaturen, err = PruefeSignaturen(archiv); err != nil {
+			_, _ = fmt.Fprintf(stderr, "Export nicht lesbar: %v\n", err)
+			return endeFehler
+		}
+		befunde = append(befunde, signaturen.Befunde...)
+	}
+
 	anzahl := 0
 	for _, b := range befunde {
 		if *ohneTSE && b.Regel == regelTSEStammdaten {
@@ -49,6 +59,10 @@ func Befehl(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		}
 		anzahl++
 		_, _ = fmt.Fprintln(stdout, b)
+	}
+	if *mitSignaturen {
+		_, _ = fmt.Fprintf(stdout, "Signaturen: %d gültig, %d ungültig, %d nicht prüfbar\n",
+			signaturen.Gueltig, len(signaturen.Befunde), signaturen.NichtPruefbar)
 	}
 	_, _ = fmt.Fprintf(stdout, "Befunde: %d\n", anzahl)
 	if anzahl > 0 {

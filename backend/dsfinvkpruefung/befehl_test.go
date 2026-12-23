@@ -59,3 +59,33 @@ func TestBefehl(t *testing.T) {
 		})
 	}
 }
+
+func TestBefehl_Signaturen(t *testing.T) {
+	gefaelscht := amtlichesArchiv()
+	for i := range gefaelscht {
+		if gefaelscht[i].name == "transactions_vat.csv" {
+			gefaelscht[i].inhalt = strings.Replace(gefaelscht[i].inhalt, "4,05", "4,06", 1)
+		}
+	}
+	const befund = "[tse-signatur] transactions_tse.csv: Bon \"bon-1\": falsche Signatur für diese Daten (Kurve brainpoolP384r1)\n"
+	tests := []struct {
+		name    string
+		args    []string
+		archiv  []datei
+		ende    int
+		ausgabe string
+	}{
+		{"gültig", []string{"-signaturen", "-"}, amtlichesArchiv(), 0, "Signaturen: 1 gültig, 0 ungültig, 1 nicht prüfbar\nBefunde: 0\n"},
+		{"ungültig", []string{"-signaturen", "-"}, gefaelscht, 1, befund + "Signaturen: 0 gültig, 1 ungültig, 1 nicht prüfbar\nBefunde: 1\n"},
+		{"ungültig ohne Schalter", []string{"-"}, gefaelscht, 0, "Befunde: 0\n"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var stdout, stderr bytes.Buffer
+			ende := Befehl(tt.args, bytes.NewReader(baueZip(t, tt.archiv)), &stdout, &stderr)
+			if ende != tt.ende || stdout.String() != tt.ausgabe {
+				t.Errorf("Ende = %d, Ausgabe = %q; erwartet %d, %q", ende, stdout.String(), tt.ende, tt.ausgabe)
+			}
+		})
+	}
+}
