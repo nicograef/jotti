@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 
 import { checkTSESetup, useTSEEinrichtung } from '@/admin/components/tse/hooks'
 import {
   type TSEEinrichtenErgebnis,
   type TSESetupBefund,
+  type TSEVerbindungStatus,
   type Umgebung,
 } from '@/admin/components/tse/TSEBackend'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -35,13 +36,23 @@ import {
 import { TSSListe, UmgebungAnzeige } from './TSSAnzeige'
 import { UebernahmeSchritt } from './UebernahmeSchritt'
 
-export function TSEEinrichtungWizard() {
+function brauchtManuelleKonfiguration(befund: TSESetupBefund): boolean {
+  return (
+    !befund.neuanlageMoeglich &&
+    !befund.vorhandeneTss.some((tss) => tss.uebernehmbar)
+  )
+}
+
+// children ist die manuelle Konfiguration. Sie steht nur da, wenn der Assistent
+// nicht läuft oder selbst auf sie verweist.
+export function TSEEinrichtungWizard({ children }: { children?: ReactNode }) {
   const [apiKey, setApiKey] = useState('')
   const [apiSecret, setApiSecret] = useState('')
   const [befund, setBefund] = useState<TSESetupBefund | null>(null)
   const [ergebnis, setErgebnis] = useState<TSEEinrichtenErgebnis | null>(null)
   const [unvollstaendig, setUnvollstaendig] =
     useState<TSEEinrichtenErgebnis | null>(null)
+  const [verbindung, setVerbindung] = useState<TSEVerbindungStatus | null>(null)
 
   // Die Zugangsdaten sind aus dem fiskaly-HUB abgetippt und werden
   // nirgends gespeichert; ein Reload verlangt den ganzen Weg dorthin erneut.
@@ -71,51 +82,63 @@ export function TSEEinrichtungWizard() {
     setBefund(null)
     setErgebnis(null)
     setUnvollstaendig(null)
+    setVerbindung(null)
   }
 
+  const manuellSichtbar = ergebnis
+    ? verbindung?.signiertfaehig === false
+    : unvollstaendig
+      ? false
+      : befund === null || brauchtManuelleKonfiguration(befund)
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Geführte Einrichtung</CardTitle>
-        <CardDescription>
-          jotti prüft dein fiskaly-Konto und richtet die TSE für dich ein. Du
-          brauchst nur den API-Key und das API-Secret aus dem fiskaly-HUB.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        {ergebnis ? (
-          <ErgebnisSchritt
-            ergebnis={ergebnis}
-            onFertig={zurueckZuZugangsdaten}
-          />
-        ) : unvollstaendig ? (
-          <UnvollstaendigSchritt
-            ergebnis={unvollstaendig}
-            loading={loading}
-            onErneutPruefen={() => void handlePruefen()}
-          />
-        ) : befund ? (
-          <BefundSchritt
-            apiKey={apiKey}
-            apiSecret={apiSecret}
-            befund={befund}
-            onEingerichtet={setErgebnis}
-            onUnvollstaendig={setUnvollstaendig}
-            onErneutPruefen={() => void handlePruefen()}
-            onZuruck={zurueckZuZugangsdaten}
-          />
-        ) : (
-          <ZugangsdatenSchritt
-            apiKey={apiKey}
-            apiSecret={apiSecret}
-            loading={loading}
-            onApiKeyChange={setApiKey}
-            onApiSecretChange={setApiSecret}
-            onPruefen={() => void handlePruefen()}
-          />
-        )}
-      </CardContent>
-    </Card>
+    <>
+      <Card className="print:shadow-none print:ring-0">
+        <CardHeader className="print:hidden">
+          <CardTitle>Geführte Einrichtung</CardTitle>
+          <CardDescription>
+            jotti prüft dein fiskaly-Konto und richtet die TSE für dich ein. Du
+            brauchst nur den API-Key und das API-Secret aus dem fiskaly-HUB.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {ergebnis ? (
+            <ErgebnisSchritt
+              ergebnis={ergebnis}
+              status={verbindung}
+              onStatus={setVerbindung}
+              onFertig={zurueckZuZugangsdaten}
+            />
+          ) : unvollstaendig ? (
+            <UnvollstaendigSchritt
+              ergebnis={unvollstaendig}
+              loading={loading}
+              onErneutPruefen={() => void handlePruefen()}
+            />
+          ) : befund ? (
+            <BefundSchritt
+              apiKey={apiKey}
+              apiSecret={apiSecret}
+              befund={befund}
+              onEingerichtet={setErgebnis}
+              onUnvollstaendig={setUnvollstaendig}
+              onErneutPruefen={() => void handlePruefen()}
+              onZuruck={zurueckZuZugangsdaten}
+            />
+          ) : (
+            <ZugangsdatenSchritt
+              apiKey={apiKey}
+              apiSecret={apiSecret}
+              loading={loading}
+              onApiKeyChange={setApiKey}
+              onApiSecretChange={setApiSecret}
+              onPruefen={() => void handlePruefen()}
+            />
+          )}
+        </CardContent>
+      </Card>
+      {manuellSichtbar && <div className="print:hidden">{children}</div>}
+    </>
   )
 }
 

@@ -92,6 +92,16 @@ function backend(befund: TSESetupBefund): FakeBackend {
       clientId: '',
       istKonfiguriert: false,
     })
+    .respond('admin/get-betreiber', {
+      vereinsname: 'TSV Musterhausen e.V.',
+      strasse: 'Hauptstraße 1',
+      plz: '79100',
+      ort: 'Musterhausen',
+      steuernummer: null,
+      ustId: null,
+      elsterGemeldetAm: null,
+      istVollstaendig: true,
+    })
 }
 
 beforeEach(() => {
@@ -100,6 +110,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
 })
 
 async function bisZumBefund(
@@ -206,6 +217,67 @@ describe('TSEEinrichtungWizard im Vorgangs-Register', () => {
     // Erst „Fertig" gibt Geheimnisse und Zugangsdaten frei.
     await user.click(screen.getByRole('button', { name: 'Fertig' }))
     expect(VorgangsRegisterSingleton.anzahlOffen()).toBe(0)
+  })
+})
+
+async function bisZuDenGeheimnissen(user: ReturnType<typeof userEvent.setup>) {
+  await bisZumBefund(
+    user,
+    backend(leererBefund).respond('admin/tse-einrichten', neueTseErgebnis),
+  )
+  await user.click(screen.getByRole('button', { name: 'TSE einrichten' }))
+  await screen.findByText('PUK-123456')
+}
+
+describe('TSEEinrichtungWizard — PUK und PIN ablegen', () => {
+  it('kopiert PUK und PIN mit Beschriftung', async () => {
+    const user = userEvent.setup()
+    await bisZuDenGeheimnissen(user)
+
+    await user.click(screen.getByRole('button', { name: 'Kopieren' }))
+
+    expect(
+      await screen.findByRole('button', { name: 'Kopiert' }),
+    ).toBeInTheDocument()
+    expect(await navigator.clipboard.readText()).toBe(
+      'Admin-PUK: PUK-123456\nAdmin-PIN: 12345',
+    )
+  })
+
+  it('rät zum Abschreiben, wenn der Browser das Kopieren ablehnt', async () => {
+    const user = userEvent.setup()
+    await bisZuDenGeheimnissen(user)
+    const writeText = vi
+      .spyOn(navigator.clipboard, 'writeText')
+      .mockRejectedValue(new Error('abgelehnt'))
+
+    await user.click(screen.getByRole('button', { name: 'Kopieren' }))
+
+    expect(await screen.findByText(/Bitte abschreiben\./)).toBeInTheDocument()
+    writeText.mockRestore()
+  })
+
+  it('druckt das Blatt mit Vereinsname, PUK und PIN', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 23, 12) })
+    let ausdruck: string | null = null
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {
+      const seite = document.createElement('div')
+      seite.innerHTML = document.body.innerHTML
+      for (const element of seite.querySelectorAll('.print\\:hidden')) {
+        element.remove()
+      }
+      ausdruck = seite.textContent
+    })
+    const user = userEvent.setup()
+    await bisZuDenGeheimnissen(user)
+    await screen.findByText('TSV Musterhausen e.V.')
+
+    await user.click(screen.getByRole('button', { name: 'Blatt drucken' }))
+
+    expect(ausdruck).toBe(
+      'TSV Musterhausen e.V.TSS-IDtss-1Admin-PUKPUK-123456Admin-PIN12345Datum: 23.12.2026Getrennt von der Kasse aufbewahren.',
+    )
+    print.mockRestore()
   })
 })
 

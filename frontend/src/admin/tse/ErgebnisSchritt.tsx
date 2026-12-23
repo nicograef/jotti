@@ -1,5 +1,7 @@
+import { Check, Copy, Printer } from 'lucide-react'
 import { useState } from 'react'
 
+import { useBetreiber } from '@/admin/components/betreiber/hooks'
 import { useTSEKonfiguration } from '@/admin/components/tse/hooks'
 import {
   type TSEEinrichtenErgebnis,
@@ -13,13 +15,16 @@ import { useOffenerVorgang } from '@/hooks/use-offener-vorgang'
 
 export function ErgebnisSchritt({
   ergebnis,
+  status,
+  onStatus,
   onFertig,
 }: {
   ergebnis: TSEEinrichtenErgebnis
+  status: TSEVerbindungStatus | null
+  onStatus: (status: TSEVerbindungStatus) => void
   onFertig: () => void
 }) {
   const [verwahrt, setVerwahrt] = useState(false)
-  const [status, setStatus] = useState<TSEVerbindungStatus | null>(null)
   const { testTSEVerbindung } = useTSEKonfiguration()
 
   const { loading, run } = useActionSubmit({
@@ -46,14 +51,14 @@ export function ErgebnisSchritt({
 
   const handleAbschluss = async () => {
     await run(async () => {
-      setStatus(await testTSEVerbindung())
+      onStatus(await testTSEVerbindung())
     })
   }
 
   return (
     <div className="grid gap-4">
       {hatNeuenPuk ? (
-        <Alert>
+        <Alert className="print:hidden">
           <AlertTitle>TSE erfolgreich eingerichtet</AlertTitle>
           <AlertDescription>
             Notiere PUK und PIN jetzt und verwahre sie sicher außerhalb von
@@ -62,7 +67,7 @@ export function ErgebnisSchritt({
           </AlertDescription>
         </Alert>
       ) : hatNeuePin ? (
-        <Alert>
+        <Alert className="print:hidden">
           <AlertTitle>Neue Admin-PIN gesetzt</AlertTitle>
           <AlertDescription>
             Notiere die neue Admin-PIN jetzt und verwahre sie sicher außerhalb
@@ -72,7 +77,7 @@ export function ErgebnisSchritt({
           </AlertDescription>
         </Alert>
       ) : (
-        <Alert>
+        <Alert className="print:hidden">
           <AlertTitle>TSE übernommen</AlertTitle>
           <AlertDescription>
             Die vorhandene TSE wurde übernommen und die Konfiguration
@@ -94,7 +99,7 @@ export function ErgebnisSchritt({
         <AbschlussTest status={status} />
       ) : (
         <Button
-          className="w-fit"
+          className="w-fit print:hidden"
           onClick={() => void handleAbschluss()}
           disabled={!abschlussFreigegeben || loading}
         >
@@ -103,7 +108,11 @@ export function ErgebnisSchritt({
       )}
 
       {status && (
-        <Button variant="outline" className="w-fit" onClick={onFertig}>
+        <Button
+          variant="outline"
+          className="w-fit print:hidden"
+          onClick={onFertig}
+        >
           Fertig
         </Button>
       )}
@@ -128,7 +137,7 @@ export function UnvollstaendigSchritt({
 
   return (
     <div className="grid gap-4">
-      <Alert variant="destructive">
+      <Alert variant="destructive" className="print:hidden">
         <AlertTitle>Einrichtung nicht abgeschlossen</AlertTitle>
         <AlertDescription>
           {ergebnis.puk !== ''
@@ -146,7 +155,7 @@ export function UnvollstaendigSchritt({
       />
 
       <Button
-        className="w-fit"
+        className="w-fit print:hidden"
         onClick={onErneutPruefen}
         disabled={!verwahrt || loading}
       >
@@ -166,17 +175,79 @@ function GeheimnisVerwahrung({
   onVerwahrtChange: (verwahrt: boolean) => void
 }) {
   const hatNeuenPuk = ergebnis.puk !== ''
+  const geheimnisse = [
+    { label: 'Admin-PUK', wert: ergebnis.puk },
+    { label: 'Admin-PIN', wert: ergebnis.adminPin },
+  ].filter(({ wert }) => wert !== '')
+
+  const { betreiber } = useBetreiber()
+  const [datum] = useState(() => new Date().toLocaleDateString('de-DE'))
+  const [kopieren, setKopieren] = useState<'bereit' | 'kopiert' | 'fehler'>(
+    'bereit',
+  )
+
+  // Ohne HTTPS fehlt navigator.clipboard; der Zugriff wirft dann.
+  const handleKopieren = async () => {
+    try {
+      await navigator.clipboard.writeText(
+        geheimnisse.map(({ label, wert }) => `${label}: ${wert}`).join('\n'),
+      )
+      setKopieren('kopiert')
+    } catch {
+      setKopieren('fehler')
+    }
+  }
 
   return (
     <>
+      {/* Der Kasten ist zugleich das Blatt: Alles andere auf der Seite trägt print:hidden. */}
       <div className="grid gap-3 rounded-md border p-4">
-        {hatNeuenPuk && <Geheimnis label="Admin-PUK" wert={ergebnis.puk} />}
-        {ergebnis.adminPin !== '' && (
-          <Geheimnis label="Admin-PIN" wert={ergebnis.adminPin} />
+        <p className="hidden text-lg font-bold print:block">
+          {betreiber?.vereinsname}
+        </p>
+        <div className="hidden print:block">
+          <Geheimnis label="TSS-ID" wert={ergebnis.tssId} />
+        </div>
+        {geheimnisse.map(({ label, wert }) => (
+          <Geheimnis key={label} label={label} wert={wert} />
+        ))}
+        <p className="hidden text-sm print:block">Datum: {datum}</p>
+        <p className="hidden text-sm font-medium print:block">
+          Getrennt von der Kasse aufbewahren.
+        </p>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 print:hidden">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => void handleKopieren()}
+        >
+          {kopieren === 'kopiert' ? (
+            <Check className="size-4" />
+          ) : (
+            <Copy className="size-4" />
+          )}
+          {kopieren === 'kopiert' ? 'Kopiert' : 'Kopieren'}
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            window.print()
+          }}
+        >
+          <Printer className="size-4" />
+          Blatt drucken
+        </Button>
+        {kopieren === 'fehler' && (
+          <p role="alert" className="text-sm text-destructive">
+            Kopieren ist nicht möglich. Bitte abschreiben.
+          </p>
         )}
       </div>
 
-      <label className="flex items-start gap-2 text-sm">
+      <label className="flex items-start gap-2 text-sm print:hidden">
         <Checkbox
           checked={verwahrt}
           onCheckedChange={(checked) => {
@@ -197,7 +268,7 @@ function GeheimnisVerwahrung({
 function AbschlussTest({ status }: { status: TSEVerbindungStatus }) {
   if (status.signiertfaehig) {
     return (
-      <Alert>
+      <Alert className="print:hidden">
         <AlertTitle>Verbindung bestätigt</AlertTitle>
         <AlertDescription>
           Die TSE ist einsatzbereit (Umgebung {status.umgebung}, TSE-Zustand{' '}
@@ -208,7 +279,7 @@ function AbschlussTest({ status }: { status: TSEVerbindungStatus }) {
   }
 
   return (
-    <Alert variant="destructive">
+    <Alert variant="destructive" className="print:hidden">
       <AlertTitle>Verbindung mit Auffälligkeiten</AlertTitle>
       <AlertDescription>
         Umgebung {status.umgebung}, TSE-Zustand {status.tssState},

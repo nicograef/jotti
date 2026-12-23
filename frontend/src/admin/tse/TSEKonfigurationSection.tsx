@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -30,6 +31,11 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible'
 import { useActionSubmit } from '@/hooks/use-action-submit'
 import { useFormActionSubmit } from '@/hooks/use-form-action-submit'
 
@@ -325,15 +331,26 @@ export function TSEKonfigurationSection() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Manuelle Konfiguration (Experten)</CardTitle>
-        <CardDescription>
-          Fallback für eine bereits außerhalb von jotti angelegte TSE: Hier
-          hinterlegst du die vier Zugangsdaten direkt. Die Seriennummer aus der
-          Kassenidentität wird in fiskaly als serial_number benötigt.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>{inhalt}</CardContent>
+      <Collapsible>
+        <CardHeader>
+          <CardTitle>
+            <CollapsibleTrigger className="group flex w-full items-center justify-between gap-2 text-left">
+              Manuelle Konfiguration (Experten)
+              <ChevronDown className="size-4 shrink-0 transition-transform group-data-[state=open]:rotate-180" />
+            </CollapsibleTrigger>
+          </CardTitle>
+        </CardHeader>
+        <CollapsibleContent>
+          <CardContent className="mt-4 grid gap-4">
+            <CardDescription>
+              Fallback für eine bereits außerhalb von jotti angelegte TSE: Hier
+              hinterlegst du die vier Zugangsdaten direkt. Die Seriennummer aus
+              der Kassenidentität wird in fiskaly als serial_number benötigt.
+            </CardDescription>
+            {inhalt}
+          </CardContent>
+        </CollapsibleContent>
+      </Collapsible>
     </Card>
   )
 }

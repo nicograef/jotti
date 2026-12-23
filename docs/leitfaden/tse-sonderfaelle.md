@@ -72,8 +72,8 @@ außerhalb von jotti angelegt, geht ihr so vor:
 
 1. Öffnet im Admin-Bereich „Finanzamt & TSE" den Assistenten über „TSE
    einrichten".
-2. Tragt im Kasten „Manuelle Konfiguration (Experten)" API-Key, API-Secret,
-   TSS-ID und Client-ID direkt ein. Alle vier sind Pflicht.
+2. Klappt den Kasten „Manuelle Konfiguration (Experten)" auf und tragt API-Key,
+   API-Secret, TSS-ID und Client-ID direkt ein. Alle vier sind Pflicht.
 3. Speichert und klickt „Verbindung testen".
 
 Der Client muss bei fiskaly mit der Kassen-Seriennummer aus jottis

@@ -38,6 +38,9 @@ describe('TSEKonfigurationSection', () => {
     renderWithBackend(<TSEKonfigurationSection />, fake)
 
     await user.click(
+      screen.getByRole('button', { name: 'Manuelle Konfiguration (Experten)' }),
+    )
+    await user.click(
       await screen.findByRole('button', { name: 'Alle Felder leeren' }),
     )
     await user.click(screen.getByRole('button', { name: 'Abbrechen' }))
