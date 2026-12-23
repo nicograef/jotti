@@ -46,7 +46,7 @@ export function DirektverkaufPage() {
   const { zeigeErfolg, pop } = useErfolgsPop(reload)
 
   const tabTrigger = (
-    <TabsList className="h-10 w-full">
+    <TabsList size="touch" className="w-full">
       <TabsTrigger value="verkaufen" className="flex-1">
         Verkaufen
       </TabsTrigger>
@@ -60,6 +60,7 @@ export function DirektverkaufPage() {
   // aus, eine leere Historie wie ein Tag ohne Verkäufe.
   const verkaufenInhalt = produkteError ? (
     <LadefehlerAlert
+      touch
       titel="Produkte konnten nicht geladen werden"
       onErneutVersuchen={() => {
         void reloadProdukte()
@@ -77,6 +78,7 @@ export function DirektverkaufPage() {
   )
   const historieInhalt = historieError ? (
     <LadefehlerAlert
+      touch
       titel="Historie konnte nicht geladen werden"
       onErneutVersuchen={() => {
         void reloadHistorie()

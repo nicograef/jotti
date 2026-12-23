@@ -242,9 +242,9 @@ function Details({
                     {formatRelativeTime(storno.storniertAm)}
                   </span>
                   <Button
-                    size="icon-sm"
+                    size="icon"
                     variant="outline"
-                    className="rounded-full cursor-pointer"
+                    className="size-11 rounded-full"
                     aria-label="Stornobeleg drucken"
                     disabled={belegDruckenLoading}
                     onClick={() => {
@@ -259,9 +259,10 @@ function Details({
           )}
         </DrawerBody>
         <DrawerFooter className="mx-auto w-full max-w-sm">
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
+              size="touch"
               className="flex-1"
               disabled={belegDruckenLoading}
               onClick={onKassenbeleg}
@@ -271,6 +272,7 @@ function Details({
             {onStornieren && (
               <Button
                 variant="outline"
+                size="touch"
                 className="flex-1 border-destructive/40 text-destructive"
                 disabled={belegDruckenLoading}
                 onClick={onStornieren}
@@ -280,7 +282,11 @@ function Details({
             )}
           </div>
           <DrawerClose asChild>
-            <Button variant="outline" disabled={belegDruckenLoading}>
+            <Button
+              variant="outline"
+              size="touch"
+              disabled={belegDruckenLoading}
+            >
               Schließen
             </Button>
           </DrawerClose>

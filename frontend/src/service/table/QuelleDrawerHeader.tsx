@@ -29,12 +29,14 @@ export function QuelleDrawerHeader({
   children: ReactNode
 }) {
   return (
-    <DrawerHeader className="mx-auto w-full max-w-sm">
+    <DrawerHeader className="mx-auto w-full max-w-sm flach:py-2">
       <DrawerTitle>
         {quelleTitel(quelle)} · {formatRelativeTime(quelleZeitpunkt(quelle))} ·{' '}
         {quelle.userName}
       </DrawerTitle>
-      <DrawerDescription>{children}</DrawerDescription>
+      <DrawerDescription className="flach:sr-only">
+        {children}
+      </DrawerDescription>
     </DrawerHeader>
   )
 }

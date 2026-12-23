@@ -5,8 +5,9 @@ export function PfandZurueckKnopf({ onOeffnen }: { onOeffnen: () => void }) {
   return (
     <Button
       variant="outline"
+      size="touch"
       aria-haspopup="dialog"
-      className="h-11 w-full"
+      className="w-full"
       onClick={onOeffnen}
     >
       Pfand zurück

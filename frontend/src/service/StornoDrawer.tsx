@@ -15,6 +15,7 @@ import { useOffenerVorgang } from '@/hooks/use-offener-vorgang'
 
 import { AbschlussFehler } from './AbschlussFehler'
 import { ActionHint } from './ActionHint'
+import { BLATT_FUSS } from './blattFuss'
 import { KommentarField } from './CommentField'
 import {
   type AuswaehlbarePosition,
@@ -82,7 +83,7 @@ export function StornoDrawer({
         if (!isOpen) onClose()
       }}
     >
-      <DrawerContent pending={loading}>
+      <DrawerContent pending={loading} className="flach:max-h-dvh">
         {kopf}
         <DrawerBody className="mx-auto w-full max-w-sm">
           <PositionAuswahlListe
@@ -92,7 +93,7 @@ export function StornoDrawer({
             onRemove={remove}
           />
         </DrawerBody>
-        <DrawerFooter className="mx-auto w-full max-w-sm">
+        <DrawerFooter className={BLATT_FUSS}>
           {!noPositionenSelected && (
             <GesamtZeile label="Stornierung gesamt" betrag={totalPrice} />
           )}
@@ -107,6 +108,7 @@ export function StornoDrawer({
           <AbschlussFehler text={fehler} />
           <Button
             variant="destructive"
+            size="abschluss"
             disabled={loading || noPositionenSelected || kommentarInvalid}
             onClick={() => {
               void onSubmit()
@@ -115,7 +117,12 @@ export function StornoDrawer({
             {loading ? <Spinner /> : null} Stornierung erteilen
           </Button>
           <DrawerClose asChild>
-            <Button variant="outline" disabled={loading}>
+            <Button
+              variant="outline"
+              size="touch"
+              className="mt-2"
+              disabled={loading}
+            >
               Abbrechen
             </Button>
           </DrawerClose>

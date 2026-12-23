@@ -7,6 +7,7 @@ import type { Vorgang } from '@/hooks/use-vorgang'
 import { AbschlussContainer } from '../AbschlussContainer'
 import { AbschlussHeader } from '../AbschlussHeader'
 import { AbschlussLeer } from '../AbschlussLeer'
+import { BLATT_FUSS } from '../blattFuss'
 import { KommentarField } from '../CommentField'
 import { GesamtZeile } from '../GesamtZeile'
 import type { ReceiptPosition } from '../Receipt'
@@ -84,13 +85,18 @@ export function BestellungAbschluss(props: BestellungAbschlussProps) {
           </>
         )}
       </DrawerBody>
-      <DrawerFooter className="mx-auto w-full max-w-sm">
+      <DrawerFooter
+        className={
+          props.variant === 'sheet' ? BLATT_FUSS : 'mx-auto w-full max-w-sm'
+        }
+      >
         <GesamtZeile label="Gesamt" betrag={props.totalCents} />
         <VersuchsMeldung
           fehler={fehler}
           hinweis={versuchsHinweis(props.vorgang)}
         />
         <Button
+          size="abschluss"
           disabled={loading || (noPositionenSelected && frei)}
           onClick={() => {
             void onSubmit()
@@ -100,7 +106,12 @@ export function BestellungAbschluss(props: BestellungAbschlussProps) {
         </Button>
         {props.variant === 'sheet' && (
           <DrawerClose asChild>
-            <Button variant="outline" disabled={loading}>
+            <Button
+              variant="outline"
+              size="touch"
+              className="mt-2"
+              disabled={loading}
+            >
               Abbrechen
             </Button>
           </DrawerClose>
@@ -110,7 +121,11 @@ export function BestellungAbschluss(props: BestellungAbschlussProps) {
   )
 
   return (
-    <AbschlussContainer variant={props.variant} pending={loading}>
+    <AbschlussContainer
+      variant={props.variant}
+      pending={loading}
+      sheetClassName="flach:max-h-dvh"
+    >
       {inhalt}
     </AbschlussContainer>
   )

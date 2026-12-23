@@ -23,11 +23,11 @@ export function ServiceLayout() {
       )}
     >
       <header className="shrink-0 sticky top-0 h-14 border-b bg-background z-40 flex items-center justify-between px-4">
-        <div className="flex items-center gap-2">
+        <div className="flex h-full items-center gap-2">
           {onTableDetail ? (
             <Link
               to="/service/tische"
-              className="flex items-center gap-1 text-sm font-medium"
+              className="-ml-4 flex h-full items-center gap-1 px-4 text-sm font-medium"
             >
               <ChevronLeft className="h-4 w-4" />
               Tische

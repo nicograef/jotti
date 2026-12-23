@@ -9,13 +9,14 @@ import type { VorgangsZustand } from '@/hooks/use-vorgang'
 import type { BackendError } from '@/lib/Backend'
 import { getActionErrorMessage } from '@/lib/errorMessages'
 import type { Produkt } from '@/lib/produktSchemas'
-import { cn, formatEuro } from '@/lib/utils'
+import { formatEuro } from '@/lib/utils'
 
 import { AbschlussContainer } from '../AbschlussContainer'
 import { AbschlussFehler } from '../AbschlussFehler'
 import { AbschlussHeader } from '../AbschlussHeader'
 import { AbschlussLeer } from '../AbschlussLeer'
 import { AufklappZeile } from '../AufklappZeile'
+import { BLATT_FUSS } from '../blattFuss'
 import { KommentarField } from '../CommentField'
 import { pfandBackend } from '../pfand/hooks'
 import { PfandAbschnitt } from '../pfand/PfandAbschnitt'
@@ -436,15 +437,14 @@ export function KassierAbschluss(props: KassierAbschlussProps) {
         gesperrt={loading || gesperrt}
       />
       <DrawerFooter
-        className={cn(
-          'mx-auto w-full max-w-sm',
-          props.variant === 'sheet' &&
-            'flach:grid flach:grid-cols-2 flach:py-2 flach:[&>[role=alert]]:col-span-2',
-        )}
+        className={
+          props.variant === 'sheet' ? BLATT_FUSS : 'mx-auto w-full max-w-sm'
+        }
       >
         {props.variant === 'spalte' && props.spaltenFuss}
         <AbschlussFehler text={fehler} />
         <Button
+          size="abschluss"
           disabled={loading || nichtsZuTun}
           onClick={() => {
             void absenden()
@@ -455,7 +455,12 @@ export function KassierAbschluss(props: KassierAbschlussProps) {
         </Button>
         {props.variant === 'sheet' && (
           <DrawerClose asChild>
-            <Button variant="outline" disabled={loading}>
+            <Button
+              variant="outline"
+              size="touch"
+              className="mt-2"
+              disabled={loading}
+            >
               Abbrechen
             </Button>
           </DrawerClose>

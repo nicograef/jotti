@@ -26,9 +26,9 @@ export function VorgangStornoDrawer({
       {...rest}
       positionen={offenePositionen}
       kopf={
-        <DrawerHeader className="mx-auto w-full max-w-sm">
+        <DrawerHeader className="mx-auto w-full max-w-sm flach:py-2">
           <DrawerTitle>{bezeichnung} stornieren</DrawerTitle>
-          <DrawerDescription>
+          <DrawerDescription className="flach:sr-only">
             Die zu stornierenden Positionen auswählen.
           </DrawerDescription>
         </DrawerHeader>

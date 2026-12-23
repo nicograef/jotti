@@ -50,10 +50,13 @@ export function UserDropdown() {
           <span className="sr-only">Benutzermenü</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="end" className="w-auto min-w-[220px]">
         {AuthSingleton.isAdmin && !location.pathname.startsWith('/admin') && (
           <>
-            <DropdownMenuItem onClick={() => void navigate('/admin')}>
+            <DropdownMenuItem
+              className="h-12"
+              onClick={() => void navigate('/admin')}
+            >
               <LayoutDashboard className="mr-2 h-4 w-4" />
               Verwaltung
             </DropdownMenuItem>
@@ -62,7 +65,10 @@ export function UserDropdown() {
         )}
         {moduswechsel && (
           <>
-            <DropdownMenuItem onClick={() => void navigate(moduswechsel.ziel)}>
+            <DropdownMenuItem
+              className="h-12"
+              onClick={() => void navigate(moduswechsel.ziel)}
+            >
               <ArrowRightLeft className="mr-2 h-4 w-4" />
               {moduswechsel.label}
             </DropdownMenuItem>
@@ -70,6 +76,7 @@ export function UserDropdown() {
           </>
         )}
         <DropdownMenuItem
+          className="h-12"
           onClick={() => {
             setTheme(isDark ? 'light' : 'dark')
           }}
@@ -82,7 +89,7 @@ export function UserDropdown() {
           {isDark ? 'Hell' : 'Dunkel'}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={logout}>
+        <DropdownMenuItem className="h-12" onClick={logout}>
           <LogOut className="mr-2 h-4 w-4" />
           Abmelden
         </DropdownMenuItem>

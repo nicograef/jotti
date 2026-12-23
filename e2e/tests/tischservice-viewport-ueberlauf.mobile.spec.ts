@@ -4,21 +4,26 @@ import { anmelden } from '../support/anmelden'
 import { resetAndSeed } from '../support/seed'
 import {
   nimmLangeBestellungAuf,
+  oeffneHistorienDetail,
   oeffneTisch,
   waehleVariante,
 } from '../support/servicekraft'
-import { erwarteKeinenHorizontalenUeberlauf } from '../support/viewport'
+import {
+  erwarteKeinenHorizontalenUeberlauf,
+  erwarteTouchGroessen,
+} from '../support/viewport'
 
 // Viewport-Regression der Servicekraft-Listen. Ihre Grids setzen Spalten erst am
 // Breakpoint (lg/2xl). Ohne Basis-Track `grid-cols-1` sizen die impliziten Tracks
 // am Handy auf max-content, und lange, nicht umbrechende Inhalte sprengen die
 // Seitenbreite. `grid-cols-1` (= `minmax(0,1fr)`) deckelt den Track auf die
-// Containerbreite. Der Test misst je Screen den horizontalen Überlauf bei 390 px.
+// Containerbreite. Der Test misst je Screen den horizontalen Überlauf bei 390 px und
+// dabei auch die Größe jedes Bedienelements.
 
 // Schmaler Hochkant-Viewport (390 px), enger als der Pixel-7-Default.
 test.use({ viewport: { width: 390, height: 844 } })
 
-test.describe('Kein horizontaler Überlauf der Servicekraft-Screens bei 390px', () => {
+test.describe('Servicekraft-Screens bei 390px: kein Überlauf, fingergroße Bedienung', () => {
   test('Tischauswahl, Kassieren und Historie bleiben in der Viewport-Breite', async ({
     page,
     request,
@@ -40,6 +45,7 @@ test.describe('Kein horizontaler Überlauf der Servicekraft-Screens bei 390px', 
     // Seitenbreite.
     await expect(page.getByText('Fr: Schnitzel mit Pommes')).toBeVisible()
     await erwarteKeinenHorizontalenUeberlauf(page, 'Bestellen')
+    await erwarteTouchGroessen(page, 'Bestellen')
 
     await nimmLangeBestellungAuf(page)
 
@@ -47,11 +53,13 @@ test.describe('Kein horizontaler Überlauf der Servicekraft-Screens bei 390px', 
     await page.getByRole('tab', { name: 'Kassieren' }).click()
     await expect(page.getByText('Bratwurst Normal').first()).toBeVisible()
     await erwarteKeinenHorizontalenUeberlauf(page, 'Kassieren')
+    await erwarteTouchGroessen(page, 'Kassieren')
 
     // Historie-Tab: Historien-Liste (TischHistorie-Grid) gefüllt.
     await page.getByRole('tab', { name: 'Historie' }).click()
     await expect(page.getByRole('button', { name: /Bestellung/ })).toBeVisible()
     await erwarteKeinenHorizontalenUeberlauf(page, 'Historie')
+    await erwarteTouchGroessen(page, 'Historie')
 
     // Tischauswahl: das Kachelraster am schmalen Viewport. Der zuvor bestellte
     // Tisch steht vorn.
@@ -60,6 +68,7 @@ test.describe('Kein horizontaler Überlauf der Servicekraft-Screens bei 390px', 
       page.getByRole('button', { name: /^Tisch 3, .*von dir$/ }),
     ).toBeVisible()
     await erwarteKeinenHorizontalenUeberlauf(page, 'Tischauswahl')
+    await erwarteTouchGroessen(page, 'Tischauswahl')
   })
 
   test('Direktverkauf-Historie bleibt in der Viewport-Breite', async ({
@@ -73,6 +82,7 @@ test.describe('Kein horizontaler Überlauf der Servicekraft-Screens bei 390px', 
     // Positions-Zusammenfassung der Historien-Zeile wird dadurch lang.
     await page.goto('/service/direktverkauf')
     await expect(page.getByRole('tab', { name: 'Verkaufen' })).toBeVisible()
+    await erwarteTouchGroessen(page, 'Direktverkauf')
     await waehleVariante(page, 'Festbändchen', 'Erwachsene')
     await waehleVariante(page, 'Festbändchen', 'Kinder')
     await page.getByRole('button', { name: /Kassieren.*8,00/ }).click()
@@ -89,5 +99,96 @@ test.describe('Kein horizontaler Überlauf der Servicekraft-Screens bei 390px', 
       page.getByRole('button', { name: /Verkauf.*8,00/ }),
     ).toBeVisible()
     await erwarteKeinenHorizontalenUeberlauf(page, 'Direktverkauf-Historie')
+    await erwarteTouchGroessen(page, 'Direktverkauf-Historie')
+  })
+  test('Offene Blätter und Menüs halten Fingergröße', async ({
+    page,
+    request,
+  }) => {
+    const zugangsdaten = await resetAndSeed(request)
+    await anmelden(page, zugangsdaten.serviceleitung)
+    const blatt = page.getByRole('dialog')
+    const pruefeBlatt = async (screen: string) => {
+      await expect(blatt).toBeVisible()
+      await erwarteKeinenHorizontalenUeberlauf(page, screen)
+      await erwarteTouchGroessen(page, screen)
+    }
+    const schliesse = async (name: string) => {
+      await blatt.getByRole('button', { name, exact: true }).click()
+      await expect(blatt).toHaveCount(0)
+    }
+
+    await oeffneTisch(page, 'Tisch 3')
+    await page.getByRole('button', { name: 'Benutzermenü' }).click()
+    const wechsel = page.getByRole('menuitem', {
+      name: 'Zu Direktverkauf wechseln',
+    })
+    await expect(wechsel).toBeVisible()
+    await erwarteTouchGroessen(page, 'Benutzermenü')
+    expect(
+      await wechsel.evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBe(0)
+    await page.keyboard.press('Escape')
+
+    await waehleVariante(page, 'Bratwurst', 'Normal')
+    await page.getByRole('button', { name: /Bestellung überprüfen/ }).click()
+    await blatt.getByRole('button', { name: 'Kommentar', exact: true }).click()
+    await pruefeBlatt('Bestellblatt')
+    await blatt.getByRole('button', { name: 'Bestellung aufnehmen' }).click()
+    await expect(blatt).toHaveCount(0)
+
+    await page.getByRole('tab', { name: 'Kassieren' }).click()
+    await page.getByRole('button', { name: 'Pfand zurück' }).click()
+    await pruefeBlatt('Pfandblatt')
+    await schliesse('Abbrechen')
+    await page.getByRole('button', { name: /^Alles kassieren/ }).click()
+    await blatt.getByRole('button', { name: 'Trinkgeld' }).click()
+    await blatt.getByRole('button', { name: 'Anderer …' }).click()
+    await blatt.getByRole('button', { name: 'Pfand zurücknehmen' }).click()
+    await pruefeBlatt('Zahlungsblatt')
+    await schliesse('Abbrechen')
+
+    await page.getByRole('tab', { name: 'Historie' }).click()
+    await oeffneHistorienDetail(page, /Bestellung/)
+    await pruefeBlatt('Historien-Detail')
+    await blatt.getByRole('button', { name: /Umbuchen/ }).click()
+    await expect(blatt.getByRole('combobox')).toBeVisible()
+    await pruefeBlatt('Umbuchungsblatt')
+    await schliesse('Abbrechen')
+    await oeffneHistorienDetail(page, /Bestellung/)
+    await blatt.getByRole('button', { name: /Stornieren…/ }).click()
+    await expect(
+      blatt.getByRole('button', { name: 'Stornierung erteilen' }),
+    ).toBeVisible()
+    await pruefeBlatt('Stornoblatt')
+    await schliesse('Abbrechen')
+
+    await page.goto('/service/direktverkauf')
+    await waehleVariante(page, 'Festbändchen', 'Erwachsene')
+    await waehleVariante(page, 'Festbändchen', 'Kinder')
+    await erwarteTouchGroessen(page, 'Direktverkauf mit Korb')
+    await page.getByRole('button', { name: /Kassieren/ }).click()
+    await blatt
+      .getByRole('button', { name: 'Kommentar', exact: true })
+      .first()
+      .click()
+    await pruefeBlatt('Verkaufsblatt')
+    await blatt.getByRole('button', { name: 'Verkauf abschließen' }).click()
+    await expect(page.getByText('Verkauf abgeschlossen.')).toBeVisible()
+    await page.getByRole('tab', { name: 'Historie' }).click()
+    await oeffneHistorienDetail(page, /Verkauf.*8,00/)
+    await blatt.getByRole('button', { name: /Stornieren…/ }).click()
+    await blatt
+      .getByRole('button', { name: /hinzufügen$/ })
+      .first()
+      .click()
+    await blatt.getByPlaceholder('Kommentar (erforderlich)').fill('Rückgabe')
+    await blatt.getByRole('button', { name: 'Stornierung erteilen' }).click()
+    await expect(blatt).toHaveCount(0)
+    await oeffneHistorienDetail(page, /Verkauf.*8,00/)
+    await expect(
+      blatt.getByRole('button', { name: 'Stornobeleg drucken' }),
+    ).toBeVisible()
+    await pruefeBlatt('Verkaufs-Detail')
   })
 })

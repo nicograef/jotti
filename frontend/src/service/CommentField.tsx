@@ -91,7 +91,7 @@ export function KommentarField({
   return (
     <Field>
       <Textarea
-        className="resize-none"
+        className="resize-none flach:min-h-0 flach:h-12"
         placeholder={
           required ? 'Kommentar (erforderlich)' : 'Kommentar (optional)'
         }
@@ -155,6 +155,8 @@ export function PositionsKommentarFeld({
 
   return (
     <Input
+      // So hoch wie der Knopf „Kommentar", an dessen Stelle es tritt.
+      className="h-12"
       placeholder="Kommentar zur Position"
       aria-label="Kommentar zur Position"
       defaultValue={defaultValue}

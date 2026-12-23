@@ -34,6 +34,7 @@ export function PfandrueckgabenAbschnitt({
   if (isLoadingError) {
     return (
       <LadefehlerAlert
+        touch
         titel="Pfandrückgaben konnten nicht geladen werden"
         onErneutVersuchen={() => {
           void refetch()

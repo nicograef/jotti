@@ -398,6 +398,7 @@ function Details({
               {onUmbuchen && (
                 <Button
                   variant="outline"
+                  size="touch"
                   className="flex-1"
                   onClick={onUmbuchen}
                 >
@@ -407,6 +408,7 @@ function Details({
               {onStornieren && (
                 <Button
                   variant="outline"
+                  size="touch"
                   className="flex-1 border-destructive/40 text-destructive"
                   onClick={onStornieren}
                 >
@@ -417,6 +419,7 @@ function Details({
           )}
           {primaryAction && (
             <Button
+              size="touch"
               onClick={primaryAction.onAction}
               disabled={primaryAction.loading}
             >
@@ -424,7 +427,11 @@ function Details({
             </Button>
           )}
           <DrawerClose asChild>
-            <Button variant="outline" disabled={primaryAction?.loading}>
+            <Button
+              variant="outline"
+              size="touch"
+              disabled={primaryAction?.loading}
+            >
               Schließen
             </Button>
           </DrawerClose>

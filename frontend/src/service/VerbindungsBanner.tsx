@@ -75,6 +75,7 @@ export function VerbindungsBanner() {
       </span>
       <Button
         variant="outline"
+        className="h-11"
         disabled={laedt}
         onClick={() => {
           void neuLaden()

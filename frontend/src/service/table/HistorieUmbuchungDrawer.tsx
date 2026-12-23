@@ -17,6 +17,7 @@ import { useOffenerVorgang } from '@/hooks/use-offener-vorgang'
 
 import { AbschlussFehler } from '../AbschlussFehler'
 import { ActionHint } from '../ActionHint'
+import { BLATT_FUSS } from '../blattFuss'
 import { KommentarField } from '../CommentField'
 import {
   calculateTotalPrice,
@@ -133,7 +134,7 @@ export function HistorieUmbuchungDrawer({
         if (!isOpen) onClose()
       }}
     >
-      <DrawerContent pending={loading}>
+      <DrawerContent pending={loading} className="flach:max-h-dvh">
         <QuelleDrawerHeader quelle={quelle}>
           Positionen auswählen und auf einen Ziel-Tisch umbuchen.
         </QuelleDrawerHeader>
@@ -160,7 +161,7 @@ export function HistorieUmbuchungDrawer({
             />
           </div>
         </DrawerBody>
-        <DrawerFooter className="mx-auto w-full max-w-sm">
+        <DrawerFooter className={BLATT_FUSS}>
           {!noPositionenSelected && (
             <GesamtZeile label="Umbuchung gesamt" betrag={totalPrice} />
           )}
@@ -170,6 +171,7 @@ export function HistorieUmbuchungDrawer({
                 sich der Ladefehler als „kein Ziel-Tisch vorhanden". */}
             {tischeError ? (
               <LadefehlerAlert
+                touch
                 titel="Ziel-Tische konnten nicht geladen werden"
                 onErneutVersuchen={() => {
                   void reloadTische()
@@ -177,7 +179,7 @@ export function HistorieUmbuchungDrawer({
               />
             ) : (
               <NativeSelect
-                className="w-full"
+                className="w-full [&>select]:h-11"
                 value={zielTischId === null ? '' : String(zielTischId)}
                 onChange={(event) => {
                   setZielTischId(Number(event.target.value))
@@ -203,6 +205,7 @@ export function HistorieUmbuchungDrawer({
           <ActionHint reason={disabledReason} />
           <AbschlussFehler text={fehler} />
           <Button
+            size="abschluss"
             disabled={loading || noPositionenSelected || zielTischId === null}
             onClick={() => {
               void onSubmit()
@@ -211,7 +214,12 @@ export function HistorieUmbuchungDrawer({
             {loading ? <Spinner /> : null} Umbuchung ausführen
           </Button>
           <DrawerClose asChild>
-            <Button variant="outline" disabled={loading}>
+            <Button
+              variant="outline"
+              size="touch"
+              className="mt-2"
+              disabled={loading}
+            >
               Abbrechen
             </Button>
           </DrawerClose>

@@ -189,6 +189,7 @@ function TischSeite({ tischId }: { tischId: number }) {
   if (stateError || historieError) {
     return (
       <LadefehlerAlert
+        touch
         titel="Tischdaten konnten nicht geladen werden"
         onErneutVersuchen={reload}
       />
@@ -250,7 +251,7 @@ function TischSeite({ tischId }: { tischId: number }) {
   )
 
   const tabsList = (
-    <TabsList className="h-10 w-full">
+    <TabsList size="touch" className="w-full">
       <TabsTrigger value="order" className="flex-1" disabled={tabsLocked}>
         Bestellen
       </TabsTrigger>
@@ -269,6 +270,7 @@ function TischSeite({ tischId }: { tischId: number }) {
     !stateLoading &&
     (produkteError ? (
       <LadefehlerAlert
+        touch
         titel="Produkte konnten nicht geladen werden"
         onErneutVersuchen={() => {
           void reloadProdukte()

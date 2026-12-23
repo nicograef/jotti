@@ -60,7 +60,7 @@ export function AlleAuswaehlenButton({
           steuerung.setAll({ ...steuerung.mengen, ...toMengen(positionen) })
         }
       }}
-      className="flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-primary/50 bg-primary/5 px-4 text-sm font-medium text-primary"
+      className="flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-primary/50 bg-primary/5 px-4 text-sm font-medium text-primary"
     >
       <CircleCheck className="size-5" />
       {alleVollAusgewaehlt

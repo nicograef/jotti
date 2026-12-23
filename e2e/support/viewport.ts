@@ -127,3 +127,46 @@ export async function zeilenGeometrie(
   )
   return { folgeZeileY, nameBreite }
 }
+
+const TOUCH_MINDESTMASS_PX = 44
+
+// Misst jedes sichtbare Bedienelement, auch gesperrte. Hinter einem offenen Blatt
+// zählt nichts: Radix setzt dort aria-hidden. Laufende Animationen skalieren die
+// Maße, deshalb wartet die Messung sie ab.
+export async function erwarteTouchGroessen(
+  page: Page,
+  screen: string,
+): Promise<void> {
+  const { gemessen, zuKlein } = await page.evaluate(async (mindestmass) => {
+    await Promise.allSettled(
+      document.getAnimations().map((animation) => animation.finished),
+    )
+    const elemente = [
+      ...document.querySelectorAll<HTMLElement>(
+        'button, a[href], input, select, textarea, [role="tab"], [role="menuitem"]',
+      ),
+    ].filter(
+      (element) =>
+        element.checkVisibility({ visibilityProperty: true }) &&
+        element.closest('[aria-hidden="true"], [inert]') === null,
+    )
+    return {
+      gemessen: elemente.length,
+      zuKlein: elemente.flatMap((element) => {
+        const { width, height } = element.getBoundingClientRect()
+        // Ein Zehntel Toleranz für Subpixel.
+        if (Math.min(width, height) >= mindestmass - 0.1) return []
+        const name =
+          element.getAttribute('aria-label') ??
+          (element.textContent.trim() || element.getAttribute('placeholder'))
+        return [
+          `${element.tagName.toLowerCase()} „${name ?? element.id}": ${width.toFixed(1)} × ${height.toFixed(1)} px`,
+        ]
+      }),
+    }
+  }, TOUCH_MINDESTMASS_PX)
+  expect(gemessen, `${screen}: kein Bedienelement gefunden`).toBeGreaterThan(0)
+  expect
+    .soft(zuKlein, `${screen}: unter ${TOUCH_MINDESTMASS_PX.toString()} px`)
+    .toEqual([])
+}

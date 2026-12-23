@@ -32,7 +32,7 @@ export function AufklappZeile({
 
   if (offen) {
     return (
-      <div className="flex h-11 items-center justify-between gap-3 text-sm font-semibold">
+      <div className="flex h-12 items-center justify-between gap-3 text-sm font-semibold">
         <h3
           ref={ueberschriftRef}
           id={id}
@@ -49,7 +49,8 @@ export function AufklappZeile({
   return (
     <Button
       variant="outline"
-      className="h-11 w-full justify-between px-3"
+      size="touch"
+      className="w-full justify-between px-3"
       onClick={onOeffnen}
     >
       {label}

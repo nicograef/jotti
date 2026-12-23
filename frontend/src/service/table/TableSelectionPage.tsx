@@ -53,6 +53,7 @@ export function TableSelectionPage() {
   if (tischeError) {
     return (
       <LadefehlerAlert
+        touch
         titel="Tische konnten nicht geladen werden"
         onErneutVersuchen={reload}
       />
@@ -63,6 +64,7 @@ export function TableSelectionPage() {
     <>
       {uebersichtError ? (
         <LadefehlerAlert
+          touch
           className="my-4"
           titel="Deine Übersicht konnte nicht geladen werden"
           onErneutVersuchen={reload}

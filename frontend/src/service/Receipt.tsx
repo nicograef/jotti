@@ -78,8 +78,8 @@ function PositionsKommentar({
     return (
       <Button
         variant="link"
-        size="sm"
-        className="h-auto px-0"
+        size="touch"
+        className="px-0"
         onClick={() => {
           setGeoeffnet(true)
         }}
@@ -90,7 +90,7 @@ function PositionsKommentar({
   }
 
   return (
-    <div className="pt-1">
+    <div>
       <PositionsKommentarFeld
         defaultValue={position.kommentar ?? ''}
         autoFocus={geoeffnet}

@@ -54,7 +54,7 @@ export function BarzahlungFelder({
           id="erhalten"
           value={erhaltenEuro}
           onValueChange={onErhaltenEuroChange}
-          className="w-28"
+          className="h-11 w-28"
         />
       </div>
       <div className="flex items-baseline justify-between">

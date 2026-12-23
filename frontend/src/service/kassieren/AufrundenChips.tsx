@@ -73,7 +73,7 @@ export function AufrundenChips(props: AufrundenChipsProps) {
             id="zielbetrag"
             value={props.zielbetragEuro}
             onValueChange={props.onZielbetragEuroChange}
-            className="w-28"
+            className="h-11 w-28"
           />
         </div>
       )}

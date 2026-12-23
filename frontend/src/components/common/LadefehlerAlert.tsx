@@ -7,6 +7,8 @@ interface LadefehlerAlertProps {
   titel: string
   onErneutVersuchen: () => void
   className?: string
+  // Fingergroßer Knopf im Service.
+  touch?: boolean
 }
 
 // Für eine fehlgeschlagene Query, deren leerer Standardzustand irreführend wäre
@@ -15,6 +17,7 @@ export function LadefehlerAlert({
   titel,
   onErneutVersuchen,
   className,
+  touch = false,
 }: LadefehlerAlertProps) {
   return (
     <Alert variant="destructive" className={className}>
@@ -22,7 +25,11 @@ export function LadefehlerAlert({
       <AlertTitle>{titel}</AlertTitle>
       <AlertDescription>
         <p>Bitte die Verbindung prüfen und erneut versuchen.</p>
-        <Button variant="outline" size="sm" onClick={onErneutVersuchen}>
+        <Button
+          variant="outline"
+          size={touch ? 'touch' : 'sm'}
+          onClick={onErneutVersuchen}
+        >
           Erneut versuchen
         </Button>
       </AlertDescription>
