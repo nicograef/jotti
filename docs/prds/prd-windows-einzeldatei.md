@@ -22,10 +22,10 @@ Mehr braucht der Kassenrechner nicht: kein Docker Desktop, kein ZIP, keine Hilfs
 
 - SmartScreen und UAC bestätigt der Verein wie heute einmal.
 - Der erste Doppelklick richtet jotti ein, gibt die Firewall frei und startet die Kasse.
-- Die Startkonsole zeigt den Anmelde-Code für den Admin und die Status-Seite.
-- Status-Seite, grüne Adresse, Fallback-Adresse und QR-Code bleiben, wie sie sind.
+- Danach öffnet sich die Status-Seite im Browser. Sie zeigt den Anmelde-Code und führt mit „jotti einrichten" zum ersten Passwort.
+- Grüne Adresse, Fallback-Adresse und QR-Code bleiben, wie sie sind; neu auf der Status-Seite sind Anmelde-Code und „jotti einrichten".
 - Das Fenster darf danach zu; jotti läuft weiter, bis jemand es beendet.
-- Ein Doppelklick bei laufendem jotti zeigt den Status und bietet „Beenden", „Backup zurückspielen" und „Entfernen".
+- Ein weiterer Doppelklick zeigt den Status und bietet „Beenden", „Admin-Passwort zurücksetzen", „Backup zurückspielen", „Daten sichern" und „Entfernen".
 - Der Bondruck ist eingebaut; ein zweites Programm für das Relay entfällt.
 - Für ein Update lädt der Verein die nächste `jotti.exe` und doppelklickt sie; jotti sichert vorher die Daten.
 - Läuft auf dem Rechner schon eine Docker-Installation, bietet der erste Start die Übernahme an.
@@ -74,17 +74,17 @@ Gewählt ist A; der Owner hat eingebettetes Postgres entschieden.
 Die Einzeldatei ist ein Go-Programm für Windows, das alle Teile von heute in sich trägt.
 Sie läuft auf Windows 10 22H2 und Windows 11, nur auf x64.
 
-| Teil                   | Herkunft                                                     | Laufform in der Einzeldatei                                              |
-| ---------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------ |
-| Aufsicht und Bedienung | Windows-Starter mit seiner reinen Logik                      | Konsole beim Doppelklick, Windows-Dienst im Betrieb                      |
-| Postgres 17            | offizielle Windows-Binaries von Server, initdb und pg_dump   | Teilprozess des Dienstes, lauscht nur auf Loopback                       |
-| Migrationen            | dieselben Migrationsdateien wie im Migrate-Image             | golang-migrate als Bibliothek, vor dem Backend-Start                     |
-| Backend                | unverändertes Backend-Modul                                  | im Prozess, lauscht nur auf Loopback                                     |
-| TSE-Signatur-Worker    | Teil des Backends                                            | unverändert, der Advisory Lock funktioniert wie im Container             |
-| Caddy                  | dieselben Plugins wie das Proxy-Image (acme-dns, Rate-Limit) | als Go-Bibliothek im Prozess, Konfiguration aus derselben Erzeugung      |
-| App-Build              | derselbe statische Build wie im Proxy-Image                  | beim Einrichten in den Programmordner entpackt, Caddy liefert ihn aus    |
-| Status-Seite           | LAN-Modus des Reverse-Proxy-Programms                        | unverändert auf Loopback-Port 8484                                       |
-| Print-Relay            | Relay-Programm                                               | im Prozess, Token automatisch, Transport weiter über die Relay-Endpunkte |
+| Teil                   | Herkunft                                                                     | Laufform in der Einzeldatei                                              |
+| ---------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Aufsicht und Bedienung | Windows-Starter mit seiner reinen Logik                                      | Konsole beim Doppelklick, Windows-Dienst im Betrieb                      |
+| Postgres 17            | offizielle Windows-Binaries von Server, initdb und pg_dump                   | Teilprozess des Dienstes, lauscht nur auf Loopback                       |
+| Migrationen            | dieselben Migrationsdateien wie im Migrate-Image                             | golang-migrate als Bibliothek, vor dem Backend-Start                     |
+| Backend                | Backend-Modul, dazu Zurücksetzen eines Admins und Übergabe des Anmelde-Codes | im Prozess, lauscht nur auf Loopback                                     |
+| TSE-Signatur-Worker    | Teil des Backends                                                            | unverändert, der Advisory Lock funktioniert wie im Container             |
+| Caddy                  | dieselben Plugins wie das Proxy-Image (acme-dns, Rate-Limit)                 | als Go-Bibliothek im Prozess, Konfiguration aus derselben Erzeugung      |
+| App-Build              | derselbe statische Build wie im Proxy-Image                                  | beim Einrichten in den Programmordner entpackt, Caddy liefert ihn aus    |
+| Status-Seite           | LAN-Modus des Reverse-Proxy-Programms                                        | auf Loopback-Port 8484, zusätzlich mit Anmelde-Code und Einrichtungslink |
+| Print-Relay            | Relay-Programm                                                               | im Prozess, Token automatisch, Transport weiter über die Relay-Endpunkte |
 
 - Das Backend bietet seinen Start als aufrufbare Funktion an; das Container-Binary ruft dieselbe Funktion.
 - Die Einzeldatei setzt die Konfiguration im Prozess statt über Umgebungsvariablen aus Compose.
@@ -121,16 +121,18 @@ Sie läuft auf Windows 10 22H2 und Windows 11, nur auf x64.
 
 ### Dienst und Bedienung
 
-Aus dem Starter wird die Einzeldatei selbst; ihr Manifest verlangt wie heute Administratorrechte.
+Aus dem Starter wird die Einzeldatei selbst.
+Die Konsole holt sich die Administratorrechte beim Start per UAC-Abfrage, der Dienst läuft ohne sie.
 
 - Erster Doppelklick: kopiert sich in den Programmordner, entpackt die Teile, registriert den Dienst „jotti".
-- Danach setzt sie die Firewall-Regel, startet den Dienst, wartet auf Gesundheit und zeigt Anmelde-Code und Status-Seite.
-- Den Anmelde-Code liest die Konsole aus dem Dienst-Log seit dem aktuellen Dienststart, wie heute aus dem Container-Log.
+- Danach setzt sie die Firewall-Regel, startet den Dienst, wartet auf Gesundheit und öffnet die Status-Seite im Browser.
+- Die Status-Seite zeigt den Anmelde-Code, solange der Admin kein Passwort hat; sie ist nur am Kassenrechner erreichbar.
+- Ein vergessenes Passwort des letzten Admins setzt das Menü der Konsole zurück.
 - Der Dienst startet manuell, nicht beim Hochfahren; ein Vereinsrechner dient im Alltag anderen Zwecken.
 - Der Dienst überwacht den Postgres-Teilprozess und startet ihn bei einem Absturz neu.
 - Beim Beenden hält er zuerst Relay und Backend an und fährt danach Postgres sauber herunter.
 - Logs schreibt der Dienst rotierend ins Datenverzeichnis.
-- Doppelklick bei laufendem Dienst: Status, dann „Beenden", „Backup zurückspielen", „Entfernen" oder Fenster schließen.
+- Weiterer Doppelklick, auch bei gestopptem Dienst: Status, dann Beenden oder Starten, „Admin-Passwort zurücksetzen", „Backup zurückspielen", „Daten sichern", „Entfernen".
 - Es gibt kein Tray-Symbol und keinen grafischen Installer; Konsole und Status-Seite reichen.
 - Die reine Starter-Logik bleibt: Versionsvergleich, Downgrade-Sperre, Backup-Rotation, Port-Prüfung, LAN-IP, Geheimnisse, Admin-Marker.
 - Docker-Prüfung, Compose-Aufrufe und Volume-Zugriffe entfallen bis auf das Lesen bei der Übernahme.
@@ -141,54 +143,60 @@ Aus dem Starter wird die Einzeldatei selbst; ihr Manifest verlangt wie heute Adm
 - Vor jeder Migration zieht sie mit pg_dump ein Backup ins Datenverzeichnis und behält die letzten fünf.
 - Ein fehlgeschlagenes Backup bricht das Update ab, wie heute.
 - Der Programmordner behält die aktuelle und die vorige Version.
-- „Backup zurückspielen" legt einen leeren Cluster an, spielt das jüngste Backup ein und startet die Version, die es schrieb.
+- „Backup zurückspielen" legt einen leeren Cluster an und spielt das gewählte Backup ein.
+- Das geht auch vom USB-Stick auf einem neuen Rechner und mit einer `.sql`-Datei aus der Docker-Zeit.
+- Wird eine neue Version nicht gesund, spielt jotti das Backup selbst zurück und startet die vorige Version.
 - Die Downgrade-Sperre folgt dem zurückgespielten Stand.
 - Der Update-Hinweis nach dem Start bleibt ein reiner Hinweis; eine laufende Kasse aktualisiert sich nie selbst.
 - „Entfernen" löscht Dienst, Firewall-Regel und Programmordner, nie das Datenverzeichnis, und sagt das ausdrücklich.
 - Das Archiv für die zehn Jahre nach § 147 AO bleibt der DSFinV-K-Export je Kassensitzung.
-- Die Datenbank-Backups bleiben Sicherheitsnetz; außer Haus kopiert sie der Verein wie heute selbst.
+- Die Datenbank-Backups bleiben Sicherheitsnetz; der Menüpunkt „Daten sichern" schreibt eine Kopie auf den USB-Stick.
 
 ### Übernahme einer Docker-Installation
 
 - Der erste Start erkennt ein vorhandenes Datenvolume der lokalen Docker-Installation und bietet die Übernahme an.
 - Die Übernahme verweigert den Start, solange eine Kassensitzung offen ist; ein Fest zieht nicht mitten im Betrieb um.
-- Sie startet den Postgres-Container, zieht einen Dump und hält den Docker-Stack an.
+- Sie hält den Docker-Stack an und liest die Daten danach direkt aus den Docker-Volumes.
+- Das gelingt auch, wenn die Container schon entfernt sind.
 - Der Dump geht in den eingebetteten Cluster derselben Postgres-Version, also verlustfrei samt Versionstabelle.
 - Install-State, Zertifikatsspeicher und Geheimnisse kommen mit; die grüne Adresse bleibt damit dieselbe.
 - Danach vergleicht sie Schema-Version, Zeilenzahl je Tabelle, höchste Journal-ID und Kassen-Seriennummer.
 - Weicht ein Wert ab, bricht sie ab, verwirft den eingebetteten Cluster und lässt Docker unangetastet.
 - Die Docker-Volumes bleiben in jedem Fall stehen; der Verein löscht Docker Desktop erst, wenn alles läuft.
+- Eine Anleitung für Laien führt durch den Umzug, auf demselben Laptop und auf einen neuen.
 - Die Seriennummer bleibt; eine Abmeldung beim Finanzamt und eine erneute fiskaly-Anbindung entfallen.
 - Offene TSE-Signaturaufträge und Druckaufträge wandern mit ihren Tabellen und laufen danach weiter.
 
 ### Linux und Self-Hosting
 
 - Der Server-Betrieb bleibt Docker Compose mit denselben Images, Skripten und Postgres-Containern.
-- Das Docker-ZIP für Windows läuft nach Stufe 4 noch zwei Releases parallel und entfällt danach.
+- v0.20.0 ist die letzte Version mit dem Docker-ZIP und trägt dieselben Funktionen und Korrekturen wie v1.0.0.
+- Danach entfällt das ZIP. Wer nicht umziehen kann, bleibt bei v0.20.0; Korrekturen dafür gibt es nicht.
 - Mit ihm entfallen Starter, die Release-Compose-Datei und die Windows-Hilfsskripte.
 - `docker-compose.local.yml` bleibt für den LAN-Betrieb unter Linux mit `make local-up`.
-- Das eigenständige Relay bleibt für Server und für Drucker in einem anderen Netz.
+- Das eigenständige Relay bleibt für Server und für Drucker in einem anderen Netz; jeder Release trägt `jotti-relay.exe` als eigene Datei.
 - Die Einzeldatei bekommt einen eigenen Prüf-Job oder tritt der Windows-Matrix bei, wie die Gate-Regel in `AGENTS.md` es verlangt.
 
 ### Build und Release
 
 - Der Release-Workflow baut die Einzeldatei per Cross-Compile, wie heute Starter und Relay.
 - Er lädt die Postgres-Binaries mit festgeschriebener Prüfsumme, wie das Migrate-Image golang-migrate.
-- Die Datei wird geschätzt 60–100 MB groß; Stufe 1 misst das.
+- Die Datei ist 113 MB groß, die Schwelle liegt bei 120 MB. Die CI misst sie bei jedem Lauf des Bereichs.
 - Eine unsignierte Datei, die einen Dienst anlegt und die Firewall öffnet, fällt Virenscannern eher auf.
-- Ob jotti eine Code-Signatur kauft, entscheidet der Owner vor Stufe 5.
+- Smart App Control sperrt eine unsignierte Datei auf manchen Windows-11-Rechnern ganz.
+- Ob jotti eine Code-Signatur kauft, entscheidet der Owner vor v1.0.0.
 
 ### Stufen
 
-| Stufe | Inhalt                                                                                     | Ergebnis                                                    | Schätzung  |
-| ----- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------- | ---------- |
-| 1     | Durchstich: Einzeldatei entpackt Postgres, migriert, startet Backend und App auf localhost | Messwerte zu Größe, Startzeit und Defender; Go oder Abbruch | 1 Woche    |
-| 2     | Caddy im Prozess, grüne Adresse, Fallback, Status-Seite, Firewall                          | Erstinstallation im LAN nutzbar, als Beta                   | 1–2 Wochen |
-| 3     | Dienst, Menü, Update, Backup, Wiederherstellen, Entfernen, Relay im Prozess                | Gleichstand mit dem Docker-Weg für Erstinstallationen       | 2–3 Wochen |
-| 4     | Übernahme einer Docker-Installation mit Abgleich                                           | Bestandsvereine können umziehen                             | 1–2 Wochen |
-| 5     | Leitfaden, Kurzanleitung und Verfahrensdokumentation; Docker-ZIP läuft aus                 | ein Windows-Weg                                             | 1 Woche    |
+| Stufe | Inhalt                                                                                         | Ergebnis                                                    |
+| ----- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| 1     | Durchstich: Einzeldatei entpackt Postgres, migriert, startet Backend und App auf localhost     | Messwerte zu Größe, Startzeit und Defender; Go oder Abbruch |
+| 2     | Caddy im Prozess, grüne Adresse, Fallback, Status-Seite, Firewall                              | Erstinstallation im LAN nutzbar, als Beta                   |
+| 3     | Dienst, Menü, Update, Backup, Wiederherstellen, Entfernen, Relay im Prozess                    | Gleichstand mit dem Docker-Weg für Erstinstallationen       |
+| 4     | Übernahme einer Docker-Installation mit Abgleich                                               | Bestandsvereine können umziehen                             |
+| 5     | Docker-ZIP entfällt; Leitfaden, Handbuch und Verfahrensdokumentation; Signatur und Release-Weg | ein Windows-Weg                                             |
 
-Jede Stufe endet lieferbar; nach Stufe 1 entscheidet der Owner anhand der Messwerte über den Weiterbau.
+Jede Stufe endet lieferbar. Stufe 1 hält ihre Schwellen, der Weiterbau ist frei.
 
 ## Testing Decisions
 
@@ -239,6 +247,6 @@ Entscheidungen des Owners:
 5. Go nach Stufe 1 bei höchstens 120 MB Dateigröße und ohne Quarantäne oder Sperre der unsignierten Datei durch Windows Defender.
 6. Ebenso Bedingung: auf dem CI-Runner höchstens 60 s vom ersten Doppelklick bis zur Anmeldeseite, höchstens 15 s bei späteren Starts.
 7. Die Übernahme einer Docker-Installation wird gebaut.
-8. Das Docker-ZIP läuft nach Stufe 4 noch zwei Releases parallel; danach entfallen es und `docker-compose.release.yml`.
+8. Der Kassenrechner braucht ab v1.0.0 eine einzige Windows-Datei. v0.20.0 ist die letzte Version mit Docker-ZIP; danach entfallen das ZIP und `docker-compose.release.yml`.
 9. Reverse-Proxy-Konfiguration: Der LAN-Modus wird importierbar, der Upstream liegt auf Loopback.
-10. Code-Signatur der Einzeldatei: Kauf oder unsigniert mit SmartScreen-Hinweis entscheidet der Owner vor Stufe 5.
+10. Code-Signatur der Einzeldatei: Kauf oder unsigniert mit SmartScreen-Hinweis entscheidet der Owner vor v1.0.0.
