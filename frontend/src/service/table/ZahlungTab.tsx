@@ -40,8 +40,12 @@ interface ZahlungTabProps {
   // Kassieren-Auswahl (Position-ID → Menge, gedeckelt auf die unbezahlte
   // Menge) samt Kommentar, von TablePage gehoben, damit sie den Tab-Wechsel überlebt.
   vorgang: Vorgang<string>
-  // Die Seite hat einen ungeklärten Versuch als gebucht erkannt und geleert.
-  wohlGebucht: boolean
+  // Der Stand kann eine Buchung noch nicht enthalten: Nichts daraus auf einmal kassieren.
+  ueberholt: boolean
+  // Der Seite, etwa nachdem sie eine schon bezahlte Auswahl geleert hat.
+  hinweis: string | null
+  // Der Server kennt eine der Positionen nicht mehr als offen.
+  onAbgewiesen: () => void
   onErfolg: (nachricht: string) => void
 }
 
@@ -51,7 +55,9 @@ export function ZahlungTab({
   pfandVorgang,
   positionen,
   vorgang,
-  wohlGebucht,
+  ueberholt,
+  hinweis: seitenHinweis,
+  onAbgewiesen,
   onErfolg,
 }: ZahlungTabProps) {
   const isMobile = useIsMobile()
@@ -106,9 +112,7 @@ export function ZahlungTab({
     onErfolg('Pfand ausgezahlt.')
   }
 
-  const hinweis = wohlGebucht
-    ? 'Letzte Zahlung wohl gebucht. Sieh in der Historie nach.'
-    : versuchsHinweis(vorgang, pfandVorgang)
+  const hinweis = seitenHinweis ?? versuchsHinweis(vorgang, pfandVorgang)
 
   const auswahl = (
     <AuswahlSperre
@@ -126,6 +130,7 @@ export function ZahlungTab({
             positionen={positionen}
             steuerung={vorgang.steuerung}
             variante="alle"
+            disabled={ueberholt}
           />
         )}
         {meinePositionen.length > 0 && fremdeGruppen.size > 0 && (
@@ -133,6 +138,7 @@ export function ZahlungTab({
             positionen={meinePositionen}
             steuerung={vorgang.steuerung}
             variante="meine"
+            disabled={ueberholt}
           />
         )}
         {meinePositionen.length > 0 && (
@@ -175,6 +181,7 @@ export function ZahlungTab({
             vorgang={vorgang}
             hinweis={hinweis}
             zahlungKassiert={zahlungKassiert}
+            onAbgewiesen={onAbgewiesen}
             pfandAusgezahlt={pfandAusgezahlt}
           />
         }
@@ -189,6 +196,7 @@ export function ZahlungTab({
         pfandVorgang={pfandVorgang}
         tisch={tisch}
         positionen={positionen}
+        ueberholt={ueberholt}
         positionenToPay={positionenToPay}
         totalCents={auswahlSumme}
         anzahl={auswahlAnzahl}
@@ -196,6 +204,7 @@ export function ZahlungTab({
         vorgang={vorgang}
         hinweis={hinweis}
         zahlungKassiert={zahlungKassiert}
+        onAbgewiesen={onAbgewiesen}
         pfandAusgezahlt={pfandAusgezahlt}
       />
       {auswahl}

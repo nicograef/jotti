@@ -21,11 +21,12 @@ import { ZahlungAbschluss } from './ZahlungAbschluss'
 function ZahlungAbschlussHarness(
   props: Omit<
     ComponentProps<typeof ZahlungAbschluss>,
-    'pfandVorgang' | 'vorgang'
+    'pfandVorgang' | 'vorgang' | 'onAbgewiesen'
   >,
 ) {
   return (
     <ZahlungAbschluss
+      onAbgewiesen={vi.fn<() => void>()}
       {...props}
       vorgang={useVorgang<string>({ art: 'zahlung', tischId: 1 })}
       pfandVorgang={useVorgang<number>({ art: 'pfand', tischId: 1 })}

@@ -9,9 +9,8 @@ interface ErfolgsPopProps {
   onDismiss: () => void
 }
 
-// Das Overlay blockiert bewusst Interaktion, bis es sich schließt: Der
-// nachgelagerte Refetch (onDismiss in TablePage) soll greifen, bevor der nächste
-// Tap ein noch nicht aktualisiertes Bedienelement trifft.
+// Das Overlay blockiert bewusst Interaktion, bis es sich schließt: Der Refetch soll
+// greifen, bevor der nächste Tap ein noch nicht aktualisiertes Bedienelement trifft.
 const OVERLAY_CLASSES =
   'fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-[rgb(0_0_0/0.25)] supports-backdrop-filter:backdrop-blur-[6px]'
 

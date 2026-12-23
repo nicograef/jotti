@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import { useParams } from 'react-router'
 
 import { LadefehlerAlert } from '@/components/common/LadefehlerAlert'
@@ -22,7 +22,7 @@ import { useAktiveProdukte } from '../product/hooks'
 import { dockFreiraum, ServiceDock } from '../ServiceDock'
 import { BestellungTab } from './BestellungTab'
 import { AKTIVE_TISCHE_KEY, useTischHistorie, useTischState } from './hooks'
-import type { UnbezahltePosition } from './Tisch'
+import type { TischSession, UnbezahltePosition } from './Tisch'
 import { TischHistorie } from './TischHistorie'
 import { ZahlungTab } from './ZahlungTab'
 
@@ -86,8 +86,13 @@ function StatusBadgeInhalt({
 function useKassierVorgang(
   tischId: number,
   unbezahlt: UnbezahltePosition[] | null,
+  ueberholt: boolean,
   pfandVorgang: PfandVorgang,
-): { kassieren: Vorgang<string>; wohlGebucht: boolean } {
+): {
+  kassieren: Vorgang<string>
+  hinweis: string | null
+  merkeAbweisung: () => void
+} {
   const unbezahlteMengen = toMengen(unbezahlt ?? [])
   const kassieren = useVorgang<string>(
     { art: 'zahlung', tischId },
@@ -95,8 +100,8 @@ function useKassierVorgang(
   )
 
   // Der useMengen-`max` deckelt nur beim `add`, nicht die gespeicherte Auswahl:
-  // schrumpft die unbezahlte Menge einer ausgewählten Position (z. B. Storno-
-  // Refetch beim Schließen des Erfolgs-Pops), wird sie hier im Render abgeglichen.
+  // schrumpft die unbezahlte Menge einer ausgewählten Position (z. B.
+  // Refetch nach einer Stornierung), wird sie hier im Render abgeglichen.
   // Vor dem Laden sind die unbezahlten Mengen leer; die Auswahl ginge verloren.
   const gedeckelteAuswahl =
     unbezahlt === null
@@ -118,7 +123,84 @@ function useKassierVorgang(
   ) {
     setWohlGebucht(false)
   }
-  return { kassieren, wohlGebucht }
+
+  // Leert der neue Stand die abgewiesene Auswahl, fehlte im Blatt sonst jede Erklärung.
+  const [abgewiesen, setAbgewiesen] = useState(false)
+  const leer = !Object.values(kassieren.steuerung.mengen).some(
+    (menge) => menge > 0,
+  )
+  if (abgewiesen && !ueberholt && gedeckelteAuswahl === null && !leer) {
+    setAbgewiesen(false)
+  }
+
+  const hinweis = wohlGebucht
+    ? 'Letzte Zahlung wohl gebucht. Sieh in der Historie nach.'
+    : abgewiesen && leer
+      ? 'Diese Auswahl ist nicht mehr offen. Sieh in der Historie nach.'
+      : null
+  return {
+    kassieren,
+    hinweis,
+    merkeAbweisung: () => {
+      setAbgewiesen(true)
+    },
+  }
+}
+
+function TischKopf({
+  state,
+  laedt,
+  ueberholt,
+}: {
+  state: TischSession
+  laedt: boolean
+  ueberholt: boolean
+}) {
+  const animierterSaldo = useCountUp(state.saldoCents)
+
+  return (
+    <div className="flex items-start justify-between gap-4">
+      <div>
+        {laedt ? (
+          <Skeleton className="h-7 w-40" />
+        ) : (
+          <>
+            <h1 className="font-heading text-[22px] font-semibold leading-tight">
+              {state.tischName}
+            </h1>
+            <div
+              className="mt-1.5 flex flex-wrap items-center gap-2"
+              style={{ visibility: ueberholt ? 'hidden' : undefined }}
+            >
+              <TischStatusBadge
+                anzahlUnbezahlt={state.unbezahltePositionen.length}
+              />
+              <span className="text-sm text-muted-foreground">
+                {state.anzahlEigeneOffen === 0
+                  ? 'Für dich erledigt'
+                  : 'Für dich noch offen'}
+              </span>
+            </div>
+          </>
+        )}
+      </div>
+      <div className="text-right">
+        <div className="text-[11px] font-medium uppercase tracking-[0.04em] text-muted-foreground">
+          Offen
+        </div>
+        {laedt || ueberholt ? (
+          <Skeleton className="ml-auto h-7 w-20" />
+        ) : (
+          <div
+            data-slot="tisch-saldo"
+            className="text-xl font-bold tabular-nums"
+          >
+            {formatEuro(animierterSaldo)}
+          </div>
+        )}
+      </div>
+    </div>
+  )
 }
 
 // Der key gibt jedem Tisch eigenen Zustand: Korb, Auswahl und Kommentar kommen
@@ -135,6 +217,8 @@ function TischSeite({ tischId }: { tischId: number }) {
     isPending: stateLoading,
     isLoadingError: stateError,
     refetch: reloadState,
+    ueberholt,
+    ladeNachBuchung,
   } = useTischState(tischId)
   const {
     isPending: produkteLoading,
@@ -150,22 +234,24 @@ function TischSeite({ tischId }: { tischId: number }) {
     refetch: reloadHistorie,
   } = useTischHistorie(tischId)
 
-  const animierterSaldo = useCountUp(state.saldoCents)
-
   const queryClient = useQueryClient()
-  const reload = useCallback(() => {
+  const reload = () => {
     void reloadState()
+    void reloadHistorie()
+  }
+
+  const { zeigeErfolg: zeigePop, pop } = useErfolgsPop()
+
+  // Sofort, nicht erst beim Schließen des Pops: Bei schlechtem WLAN stünde der
+  // gebuchte Betrag sonst weiter als offen da.
+  const zeigeErfolg = (nachricht: string) => {
+    ladeNachBuchung()
     void reloadHistorie()
     void queryClient.invalidateQueries({
       queryKey: [PFANDRUECKGABE_HISTORIE_KEY],
     })
-  }, [reloadState, reloadHistorie, queryClient])
-
-  const { zeigeErfolg: zeigePop, pop } = useErfolgsPop(reload)
-
-  // Die Tischübersicht ist hier nicht eingehängt, ihre Abfrage ruht. Ohne `all`
-  // lüde sie erst beim Zurückgehen und verschöbe die Kacheln unter dem Finger.
-  const zeigeErfolg = (nachricht: string) => {
+    // Die Tischübersicht ist hier nicht eingehängt, ihre Abfrage ruht. Ohne `all`
+    // lüde sie erst beim Zurückgehen und verschöbe die Kacheln unter dem Finger.
     void queryClient.invalidateQueries({
       queryKey: [AKTIVE_TISCHE_KEY],
       refetchType: 'all',
@@ -178,9 +264,10 @@ function TischSeite({ tischId }: { tischId: number }) {
   // verlöre sie sonst, und ein Retry nach verlorener Antwort buchte doppelt.
   const bestellung = useVorgang<number>({ art: 'bestellung', tischId })
   const pfandVorgang = useVorgang<number>({ art: 'pfand', tischId })
-  const { kassieren, wohlGebucht } = useKassierVorgang(
+  const { kassieren, hinweis, merkeAbweisung } = useKassierVorgang(
     tischId,
     stateLoading || stateError ? null : state.unbezahltePositionen,
+    ueberholt,
     pfandVorgang,
   )
 
@@ -196,6 +283,11 @@ function TischSeite({ tischId }: { tischId: number }) {
     )
   }
 
+  // „Alles kassieren" soll auch meinen, was ein anderes Handy inzwischen gebucht hat.
+  const beimReiterwechsel = (reiter: string) => {
+    if (reiter === 'payment') void reloadState()
+  }
+
   const tisch = {
     id: state.tischId,
     name: state.tischName,
@@ -203,45 +295,9 @@ function TischSeite({ tischId }: { tischId: number }) {
   }
 
   const tabsLocked = stateLoading || historieLoading
-  const anzahlUnbezahlt = state.unbezahltePositionen.length
 
   const kopf = (
-    <div className="flex items-start justify-between gap-4">
-      <div>
-        {stateLoading ? (
-          <Skeleton className="h-7 w-40" />
-        ) : (
-          <h1 className="font-heading text-[22px] font-semibold leading-tight">
-            {tisch.name}
-          </h1>
-        )}
-        {!stateLoading && (
-          <div className="mt-1.5 flex flex-wrap items-center gap-2">
-            <TischStatusBadge anzahlUnbezahlt={anzahlUnbezahlt} />
-            <span className="text-sm text-muted-foreground">
-              {state.anzahlEigeneOffen === 0
-                ? 'Für dich erledigt'
-                : 'Für dich noch offen'}
-            </span>
-          </div>
-        )}
-      </div>
-      <div className="text-right">
-        <div className="text-[11px] font-medium uppercase tracking-[0.04em] text-muted-foreground">
-          Offen
-        </div>
-        {stateLoading ? (
-          <Skeleton className="ml-auto h-7 w-20" />
-        ) : (
-          <div
-            data-slot="tisch-saldo"
-            className="text-xl font-bold tabular-nums"
-          >
-            {formatEuro(animierterSaldo)}
-          </div>
-        )}
-      </div>
-    </div>
+    <TischKopf state={state} laedt={stateLoading} ueberholt={ueberholt} />
   )
 
   const tabsLockedHinweis = tabsLocked && (
@@ -292,7 +348,12 @@ function TischSeite({ tischId }: { tischId: number }) {
       tisch={tisch}
       positionen={state.unbezahltePositionen}
       vorgang={kassieren}
-      wohlGebucht={wohlGebucht}
+      ueberholt={ueberholt}
+      hinweis={hinweis}
+      onAbgewiesen={() => {
+        merkeAbweisung()
+        ladeNachBuchung()
+      }}
       onErfolg={zeigeErfolg}
     />
   )
@@ -313,7 +374,11 @@ function TischSeite({ tischId }: { tischId: number }) {
       {isMobile ? (
         <>
           {kopf}
-          <Tabs defaultValue="order" className="mt-4">
+          <Tabs
+            defaultValue="order"
+            onValueChange={beimReiterwechsel}
+            className="mt-4"
+          >
             <ServiceDock
               leiste={
                 <>
@@ -336,7 +401,11 @@ function TischSeite({ tischId }: { tischId: number }) {
         </>
       ) : (
         // Höhenbegrenzte Flex-Spalte; der aktive Tab füllt via flex-1 den Rest.
-        <Tabs defaultValue="order" className="flex h-full flex-col">
+        <Tabs
+          defaultValue="order"
+          onValueChange={beimReiterwechsel}
+          className="flex h-full flex-col"
+        >
           {kopf}
           <div className="mt-4 mb-4 max-w-md space-y-1">
             {tabsLockedHinweis}

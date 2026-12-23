@@ -1,4 +1,5 @@
 import type { Vorgang } from '@/hooks/use-vorgang'
+import { BackendError } from '@/lib/Backend'
 import type { Produkt } from '@/lib/produktSchemas'
 
 import { toPositionRefs, toReceiptItems } from '../drawerUtils'
@@ -21,6 +22,7 @@ interface ZahlungAbschlussProps {
   // Auswahl das Aushängen des Abschlusses.
   vorgang: Vorgang<string>
   zahlungKassiert: () => void
+  onAbgewiesen: () => void
   pfandAusgezahlt: () => void
   hinweis: string | null
   variant: 'sheet' | 'spalte'
@@ -43,16 +45,26 @@ export function ZahlungAbschluss(props: ZahlungAbschlussProps) {
       setKommentar={props.vorgang.setKommentar}
       kommentarAufTipp
       kassieren={({ kommentar, ...eingabe }) =>
-        props.vorgang.absenden(
-          { positionen: toPositionRefs(props.positionenToPay), ...eingabe },
-          (zahlungId, inhalt) =>
-            tischBackend.zahlungKassieren({
-              zahlungId,
-              tischId: props.tisch.id,
-              ...inhalt,
-              kommentar,
-            }),
-        )
+        props.vorgang
+          .absenden(
+            { positionen: toPositionRefs(props.positionenToPay), ...eingabe },
+            (zahlungId, inhalt) =>
+              tischBackend.zahlungKassieren({
+                zahlungId,
+                tischId: props.tisch.id,
+                ...inhalt,
+                kommentar,
+              }),
+          )
+          .catch((error: unknown) => {
+            if (
+              error instanceof BackendError &&
+              error.code === 'position_nicht_bezahlbar'
+            ) {
+              props.onAbgewiesen()
+            }
+            throw error
+          })
       }
       zustand={props.vorgang.zustand}
       hinweis={props.hinweis}

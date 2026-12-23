@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { BackendSingleton } from '@/lib/Backend'
 import { SERVICE_ABFRAGE, type ServiceQueryResult } from '@/lib/queryClient'
@@ -31,7 +31,7 @@ export function useTischHistorie(tischId: number): ServiceQueryResult<
   return { historie, isPending, isLoadingError, refetch }
 }
 
-const DEFAULT_TISCH_STATE: TischSession = {
+const DEFAULT_TISCH_STATE: TischSession & { ueberholt?: true } = {
   tischId: 0,
   tischName: '',
   saldoCents: 0,
@@ -41,18 +41,46 @@ const DEFAULT_TISCH_STATE: TischSession = {
 
 export function useTischState(
   tischId: number,
-): ServiceQueryResult<TischSession> & { state: TischSession } {
+): ServiceQueryResult<TischSession> & {
+  state: TischSession
+  // Der gezeigte Stand kann eine Buchung noch nicht enthalten.
+  ueberholt: boolean
+  // Lädt nach einer Buchung neu; bis zur Antwort gilt der Stand als überholt.
+  ladeNachBuchung: () => void
+} {
+  const queryClient = useQueryClient()
+  const queryKey = ['tisch-state', tischId]
   const {
     data: state = DEFAULT_TISCH_STATE,
     isPending,
     isLoadingError,
     refetch,
-  } = useQuery({
-    queryKey: ['tisch-state', tischId],
+  } = useQuery<TischSession & { ueberholt?: true }>({
+    queryKey,
     queryFn: () => tischBackend.getTischState(tischId),
     meta: SERVICE_ABFRAGE,
   })
-  return { state, isPending, isLoadingError, refetch }
+
+  const ladeNachBuchung = () => {
+    // Das Kennzeichen liegt im Stand selbst: Es übersteht einen Tischwechsel, und erst
+    // ein neuer Stand löscht es. `updatedAt` bleibt, sonst nennt das Banner eine falsche Zeit.
+    queryClient.setQueryData<TischSession & { ueberholt?: true }>(
+      queryKey,
+      (alt) => alt && { ...alt, ueberholt: true },
+      { updatedAt: queryClient.getQueryState(queryKey)?.dataUpdatedAt ?? 0 },
+    )
+    // Bricht eine laufende Abfrage ab: Sie kann vor der Buchung gelesen haben.
+    void refetch()
+  }
+
+  return {
+    state,
+    isPending,
+    isLoadingError,
+    refetch,
+    ueberholt: state.ueberholt === true,
+    ladeNachBuchung,
+  }
 }
 
 export const AKTIVE_TISCHE_KEY = 'aktive-tische'

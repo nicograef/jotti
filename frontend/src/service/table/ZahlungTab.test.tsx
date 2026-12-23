@@ -104,7 +104,9 @@ function zahlung(
   return (
     <ServiceDock leiste={null}>
       <ZahlungHarness
-        wohlGebucht={false}
+        ueberholt={false}
+        hinweis={null}
+        onAbgewiesen={vi.fn<() => void>()}
         pfandProdukte={pfandProdukte}
         tisch={tisch}
         positionen={positionen}
@@ -140,7 +142,9 @@ describe('ZahlungTab feste Spalte (ab lg)', () => {
     // Kein ServiceDock: die feste Spalte trägt Aktionsbutton und Restbetrag.
     renderWithBackend(
       <ZahlungHarness
-        wohlGebucht={false}
+        ueberholt={false}
+        hinweis={null}
+        onAbgewiesen={vi.fn<() => void>()}
         pfandProdukte={[]}
         tisch={tisch}
         positionen={[position]}
@@ -159,6 +163,29 @@ describe('ZahlungTab feste Spalte (ab lg)', () => {
     )
     expect(button).toBeEnabled()
     expect(screen.getByText('2 von 2 ausgewählt · 7,00 €')).toBeInTheDocument()
+  })
+})
+
+describe('ZahlungTab „Alle auswählen"', () => {
+  it('wählt am Desktop auch fremde Positionen', async () => {
+    setViewportWidth(1024)
+    const user = userEvent.setup()
+    renderZahlung([position, fremdePosition])
+
+    await user.click(
+      screen.getByRole('button', {
+        name: /^Alle 2 Positionen auswählen · 9,50/,
+      }),
+    )
+    expect(screen.getByText('1 von 1 ausgewählt · 2,50 €')).toBeInTheDocument()
+  })
+
+  it('fehlt am Handy neben „Alles kassieren"', () => {
+    renderZahlung([position, fremdePosition])
+
+    expect(
+      screen.queryByRole('button', { name: /^Alle 2 Positionen auswählen/ }),
+    ).not.toBeInTheDocument()
   })
 })
 
@@ -325,7 +352,9 @@ describe('ZahlungTab ohne Auswahl', () => {
     expect(
       screen.getByRole('button', { name: /^Alles kassieren · 7,00/ }),
     ).toBeDisabled()
-    await user.click(screen.getByRole('button', { name: 'Pfand zurück' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Pfand zurück' }),
+    )
     expect(
       within(await screen.findByRole('dialog')).getByRole('button', {
         name: 'Pfand auszahlen',

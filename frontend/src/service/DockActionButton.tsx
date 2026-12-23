@@ -5,9 +5,9 @@ import { DockActionSlot } from './ServiceDock'
 
 interface DockActionButtonProps extends React.ComponentProps<'button'> {
   label: string
-  // Fehlt ohne Auswahl: Dann nennt der Knopf nur, was er kassiert.
+  // Beide fehlen, wo es nichts zu zählen oder zu summieren gibt.
   anzahl?: number | undefined
-  summeCents: number
+  summeCents?: number | undefined
   disabled?: boolean
 }
 
@@ -23,7 +23,7 @@ export function DockActionButton({
   disabled,
   ...props
 }: DockActionButtonProps) {
-  const summe = formatEuro(summeCents)
+  const summe = summeCents === undefined ? null : formatEuro(summeCents)
   return (
     <DockActionSlot>
       <Button
@@ -35,7 +35,7 @@ export function DockActionButton({
         {...props}
       >
         {anzahl === undefined ? (
-          `${label} · ${summe}`
+          [label, summe].filter(Boolean).join(' · ')
         ) : (
           <>
             <span className="flex items-center gap-2">

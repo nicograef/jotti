@@ -2,6 +2,7 @@ import { act, cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { BackendError } from '@/lib/Backend'
 import type { Produkt } from '@/lib/produktSchemas'
 import { VorgangsRegisterSingleton } from '@/lib/VorgangsRegister'
 import { signIn, signOut } from '@/test/auth'
@@ -16,6 +17,7 @@ import { renderWithBackend, setViewportWidth } from '@/test/render'
 
 import { AKTIVE_TISCHE_KEY, tischBackend } from './hooks'
 import { TablePage } from './TablePage'
+import type { TischSession } from './Tisch'
 
 vi.mock('react-router', () => ({
   useParams: () => ({ tischId: '1' }),
@@ -172,5 +174,111 @@ describe('TablePage lädt nach einer Buchung die Tischübersicht nach', () => {
     await screen.findByText(erfolg)
 
     expect(fake.bodies('service/get-aktive-tische')).toHaveLength(vorher + 1)
+  })
+})
+
+describe('TablePage bietet am Handy nur den aktuellen Stand zum Kassieren an', () => {
+  const eigene = testUnbezahltePosition()
+  const offen: TischSession = {
+    tischId: 1,
+    tischName: 'Stammtisch',
+    saldoCents: 350,
+    unbezahltePositionen: [eigene],
+    anzahlEigeneOffen: 1,
+  }
+  // Ein anderes Handy hat eine zweite Bratwurst bestellt.
+  const mitZweiter: TischSession = {
+    ...offen,
+    saldoCents: 700,
+    unbezahltePositionen: [
+      eigene,
+      { ...eigene, positionId: '00000000-0000-4000-8000-000000000002' },
+    ],
+  }
+  const bezahlt: TischSession = {
+    ...offen,
+    saldoCents: 0,
+    unbezahltePositionen: [],
+    anzahlEigeneOffen: 0,
+  }
+
+  async function oeffneKassieren() {
+    setViewportWidth(375)
+    const getTischState = vi.fn<() => TischSession>().mockReturnValue(offen)
+    const fake = new FakeBackend()
+      .respond('service/get-tisch-state', getTischState)
+      .respond('service/get-tisch-historie', { historie: [] })
+      .respond('service/get-aktive-produkte', {
+        produkte: [testProdukt],
+        pfandProdukte: [],
+      })
+      .respond('service/get-pfandrueckgabe-historie', { historie: [] })
+      .respond('service/zahlung-kassieren', {})
+    const user = userEvent.setup()
+    const { queryClient } = renderWithBackend(<TablePage />, fake)
+    await screen.findByRole('heading', { name: 'Stammtisch', level: 1 })
+    return { user, fake, getTischState, queryClient }
+  }
+
+  it('nach einer Zahlung erst, wenn der neue Stand da ist', async () => {
+    const { user, getTischState, queryClient } = await oeffneKassieren()
+    await user.click(screen.getByRole('tab', { name: 'Kassieren' }))
+    await user.click(
+      screen.getByRole('button', { name: /^Alles kassieren · 3,50/ }),
+    )
+    getTischState.mockImplementation(() => {
+      throw new BackendError(400, 'test_fehler')
+    })
+    await user.click(screen.getByRole('button', { name: 'Kassieren' }))
+    await screen.findByText('Zahlung erfolgreich.')
+
+    expect(
+      await screen.findByRole('button', { name: 'Alles kassieren' }),
+    ).toBeDisabled()
+    expect(screen.queryByText('3,50 €')).not.toBeInTheDocument()
+
+    getTischState.mockReturnValue(bezahlt)
+    await act(() => queryClient.refetchQueries())
+    expect(
+      await screen.findByText('Alles bezahlt. Hier ist nichts offen.'),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /^Alles kassieren/ }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('beim Öffnen von „Kassieren" samt fremder Bestellung', async () => {
+    const { user, getTischState } = await oeffneKassieren()
+    getTischState.mockReturnValue(mitZweiter)
+
+    await user.click(screen.getByRole('tab', { name: 'Kassieren' }))
+
+    expect(
+      await screen.findByRole('button', { name: /^Alles kassieren · 7,00/ }),
+    ).toBeEnabled()
+  })
+
+  it('nach einer abgewiesenen, schon bezahlten Auswahl', async () => {
+    const { user, fake, getTischState } = await oeffneKassieren()
+    fake.fail(
+      'service/zahlung-kassieren',
+      new BackendError(409, 'position_nicht_bezahlbar'),
+    )
+    await user.click(screen.getByRole('tab', { name: 'Kassieren' }))
+    await user.click(
+      screen.getByRole('button', { name: /^Alles kassieren · 3,50/ }),
+    )
+    getTischState.mockReturnValue(bezahlt)
+    await user.click(screen.getByRole('button', { name: 'Kassieren' }))
+
+    expect(
+      await screen.findAllByText(
+        'Diese Auswahl ist nicht mehr offen. Sieh in der Historie nach.',
+      ),
+    ).not.toHaveLength(0)
+    await user.click(screen.getByRole('button', { name: 'Abbrechen' }))
+    expect(
+      screen.queryByRole('button', { name: /^Alles kassieren/ }),
+    ).not.toBeInTheDocument()
   })
 })

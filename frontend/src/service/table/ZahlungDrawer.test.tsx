@@ -59,6 +59,8 @@ function renderDrawer(antwort: unknown = {}) {
         totalCents={350}
         anzahl={1}
         restNachZahlungCents={350}
+        ueberholt={false}
+        onAbgewiesen={vi.fn<() => void>()}
         zahlungKassiert={zahlungKassiert}
       />
     </ServiceDock>,

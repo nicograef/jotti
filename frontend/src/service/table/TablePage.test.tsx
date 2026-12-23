@@ -261,20 +261,15 @@ describe('TablePage', () => {
   })
 
   // Der useMengen-`max` deckelt nur beim `add`: schrumpft die unbezahlte Menge
-  // einer ausgewählten Position (Storno-Refetch beim Schließen des Erfolgs-Pops),
+  // einer ausgewählten Position (Refetch nach einer Stornierung),
   // muss die gehobene Auswahl sinken; eine verschwundene Position fällt heraus.
   it('deckelt die Kassieren-Auswahl, wenn ein Refetch kleinere unbezahlte Mengen liefert', async () => {
     const posMehr = { ...position(1), menge: 2 }
     const posWeg = position(2)
-    getTischState
-      .mockReturnValueOnce({
-        ...stammtisch,
-        unbezahltePositionen: [posMehr, posWeg],
-      })
-      .mockReturnValue({
-        ...stammtisch,
-        unbezahltePositionen: [{ ...posMehr, menge: 1 }],
-      })
+    getTischState.mockReturnValue({
+      ...stammtisch,
+      unbezahltePositionen: [posMehr, posWeg],
+    })
     getTischHistorie.mockReturnValue([
       {
         art: 'bestellung',
@@ -317,6 +312,10 @@ describe('TablePage', () => {
       screen.getByPlaceholderText('Kommentar (erforderlich)'),
       'Falsch gebucht',
     )
+    getTischState.mockReturnValue({
+      ...stammtisch,
+      unbezahltePositionen: [{ ...posMehr, menge: 1 }],
+    })
     await user.click(
       screen.getByRole('button', { name: 'Stornierung erteilen' }),
     )
@@ -395,15 +394,10 @@ describe('TablePage', () => {
   // buchte der nächste Tipp das dritte Stück, das niemand bezahlt hat.
   it('leert die Kassieren-Auswahl, wenn ein Versuch ohne Antwort gebucht ist', async () => {
     setViewportWidth(1024)
-    getTischState
-      .mockReturnValueOnce({
-        ...stammtisch,
-        unbezahltePositionen: [{ ...position(1), menge: 3 }],
-      })
-      .mockReturnValue({
-        ...stammtisch,
-        unbezahltePositionen: [{ ...position(1), menge: 1 }],
-      })
+    getTischState.mockReturnValue({
+      ...stammtisch,
+      unbezahltePositionen: [{ ...position(1), menge: 3 }],
+    })
     getTischHistorie.mockReturnValue([])
     const fake = backend().fail(
       'service/zahlung-kassieren',
@@ -418,6 +412,10 @@ describe('TablePage', () => {
     await user.click(screen.getByRole('button', { name: 'Kassieren' }))
     await screen.findByText(/Keine Antwort von der Kasse/)
 
+    getTischState.mockReturnValue({
+      ...stammtisch,
+      unbezahltePositionen: [{ ...position(1), menge: 1 }],
+    })
     await act(() => queryClient.refetchQueries())
 
     expect(await screen.findByText(/^1 unbezahlt ·/)).toBeInTheDocument()
@@ -576,8 +574,7 @@ describe('TablePage', () => {
     expect(VorgangsRegisterSingleton.anzahlOffen()).toBe(0)
   })
 
-  // Der Refetch des Tisch-States läuft erst beim Schließen des Pops.
-  it('zeigt nach der Stornierung den Erfolgs-Pop und lädt erst beim Schließen neu', async () => {
+  it('zeigt nach der Stornierung den Erfolgs-Pop und lädt sofort neu', async () => {
     getTischState.mockReturnValue(stammtisch)
     getTischHistorie.mockReturnValue([
       {
@@ -613,11 +610,6 @@ describe('TablePage', () => {
     )
 
     await screen.findByText('Stornierung gebucht.')
-    expect(getTischState.mock.calls.length).toBe(ladeCalls)
-
-    await user.click(screen.getByRole('status'))
-    await waitFor(() => {
-      expect(getTischState.mock.calls.length).toBeGreaterThan(ladeCalls)
-    })
+    expect(getTischState.mock.calls.length).toBe(ladeCalls + 1)
   })
 })

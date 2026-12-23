@@ -35,10 +35,12 @@ export function AlleAuswaehlenButton({
   positionen,
   steuerung,
   variante = 'alle',
+  disabled = false,
 }: {
   positionen: { positionId: string; menge: number; einzelpreisCents: number }[]
   steuerung: Pick<MengenSteuerung<string>, 'mengen' | 'setAll'>
   variante?: 'alle' | 'meine'
+  disabled?: boolean
 }) {
   const alleVollAusgewaehlt = positionen.every(
     (position) =>
@@ -48,6 +50,7 @@ export function AlleAuswaehlenButton({
   return (
     <button
       type="button"
+      disabled={disabled}
       onClick={() => {
         if (alleVollAusgewaehlt) {
           const ids = new Set(positionen.map((p) => p.positionId))
@@ -60,7 +63,7 @@ export function AlleAuswaehlenButton({
           steuerung.setAll({ ...steuerung.mengen, ...toMengen(positionen) })
         }
       }}
-      className="flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-primary/50 bg-primary/5 px-4 text-sm font-medium text-primary"
+      className="flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-primary/50 bg-primary/5 px-4 text-sm font-medium text-primary disabled:opacity-50"
     >
       <CircleCheck className="size-5" />
       {alleVollAusgewaehlt

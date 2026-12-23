@@ -22,6 +22,8 @@ interface ZahlungDrawerProps {
   tisch: Tisch
   // Alle offenen Positionen; ohne Auswahl kassiert der große Knopf genau diese.
   positionen: Position[]
+  // Der Stand kann eine Buchung noch nicht enthalten; „Alles kassieren" wartet.
+  ueberholt: boolean
   // Von ZahlungTab einmal abgeleitet, wie für die Spalte.
   positionenToPay: Position[]
   totalCents: number
@@ -29,6 +31,7 @@ interface ZahlungDrawerProps {
   restNachZahlungCents: number
   vorgang: Vorgang<string>
   zahlungKassiert: () => void
+  onAbgewiesen: () => void
   pfandAusgezahlt: () => void
   hinweis: string | null
 }
@@ -107,12 +110,17 @@ export function ZahlungDrawer(props: ZahlungDrawerProps) {
             label={allesKassieren ? 'Alles kassieren' : 'Kassieren'}
             anzahl={allesKassieren ? undefined : props.anzahl}
             summeCents={
-              allesKassieren
-                ? calculateTotalPrice(props.positionen)
-                : props.totalCents
+              !allesKassieren
+                ? props.totalCents
+                : props.ueberholt
+                  ? undefined
+                  : calculateTotalPrice(props.positionen)
             }
             // Ein ungeklärtes Pfand geht vor; „Pfand zurück" führt zu ihm.
-            disabled={allesKassieren && props.pfandVorgang.zustand !== 'frei'}
+            disabled={
+              allesKassieren &&
+              (props.ueberholt || props.pfandVorgang.zustand !== 'frei')
+            }
           />
         </DrawerTrigger>
       )}
@@ -131,6 +139,7 @@ export function ZahlungDrawer(props: ZahlungDrawerProps) {
           setOpen(false)
           props.zahlungKassiert()
         }}
+        onAbgewiesen={props.onAbgewiesen}
         pfandAusgezahlt={() => {
           setOpen(false)
           props.pfandAusgezahlt()
