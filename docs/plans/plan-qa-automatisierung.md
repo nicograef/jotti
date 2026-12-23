@@ -590,6 +590,6 @@ Abgleich mit den Vorgaben:
 
 ### Acceptance criteria
 
-- [ ] fiskaly nimmt den Abschluss an, und beide Exporte stimmen überein: `make test-tse-live >/tmp/tse-live.log 2>&1 && grep -qE -- '--- PASS: TestTSELiveSuite_GeschaeftsvorfaelleUndStammdaten/Gegenprobe ' /tmp/tse-live.log`
-- [ ] Die API kommt im Programm nicht vor: `! grep -rln 'dsfinvk.fiskaly.com' backend --include='*.go' | xargs -r grep -L '^//go:build integration' | grep .`
-- [ ] Der Lauf in Actions ist grün: `lauf_gruen release.yml 'tse-live / suite'`
+- [x] fiskaly nimmt den Abschluss an, und beide Exporte stimmen überein: `make test-tse-live >/tmp/tse-live.log 2>&1 && grep -qE -- '--- PASS: TestTSELiveSuite_GeschaeftsvorfaelleUndStammdaten/Gegenprobe ' /tmp/tse-live.log`
+- [x] Die API kommt im Programm nicht vor: `! grep -rln 'dsfinvk.fiskaly.com' backend --include='*.go' | xargs -r grep -L '^//go:build integration' | grep .`
+- [x] Der Lauf in Actions ist grün: `lauf_gruen release.yml 'tse-live / suite'`
