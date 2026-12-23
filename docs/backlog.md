@@ -15,7 +15,6 @@ Offene Produktentscheidungen und Folgekandidaten. Die Reihenfolge bis v1.0.0 ste
 | `dsfinvkpruefung` prüft `MaxLength`                                 | [QA](plans/plan-qa-automatisierung.md)           |
 | TSE-Tabellen ohne Schutz gegen Löschen in der Datenbank             | [QA](plans/plan-qa-automatisierung.md)           |
 | Bons auf Druckern mit 42 Zeichen je Zeile                           | [QA](plans/plan-qa-automatisierung.md)           |
-| Anfrage-Mail ohne Zeilenumbrüche                                    | [Website](plans/plan-website.md)                 |
 | Englische Domänennamen im Frontend                                  | [Roadmap](plans/plan-release-v1.0.0.md)          |
 
 ## Produktentscheidungen

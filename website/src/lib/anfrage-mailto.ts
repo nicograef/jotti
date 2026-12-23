@@ -34,21 +34,21 @@ export function validateAnfrage(felder: AnfrageFelder): AnfrageFehler {
 
   if (!felder.verein.trim()) {
     fehler.verein =
-      'Bitte gib den Namen eures Vereins oder eurer Organisation an.'
+      'Bitte gebt den Namen eures Vereins oder eurer Organisation an.'
   }
   // LICENSE verlangt den Sitz als Teil der Identifikation.
   if (!felder.sitz.trim()) {
-    fehler.sitz = 'Bitte gib den Sitz eurer Organisation an.'
+    fehler.sitz = 'Bitte gebt den Sitz eurer Organisation an.'
   }
   if (!felder.name.trim()) {
-    fehler.name = 'Bitte gib eine:n Ansprechpartner:in an.'
+    fehler.name = 'Bitte nennt eine Ansprechperson.'
   }
 
   const email = felder.email.trim()
   if (!email) {
-    fehler.email = 'Bitte gib eure E-Mail-Adresse an.'
+    fehler.email = 'Bitte gebt eure E-Mail-Adresse an.'
   } else if (!emailMuster.test(email)) {
-    fehler.email = 'Bitte gib eine gültige E-Mail-Adresse ein.'
+    fehler.email = 'Bitte gebt eine gültige E-Mail-Adresse ein.'
   }
 
   return fehler
@@ -97,7 +97,10 @@ export function buildAnfrageMail(felder: AnfrageFelder): AnfrageMail {
 export function buildMailtoUrl(felder: AnfrageFelder): string {
   const { empfaenger, betreff, text } = buildAnfrageMail(felder)
 
+  // RFC 6068: Zeilenumbrüche im Body sind %0D%0A.
+  const body = text.replaceAll(/\r?\n/g, '\r\n')
+
   return `mailto:${empfaenger}?subject=${encodeURIComponent(
     betreff,
-  )}&body=${encodeURIComponent(text)}`
+  )}&body=${encodeURIComponent(body)}`
 }

@@ -71,7 +71,9 @@ describe('buildAnfrageMail', () => {
     expect(raw).not.toContain('+')
     expect(url.pathname).toBe(mail.empfaenger)
     expect(url.searchParams.get('subject')).toBe(mail.betreff)
-    expect(url.searchParams.get('body')).toBe(mail.text)
+    expect(url.searchParams.get('body')?.replaceAll('\r\n', '\n')).toBe(
+      mail.text,
+    )
   })
 })
 
@@ -98,7 +100,14 @@ describe('buildMailtoUrl', () => {
     expect(body).toContain(
       'Ansprechperson: Erika Mustermann, vorstand@musterhausen.de',
     )
-    expect(body).toContain('Nachricht:\nFür unser Sommerfest im Juli.')
+    expect(body).toContain('Nachricht:\r\nFür unser Sommerfest im Juli.')
+  })
+
+  it('trennt Zeilen mit CRLF nach RFC 6068', () => {
+    const raw = buildMailtoUrl(felder({ message: 'Zeile 1\nZeile 2' }))
+    expect(raw).toContain('Hallo%20Herr%20Gr%C3%A4f%2C%0D%0A%0D%0Awir%20sind')
+    expect(raw).toContain('Zeile%201%0D%0AZeile%202')
+    expect(raw).not.toMatch(/(?<!%0D)%0A/)
   })
 
   it('nennt im Annahmesatz die Fassung aus dem Stand von TERMS.md', () => {
@@ -135,6 +144,6 @@ describe('buildMailtoUrl', () => {
     expect(params.get('subject')).toBe(
       'Nutzungsvereinbarung jotti — TSV Musterhausen e.V.',
     )
-    expect(params.get('body')).toContain('Nachricht:\nHallo')
+    expect(params.get('body')).toContain('Nachricht:\r\nHallo')
   })
 })
