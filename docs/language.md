@@ -212,12 +212,12 @@ Signierpfad, Worker, Störungsprotokoll und Kassenabschluss-Gate im Zusammenhang
 - **TSE (Technische Sicherheitseinrichtung):** BSI-zertifiziertes Sicherheitsmodul, das jeden Kassiervorgang kryptografisch signiert. In jotti als Cloud-TSE angebunden.
 - **TSEClient:** Anbieter-agnostisches Go-Interface (`domain/tse/client.go`) mit `StartTransaction` und `FinishTransaction`. Implementierung: `FiskalyTSEClient` (`repository/tse_repo/`).
 - **SetupClient:** Go-Interface (`domain/tse/setup.go`) für geführte Einrichtung und Statusabfrage. Implementierung: `FiskalyTSESetupClient` (`repository/tse_repo/fiskaly_setup.go`).
-- **Signaturauftrag:** Transaktionale Outbox-Zeile der Signierung (Tabelle `tse_signaturauftraege`, genau ein Auftrag je Event) und zugleich der einzige Signatur-Store. Status: `offen`, `erledigt`, `fehlgeschlagen`, `tse_nicht_konfiguriert`.
+- **Signaturauftrag:** Transaktionale Outbox-Zeile der Signierung (Tabelle `tse_signaturauftraege`, genau ein Auftrag je Event) und zugleich der einzige Signatur-Store. Datenbank-Trigger verhindern DELETE und TRUNCATE. Status: `offen`, `erledigt`, `fehlgeschlagen`, `tse_nicht_konfiguriert`.
 - **Fiskalische Projektion:** Zentrale Funktion Event → (signaturpflichtig, processType, processData) in `domain/kasse/fiskalische_projektion.go`.
 - **Signatur-Worker:** Einziger Sprecher für TSE-Signaturtransaktionen (`api/fiskal/signatur/tse_signatur_worker.go`).
 - **Signaturstatus:** Zustandslose Funktion `DetermineSignaturstatus` (`domain/tse/signaturstatus.go`) mit genau vier Ergebnissen: Signatur vorhanden, vorhanden mit Nachsigniert-Kennzeichen, Ausfall mit Grund, Signatur ausstehend.
 - **Nachsigniert:** Kennzeichen einer verspäteten Signatur (Konstante `NachsigniertSchwelle`). Der Kassenbeleg druckt dann „Nachsigniert am …", weil die TSE-Zeitpunkte vom Belegdatum abweichen.
-- **Störungsprotokoll:** Aufbewahrungspflichtige Tabelle `tse_stoerungen` der TSE-weiten Signierstörungen; je Störung ein Störungszeitraum, höchstens einer aktiv. jotti führt kein DELETE aus.
+- **Störungsprotokoll:** Aufbewahrungspflichtige Tabelle `tse_stoerungen` der TSE-weiten Signierstörungen; je Störung ein Störungszeitraum, höchstens einer aktiv. Datenbank-Trigger verhindern DELETE und TRUNCATE.
 - **Störungszeitraum:** Zeitraum im Störungsprotokoll (Beginn, Ende, Fehlertext; Ende NULL solange aktiv). Grund-Arten: `tse_fehler`, `rueckstand`, `keine_konfiguration`.
 - **Rückstands-Ausfall:** Offener Auftrag während eines aktiven `rueckstand`-Störungszeitraums. Schwelle `RueckstandSchwelle`, Watchdog `api/fiskal/signatur/tse_rueckstand_watchdog.go`.
 - **Aufholphase:** Zeitraum, in dem der Worker nach einer behobenen Störung den aufgelaufenen Rückstand abarbeitet. Bis der Rückstands-Zeitraum schließt, tragen die dabei erzeugten Belege den Ausfallvermerk.

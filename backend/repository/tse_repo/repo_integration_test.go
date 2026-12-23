@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -624,5 +625,31 @@ func TestGetAeltesterOffenerTSESignaturauftrag(t *testing.T) {
 	}
 	if juengster == nil || juengster.Before(*aeltester) {
 		t.Errorf("Expected timestamp of remaining open auftrag, got %v", juengster)
+	}
+}
+
+// Signaturaufträge and Störungen fall under the retention duty: no role may delete them.
+func TestTSETabellen_KeinLoeschen(t *testing.T) {
+	store, umgebung, teardown := setupRepository(t)
+	defer teardown(t)
+
+	umgebung.insertAuftrag(t, "00000000-0000-4000-8000-000000000020")
+	if err := store.OpenTSEStoerung(context.Background(), tse.StoerungGrundTSEFehler, "HTTP 503"); err != nil {
+		t.Fatalf("OpenTSEStoerung: %v", err)
+	}
+
+	for _, tabelle := range []string{"tse_signaturauftraege", "tse_stoerungen"} {
+		for _, tc := range []struct{ op, sql string }{
+			{"DELETE", "DELETE FROM " + tabelle},
+			{"TRUNCATE", "TRUNCATE " + tabelle},
+		} {
+			t.Run(tabelle+"/"+tc.op, func(t *testing.T) {
+				_, err := umgebung.db.Exec(tc.sql)
+				want := "table " + tabelle + " is write-protected: " + tc.op + " not allowed"
+				if err == nil || !strings.Contains(err.Error(), want) {
+					t.Fatalf("Expected %q, got %v", want, err)
+				}
+			})
+		}
 	}
 }

@@ -10,8 +10,12 @@ import (
 
 // resetStmts run children before parents. kassenidentitaet and schema_migrations stay untouched.
 var resetStmts = []string{
+	"ALTER TABLE tse_signaturauftraege DISABLE TRIGGER tse_signaturauftraege_no_delete",
 	"DELETE FROM tse_signaturauftraege",
+	"ALTER TABLE tse_signaturauftraege ENABLE TRIGGER tse_signaturauftraege_no_delete",
+	"ALTER TABLE tse_stoerungen DISABLE TRIGGER tse_stoerungen_no_delete",
 	"DELETE FROM tse_stoerungen",
+	"ALTER TABLE tse_stoerungen ENABLE TRIGGER tse_stoerungen_no_delete",
 	"DELETE FROM druckauftraege",
 	"DELETE FROM zusatzdrucker",
 	"DELETE FROM tisch_favoriten",
