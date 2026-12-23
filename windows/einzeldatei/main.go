@@ -97,6 +97,9 @@ func dienst() error {
 		log := logfile.New(paths.Logs, logMaxBytes, logDateien)
 		slog.SetDefault(slog.New(slog.NewJSONHandler(log, nil)))
 		slog.Info(startmarke, "version", version)
+		if _, err := os.Stat(filepath.Join(paths.Logs, logfile.Name)); err != nil {
+			return service.ErrOhneLog
+		}
 		return stack.Run(ctx)
 	})
 }

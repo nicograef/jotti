@@ -205,6 +205,9 @@ func (h handler) Execute(_ []string, requests <-chan svc.ChangeRequest, status c
 	for {
 		select {
 		case err := <-ende:
+			if errors.Is(err, ErrOhneLog) {
+				return true, 2
+			}
 			if err != nil {
 				slog.Error("jotti ist beendet", "error", err)
 				return true, 1

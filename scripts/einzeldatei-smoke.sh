@@ -102,6 +102,12 @@ fail() {
     printf -- '--- %s\n' "$file" >&2
     tail -n 60 "$file" | sed -E 's/(Einmalpasswort: *)[0-9]+/\1[redacted]/' >&2
   done
+  sc.exe query jotti >&2 || true
+  icacls "$(cygpath -w "$(data_dir)/logs")" >&2 || true
+  # shellcheck disable=SC2016 # PowerShell variables
+  powershell -NoProfile -Command '
+    Get-WinEvent -FilterHashtable @{ LogName = "System", "Application"; Level = 1, 2, 3; StartTime = (Get-Date).AddMinutes(-15) } -MaxEvents 15 |
+      Format-List TimeCreated, ProviderName, Id, Message' >&2 || true
   exit 1
 }
 
@@ -155,6 +161,7 @@ console_close() {
 # wait_served STARTED — waits until jotti serves; sets SERVED_S to the seconds since STARTED.
 wait_served() {
   until app_serves; do
+    ! grep -q 'Enter schliesst dieses Fenster' "$WORK/console.log" || fail "The console reports an error."
     kill -0 "$CONSOLE_PID" 2>/dev/null || fail "The console ended before jotti served."
     ! expired "$1" "$TIMEOUT" || fail "jotti did not serve within ${TIMEOUT}s."
     sleep 0.5

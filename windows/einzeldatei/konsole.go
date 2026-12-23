@@ -82,9 +82,9 @@ func einrichten(ctx context.Context, ein *eingabe, paths layout.Paths, zustand s
 			"  Bitte weiter jotti-start.exe aus dem ZIP nutzen: %s", paths.Data, releasesURL)
 	}
 	if zustand != service.NichtEingerichtet {
-		fmt.Println("Die bisherige Version wird beendet ...")
+		fmt.Println("Die installierte Version wird beendet ...")
 		if err := service.Stop(ctx); err != nil {
-			return fmt.Errorf("Die bisherige Version laesst sich nicht beenden: %w", err) //nolint:staticcheck // Konsolentext
+			return fmt.Errorf("Die installierte Version laesst sich nicht beenden: %w", err) //nolint:staticcheck // Konsolentext
 		}
 	}
 
@@ -371,7 +371,7 @@ func passwortZuruecksetzen(ctx context.Context, ein *eingabe, paths layout.Paths
 	fmt.Printf("Benutzername:   %s\n", name)
 	fmt.Printf("Einmalpasswort: %s\n", code)
 	fmt.Println("In der App \"Neues Passwort festlegen\" waehlen und beides eingeben.")
-	fmt.Println("Alle bisherigen Anmeldungen dieser Person sind beendet.")
+	fmt.Println("Diese Person ist auf allen Geraeten abgemeldet.")
 	return nil
 }
 

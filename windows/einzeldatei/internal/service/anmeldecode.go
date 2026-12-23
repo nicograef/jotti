@@ -30,7 +30,7 @@ const anmeldeCodeTimeout = 3 * time.Second
 func (a *anmeldeCode) merken(code string) {
 	admin, err := a.lesen()
 	if err != nil {
-		slog.Error("Anmelde-Code nicht verfügbar", "error", err)
+		slog.Error("Anmelde-Code nicht lesbar", "error", err)
 		return
 	}
 	a.mu.Lock()

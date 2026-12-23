@@ -29,8 +29,8 @@ func TestAnmeldeCode(t *testing.T) {
 	}{
 		{"noch nicht eingerichtet", func(*user.User) {}, "482913", false},
 		{"Passwort gesetzt", func(u *user.User) { u.PasswordHash, u.OnetimePasswordHash = "p", "" }, "", false},
-		{"nach fünf Fehlversuchen", func(u *user.User) { u.OnetimePasswordHash = "" }, "", true},
-		{"in der Konsole zurückgesetzt", func(u *user.User) { u.OnetimePasswordHash = "hash-2" }, "", true},
+		{"nach 5 Fehlversuchen", func(u *user.User) { u.OnetimePasswordHash = "" }, "", true},
+		{"in der Konsole neu vergeben", func(u *user.User) { u.OnetimePasswordHash = "hash-2" }, "", true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
