@@ -11,7 +11,8 @@
 # Caddy's service_windows.go registers Caddy at the service control manager from an init function, in
 # every process Windows starts as a service. A process has one such registration, so jotti's own handler
 # would never run. Go replaces no single file of a module, so the build uses a copy of the verified
-# module without that file, through a go.work of its own; both live in build/einzeldatei/, outside every Go module that a linter walks. Tests, lint and govulncheck use the module.
+# module without that file, through a go.work of its own. Both live in build/einzeldatei/, outside
+# every Go module, because goimports walks those. Tests, lint and govulncheck use the module itself.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
