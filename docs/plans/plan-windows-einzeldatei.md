@@ -290,10 +290,10 @@ Offen, die Empfehlung gilt bis zu Nicos Einspruch:
 
 ### Acceptance criteria
 
-- [ ] Einzeldatei und Starter bestehen ihre Gates: `make check-einzeldatei check-starter`
-- [ ] Alle Pins stimmen überein, auch Caddy, seine Plugins und golang-migrate: `bash scripts/check-pins.sh && bash scripts/check-pins.sh 2>&1 | grep -cE '(Caddy|acmedns|caddy-ratelimit|golang-migrate): v?[0-9]' | grep -x 4`
-- [ ] Shell-Skripte und Workflows bestehen ihre Prüfungen: `make check-scripts check-ci`
-- [ ] Runner grün mit `start`, `messung` und `lan`
+- [x] Einzeldatei und Starter bestehen ihre Gates: `make check-einzeldatei check-starter`
+- [x] Alle Pins stimmen überein, auch Caddy, seine Plugins und golang-migrate: `bash scripts/check-pins.sh && bash scripts/check-pins.sh 2>&1 | grep -cE '(Caddy|acmedns|caddy-ratelimit|golang-migrate): v?[0-9]' | grep -x 4`
+- [x] Shell-Skripte und Workflows bestehen ihre Prüfungen: `make check-scripts check-ci`
+- [x] Runner grün mit `start`, `messung` und `lan`
 
 ## Phase 10: Windows-Dienst mit eingebautem Relay und geführtem Erststart
 
