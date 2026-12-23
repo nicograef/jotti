@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net/netip"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -123,8 +124,8 @@ func runHTTPOnlyMode(ctx context.Context) {
 // runLANMode betreibt den LAN-Modus der Compose-Stacks. Die LAN-IP kommt aus LAN_IP: Im
 // Bridge-Netz zeigt die Default-Route nur auf die Docker-Bridge, die kein Smartphone erreicht.
 func runLANMode(ctx context.Context, cfg config) {
-	if cfg.lanIPEnv == "" {
-		log.Printf("LAN_IP fehlt — eine Zugangsadresse entsteht erst bei einem Neustart mit gesetztem LAN_IP")
+	if ip, err := netip.ParseAddr(cfg.lanIPEnv); err != nil || !ip.Is4() {
+		log.Printf("LAN_IP fehlt oder ist keine IPv4 — eine Zugangsadresse entsteht erst bei einem Neustart mit gesetztem LAN_IP")
 	}
 	exitOnError(lan.Run(ctx, lan.Options{
 		StatePath:  statePath,

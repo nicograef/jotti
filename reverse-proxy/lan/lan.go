@@ -27,7 +27,7 @@ const registerTimeout = 30 * time.Second
 type Options struct {
 	StatePath  string // Datei des Install-State
 	StatusAddr string // Listen-Adresse der Status-Seite
-	// LANIP liefert die aktuelle LAN-IP, leer wenn unbekannt. Die Status-Seite fragt bei jedem Aufruf.
+	// LANIP ist Pflicht und liefert die aktuelle LAN-IP, leer wenn unbekannt. Die Status-Seite fragt bei jedem Aufruf.
 	LANIP       func(ctx context.Context) string
 	ACMEDNSURL  string
 	LEStaging   bool
