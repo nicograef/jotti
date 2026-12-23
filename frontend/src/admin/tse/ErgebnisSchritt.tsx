@@ -180,7 +180,7 @@ function GeheimnisVerwahrung({
     { label: 'Admin-PIN', wert: ergebnis.adminPin },
   ].filter(({ wert }) => wert !== '')
 
-  const { betreiber } = useBetreiber()
+  const vereinsname = useBetreiber().betreiber?.vereinsname.trim()
   const [datum] = useState(() => new Date().toLocaleDateString('de-DE'))
   const [kopieren, setKopieren] = useState<'bereit' | 'kopiert' | 'fehler'>(
     'bereit',
@@ -202,9 +202,13 @@ function GeheimnisVerwahrung({
     <>
       {/* Der Kasten ist zugleich das Blatt: Alles andere auf der Seite trägt print:hidden. */}
       <div className="grid gap-3 rounded-md border p-4 print:border-black print:bg-white print:text-black">
-        <p className="hidden text-lg font-bold print:block">
-          {betreiber?.vereinsname}
-        </p>
+        {vereinsname ? (
+          <p className="hidden text-lg font-bold print:block">{vereinsname}</p>
+        ) : (
+          <p className="hidden h-12 border-b border-black text-xs print:block">
+            Verein
+          </p>
+        )}
         <div className="hidden print:block">
           <Geheimnis label="TSS-ID" wert={ergebnis.tssId} />
         </div>

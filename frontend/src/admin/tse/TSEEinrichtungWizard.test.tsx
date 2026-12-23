@@ -220,10 +220,13 @@ describe('TSEEinrichtungWizard im Vorgangs-Register', () => {
   })
 })
 
-async function bisZuDenGeheimnissen(user: ReturnType<typeof userEvent.setup>) {
+async function bisZuDenGeheimnissen(
+  user: ReturnType<typeof userEvent.setup>,
+  fake = backend(leererBefund),
+) {
   await bisZumBefund(
     user,
-    backend(leererBefund).respond('admin/tse-einrichten', neueTseErgebnis),
+    fake.respond('admin/tse-einrichten', neueTseErgebnis),
   )
   await user.click(screen.getByRole('button', { name: 'TSE einrichten' }))
   await screen.findByText('PUK-123456')
@@ -278,6 +281,25 @@ describe('TSEEinrichtungWizard — PUK und PIN ablegen', () => {
       'TSV Musterhausen e.V.TSS-IDtss-1Admin-PUKPUK-123456Admin-PIN12345Datum: 23.12.2026Getrennt von der Kasse aufbewahren.',
     )
     print.mockRestore()
+  })
+
+  it('lässt auf dem Blatt eine Zeile für den Vereinsnamen, wenn er fehlt', async () => {
+    const user = userEvent.setup()
+    await bisZuDenGeheimnissen(
+      user,
+      backend(leererBefund).respond('admin/get-betreiber', {
+        vereinsname: '',
+        strasse: '',
+        plz: '',
+        ort: '',
+        steuernummer: null,
+        ustId: null,
+        elsterGemeldetAm: null,
+        istVollstaendig: false,
+      }),
+    )
+
+    expect(screen.getByText('Verein')).toBeInTheDocument()
   })
 })
 
