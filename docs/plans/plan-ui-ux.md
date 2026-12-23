@@ -409,11 +409,11 @@ Das Blatt zeigt von oben nach unten:
 
 ### Acceptance criteria
 
-- [ ] Vorschläge stimmen für 8,00, 15,00, 10,00 und 53,50 €: `pnpm --dir frontend exec vitest run src/service/drawerUtils.test.ts --reporter=verbose | grep '✓.*schlägt runde Beträge über der Summe vor'`
-- [ ] Ein Tipp auf einen Schein zeigt das Rückgeld ohne Tastatur: `pnpm --dir frontend exec vitest run src/service/kassieren/ScheinChips.test.tsx`
-- [ ] Trinkgeld ist zu, bis jemand es öffnet, und ändert dann das Rückgeld: `pnpm --dir frontend exec vitest run src/service/table/ZahlungAbschluss.test.tsx --reporter=verbose | grep '✓.*öffnet Trinkgeld erst auf Tipp'`
-- [ ] Die Tisch-Zahlung zeigt das Kommentarfeld erst auf Tipp, der Direktverkauf sofort: `pnpm --dir frontend exec vitest run src/service/table/ZahlungAbschluss.test.tsx --reporter=verbose | grep '✓.*öffnet den Kommentar am Tisch erst auf Tipp'`
-- [ ] Betrag und Knopf bleiben am Handy sichtbar: `grep -q 'Zu kassieren' e2e/tests/tischservice-lange-bestellung.mobile.spec.ts && E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test tischservice-lange-bestellung tischservice-teilzahlung direktverkauf-storno pfandrueckgabe`
+- [x] Vorschläge stimmen für 8,00, 15,00, 10,00 und 53,50 €: `pnpm --dir frontend exec vitest run src/service/drawerUtils.test.ts --reporter=verbose | grep '✓.*schlägt runde Beträge über der Summe vor'`
+- [x] Ein Tipp auf einen Schein zeigt das Rückgeld ohne Tastatur: `pnpm --dir frontend exec vitest run src/service/kassieren/ScheinChips.test.tsx`
+- [x] Trinkgeld ist zu, bis jemand es öffnet, und ändert dann das Rückgeld: `pnpm --dir frontend exec vitest run src/service/table/ZahlungAbschluss.test.tsx --reporter=verbose | grep '✓.*öffnet Trinkgeld erst auf Tipp'`
+- [x] Die Tisch-Zahlung zeigt das Kommentarfeld erst auf Tipp, der Direktverkauf sofort: `pnpm --dir frontend exec vitest run src/service/table/ZahlungAbschluss.test.tsx --reporter=verbose | grep '✓.*öffnet den Kommentar am Tisch erst auf Tipp'`
+- [x] Betrag und Knopf bleiben am Handy sichtbar: `grep -q 'Zu kassieren' e2e/tests/tischservice-lange-bestellung.mobile.spec.ts && E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test tischservice-lange-bestellung tischservice-teilzahlung direktverkauf-storno pfandrueckgabe`
 
 ## Phase 11: Alles kassieren mit einem Tipp
 
