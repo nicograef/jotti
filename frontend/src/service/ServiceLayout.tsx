@@ -3,6 +3,7 @@ import { Link, Outlet, useMatch } from 'react-router'
 
 import { UserDropdown } from '@/components/common/UserDropdown'
 
+import { KassenstatusBanner } from './KassenstatusBanner'
 import { VerbindungsBanner } from './VerbindungsBanner'
 
 // Höhe einer Seite mit fester Spalte ab lg: Viewport minus Header (h-14) und
@@ -33,6 +34,7 @@ export function ServiceLayout() {
         <UserDropdown />
       </header>
       <VerbindungsBanner />
+      <KassenstatusBanner />
       <main className="flex-1 px-4 py-2 md:px-8 md:py-4 xl:px-12 xl:py-6">
         <Outlet />
       </main>

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/nicograef/jotti/backend/api/kasse/kassenfuehrung/application"
+	"github.com/nicograef/jotti/backend/domain/kasse"
 	"github.com/nicograef/jotti/backend/repository/repotest"
 )
 
@@ -32,6 +33,37 @@ func TestGetAktiveKassensitzungHandler_KeineOffeneSitzung_ReturnsNull(t *testing
 	}
 	if got := strings.TrimSpace(rec.Body.String()); got != "null" {
 		t.Errorf("expected null, got %s", got)
+	}
+}
+
+func TestGetKassenstatus(t *testing.T) {
+	tests := []struct {
+		name string
+		ks   *kasse.Kassensitzung
+		want string
+	}{
+		{"offen", &kasse.Kassensitzung{ZNr: 1, Status: kasse.KassensitzungOffen}, `{"status":"offen"}`},
+		{"wird abgeschlossen", &kasse.Kassensitzung{ZNr: 1, Status: kasse.KassensitzungWirdAbgeschlossen}, `{"status":"wird_abgeschlossen"}`},
+		{"abgeschlossen", &kasse.Kassensitzung{ZNr: 1, Status: kasse.KassensitzungAbgeschlossen}, `{"status":"geschlossen"}`},
+		{"keine Kassensitzung", nil, `{"status":"geschlossen"}`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			handler := &QueryHandler{Query: application.Query{
+				KassenjournalRepo:   repotest.NewKassenjournalRepo(nil, nil),
+				KassensitzungenRepo: repotest.NewKassensitzungenRepo(tt.ks, nil),
+			}}
+			rec := httptest.NewRecorder()
+
+			handler.GetKassenstatusHandler().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/get-kassenstatus", nil))
+
+			if rec.Code != http.StatusOK {
+				t.Errorf("expected 200, got %d", rec.Code)
+			}
+			if got := strings.TrimSpace(rec.Body.String()); got != tt.want {
+				t.Errorf("expected %s, got %s", tt.want, got)
+			}
+		})
 	}
 }
 

@@ -41,7 +41,7 @@ const commonErrorMessages: Record<string, string> = {
   tisch_already_exists:
     'Ein Tisch mit diesem Namen existiert bereits. Bitte einen anderen Namen verwenden.',
   kasse_nicht_geoeffnet:
-    'Die Kasse ist noch nicht geöffnet. Bitte zuerst eine Kassensitzung eröffnen.',
+    'Die Kasse ist noch geschlossen. Bitte beim Admin melden.',
   kasse_wird_abgeschlossen:
     'Die Kasse wird gerade abgeschlossen. Bitte warten, bis der Abschluss fertig ist, und dann erneut versuchen.',
   kasse_bereits_geoeffnet:

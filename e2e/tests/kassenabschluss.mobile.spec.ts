@@ -14,7 +14,7 @@ import {
 // Kassenabschluss: die Spec erzeugt selbst einen frischen Umsatz (Bestellung,
 // Kassieren) auf einem im Demo-Drehbuch des laufenden Tages unbenutzten Tisch,
 // meldet sich dann als Admin an und schließt die laufende Kassensitzung ab.
-// Assertiert wird ausschließlich die sichtbare Abschlussmeldung. Läuft im
+// Assertiert werden die Abschlussmeldung und danach der Hinweis im Service. Läuft im
 // Handy-Viewport wie die übrigen Service-Flows, obwohl „Kasse abschließen" eine
 // Admin-Route ist (/admin/kasse) — Admins bedienen die Kasse ebenfalls am
 // Smartphone.
@@ -77,5 +77,20 @@ test.describe('Kassenabschluss beendet die laufende Kassensitzung', () => {
 
     // Sichtbare Abschlussmeldung nach erfolgreichem Kassenabschluss.
     await expect(page.getByText(/Kasse abgeschlossen\./)).toBeVisible()
+
+    // Im Service führt der Hinweis den Admin zurück zum Kassentag …
+    await page.goto('/service/tische')
+    await expect(
+      page.getByRole('link', { name: 'Zum Kassentag' }),
+    ).toHaveAttribute('href', '/admin/kasse')
+    await abmelden(page)
+
+    // … und die Servicekraft sieht ihn, bevor sie einen Tisch antippt.
+    await anmelden(page, zugangsdaten.service)
+    await expect(
+      page.getByText(
+        'Die Kasse ist noch geschlossen. Bitte beim Admin melden.',
+      ),
+    ).toBeVisible()
   })
 })

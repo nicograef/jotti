@@ -75,6 +75,30 @@ func (h *QueryHandler) GetAktiveKassensitzungHandler() http.HandlerFunc {
 	}
 }
 
+// kassenstatusGeschlossen answers when no Kassensitzung is active; the other values are kasse's own.
+const kassenstatusGeschlossen = "geschlossen"
+
+type kassenstatusResponse struct {
+	Status string `json:"status"`
+}
+
+// GetKassenstatusHandler tells the Service only whether it can book, not the data of the Kassensitzung.
+func (h *QueryHandler) GetKassenstatusHandler() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		ks, err := h.Query.GetAktiveKassensitzung(r.Context())
+		if err != nil {
+			helper.SendServerError(w)
+			return
+		}
+
+		status := kassenstatusGeschlossen
+		if ks != nil {
+			status = string(ks.Status)
+		}
+		helper.SendResponse(w, kassenstatusResponse{Status: status})
+	}
+}
+
 func (h *QueryHandler) GetKassenbestandHandler() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		body := kassensitzungNrRequest{}
