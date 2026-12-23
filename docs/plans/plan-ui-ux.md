@@ -252,11 +252,11 @@ Risiken:
 
 ### Acceptance criteria
 
-- [ ] Ein Service-Aufruf endet nach 10 s als „keine Antwort", ein Admin-Aufruf läuft weiter: `pnpm --dir frontend exec vitest run src/lib/Backend.test.ts --reporter=verbose | grep '✓.*bricht nur Service-Aufrufe nach 10 s ab'`
-- [ ] Eine ausgebliebene Antwort wiederholt die Abfrage nicht: `pnpm --dir frontend exec vitest run src/lib/queryClient.test.ts --reporter=verbose | grep '✓.*wiederholt nach dem Zeitlimit nicht'`
-- [ ] Drei Fälle, drei Texte, keiner rät zum Neuladen: `! grep -q 'neu laden' frontend/src/lib/errorMessages.ts && pnpm --dir frontend exec vitest run src/lib/errorMessages.test.ts --reporter=verbose | grep '✓.*trennt keine Verbindung, keine Antwort und Serverfehler'`
-- [ ] Die Meldung steht im Blatt und verschwindet beim nächsten Versuch: `pnpm --dir frontend exec vitest run src/service/table/ZahlungDrawer.test.tsx --reporter=verbose | grep '✓.*zeigt den Fehler über dem Knopf bis zum nächsten Versuch'`
-- [ ] Beide Fälle laufen am echten Stack: `E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test verbindungsabbruch`
+- [x] Ein Service-Aufruf endet nach 10 s als „keine Antwort", ein Admin-Aufruf läuft weiter: `pnpm --dir frontend exec vitest run src/lib/Backend.test.ts --reporter=verbose | grep '✓.*bricht nur Service-Aufrufe nach 10 s ab'`
+- [x] Eine ausgebliebene Antwort wiederholt die Abfrage nicht: `pnpm --dir frontend exec vitest run src/lib/queryClient.test.ts --reporter=verbose | grep '✓.*wiederholt nach dem Zeitlimit nicht'`
+- [x] Drei Fälle, drei Texte, keiner rät zum Neuladen: `! grep -q 'neu laden' frontend/src/lib/errorMessages.ts && pnpm --dir frontend exec vitest run src/lib/errorMessages.test.ts --reporter=verbose | grep '✓.*trennt keine Verbindung, keine Antwort und Serverfehler'`
+- [x] Die Meldung steht im Blatt und verschwindet beim nächsten Versuch: `pnpm --dir frontend exec vitest run src/service/table/ZahlungDrawer.test.tsx --reporter=verbose | grep '✓.*zeigt den Fehler über dem Knopf bis zum nächsten Versuch'`
+- [x] Beide Fälle laufen am echten Stack: `E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test verbindungsabbruch`
 
 ## Phase 6: Das Bild bleibt ohne Verbindung stehen
 
