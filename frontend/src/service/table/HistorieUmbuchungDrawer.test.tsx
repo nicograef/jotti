@@ -80,6 +80,13 @@ function renderDrawer(fake: FakeBackend = backend()): FakeBackend {
   return fake
 }
 
+const zieltisch = (id: number, name: string, anzahlEigeneOffen: number) => ({
+  id,
+  name,
+  saldoCents: anzahlEigeneOffen * 350,
+  anzahlEigeneOffen,
+})
+
 describe('HistorieUmbuchungDrawer', () => {
   it('rendert Positionsliste im DrawerBody; Ziel-Tisch-Auswahl und Buttons im sichtbaren Footer', async () => {
     renderDrawer()
@@ -100,6 +107,25 @@ describe('HistorieUmbuchungDrawer', () => {
     expect(body).not.toContainElement(
       screen.getByRole('button', { name: 'Abbrechen' }),
     )
+  })
+
+  it('listet die Ziel-Tische nach Name mit natürlicher Zahlenfolge', async () => {
+    renderDrawer(
+      backend().respond('service/get-aktive-tische', {
+        tische: [
+          zieltisch(10, 'Tisch 10', 1),
+          zieltisch(12, 'Tisch 12', 0),
+          zieltisch(2, 'Tisch 2', 0),
+        ],
+      }),
+    )
+    await screen.findByRole('option', { name: 'Tisch 2' })
+
+    expect(
+      screen
+        .getAllByRole('option', { name: /^Tisch/ })
+        .map((option) => option.textContent),
+    ).toEqual(['Tisch 2', 'Tisch 10', 'Tisch 12'])
   })
 
   it('startet mit leerer Auswahl und sperrt, bis Positionen und Ziel-Tisch gewählt sind', async () => {
