@@ -609,5 +609,5 @@ Das Blatt zeigt von oben nach unten:
 
 - [ ] Kein sichtbarer Text sagt mehr „Kassensitzung"; Importe, Kommentare und Tests zählen nicht: `! grep -rnP '\bKassensitzung(s-\w+)?\b' frontend/src --include='*.ts' --include='*.tsx' | grep -vP "\.test\.tsx?:|^[^:]+:\d+:\s*(//|\*|/\*|\{/\*)|/Kassensitzung'"`
 - [ ] Rolle und Tischkopf sind bereinigt: `! grep -rqE 'liefern und kassieren|Für dich (erledigt|noch offen)' frontend/src`
-- [ ] Nur Inter wird geladen: `! grep -rqi 'space.grotesk' frontend/package.json frontend/pnpm-lock.yaml frontend/src && make check-frontend`
+- [x] Nur Inter wird geladen: `! grep -rqi 'space.grotesk' frontend/package.json frontend/pnpm-lock.yaml frontend/src && make check-frontend`
 - [ ] Leitfaden und Oberfläche stimmen überein, alle Abläufe sind grün: `grep -q 'Kassentag eröffnen' docs/leitfaden/veranstaltungstag.md && make check-repo && E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test`
