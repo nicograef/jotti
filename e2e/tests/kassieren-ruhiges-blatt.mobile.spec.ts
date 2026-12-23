@@ -42,7 +42,9 @@ async function legePfandVarianteAn(
 }
 
 function istSpalte(page: Page): boolean {
-  return (page.viewportSize()?.width ?? 0) >= 1024
+  const groesse = page.viewportSize()
+  if (groesse === null) throw new Error('Kein fester Viewport')
+  return groesse.width >= 1024
 }
 
 // Das Blatt am Handy, die Abschluss-Spalte ab 1024 px.
@@ -195,8 +197,12 @@ for (const { name, voll, mitTastatur } of [
     await waehleAlleVollAus(page)
     const blatt = await oeffneZahlung(page)
 
+    // Eine klare Abweisung lässt die Felder offen; ohne Antwort wären sie gesperrt.
     await page.route('**/api/service/zahlung-kassieren', (route) =>
-      route.abort(),
+      route.fulfill({
+        status: 409,
+        json: { code: 'position_nicht_bezahlbar' },
+      }),
     )
     const kassieren = blatt.getByRole('button', { name: 'Kassieren' })
     await kassieren.click()
@@ -213,3 +219,39 @@ for (const { name, voll, mitTastatur } of [
     await expect(blatt.getByRole('alert')).toBeInViewport({ ratio: 1 })
   })
 }
+
+test('Zahlung ohne Antwort: Nichts verrutscht, der zweite Tipp sendet dasselbe', async ({
+  page,
+  request,
+}) => {
+  const zugangsdaten = await resetAndSeed(request)
+  await anmelden(page, zugangsdaten.service)
+  await oeffneTisch(page, 'Tisch 13')
+  await bestellePosition(page, 'Bratwurst', 'Normal', 2)
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.getByRole('tab', { name: 'Kassieren' }).click()
+  await waehleAlleVollAus(page)
+  const blatt = await oeffneZahlung(page)
+
+  const zwanzig = blatt.getByRole('button', { name: /^20/ })
+  await zwanzig.click()
+  const kassieren = blatt.getByRole('button', { name: 'Kassieren' })
+  const vorher = [await zwanzig.boundingBox(), await kassieren.boundingBox()]
+
+  const gesendet: (string | null)[] = []
+  await page.route('**/api/service/zahlung-kassieren', async (route) => {
+    gesendet.push(route.request().postData())
+    await (gesendet.length === 1 ? route.abort() : route.continue())
+  })
+  await kassieren.click()
+  await expect(blatt.getByRole('alert')).toBeVisible()
+  await expect(zwanzig).toBeDisabled()
+  expect([await zwanzig.boundingBox(), await kassieren.boundingBox()]).toEqual(
+    vorher,
+  )
+
+  await kassieren.click()
+  await expect(page.getByText('Zahlung erfolgreich.').first()).toBeVisible()
+  expect(gesendet).toHaveLength(2)
+  expect(gesendet[1]).toBe(gesendet[0])
+})

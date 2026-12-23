@@ -81,12 +81,12 @@ const rueckgaben = (fake: FakeBackend) =>
 
 // Die feste Spalte (variant="spalte") ist container-neutral testbar: kein
 // Drawer, kein Dock.
-function renderSpalte(fake = backend()) {
+function renderSpalte(fake = backend(), pfandProdukte: Produkt[] = []) {
   const zahlungKassiert = vi.fn<() => void>()
   renderWithBackend(
     <ZahlungAbschlussHarness
       hinweis={null}
-      pfandProdukte={[]}
+      pfandProdukte={pfandProdukte}
       pfandAusgezahlt={vi.fn<() => void>()}
       variant="spalte"
       tisch={tisch}
@@ -225,20 +225,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
 
   it('klappt Pfand erst auf Tipp auf und lässt es nach dem letzten Minus offen', async () => {
     const user = userEvent.setup()
-    renderWithBackend(
-      <ZahlungAbschlussHarness
-        variant="spalte"
-        hinweis={null}
-        pfandProdukte={[pfandProdukt]}
-        tisch={tisch}
-        positionenToPay={[{ ...position, menge: 2 }]}
-        totalCents={700}
-        restNachZahlungCents={200}
-        zahlungKassiert={vi.fn<() => void>()}
-        pfandAusgezahlt={vi.fn<() => void>()}
-      />,
-      backend(),
-    )
+    renderSpalte(backend(), [pfandProdukt])
     expect(
       screen.queryByRole('button', { name: 'Variante hinzufügen' }),
     ).not.toBeInTheDocument()
@@ -254,20 +241,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
 
   it('gibt nach einem Pfandabzug mehr Rückgeld statt mehr Trinkgeld', async () => {
     const user = userEvent.setup()
-    renderWithBackend(
-      <ZahlungAbschlussHarness
-        variant="spalte"
-        hinweis={null}
-        pfandProdukte={[pfandProdukt]}
-        tisch={tisch}
-        positionenToPay={[{ ...position, menge: 2 }]}
-        totalCents={700}
-        restNachZahlungCents={200}
-        zahlungKassiert={vi.fn<() => void>()}
-        pfandAusgezahlt={vi.fn<() => void>()}
-      />,
-      backend(),
-    )
+    renderSpalte(backend(), [pfandProdukt])
 
     await user.click(screen.getByRole('button', { name: /^10/ }))
     await user.click(screen.getByRole('button', { name: 'Trinkgeld' }))
@@ -616,9 +590,9 @@ describe('ZahlungAbschluss (Spalte)', () => {
     ])
   })
 
-  // Eine verlorene Antwort darf eine Teilzahlung nicht doppelt buchen: die
-  // Wiederholung trägt dieselbe zahlungId, auch mit geändertem Kommentar.
-  it('keeps the zahlungId for a retry of the same payment', async () => {
+  // Eine verlorene Antwort darf eine Teilzahlung nicht doppelt buchen. Bis zum
+  // Ausgang ändert deshalb kein Feld mehr etwas an der Zahlung.
+  it('sperrt nach einer verlorenen Antwort alles und wiederholt dieselbe Zahlung', async () => {
     const user = userEvent.setup()
     const { fake } = renderSpalte(
       backend().fail(
@@ -633,15 +607,25 @@ describe('ZahlungAbschluss (Spalte)', () => {
       })
     }
 
-    await kassieren(1)
+    await user.click(screen.getByRole('button', { name: 'Trinkgeld' }))
     await user.click(screen.getByRole('button', { name: 'Kommentar' }))
     await user.type(screen.getByPlaceholderText(/Kommentar/), 'Rest später')
+    await kassieren(1)
+
+    for (const feld of screen.getAllByRole('textbox')) {
+      expect(feld).toBeDisabled()
+    }
+    const bedienbar = screen
+      .getAllByRole<HTMLButtonElement>('button')
+      .filter((knopf) => !knopf.matches(':disabled'))
+      .map((knopf) => knopf.textContent.trim())
+    expect(bedienbar).toEqual(['Kassieren'])
     await kassieren(2)
 
     const [erster, wiederholung] = erste(zahlungen(fake), 2)
     expect(erster.zahlungId).toMatch(UUID)
-    expect(wiederholung.kommentar).toBe('Rest später')
-    expect(wiederholung.zahlungId).toBe(erster.zahlungId)
+    expect(erster.kommentar).toBe('Rest später')
+    expect(wiederholung).toStrictEqual(erster)
   })
 
   it('löst bei Doppelklick keinen zweiten Aufruf aus', async () => {

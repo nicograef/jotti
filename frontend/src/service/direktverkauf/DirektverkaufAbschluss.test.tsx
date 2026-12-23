@@ -265,9 +265,9 @@ describe('DirektverkaufAbschluss (Spalte)', () => {
     expect(screen.getByLabelText('Erhalten')).toHaveValue('')
   })
 
-  // Eine verlorene Antwort darf nicht doppelt buchen: auch mit geändertem
-  // Kommentar wiederholt der Retry denselben Verkauf.
-  it('behält den verkaufId über einen Retry, auch mit geändertem Kommentar', async () => {
+  // Eine verlorene Antwort darf nicht doppelt buchen: Der Retry sendet denselben
+  // Verkauf, und auch die Kommentare sind bis dahin gesperrt.
+  it('sperrt nach einer verlorenen Antwort die Kommentare und wiederholt denselben Verkauf', async () => {
     const user = userEvent.setup()
     const { fake } = renderSpalte(
       new FakeBackend().fail(
@@ -283,21 +283,17 @@ describe('DirektverkaufAbschluss (Spalte)', () => {
     await waitFor(() => {
       expect(verkaeufe()).toHaveLength(1)
     })
+    expect(screen.getByPlaceholderText(/Kommentar/)).toBeDisabled()
+    // Der Positionskommentar bleibt an seinem Platz, sonst rutschte das Pfand darunter.
+    expect(screen.getByRole('button', { name: 'Kommentar' })).toBeDisabled()
     await user.click(abschliessen())
     await waitFor(() => {
       expect(verkaeufe()).toHaveLength(2)
     })
-    await user.type(screen.getByPlaceholderText(/Kommentar/), 'Ohne Senf')
-    await user.click(abschliessen())
-    await waitFor(() => {
-      expect(verkaeufe()).toHaveLength(3)
-    })
 
-    const [erster, retry, mitKommentar] = erste(verkaeufe(), 3)
+    const [erster, wiederholung] = erste(verkaeufe(), 2)
     expect(erster.verkaufId).toMatch(UUID)
-    expect(retry.verkaufId).toBe(erster.verkaufId)
-    expect(mitKommentar.verkaufId).toBe(erster.verkaufId)
-    expect(mitKommentar.kommentar).toBe('Ohne Senf')
+    expect(wiederholung).toStrictEqual(erster)
   })
 })
 

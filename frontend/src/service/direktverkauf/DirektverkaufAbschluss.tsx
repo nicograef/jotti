@@ -39,13 +39,9 @@ export function DirektverkaufAbschluss(props: DirektverkaufAbschlussProps) {
       }}
       receiptItems={props.receiptItems}
       totalCents={props.totalCents}
-      kommentarBearbeiten={
-        props.vorgang.zustand === 'frei'
-          ? (id, text) => {
-              props.vorgang.setPositionsKommentar(Number(id), text)
-            }
-          : undefined
-      }
+      kommentarBearbeiten={(id, text) => {
+        props.vorgang.setPositionsKommentar(Number(id), text)
+      }}
       kassieren={({ kommentar, ...eingabe }) =>
         props.vorgang.absenden(
           { positionen: props.positionen, ...eingabe },
