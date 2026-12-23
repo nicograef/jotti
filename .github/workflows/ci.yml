@@ -286,16 +286,25 @@ jobs:
         shell: bash
         run: bash scripts/einzeldatei-smoke.sh start ./jotti.exe
 
-      # The runner image ships the Visual C++ runtime, a fresh Windows does not. The step uninstalls
-      # it, so the next one runs what a club sees.
+      # The runner image ships the Visual C++ runtime, a fresh Windows does not. Visual Studio keeps
+      # the MSI alive when the redistributable goes, so the step removes both and any leftover file.
       - name: Remove the Visual C++ runtime
         shell: pwsh
         run: |
           Get-ChildItem "$env:ProgramData\Package Cache\*\VC_redist.x64.exe" | ForEach-Object {
             $p = Start-Process -FilePath $_.FullName -ArgumentList '/uninstall', '/quiet', '/norestart' -Wait -PassThru
-            "$($_.FullName) $($_.VersionInfo.ProductVersion): exit $($p.ExitCode)"
+            "$($_.FullName): exit $($p.ExitCode)"
           }
-          Get-ChildItem "$env:SystemRoot\System32\*" -Include vcruntime140.dll, vcruntime140_1.dll, msvcp140.dll | Format-List FullName, VersionInfo
+          Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{*}' |
+            Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -match 'Visual C\+\+ .*X64 (Minimum|Additional) Runtime' } |
+            ForEach-Object {
+              $p = Start-Process -FilePath msiexec.exe -ArgumentList '/x', $_.PSChildName, '/qn', '/norestart' -Wait -PassThru
+              "$($_.DisplayName): exit $($p.ExitCode)"
+            }
+          foreach ($dll in 'vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll') {
+            $path = Join-Path $env:SystemRoot "System32\$dll"
+            if (Test-Path $path) { "leftover: $path"; Remove-Item $path -Force }
+          }
 
       - name: 'smoke: laufzeit'
         shell: bash
