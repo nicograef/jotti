@@ -82,17 +82,21 @@ function StatusBadgeInhalt({
   )
 }
 
+const GELEERT_HINWEIS = {
+  gebucht: 'Letzte Zahlung wohl gebucht. Sieh in der Historie nach.',
+  vergeben: 'Diese Auswahl ist nicht mehr offen. Sieh in der Historie nach.',
+}
+
+function hatMengen(mengen: Record<string, number>): boolean {
+  return Object.values(mengen).some((menge) => menge > 0)
+}
+
 // `unbezahlt` ist null, solange der Tisch noch nie geladen war.
 function useKassierVorgang(
   tischId: number,
   unbezahlt: UnbezahltePosition[] | null,
-  ueberholt: boolean,
   pfandVorgang: PfandVorgang,
-): {
-  kassieren: Vorgang<string>
-  hinweis: string | null
-  merkeAbweisung: () => void
-} {
+): { kassieren: Vorgang<string>; hinweis: string | null } {
   const unbezahlteMengen = toMengen(unbezahlt ?? [])
   const kassieren = useVorgang<string>(
     { art: 'zahlung', tischId },
@@ -100,50 +104,38 @@ function useKassierVorgang(
   )
 
   // Der useMengen-`max` deckelt nur beim `add`, nicht die gespeicherte Auswahl:
-  // schrumpft die unbezahlte Menge einer ausgewählten Position (z. B.
-  // Refetch nach einer Stornierung), wird sie hier im Render abgeglichen.
+  // schrumpft die unbezahlte Menge einer ausgewählten Position (z. B. Refetch
+  // nach einer Stornierung), wird sie hier im Render abgeglichen.
   // Vor dem Laden sind die unbezahlten Mengen leer; die Auswahl ginge verloren.
   const gedeckelteAuswahl =
     unbezahlt === null
       ? null
       : deckeleAuswahl(kassieren.steuerung.mengen, unbezahlteMengen)
-  const [wohlGebucht, setWohlGebucht] = useState(false)
+  // Warum ein neuer Stand die Auswahl geleert hat; gilt bis zur nächsten Auswahl.
+  const [geleert, setGeleert] = useState<'gebucht' | 'vergeben' | null>(null)
   const { zustand } = kassieren
+  const hatteAuswahl = hatMengen(kassieren.steuerung.mengen)
   if (gedeckelteAuswahl && zustand === 'frei') {
     kassieren.steuerung.setAll(gedeckelteAuswahl)
+    if (hatteAuswahl && !hatMengen(gedeckelteAuswahl)) {
+      // Das Pfand gehörte zu dieser Zahlung. Bliebe es, würde aus dem Kassieren-Knopf
+      // unter dem Finger eine Auszahlung.
+      if (pfandVorgang.zustand === 'frei') pfandVorgang.steuerung.reset()
+      setGeleert('vergeben')
+    }
   } else if (gedeckelteAuswahl && zustand === 'ungeklaert') {
     // Schrumpft sie nach einem Versuch ohne Antwort, ist er wohl gebucht, samt dem
     // verrechneten Pfand. Der Rest wäre eine neue Zahlung oder Auszahlung.
     kassieren.steuerung.reset()
     pfandVorgang.steuerung.reset()
-    setWohlGebucht(true)
-  } else if (
-    wohlGebucht &&
-    Object.values(kassieren.steuerung.mengen).some((menge) => menge > 0)
-  ) {
-    setWohlGebucht(false)
+    setGeleert('gebucht')
+  } else if (geleert !== null && hatteAuswahl) {
+    setGeleert(null)
   }
 
-  // Leert der neue Stand die abgewiesene Auswahl, fehlte im Blatt sonst jede Erklärung.
-  const [abgewiesen, setAbgewiesen] = useState(false)
-  const leer = !Object.values(kassieren.steuerung.mengen).some(
-    (menge) => menge > 0,
-  )
-  if (abgewiesen && !ueberholt && gedeckelteAuswahl === null && !leer) {
-    setAbgewiesen(false)
-  }
-
-  const hinweis = wohlGebucht
-    ? 'Letzte Zahlung wohl gebucht. Sieh in der Historie nach.'
-    : abgewiesen && leer
-      ? 'Diese Auswahl ist nicht mehr offen. Sieh in der Historie nach.'
-      : null
   return {
     kassieren,
-    hinweis,
-    merkeAbweisung: () => {
-      setAbgewiesen(true)
-    },
+    hinweis: geleert === null ? null : GELEERT_HINWEIS[geleert],
   }
 }
 
@@ -160,7 +152,7 @@ function TischKopf({
 
   return (
     <div className="flex items-start justify-between gap-4">
-      <div>
+      <div className="flach:flex flach:items-center flach:gap-3">
         {laedt ? (
           <Skeleton className="h-7 w-40" />
         ) : (
@@ -169,7 +161,7 @@ function TischKopf({
               {state.tischName}
             </h1>
             <div
-              className="mt-1.5 flex"
+              className="mt-1.5 flex flach:mt-0"
               style={{ visibility: ueberholt ? 'hidden' : undefined }}
             >
               <TischStatusBadge
@@ -259,10 +251,9 @@ function TischSeite({ tischId }: { tischId: number }) {
   // verlöre sie sonst, und ein Retry nach verlorener Antwort buchte doppelt.
   const bestellung = useVorgang<number>({ art: 'bestellung', tischId })
   const pfandVorgang = useVorgang<number>({ art: 'pfand', tischId })
-  const { kassieren, hinweis, merkeAbweisung } = useKassierVorgang(
+  const { kassieren, hinweis } = useKassierVorgang(
     tischId,
     stateLoading || stateError ? null : state.unbezahltePositionen,
-    ueberholt,
     pfandVorgang,
   )
 
@@ -345,10 +336,7 @@ function TischSeite({ tischId }: { tischId: number }) {
       vorgang={kassieren}
       ueberholt={ueberholt}
       hinweis={hinweis}
-      onAbgewiesen={() => {
-        merkeAbweisung()
-        ladeNachBuchung()
-      }}
+      onAbgewiesen={ladeNachBuchung}
       onErfolg={zeigeErfolg}
     />
   )
@@ -372,7 +360,7 @@ function TischSeite({ tischId }: { tischId: number }) {
           <Tabs
             defaultValue="order"
             onValueChange={beimReiterwechsel}
-            className="mt-4"
+            className="mt-4 flach:mt-1"
           >
             <ServiceDock
               leiste={

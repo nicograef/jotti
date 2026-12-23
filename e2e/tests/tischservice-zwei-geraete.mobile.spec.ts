@@ -78,8 +78,8 @@ test.describe('Zwei Handys bedienen denselben Tisch', () => {
 
     await drawer.getByRole('button', { name: 'Kassieren' }).click()
     await expect(
-      serviceleitung.getByText(
-        'Mindestens eine Position ist nicht mehr bezahlbar',
+      drawer.getByText(
+        'Diese Auswahl ist nicht mehr offen. Sieh in der Historie nach.',
       ),
     ).toBeVisible()
 

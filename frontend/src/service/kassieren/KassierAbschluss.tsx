@@ -437,6 +437,8 @@ export function KassierAbschluss(props: KassierAbschlussProps) {
         gesperrt={loading || gesperrt}
       />
       <DrawerFooter
+        // Wechselt der Knopf zwischen Kassieren und Auszahlen, beginnt die Tippsperre neu.
+        key={String(nurPfand)}
         className={cn(
           // Hier geht es um Bargeld: Auch ein langsamer Doppeltipp bucht nicht.
           '[--tippsperre-dauer:900ms]',
