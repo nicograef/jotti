@@ -135,7 +135,7 @@ RELEASE_NAME := jotti-windows-$(VERSION)
 RELEASE_DIR := dist/$(RELEASE_NAME)
 
 build-relay: ## Print-Relay-Binary kompilieren
-	cd windows/relay && go build ./...
+	cd windows/relay && go build -o relay .
 
 build-starter-windows: ## Windows-Starter (jotti-start.exe) cross-kompilieren (VERSION=… für die Versionszeile)
 	cd windows/starter && GOOS=windows GOARCH=amd64 go build -ldflags "-X main.version=$(VERSION)" -o jotti-start.exe .

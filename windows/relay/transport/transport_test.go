@@ -1,6 +1,7 @@
-package main
+package transport
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io"
@@ -75,11 +76,11 @@ func TestPruefeRelayStatus(t *testing.T) {
 	}
 }
 
-func TestLoadConfigFromEnv(t *testing.T) {
+func TestLoadConfig(t *testing.T) {
 	tests := []struct {
 		name        string
 		env         map[string]string
-		wantConfig  RelayConfig
+		wantConfig  Config
 		wantErr     bool
 		errContains string
 	}{
@@ -88,7 +89,7 @@ func TestLoadConfigFromEnv(t *testing.T) {
 			env: map[string]string{
 				"RELAY_AUTH_TOKEN": "devrelay",
 			},
-			wantConfig: RelayConfig{
+			wantConfig: Config{
 				Token:         "devrelay",
 				BackendURL:    defaultBackendURL,
 				PollSeconds:   defaultPollSeconds,
@@ -102,7 +103,7 @@ func TestLoadConfigFromEnv(t *testing.T) {
 				"RELAY_BACKEND_URL":  "https://example.org/api",
 				"RELAY_POLL_SECONDS": "5",
 			},
-			wantConfig: RelayConfig{
+			wantConfig: Config{
 				Token:         "devrelay",
 				BackendURL:    "https://example.org/api",
 				PollSeconds:   5,
@@ -115,7 +116,7 @@ func TestLoadConfigFromEnv(t *testing.T) {
 				"RELAY_AUTH_TOKEN":  "devrelay",
 				"RELAY_BACKEND_URL": "https://example.org/api/",
 			},
-			wantConfig: RelayConfig{
+			wantConfig: Config{
 				Token:         "devrelay",
 				BackendURL:    "https://example.org/api",
 				PollSeconds:   defaultPollSeconds,
@@ -129,7 +130,7 @@ func TestLoadConfigFromEnv(t *testing.T) {
 				"RELAY_BACKEND_URL":     "https://example.org/api",
 				"RELAY_TLS_SKIP_VERIFY": "true",
 			},
-			wantConfig: RelayConfig{
+			wantConfig: Config{
 				Token:         "devrelay",
 				BackendURL:    "https://example.org/api",
 				PollSeconds:   defaultPollSeconds,
@@ -142,7 +143,7 @@ func TestLoadConfigFromEnv(t *testing.T) {
 				"RELAY_AUTH_TOKEN":      "devrelay",
 				"RELAY_TLS_SKIP_VERIFY": "0",
 			},
-			wantConfig: RelayConfig{
+			wantConfig: Config{
 				Token:         "devrelay",
 				BackendURL:    defaultBackendURL,
 				PollSeconds:   defaultPollSeconds,
@@ -179,7 +180,7 @@ func TestLoadConfigFromEnv(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			config, err := loadConfigFromEnv(func(key string) string {
+			config, err := LoadConfig(func(key string) string {
 				return tt.env[key]
 			})
 
@@ -196,17 +197,8 @@ func TestLoadConfigFromEnv(t *testing.T) {
 			if err != nil {
 				t.Fatalf("expected no error, got %v", err)
 			}
-			if config.Token != tt.wantConfig.Token {
-				t.Fatalf("token mismatch: got %q, want %q", config.Token, tt.wantConfig.Token)
-			}
-			if config.BackendURL != tt.wantConfig.BackendURL {
-				t.Fatalf("backend url mismatch: got %q, want %q", config.BackendURL, tt.wantConfig.BackendURL)
-			}
-			if config.PollSeconds != tt.wantConfig.PollSeconds {
-				t.Fatalf("poll seconds mismatch: got %d, want %d", config.PollSeconds, tt.wantConfig.PollSeconds)
-			}
-			if config.TLSSkipVerify != tt.wantConfig.TLSSkipVerify {
-				t.Fatalf("tls skip verify mismatch: got %t, want %t", config.TLSSkipVerify, tt.wantConfig.TLSSkipVerify)
+			if config != tt.wantConfig {
+				t.Fatalf("config: got %+v, want %+v", config, tt.wantConfig)
 			}
 		})
 	}
@@ -395,7 +387,7 @@ func captureServer(t *testing.T, status int, body string) (*httptest.Server, *st
 func TestPollSendetTokenUndLiestAuftraege(t *testing.T) {
 	srv, got := captureServer(t, http.StatusOK, `{"auftraege":[{"id":7,"zielIp":"10.0.0.9","payload":"AQI="}]}`)
 
-	auftraege, err := poll(t.Context(), srv.Client(), RelayConfig{BackendURL: srv.URL, Token: "relay-secret"})
+	auftraege, err := poll(t.Context(), srv.Client(), Config{BackendURL: srv.URL, Token: "relay-secret"})
 	if err != nil {
 		t.Fatalf("poll: %v", err)
 	}
@@ -432,7 +424,7 @@ func TestMeldeErgebnisSendetErfolgeUndFehlversuche(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			srv, got := captureServer(t, http.StatusOK, `{}`)
 
-			if err := meldeErgebnis(t.Context(), srv.Client(), tt.ergebnis, RelayConfig{BackendURL: srv.URL, Token: "relay-secret"}); err != nil {
+			if err := meldeErgebnis(t.Context(), srv.Client(), tt.ergebnis, Config{BackendURL: srv.URL, Token: "relay-secret"}); err != nil {
 				t.Fatalf("meldeErgebnis: %v", err)
 			}
 			if *got != tt.want {
@@ -442,67 +434,126 @@ func TestMeldeErgebnisSendetErfolgeUndFehlversuche(t *testing.T) {
 	}
 }
 
-// TestDruckeUeber spielt den Drucker über net.Pipe: DLE-EOT-Statusabfrage, Antwort
-// (oder keine), danach die Druckdaten auf derselben Verbindung.
+// The first poll cancels ctx: the started cycle still reports its Auftrag, then Run returns.
+func TestRun_EndetMitKontext(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	var gemeldet string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/relay/poll" {
+			cancel()
+			_, _ = w.Write([]byte(`{"auftraege":[{"id":7,"zielIp":"10.0.0.9","payload":"kein Base64"}]}`))
+			return
+		}
+		raw, _ := io.ReadAll(r.Body)
+		gemeldet = string(raw)
+	}))
+	defer srv.Close()
+
+	ende := make(chan error, 1)
+	go func() { ende <- Run(ctx, Config{BackendURL: srv.URL, Token: "relay-secret", PollSeconds: 3600}) }()
+
+	select {
+	case err := <-ende:
+		if err != nil {
+			t.Fatalf("Run: %v", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("Run laeuft nach dem Ende des Kontexts weiter")
+	}
+	if want := `"fehlversuche":[{"id":7,"fehler":"ungueltiges Base64`; !strings.Contains(gemeldet, want) {
+		t.Errorf("gemeldet %s, want %s", gemeldet, want)
+	}
+}
+
+// spieleDrucker prints one Bon over net.Pipe. The printer answers one status query per entry of
+// antworten, nil stands for silence, and takes everything after that as print data.
+func spieleDrucker(t *testing.T, flotte *druckerflotte, antworten [][]byte) (abfragen [][]byte, gedruckt []byte, druckErr error) {
+	t.Helper()
+	relaySeite, druckerSeite := net.Pipe()
+	fertig := make(chan error, 1)
+	go func() {
+		defer func() { _ = druckerSeite.Close() }()
+		for _, antwort := range antworten {
+			abfrage := make([]byte, 3)
+			if _, err := io.ReadFull(druckerSeite, abfrage); err != nil {
+				fertig <- err
+				return
+			}
+			abfragen = append(abfragen, abfrage)
+			if antwort == nil {
+				continue
+			}
+			if _, err := druckerSeite.Write(antwort); err != nil {
+				fertig <- err
+				return
+			}
+		}
+		var err error
+		gedruckt, err = io.ReadAll(druckerSeite)
+		fertig <- err
+	}()
+
+	druckErr = flotte.druckeUeber(relaySeite, "10.0.0.5", []byte{0x1B, 0x40})
+	_ = relaySeite.Close()
+	if err := <-fertig; err != nil {
+		t.Fatalf("Drucker-Seite: %v", err)
+	}
+	return abfragen, gedruckt, druckErr
+}
+
 func TestDruckeUeber(t *testing.T) {
 	alt := readTimeout
 	readTimeout = 50 * time.Millisecond
 	t.Cleanup(func() { readTimeout = alt })
 
+	var (
+		bon           = []byte{0x1B, 0x40}
+		statusAbfrage = []byte{0x10, 0x04, 0x01}
+		papierAbfrage = []byte{0x10, 0x04, 0x04}
+		beide         = [][]byte{statusAbfrage, papierAbfrage}
+	)
 	tests := []struct {
 		name         string
-		antwort      []byte // nil: der Drucker antwortet nicht
+		vorher       [][]byte // answers to an earlier Bon of the same printer
+		antworten    [][]byte
 		wantErr      string
+		wantAbfragen [][]byte
 		wantGedruckt []byte
 	}{
-		{name: "Papier ok", antwort: []byte{0x12}, wantGedruckt: []byte{0x1B, 0x40}},
-		{name: "Papier fast leer druckt mit Warnung", antwort: []byte{0x1E}, wantGedruckt: []byte{0x1B, 0x40}},
-		{name: "Papier leer bricht vor dem Senden ab", antwort: []byte{0x72}, wantErr: "drucker 10.0.0.5: papier leer (status=0x72)", wantGedruckt: []byte{}},
-		{name: "keine Antwort gilt als ok", antwort: nil, wantGedruckt: []byte{0x1B, 0x40}},
+		{name: "Papier ok", antworten: [][]byte{{0x12}, {0x12}}, wantAbfragen: beide, wantGedruckt: bon},
+		{name: "Papier fast leer druckt mit Warnung", antworten: [][]byte{{0x12}, {0x1E}}, wantAbfragen: beide, wantGedruckt: bon},
+		{name: "Papier leer bricht vor dem Senden ab", antworten: [][]byte{{0x12}, {0x72}}, wantErr: "drucker 10.0.0.5: papier leer (status=0x72)", wantAbfragen: beide},
+		{name: "offline", antworten: [][]byte{{0x1A}, {0x12}}, wantErr: "drucker 10.0.0.5: offline (status=0x1A)", wantAbfragen: beide},
+		{name: "offline ohne Papier nennt das Papier", antworten: [][]byte{{0x1A}, {0x72}}, wantErr: "drucker 10.0.0.5: papier leer (status=0x72)", wantAbfragen: beide},
+		{name: "offline ohne Papierantwort", antworten: [][]byte{{0x1A}, nil}, wantErr: "drucker 10.0.0.5: offline (status=0x1A)", wantAbfragen: beide},
+		{name: "kennt nur den Offline-Status", antworten: [][]byte{{0x12}, nil}, wantAbfragen: beide, wantGedruckt: bon},
+		{name: "antwortet nie", vorher: [][]byte{nil}, antworten: [][]byte{nil}, wantAbfragen: [][]byte{statusAbfrage}, wantGedruckt: bon},
+		{name: "verstummt", vorher: [][]byte{{0x12}, {0x12}}, antworten: [][]byte{nil}, wantErr: "drucker 10.0.0.5: antwortet nicht mehr", wantAbfragen: [][]byte{statusAbfrage}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			relaySeite, druckerSeite := net.Pipe()
-			type druckerErgebnis struct {
-				abfrage, gedruckt []byte
-				err               error
-			}
-			ergebnis := make(chan druckerErgebnis, 1)
-			go func() {
-				defer func() { _ = druckerSeite.Close() }()
-				abfrage := make([]byte, 3)
-				if _, err := io.ReadFull(druckerSeite, abfrage); err != nil {
-					ergebnis <- druckerErgebnis{err: err}
-					return
+			flotte := &druckerflotte{}
+			if tt.vorher != nil {
+				if _, _, err := spieleDrucker(t, flotte, tt.vorher); err != nil {
+					t.Fatalf("erster Bon: %v", err)
 				}
-				if tt.antwort != nil {
-					if _, err := druckerSeite.Write(tt.antwort); err != nil {
-						ergebnis <- druckerErgebnis{err: err}
-						return
-					}
-				}
-				gedruckt, err := io.ReadAll(druckerSeite)
-				ergebnis <- druckerErgebnis{abfrage: abfrage, gedruckt: gedruckt, err: err}
-			}()
+			}
 
-			err := druckeUeber(relaySeite, "10.0.0.5", []byte{0x1B, 0x40})
-			_ = relaySeite.Close()
-			got := <-ergebnis
+			abfragen, gedruckt, err := spieleDrucker(t, flotte, tt.antworten)
 
-			if tt.wantErr == "" && err != nil {
-				t.Fatalf("unerwarteter Fehler: %v", err)
+			fehler := ""
+			if err != nil {
+				fehler = err.Error()
 			}
-			if tt.wantErr != "" && (err == nil || err.Error() != tt.wantErr) {
-				t.Fatalf("Fehler: got %v, want %q", err, tt.wantErr)
+			if fehler != tt.wantErr {
+				t.Fatalf("Fehler: got %q, want %q", fehler, tt.wantErr)
 			}
-			if got.err != nil {
-				t.Fatalf("Drucker-Seite: %v", got.err)
+			if !reflect.DeepEqual(abfragen, tt.wantAbfragen) {
+				t.Errorf("Statusabfragen: got % X, want % X", abfragen, tt.wantAbfragen)
 			}
-			if !reflect.DeepEqual(got.abfrage, []byte{0x10, 0x04, 0x04}) {
-				t.Errorf("Statusabfrage: got % X, want 10 04 04", got.abfrage)
-			}
-			if !reflect.DeepEqual(got.gedruckt, tt.wantGedruckt) {
-				t.Errorf("gedruckt: got % X, want % X", got.gedruckt, tt.wantGedruckt)
+			if !bytes.Equal(gedruckt, tt.wantGedruckt) {
+				t.Errorf("gedruckt: got % X, want % X", gedruckt, tt.wantGedruckt)
 			}
 		})
 	}
