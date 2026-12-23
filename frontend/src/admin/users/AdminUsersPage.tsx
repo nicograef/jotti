@@ -41,7 +41,7 @@ export function AdminUsersPage() {
       const onetimePassword = await userBackend.resetPassword(userId)
       setEinmalcode({
         titel: 'Passwort zurückgesetzt!',
-        beschreibung: `Das Passwort für ${user.username} wurde zurückgesetzt. Beim nächsten Anmelden muss der Helfer mit dem untenstehenden Code sein neues Passwort setzen.`,
+        beschreibung: `Das Passwort für ${user.username} wurde zurückgesetzt. Beim nächsten Anmelden muss der Helfer mit dem untenstehenden Einmalpasswort sein neues Passwort setzen.`,
         username: user.username,
         onetimePassword,
       })
@@ -85,7 +85,7 @@ export function AdminUsersPage() {
               invalidateUsers()
               setEinmalcode({
                 titel: 'Helfer wurde angelegt!',
-                beschreibung: `Für ${user.name} wurde ein ${rolleLabel[user.role]}-Helfer angelegt. Beim erstmaligen Anmelden muss der Helfer mit dem untenstehenden Code sein Passwort setzen.`,
+                beschreibung: `Für ${user.name} wurde ein ${rolleLabel[user.role]}-Helfer angelegt. Beim erstmaligen Anmelden muss der Helfer mit dem untenstehenden Einmalpasswort sein Passwort setzen.`,
                 username: user.username,
                 onetimePassword,
               })

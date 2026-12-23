@@ -89,9 +89,9 @@ export function useDsfinvkExport(): {
           error,
           byCode: {
             leere_kassensitzung:
-              'Diese Kassensitzung enthält keine Vorgänge zum Exportieren.',
+              'Dieser Kassentag enthält keine Vorgänge zum Exportieren.',
             kassensitzung_nicht_gefunden:
-              'Die gewählte Kassensitzung wurde nicht gefunden. Bitte neu auswählen und erneut versuchen.',
+              'Der gewählte Kassentag wurde nicht gefunden. Bitte neu auswählen und erneut versuchen.',
           },
         }),
       )

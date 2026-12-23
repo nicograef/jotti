@@ -199,7 +199,7 @@ describe('KassensitzungPage', () => {
     renderPage()
 
     expect(
-      await screen.findByRole('button', { name: 'Kassensitzung eröffnen' }),
+      await screen.findByRole('button', { name: 'Kassentag eröffnen' }),
     ).toBeInTheDocument()
     expect(screen.getByText('2 · Laufender Betrieb')).toBeInTheDocument()
     expect(
@@ -263,7 +263,7 @@ describe('KassensitzungPage', () => {
       await screen.findByText('Abschluss unterbrochen — erneut abschließen'),
     ).toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: 'Kassensitzung eröffnen' }),
+      screen.queryByRole('button', { name: 'Kassentag eröffnen' }),
     ).not.toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: 'Kasse endgültig abschließen…' }),
@@ -298,9 +298,7 @@ describe('KassensitzungPage', () => {
       await screen.findByLabelText('Bezeichnung'),
       'Sommerfest Tag 2',
     )
-    await user.click(
-      screen.getByRole('button', { name: 'Kassensitzung eröffnen' }),
-    )
+    await user.click(screen.getByRole('button', { name: 'Kassentag eröffnen' }))
 
     expect(
       await screen.findByText('Kassentag Nr. 12 — Sommerfest Tag 2'),

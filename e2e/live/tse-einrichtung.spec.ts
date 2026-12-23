@@ -135,7 +135,7 @@ async function eroeffneKasse(page: Page): Promise<void> {
   await page.goto('/admin/kasse')
   await page.getByLabel('Bezeichnung').fill(SITZUNG)
   await page.getByLabel('Anfangsbestand').fill('100,00')
-  await page.getByRole('button', { name: 'Kassensitzung eröffnen' }).click()
+  await page.getByRole('button', { name: 'Kassentag eröffnen' }).click()
   await page
     .getByRole('alertdialog', { name: 'TSE läuft in der Test-Umgebung' })
     .getByRole('button', { name: 'Trotzdem eröffnen' })

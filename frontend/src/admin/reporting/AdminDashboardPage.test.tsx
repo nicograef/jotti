@@ -151,7 +151,7 @@ describe('AdminDashboardPage Status-Zeile', () => {
     )
 
     expect(
-      await screen.findByText('Keine Kassensitzung geöffnet'),
+      await screen.findByText('Kein Kassentag geöffnet'),
     ).toBeInTheDocument()
     await alleGeladen(queryClient)
     expect(screen.queryByText(/Soll-Bestand/)).not.toBeInTheDocument()

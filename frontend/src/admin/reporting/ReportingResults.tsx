@@ -161,7 +161,7 @@ export function ReportingResults({
         <div className="mb-2 text-sm font-semibold">Umsatz nach Steuersatz</div>
         {result.umsatzProSteuersatz.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Keine steuerrelevanten Umsätze in dieser Kassensitzung.
+            Keine steuerrelevanten Umsätze an diesem Kassentag.
           </p>
         ) : (
           <div className="divide-y overflow-hidden rounded-lg border">
@@ -205,7 +205,7 @@ export function ReportingResults({
           </p>
           {abrechnung.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              Keine Zahlungen und keine Stornos in dieser Kassensitzung.
+              Keine Zahlungen und keine Stornos an diesem Kassentag.
             </p>
           ) : (
             <div className="flex flex-col text-sm">
@@ -240,7 +240,7 @@ export function ReportingResults({
           </div>
           {result.stornierungen.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              Keine Stornierungen in dieser Kassensitzung.
+              Keine Stornierungen an diesem Kassentag.
             </p>
           ) : (
             <div className="flex flex-col gap-2">

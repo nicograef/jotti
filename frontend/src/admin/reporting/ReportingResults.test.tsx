@@ -288,7 +288,7 @@ describe('ReportingResults', () => {
     )
 
     expect(
-      screen.getByText('Keine Verkäufe in dieser Kassensitzung.'),
+      screen.getByText('Keine Verkäufe an diesem Kassentag.'),
     ).toBeInTheDocument()
   })
 

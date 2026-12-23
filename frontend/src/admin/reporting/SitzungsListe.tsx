@@ -39,8 +39,8 @@ export function SitzungsListe({
                 zustand={abschlussUnterbrochen ? 'fehler' : 'ok'}
                 label={
                   abschlussUnterbrochen
-                    ? 'Kassensitzung: Abschluss unterbrochen'
-                    : 'Kassensitzung offen'
+                    ? 'Kassentag: Abschluss unterbrochen'
+                    : 'Kassentag offen'
                 }
               />
               {abschlussUnterbrochen ? 'Abschluss unterbrochen' : 'offen'}

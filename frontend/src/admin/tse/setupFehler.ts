@@ -16,7 +16,7 @@ export const SETUP_FEHLER = {
   tse_setup_umgebung_abweichung:
     'Die Umgebung der Zugangsdaten hat sich geändert. Bitte das Konto erneut prüfen.',
   tse_konfiguration_kassensitzung_offen:
-    'Die TSE kann nicht geändert werden, solange eine Kassensitzung aktiv ist (offen oder Abschluss unterbrochen). Bitte zuerst den Kassenabschluss durchführen bzw. wiederholen.',
+    'Die TSE kann nicht geändert werden, solange ein Kassentag aktiv ist (offen oder Abschluss unterbrochen). Bitte zuerst den Kassenabschluss durchführen bzw. wiederholen.',
 }
 
 // Behandelt tse_einrichtung_unvollstaendig: PUK und PIN dieser Antwort gibt es

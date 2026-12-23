@@ -45,7 +45,7 @@ const commonErrorMessages: Record<string, string> = {
   kasse_wird_abgeschlossen:
     'Die Kasse wird gerade abgeschlossen. Bitte warten, bis der Abschluss fertig ist, und dann erneut versuchen.',
   kasse_bereits_geoeffnet:
-    'Es gibt bereits eine offene Kassensitzung. Bitte zuerst die aktuelle Kassensitzung abschließen.',
+    'Es gibt bereits einen offenen Kassentag. Bitte zuerst den aktuellen Kassentag abschließen.',
   kassenbeleg_drucker_nicht_konfiguriert:
     'Für Kassenbelege ist kein Drucker konfiguriert. Bitte die Druckstation-Einstellungen prüfen.',
   kein_pfand_produkt:

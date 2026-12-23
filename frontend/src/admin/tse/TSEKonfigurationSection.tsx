@@ -44,7 +44,7 @@ import { ZUGANGSDATEN_FEHLER } from './setupFehler'
 // Speichern und Leeren scheitern am selben Backend-Guard: offene Kassensitzung
 // oder unterbrochener Abschluss.
 const KASSENSITZUNG_AKTIV_GRUND =
-  'solange eine Kassensitzung aktiv ist (offen oder Abschluss unterbrochen). Bitte zuerst den Kassenabschluss durchführen bzw. wiederholen.'
+  'solange ein Kassentag aktiv ist (offen oder Abschluss unterbrochen). Bitte zuerst den Kassenabschluss durchführen bzw. wiederholen.'
 
 const emptyTSEKonfiguration: TSEKonfigurationSpeichern = {
   apiKey: '',

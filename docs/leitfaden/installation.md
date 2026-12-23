@@ -53,9 +53,9 @@ Geht die grüne Adresse nicht, nennt die Status-Seite die Fallback-Adresse (z. B
 
 1. Im Admin-Bereich „Helfer & Zugänge" öffnen und „Neuer Helfer" wählen.
 2. Name, Benutzername und Rolle eintragen. jotti zeigt danach einmalig
-   Benutzername und Code (Einmalpasswort).
+   Benutzername und Einmalpasswort.
 3. Der Helfer wählt bei der ersten Anmeldung „Neues Passwort festlegen", gibt
-   Benutzername und Code ein und ist danach angemeldet.
+   Benutzername und Einmalpasswort ein und ist danach angemeldet.
 
 Hat jemand sein Passwort vergessen, erzeugt „Passwort zurücksetzen" ein neues
 Einmalpasswort.
@@ -108,8 +108,8 @@ Hat ein Produkt einen eigenen Ausgabeort, legt ihr unter „Zusätzlicher Drucke
 einen weiteren Drucker an. Mit „Produkt hinzufügen" druckt das Produkt dort statt
 an der Station seiner Kategorie.
 
-Ordnet die Produkte vor dem Eröffnen der Kassensitzung ihren Kategorien zu.
-Wer während der Kassensitzung umsortiert, findet das Produkt in der Statistik
+Ordnet die Produkte vor dem Eröffnen des Kassentags ihren Kategorien zu.
+Wer während des Kassentags umsortiert, findet das Produkt in der Statistik
 unter zwei Kategorien.
 
 ## Aktualisieren

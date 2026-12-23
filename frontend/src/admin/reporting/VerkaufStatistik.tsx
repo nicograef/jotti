@@ -60,7 +60,7 @@ export function VerkaufStatistik({
       </p>
       {produktStatistik.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          Keine Verkäufe in dieser Kassensitzung.
+          Keine Verkäufe an diesem Kassentag.
         </p>
       ) : (
         <div className="max-h-[60vh] overflow-y-auto rounded-lg border">

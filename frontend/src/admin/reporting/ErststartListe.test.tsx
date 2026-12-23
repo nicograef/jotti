@@ -218,7 +218,7 @@ describe('ErststartListe', () => {
     )
 
     expect(
-      await screen.findByText('Keine Kassensitzung geöffnet'),
+      await screen.findByText('Kein Kassentag geöffnet'),
     ).toBeInTheDocument()
     await waitFor(() => {
       expect(queryClient.isFetching()).toBe(0)

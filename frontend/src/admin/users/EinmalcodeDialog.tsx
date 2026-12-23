@@ -44,7 +44,7 @@ export function EinmalcodeDialog({
             <p className="text-3xl">{einmalcode.username}</p>
           </Field>
           <Field className="gap-1">
-            <FieldLabel>Code</FieldLabel>
+            <FieldLabel>Einmalpasswort</FieldLabel>
             <p
               data-testid="onetime-password"
               className="text-3xl tracking-widest"

@@ -306,10 +306,11 @@ describe('LiveReportingSection — Übersicht', () => {
       />,
     )
 
-    expect(screen.getByText('Keine Kassensitzung geöffnet')).toBeInTheDocument()
-    expect(
-      screen.getByRole('link', { name: 'Zur Kassensitzungs-Seite' }),
-    ).toHaveAttribute('href', '/admin/kasse')
+    expect(screen.getByText('Kein Kassentag geöffnet')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Zum Kassentag' })).toHaveAttribute(
+      'href',
+      '/admin/kasse',
+    )
   })
 
   it('zeigt bei fehlgeschlagenem Laden einen Fehler statt des Leerzustands', async () => {
@@ -325,7 +326,7 @@ describe('LiveReportingSection — Übersicht', () => {
     )
 
     expect(
-      screen.queryByText('Keine Kassensitzung geöffnet'),
+      screen.queryByText('Kein Kassentag geöffnet'),
     ).not.toBeInTheDocument()
     await userEvent.click(
       screen.getByRole('button', { name: 'Erneut versuchen' }),

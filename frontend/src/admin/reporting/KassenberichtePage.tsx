@@ -32,9 +32,9 @@ function ExportBlock({ kassensitzungNr }: { kassensitzungNr: number }) {
       <div className="flex-1">
         <p className="text-sm font-semibold">Für Steuerberater & Finanzamt</p>
         <p className="mt-0.5 text-sm text-muted-foreground">
-          Das DSFinV-K-Archiv ist das maschinenlesbare Kassenprotokoll dieser
-          Sitzung. Bei einer Prüfung wird genau diese Datei verlangt — einfach
-          herunterladen und weitergeben.
+          Das DSFinV-K-Archiv ist das maschinenlesbare Kassenprotokoll dieses
+          Kassentags. Bei einer Prüfung wird genau diese Datei verlangt —
+          einfach herunterladen und weitergeben.
         </p>
       </div>
       <Button
@@ -78,7 +78,7 @@ export function KassenberichtePage() {
       <div className="print:hidden">
         <AdminPageHeader
           titel="Berichte & Export"
-          unterzeile="Jede abgeschlossene Kassensitzung ergibt einen Tagesbericht (Z-Bon)."
+          unterzeile="Jeder abgeschlossene Kassentag ergibt einen Tagesbericht (Z-Bon)."
         />
       </div>
 
@@ -95,15 +95,15 @@ export function KassenberichtePage() {
             <EmptyMedia variant="icon">
               <FileText />
             </EmptyMedia>
-            <EmptyTitle>Noch keine abgeschlossene Kassensitzung</EmptyTitle>
+            <EmptyTitle>Noch kein abgeschlossener Kassentag</EmptyTitle>
             <EmptyDescription>
-              Kassenberichte erscheinen hier, sobald eine Kassensitzung
-              abgeschlossen wurde.{' '}
+              Kassenberichte erscheinen hier, sobald ein Kassentag abgeschlossen
+              wurde.{' '}
               <NavLink
                 to="/admin/kasse"
                 className="underline underline-offset-4"
               >
-                Zur Kassensitzungs-Seite
+                Zum Kassentag
               </NavLink>
             </EmptyDescription>
           </EmptyHeader>

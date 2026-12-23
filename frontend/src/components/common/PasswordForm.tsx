@@ -56,8 +56,8 @@ export function PasswordForm() {
     actionLabel: 'Passwort setzen',
     fieldErrorsByCode: {
       invalid_credentials: {
-        username: 'Benutzername oder Code ungültig.',
-        onetimePassword: 'Benutzername oder Code ungültig.',
+        username: 'Benutzername oder Einmalpasswort ungültig.',
+        onetimePassword: 'Benutzername oder Einmalpasswort ungültig.',
       },
       already_has_password: {
         password: 'Dieses Konto hat bereits ein Passwort festgelegt.',

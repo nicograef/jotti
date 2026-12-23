@@ -31,8 +31,8 @@ describe('useFormActionSubmit', () => {
         actionLabel: 'Passwort setzen',
         fieldErrorsByCode: {
           invalid_credentials: {
-            username: 'Benutzername oder Code ungültig.',
-            onetimePassword: 'Benutzername oder Code ungültig.',
+            username: 'Benutzername oder Einmalpasswort ungültig.',
+            onetimePassword: 'Benutzername oder Einmalpasswort ungültig.',
           },
         },
       }),
@@ -46,10 +46,10 @@ describe('useFormActionSubmit', () => {
 
     expect(form.setError).toHaveBeenCalledTimes(2)
     expect(form.setError).toHaveBeenNthCalledWith(1, 'username', {
-      message: 'Benutzername oder Code ungültig.',
+      message: 'Benutzername oder Einmalpasswort ungültig.',
     })
     expect(form.setError).toHaveBeenNthCalledWith(2, 'onetimePassword', {
-      message: 'Benutzername oder Code ungültig.',
+      message: 'Benutzername oder Einmalpasswort ungültig.',
     })
     expect(toast.error).not.toHaveBeenCalled()
   })

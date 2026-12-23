@@ -23,7 +23,7 @@ const ROLLE_BESCHREIBUNG: Record<UserRole, string> = {
   [UserRole.ADMIN]: 'Administratoren können alle Funktionen nutzen.',
   [UserRole.SERVICELEITUNG]:
     'Serviceleitung kann bestellen, kassieren und stornieren.',
-  [UserRole.SERVICE]: 'Servicekräfte können bestellen, liefern und kassieren.',
+  [UserRole.SERVICE]: 'Servicekräfte können bestellen und kassieren.',
 }
 
 export function RoleField<AllFormFields extends FieldValues>({

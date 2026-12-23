@@ -86,10 +86,10 @@ export function LiveReportingSection({
           <EmptyMedia variant="icon">
             <LayoutDashboard />
           </EmptyMedia>
-          <EmptyTitle>Keine Kassensitzung geöffnet</EmptyTitle>
+          <EmptyTitle>Kein Kassentag geöffnet</EmptyTitle>
           <EmptyDescription>
             <NavLink to="/admin/kasse" className="underline underline-offset-4">
-              Zur Kassensitzungs-Seite
+              Zum Kassentag
             </NavLink>
           </EmptyDescription>
         </EmptyHeader>

@@ -52,7 +52,7 @@ export function EroeffnenSection({ onSuccess }: { onSuccess: () => void }) {
   })
 
   const { loading, run } = useActionSubmit({
-    actionLabel: 'Kassensitzung eröffnen',
+    actionLabel: 'Kassentag eröffnen',
     onCode: {
       // Retry nach verlorener Antwort: der erste Versuch hat schon eröffnet.
       kasse_bereits_geoeffnet: () => {
@@ -69,7 +69,7 @@ export function EroeffnenSection({ onSuccess }: { onSuccess: () => void }) {
         data.bezeichnung,
         data.betragCents,
       )
-      toast.success('Kassensitzung eröffnet.')
+      toast.success('Kassentag eröffnet.')
       setTseDialogOpen(false)
       onSuccess()
     })
@@ -87,14 +87,14 @@ export function EroeffnenSection({ onSuccess }: { onSuccess: () => void }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Kassensitzung eröffnen</CardTitle>
+        <CardTitle>Kassentag eröffnen</CardTitle>
         <CardDescription>Die Kasse für den Verkaufstag öffnen</CardDescription>
       </CardHeader>
       <CardContent>
         <p className="text-muted-foreground text-sm mb-4">
           Trage den Anfangsbestand ein, also das Wechselgeld, das beim Start in
-          der Kasse liegt. Die Kassensitzung läuft, bis die Kasse am Ende des
-          Tages abgeschlossen wird.
+          der Kasse liegt. Der Kassentag läuft, bis die Kasse am Ende des Tages
+          abgeschlossen wird.
         </p>
         <form
           onSubmit={(e) => {
@@ -119,7 +119,7 @@ export function EroeffnenSection({ onSuccess }: { onSuccess: () => void }) {
             />
             <div>
               <Button type="submit" disabled={loading}>
-                Kassensitzung eröffnen
+                Kassentag eröffnen
               </Button>
             </div>
           </FieldGroup>
@@ -136,7 +136,7 @@ export function EroeffnenSection({ onSuccess }: { onSuccess: () => void }) {
               <AlertDialogDescription>
                 {testUmgebung
                   ? `${TSE_TEST_WARNUNG} Trotzdem eröffnen?`
-                  : 'Es ist keine technische Sicherheitseinrichtung (TSE) eingerichtet. Vorgänge dieser Kassensitzung werden nicht nach § 146a AO signiert. Trotzdem eröffnen?'}
+                  : 'Es ist keine technische Sicherheitseinrichtung (TSE) eingerichtet. Vorgänge dieses Kassentags werden nicht nach § 146a AO signiert. Trotzdem eröffnen?'}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

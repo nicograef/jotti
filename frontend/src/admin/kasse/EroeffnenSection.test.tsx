@@ -61,18 +61,14 @@ describe('EroeffnenSection', () => {
 
     await user.type(screen.getByLabelText('Bezeichnung'), 'Sommerfest Tag 1')
     await user.type(screen.getByLabelText('Anfangsbestand'), '150,00')
-    await user.click(
-      screen.getByRole('button', { name: 'Kassensitzung eröffnen' }),
-    )
+    await user.click(screen.getByRole('button', { name: 'Kassentag eröffnen' }))
 
     expect(screen.getByText('Keine TSE konfiguriert')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Abbrechen' }))
     expect(fake.bodies('admin/kassensitzung-eroeffnen')).toEqual([])
 
-    await user.click(
-      screen.getByRole('button', { name: 'Kassensitzung eröffnen' }),
-    )
+    await user.click(screen.getByRole('button', { name: 'Kassentag eröffnen' }))
     await user.click(screen.getByRole('button', { name: 'Trotzdem eröffnen' }))
     await waitFor(() => {
       expect(fake.bodies('admin/kassensitzung-eroeffnen')).toEqual([
@@ -88,9 +84,7 @@ describe('EroeffnenSection', () => {
 
     await user.type(screen.getByLabelText('Bezeichnung'), 'Sommerfest Tag 1')
     await user.type(screen.getByLabelText('Anfangsbestand'), '150,00')
-    await user.click(
-      screen.getByRole('button', { name: 'Kassensitzung eröffnen' }),
-    )
+    await user.click(screen.getByRole('button', { name: 'Kassentag eröffnen' }))
 
     expect(screen.queryByText('Keine TSE konfiguriert')).not.toBeInTheDocument()
     await waitFor(() => {
@@ -111,9 +105,7 @@ describe('EroeffnenSection', () => {
     await geladen(queryClient, TSE_STATUS_KEY)
 
     await user.type(screen.getByLabelText('Bezeichnung'), 'Sommerfest Tag 1')
-    await user.click(
-      screen.getByRole('button', { name: 'Kassensitzung eröffnen' }),
-    )
+    await user.click(screen.getByRole('button', { name: 'Kassentag eröffnen' }))
 
     expect(
       screen.getByText('TSE läuft in der Test-Umgebung'),
@@ -128,9 +120,7 @@ describe('EroeffnenSection', () => {
 
     await user.type(screen.getByLabelText('Bezeichnung'), 'Sommerfest')
     await user.type(screen.getByLabelText('Anfangsbestand'), '0,00')
-    await user.click(
-      screen.getByRole('button', { name: 'Kassensitzung eröffnen' }),
-    )
+    await user.click(screen.getByRole('button', { name: 'Kassentag eröffnen' }))
 
     await waitFor(() => {
       expect(fake.bodies('admin/kassensitzung-eroeffnen')).toEqual([
@@ -145,9 +135,7 @@ describe('EroeffnenSection', () => {
     await renderEroeffnen(fake)
 
     await user.type(screen.getByLabelText('Bezeichnung'), 'Sommerfest')
-    await user.click(
-      screen.getByRole('button', { name: 'Kassensitzung eröffnen' }),
-    )
+    await user.click(screen.getByRole('button', { name: 'Kassentag eröffnen' }))
 
     expect(
       screen.queryByText('Betrag muss mindestens 0 Cent sein.'),

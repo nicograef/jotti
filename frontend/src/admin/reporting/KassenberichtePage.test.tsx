@@ -77,11 +77,12 @@ describe('KassenberichtePage', () => {
     renderWithBackend(<KassenberichtePage />, backend())
 
     expect(
-      await screen.findByText('Noch keine abgeschlossene Kassensitzung'),
+      await screen.findByText('Noch kein abgeschlossener Kassentag'),
     ).toBeInTheDocument()
-    expect(
-      screen.getByRole('link', { name: 'Zur Kassensitzungs-Seite' }),
-    ).toHaveAttribute('href', '/admin/kasse')
+    expect(screen.getByRole('link', { name: 'Zum Kassentag' })).toHaveAttribute(
+      'href',
+      '/admin/kasse',
+    )
   })
 
   it('zeigt die Sitzungsliste mit Datum, Nr. und Umsatz und den Berichtskopf', async () => {
@@ -171,7 +172,7 @@ describe('KassenberichtePage', () => {
       await screen.findByText('Kassenberichte konnten nicht geladen werden'),
     ).toBeInTheDocument()
     expect(
-      screen.queryByText('Noch keine abgeschlossene Kassensitzung'),
+      screen.queryByText('Noch kein abgeschlossener Kassentag'),
     ).not.toBeInTheDocument()
   })
 
