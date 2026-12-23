@@ -536,11 +536,11 @@ Abgleich mit den Vorgaben:
 
 ### Acceptance criteria
 
-- [ ] Jede Störung kommt richtig in der Kasse an, elf Fälle: `cd windows/relay && go test -count=1 -run '^TestDruckerflotte$' -v ./transport/ | grep -c -- '--- PASS: TestDruckerflotte/' | grep -x 11`
-- [ ] Jede Bonart passt auf jedes Profil, auch mit 42 Zeichen: `cd backend && go test -count=1 -run '^TestBons_Geraeteprofile$' -v ./api/druck/bondruck/application/escpos/ | grep -- '--- PASS: TestBons_Geraeteprofile '`
-- [ ] Der Kassenbeleg trägt jede Pflichtangabe: `cd backend && go test -count=1 -run '^TestKassenbeleg_Pflichtangaben$' -v ./api/druck/bondruck/application/escpos/ | grep -- '--- PASS: TestKassenbeleg_Pflichtangaben '`
-- [ ] Der fremde Emulator druckt alle Bonarten mit lesbarem QR-Code: `./scripts/druck-emulator.sh`
-- [ ] Relay, Skripte und Workflows bestehen ihre Gates: `make check-relay check-scripts check-ci`
+- [x] Jede Störung kommt richtig in der Kasse an, elf Fälle: `cd windows/relay && go test -count=1 -run '^TestDruckerflotte$' -v ./transport/ | grep -c -- '--- PASS: TestDruckerflotte/' | grep -x 11`
+- [x] Jede Bonart passt auf jedes Profil, auch mit 42 Zeichen: `cd backend && go test -count=1 -run '^TestBons_Geraeteprofile$' -v ./api/druck/bondruck/application/escpos/ | grep -- '--- PASS: TestBons_Geraeteprofile '`
+- [x] Der Kassenbeleg trägt jede Pflichtangabe: `cd backend && go test -count=1 -run '^TestKassenbeleg_Pflichtangaben$' -v ./api/druck/bondruck/application/escpos/ | grep -- '--- PASS: TestKassenbeleg_Pflichtangaben '`
+- [x] Der fremde Emulator druckt alle Bonarten mit lesbarem QR-Code: `./scripts/druck-emulator.sh`
+- [x] Relay, Skripte und Workflows bestehen ihre Gates: `make check-relay check-scripts check-ci`
 
 ## Phase 14: TSE-Tabellen gegen Löschen sichern
 
