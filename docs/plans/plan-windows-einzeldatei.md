@@ -194,10 +194,10 @@ Offen, die Empfehlung gilt bis zu Nicos Einspruch:
 
 ### Acceptance criteria
 
-- [ ] Das Proxy-Modul besteht sein Gate: `make check-proxy`
-- [ ] Status-Seite, Install-State und Hostname verhalten sich unverändert: `cd reverse-proxy && go test -count=1 ./lan/`
-- [ ] Eine neue LAN-IP erscheint ohne Neustart: `cd reverse-proxy && go test -count=1 -run '^TestStatusSeite_NeueLANIP$' -v ./lan/ | grep -- '--- PASS: TestStatusSeite_NeueLANIP '`
-- [ ] Der Container startet weiter im LAN-Modus und zeigt die Status-Seite: `docker build -q -t proxy-lan-test -f reverse-proxy/Dockerfile . && docker run -d --rm --name proxy-lan-test --tmpfs /state -e LAN_IP=192.0.2.10 -e ACMEDNS_BASE_URL=http://127.0.0.1:9 -p 127.0.0.1:18484:8484 proxy-lan-test && sleep 5; curl -fsS http://127.0.0.1:18484/ | grep -q 'https://192.0.2.10'; rc=$?; docker rm -f proxy-lan-test; test "$rc" -eq 0`
+- [x] Das Proxy-Modul besteht sein Gate: `make check-proxy`
+- [x] Status-Seite, Install-State und Hostname verhalten sich unverändert: `cd reverse-proxy && go test -count=1 ./lan/`
+- [x] Eine neue LAN-IP erscheint ohne Neustart: `cd reverse-proxy && go test -count=1 -run '^TestStatusSeite_NeueLANIP$' -v ./lan/ | grep -- '--- PASS: TestStatusSeite_NeueLANIP '`
+- [x] Der Container startet weiter im LAN-Modus und zeigt die Status-Seite: `docker build -q -t proxy-lan-test -f reverse-proxy/Dockerfile . && docker run -d --rm --name proxy-lan-test --tmpfs /state -e LAN_IP=192.0.2.10 -e ACMEDNS_BASE_URL=http://127.0.0.1:9 -p 127.0.0.1:18484:8484 proxy-lan-test && sleep 5; curl -fsS http://127.0.0.1:18484/ | grep -q 'https://192.0.2.10'; rc=$?; docker rm -f proxy-lan-test; test "$rc" -eq 0`
 
 ## Phase 9: Relay als importierbares Paket, stiller Drucker fällt auf
 
