@@ -31,6 +31,10 @@ jobs:
 
   tse-live:
     uses: ./.github/workflows/tse-live.yml # zizmor: ignore[self-repository]
+    # Empty here; passing the names lets the job's environment fiskaly-test fill them.
+    secrets:
+      FISKALY_TEST_API_KEY: ${{ secrets.FISKALY_TEST_API_KEY }}
+      FISKALY_TEST_API_SECRET: ${{ secrets.FISKALY_TEST_API_SECRET }}
 
   release:
     needs: [ci, tse-live]
