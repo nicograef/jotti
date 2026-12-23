@@ -183,6 +183,19 @@ ab. **Eure Daten sind dabei nicht verloren.** Zwei datenerhaltende Wege zurück:
    **`C:\ProgramData\jotti\.env`** und startet `jotti-start.exe` erneut. Dann
    verwendet jotti wieder den ursprünglichen Schlüssel.
 
+## Admin-Passwort vergessen
+
+Kommt kein Admin mehr hinein, erzeugt ihr ein neues Einmalpasswort. jotti muss
+dazu laufen:
+
+1. **`jotti-passwort.cmd`** doppelklicken.
+2. Den Benutzernamen eingeben. Gibt es nur einen aktiven Admin, reicht Enter.
+3. Das Fenster zeigt Benutzername und Einmalpasswort. Auf der Anmeldeseite „Neues
+   Passwort festlegen" wählen und beides eingeben.
+
+Das alte Passwort gilt danach nicht mehr, und alle Geräte dieses Admins sind
+abgemeldet.
+
 > 🔒 **Sicherheit:** Dieser Windows-Aufbau läuft nur im lokalen WLAN. Öffnet ihn
 > **niemals** ins Internet — richtet im Router **keine Port-Weiterleitung** auf
 > den Kassenrechner ein.
