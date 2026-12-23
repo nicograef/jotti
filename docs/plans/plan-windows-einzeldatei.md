@@ -226,11 +226,11 @@ Offen, die Empfehlung gilt bis zu Nicos Einspruch:
 
 ### Acceptance criteria
 
-- [ ] Das Relay-Modul besteht sein Gate: `make check-relay`
-- [ ] Der Windows-Zweig kompiliert und besteht vet: `cd windows/relay && GOOS=windows go vet ./...`
-- [ ] `Run()` endet, wenn der Kontext endet: `cd windows/relay && go test -count=1 -run '^TestRun_EndetMitKontext$' -v ./transport/ | grep -- '--- PASS: TestRun_EndetMitKontext '`
-- [ ] Offline-Status und verstummter Drucker ergeben einen Fehler, ein nie antwortender keinen: `cd windows/relay && go test -count=1 -run '^TestDruckeUeber$' -v ./transport/ | grep -cE -- '--- PASS: TestDruckeUeber/(verstummt|offline|antwortet_nie) ' | grep -x 3`
-- [ ] Das Paket ist eingecheckt und `make build-relay` liefert das Binary aus dem README: `git ls-files --error-unmatch windows/relay/transport >/dev/null && rm -f windows/relay/relay && make build-relay && test -x windows/relay/relay`
+- [x] Das Relay-Modul besteht sein Gate: `make check-relay`
+- [x] Der Windows-Zweig kompiliert und besteht vet: `cd windows/relay && GOOS=windows go vet ./...`
+- [x] `Run()` endet, wenn der Kontext endet: `cd windows/relay && go test -count=1 -run '^TestRun_EndetMitKontext$' -v ./transport/ | grep -- '--- PASS: TestRun_EndetMitKontext '`
+- [x] Offline-Status und verstummter Drucker ergeben einen Fehler, ein nie antwortender keinen: `cd windows/relay && go test -count=1 -run '^TestDruckeUeber$' -v ./transport/ | grep -cE -- '--- PASS: TestDruckeUeber/(verstummt|offline|antwortet_nie) ' | grep -x 3`
+- [x] Das Paket ist eingecheckt und `make build-relay` liefert das Binary aus dem README: `git ls-files --error-unmatch windows/relay/transport >/dev/null && rm -f windows/relay/relay && make build-relay && test -x windows/relay/relay`
 
 ## Phase 18: Letzter Admin kommt wieder hinein, auf jedem Betriebsweg
 
