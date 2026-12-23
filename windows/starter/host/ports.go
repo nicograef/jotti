@@ -5,24 +5,27 @@ import (
 	"fmt"
 	"net"
 	"os/exec"
+	"strconv"
 
 	"github.com/nicograef/jotti/windows/starter/core"
 )
 
-// CheckPorts prueft, ob die Ports frei sind, und liefert fuer den ersten belegten
-// die Diagnose; leerer String = alle frei.
-func CheckPorts(ctx context.Context, ports []int) string {
-	for _, port := range ports {
-		if portAvailable(ctx, port) {
+// CheckPorts prueft, ob die Adressen (host:port, leerer Host = alle Schnittstellen) frei
+// sind, und liefert fuer die erste belegte die Diagnose; leerer String = alle frei.
+func CheckPorts(ctx context.Context, addrs []string) string {
+	for _, addr := range addrs {
+		if addrAvailable(ctx, addr) {
 			continue
 		}
+		_, service, _ := net.SplitHostPort(addr)
+		port, _ := strconv.Atoi(service)
 		return core.PortBelegtDiagnose(port, lookupPortOwners(ctx, port))
 	}
 	return ""
 }
 
-func portAvailable(ctx context.Context, port int) bool {
-	ln, err := (&net.ListenConfig{}).Listen(ctx, "tcp", fmt.Sprintf(":%d", port))
+func addrAvailable(ctx context.Context, addr string) bool {
+	ln, err := (&net.ListenConfig{}).Listen(ctx, "tcp", addr)
 	if err != nil {
 		return false
 	}

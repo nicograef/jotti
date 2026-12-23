@@ -77,7 +77,7 @@ func TestPrepareStateDirACL(t *testing.T) {
 
 			// Zweimal wie bei jedem weiteren Start des Starters.
 			for range 2 {
-				if err := PrepareStateDir(dir); err != nil {
+				if err := PrepareStateDir(dir, "jotti-start.exe"); err != nil {
 					t.Fatalf("PrepareStateDir: %v", err)
 				}
 			}
@@ -134,7 +134,7 @@ func TestPreparePrivateDirACL(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			state := filepath.Join(programDataTempDir(t), "jotti")
-			if err := PrepareStateDir(state); err != nil {
+			if err := PrepareStateDir(state, "jotti-start.exe"); err != nil {
 				t.Fatalf("PrepareStateDir: %v", err)
 			}
 			dir := filepath.Join(state, "pgdata")
@@ -167,7 +167,7 @@ var prepareFuncs = []struct {
 	name    string
 	prepare func(dir string) error
 }{
-	{"PrepareStateDir", PrepareStateDir},
+	{"PrepareStateDir", func(dir string) error { return PrepareStateDir(dir, "jotti-start.exe") }},
 	{"PreparePrivateDir", PreparePrivateDir},
 }
 

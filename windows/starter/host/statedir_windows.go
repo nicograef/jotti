@@ -36,21 +36,22 @@ var (
 // PrepareStateDir legt %PROGRAMDATA%\jotti an und sperrt es fuer andere lokale
 // Benutzer: die geerbte ProgramData-ACL gaebe jedem Benutzer Lesezugriff auf .env
 // und Backups. Ein vorgefundener Ordner wird nur mit unbedenklichem Besitzer uebernommen.
-func PrepareStateDir(dir string) error {
+// programm ist die Datei, die eine Fehlermeldung zum erneuten Start nennt.
+func PrepareStateDir(dir, programm string) error {
 	interactive, process, err := stateDirUsers()
 	if err != nil {
-		return errors.New(core.DiagnoseZustandsverzeichnisRechte(dir, err))
+		return errors.New(core.DiagnoseZustandsverzeichnisRechte(dir, err, programm))
 	}
 	err = prepareProtectedDir(dir, core.StateDirSDDL(interactive), []string{interactive, process})
 	var foreign *foreignDirError
 	switch {
 	case errors.As(err, &foreign) && foreign.owner == "":
-		return errors.New(core.DiagnoseZustandsverzeichnisFremd(dir, foreign.Error()))
+		return errors.New(core.DiagnoseZustandsverzeichnisFremd(dir, foreign.Error(), programm))
 	case errors.As(err, &foreign):
 		return errors.New(core.DiagnoseZustandsverzeichnisFremd(dir,
-			"gehoert "+accountName(foreign.owner)+" statt SYSTEM, den Administratoren oder dem angemeldeten Benutzer"))
+			"gehoert "+accountName(foreign.owner)+" statt SYSTEM, den Administratoren oder dem angemeldeten Benutzer", programm))
 	case err != nil:
-		return errors.New(core.DiagnoseZustandsverzeichnisRechte(dir, err))
+		return errors.New(core.DiagnoseZustandsverzeichnisRechte(dir, err, programm))
 	}
 	return nil
 }

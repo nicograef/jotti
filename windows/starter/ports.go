@@ -16,7 +16,7 @@ func checkPorts(ctx context.Context) string {
 		fmt.Println("Der jotti-Stack laeuft bereits - Start ist idempotent.")
 		return ""
 	}
-	return host.CheckPorts(ctx, []int{80, 443})
+	return host.CheckPorts(ctx, []string{":80", ":443"})
 }
 
 func reverseProxyRunning(ctx context.Context) bool {

@@ -1,6 +1,7 @@
 package core
 
 import (
+	"errors"
 	"strings"
 	"testing"
 )
@@ -44,6 +45,24 @@ func TestStaticDiagnosesHaveActionHints(t *testing.T) {
 	for name, msg := range diagnosen {
 		if !strings.Contains(msg, "Bitte") {
 			t.Fatalf("%s nennt keinen Handlungsschritt: %q", name, msg)
+		}
+	}
+}
+
+func TestZustandsverzeichnisDiagnosen(t *testing.T) {
+	const dir = `C:\ProgramData\jotti`
+	diagnosen := map[string]string{
+		"Fremd":  DiagnoseZustandsverzeichnisFremd(dir, "gehoert PC\\gast", "jotti.exe"),
+		"Rechte": DiagnoseZustandsverzeichnisRechte(dir, errors.New("zugriff verweigert"), "jotti.exe"),
+	}
+	for name, msg := range diagnosen {
+		for _, want := range []string{dir, "jotti.exe erneut starten", "umbenennen", "Nicht loeschen"} {
+			if !strings.Contains(msg, want) {
+				t.Errorf("%s enthaelt %q nicht: %q", name, want, msg)
+			}
+		}
+		if strings.Contains(msg, "jotti-start.exe") || strings.Contains(msg, "%!") {
+			t.Errorf("%s nennt das falsche Programm oder ist falsch formatiert: %q", name, msg)
 		}
 	}
 }

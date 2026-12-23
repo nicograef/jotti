@@ -60,20 +60,22 @@ func PortBelegtDiagnose(port int, owners []PortOwner) string {
 }
 
 // DiagnoseZustandsverzeichnisFremd verweigert ein vorgefundenes Zustandsverzeichnis,
-// das weder jotti noch ein Administrator angelegt hat; befund nennt den Grund.
-func DiagnoseZustandsverzeichnisFremd(dir, befund string) string {
+// das weder jotti noch ein Administrator angelegt hat; befund nennt den Grund, programm die
+// Datei, die der Benutzer danach startet. Geraten wird nie zum Loeschen: Der Ordner kann
+// Backups und in der Einzeldatei die Datenbank halten.
+func DiagnoseZustandsverzeichnisFremd(dir, befund, programm string) string {
 	return fmt.Sprintf("Start verweigert: Der Ordner \"%s\" %s. "+
 		"Ein anderer Benutzer dieses PCs koennte ihn angelegt und darin Zugangsdaten hinterlegt haben.\n"+
-		"  Bitte den Ordner im Explorer loeschen (Administrator-Abfrage bestaetigen) und jotti-start.exe erneut starten. "+
-		"Einen Unterordner backups vorher an einen sicheren Ort kopieren.", dir, befund)
+		"  Bitte den Ordner im Explorer umbenennen (Administrator-Abfrage bestaetigen) und %s erneut starten. "+
+		"Nicht loeschen: Er kann Backups und Kassendaten enthalten.", dir, befund, programm)
 }
 
 // DiagnoseZustandsverzeichnisRechte meldet, dass die Zugriffsrechte des
 // Zustandsverzeichnisses nicht geprueft oder gesetzt werden konnten.
-func DiagnoseZustandsverzeichnisRechte(dir string, err error) string {
-	return fmt.Sprintf("Start verweigert: Die Zugriffsrechte fuer \"%s\" konnten nicht eingerichtet werden (%v). "+
+func DiagnoseZustandsverzeichnisRechte(dir string, err error, programm string) string {
+	return fmt.Sprintf("Start verweigert: Die Zugriffsrechte fuer \"%[1]s\" konnten nicht eingerichtet werden (%[2]v). "+
 		"Ohne sie koennten andere Benutzer dieses PCs die Zugangsdaten und Backups lesen.\n"+
-		"  Bitte jotti-start.exe erneut starten und die Administrator-Abfrage bestaetigen. "+
-		"Bleibt der Fehler, den Ordner im Explorer loeschen (einen Unterordner backups vorher an einen sicheren Ort kopieren) "+
-		"und jotti-start.exe erneut starten.", dir, err)
+		"  Bitte %[3]s erneut starten und die Administrator-Abfrage bestaetigen. "+
+		"Bleibt der Fehler, den Ordner im Explorer umbenennen und %[3]s erneut starten. "+
+		"Nicht loeschen: Er kann Backups und Kassendaten enthalten.", dir, err, programm)
 }
