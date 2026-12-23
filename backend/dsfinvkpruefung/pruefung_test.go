@@ -315,6 +315,27 @@ func TestPruefen_CSVPunktStattKommaImNumerischenFeld(t *testing.T) {
 	}
 }
 
+func TestPruefen_CSVFeldlaenge(t *testing.T) {
+	// KASSE_BRAND declares MaxLength 50, counted in characters: 50 umlauts are 100 bytes.
+	voll := strings.Repeat("ä", 50)
+	kopf := "Z_KASSE_ID;KASSE_BRAND\r\n"
+
+	befunde := muessePruefen(t, baueZip(t, ersetze(gutesArchiv(), "cashregister.csv", kopf+"KASSE-1;"+voll+"\r\n")))
+	if len(befunde) != 0 {
+		t.Errorf("genau volles Feld: erwartet befundfrei, erhielt:\n%s", befundText(befunde))
+	}
+
+	befunde = muessePruefen(t, baueZip(t, ersetze(gutesArchiv(), "cashregister.csv", kopf+"KASSE-1;"+voll+"x\r\n")))
+	erwartet := []Befund{{
+		Datei:   "cashregister.csv",
+		Regel:   "csv-feldlaenge",
+		Meldung: `Zeile 2, Spalte "KASSE_BRAND": 51 Zeichen, erlaubt sind 50`,
+	}}
+	if !slices.Equal(befunde, erwartet) {
+		t.Errorf("zu langes Feld: Befunde = %+v, erwartet %+v", befunde, erwartet)
+	}
+}
+
 func TestPruefen_CSVLeer(t *testing.T) {
 	befunde := muessePruefen(t, baueZip(t, ersetze(gutesArchiv(), "cashregister.csv", "")))
 	if !hatBefund(befunde, regelCsvLeer) {

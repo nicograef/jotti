@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"unicode/utf8"
 )
 
 const (
@@ -14,6 +15,7 @@ const (
 	regelCsvKopfzeile   = "csv-kopfzeile"
 	regelCsvSpaltenzahl = "csv-spaltenzahl"
 	regelCsvDezimal     = "csv-dezimal"
+	regelCsvFeldlaenge  = "csv-feldlaenge"
 	crlf                = "\r\n"
 )
 
@@ -57,7 +59,7 @@ func pruefeTabellenGegenIndex(dateien map[string][]byte, tabellen []indexTabelle
 }
 
 // pruefeCSV checks a CSV against its index.xml declaration: header in line 1, ';', CRLF,
-// decimal comma, columns in <VariableColumn> order. See docs/compliance.md §6.2.
+// decimal comma, field length, columns in <VariableColumn> order. See docs/compliance.md §6.2.
 func pruefeCSV(name string, inhalt []byte, tab indexTabelle) []Befund {
 	var befunde []Befund
 	add := func(regel, meldung string) {
@@ -100,6 +102,9 @@ func pruefeCSV(name string, inhalt []byte, tab indexTabelle) []Befund {
 		for si, sp := range tab.Spalten {
 			if sp.Numeric && verletztDezimalKomma(felder[si]) {
 				add(regelCsvDezimal, fmt.Sprintf("Zeile %d, Spalte %q: numerisches Feld %q nutzt einen Punkt statt Komma als Dezimaltrenner", i+1, sp.Name, felder[si]))
+			}
+			if ist := utf8.RuneCountInString(felder[si]); sp.MaxLength > 0 && ist > sp.MaxLength {
+				add(regelCsvFeldlaenge, fmt.Sprintf("Zeile %d, Spalte %q: %d Zeichen, erlaubt sind %d", i+1, sp.Name, ist, sp.MaxLength))
 			}
 		}
 	}

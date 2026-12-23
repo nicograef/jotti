@@ -25,8 +25,9 @@ const (
 )
 
 type indexSpalte struct {
-	Name    string
-	Numeric bool // Numeric columns must use the decimal comma in the CSV
+	Name      string
+	Numeric   bool // Numeric columns must use the decimal comma in the CSV
+	MaxLength int  // in characters; 0 when undeclared
 }
 
 type indexTabelle struct {
@@ -69,6 +70,7 @@ type xmlColumn struct {
 	Name         string    `xml:"Name"`
 	AlphaNumeric *struct{} `xml:"AlphaNumeric"`
 	Numeric      *struct{} `xml:"Numeric"`
+	MaxLength    int       `xml:"MaxLength"`
 }
 
 // pruefeIndexXML checks index.xml against gdpdu-01-09-2004.dtd and the DSFinV-K 2.4 format rules.
@@ -188,7 +190,7 @@ func pruefeTabelleDeklaration(t *xmlTable) (indexTabelle, []Befund) {
 				Meldung: fmt.Sprintf("Tabelle %q Spalte %q: genau ein Datentyp (Numeric oder AlphaNumeric) verlangt", t.URL, c.Name),
 			})
 		}
-		tab.Spalten = append(tab.Spalten, indexSpalte{Name: c.Name, Numeric: c.Numeric != nil})
+		tab.Spalten = append(tab.Spalten, indexSpalte{Name: c.Name, Numeric: c.Numeric != nil, MaxLength: c.MaxLength})
 	}
 
 	befunde = append(befunde, pruefeTabelleFormat(tab)...)
