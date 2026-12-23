@@ -113,9 +113,36 @@ func TestTSELiveSuite_AusfallUndNachsignierung(t *testing.T) {
 	pruefeGateBlockiertOhneStoerung(t, u, ksNr)
 }
 
-// burstDeckelP95 caps the burst p95 to catch a signing-rate regression; the serial worker drains the burst one job
-// at a time. Measured values: docs/handbuch.md §3.13.
-const burstDeckelP95 = 12 * time.Second
+// burstDeckelP95 caps the burst p95 to catch a signing-rate regression of the serial worker: twice what
+// fiskaly alone takes for the burst. A fixed cap would measure the network path of the machine.
+func burstDeckelP95(roheSignatur time.Duration) time.Duration {
+	return 2 * roheSignatur * latenzBurstGroesse
+}
+
+// roheSignaturdauer is the p50 of Start and Finish sent straight to fiskaly, without worker and database.
+func roheSignaturdauer(t *testing.T, credentials tse.Credentials) time.Duration {
+	t.Helper()
+	client, err := tse_repo.NewFiskalyTSEClient(fiskalyBaseURL(), credentials, nil)
+	if err != nil {
+		t.Fatalf("fiskaly-Client bauen: %v", err)
+	}
+	if _, err := client.TestConnection(t.Context()); err != nil { // fetches the token outside the measurement
+		t.Fatalf("TestConnection: %v", err)
+	}
+	dauern := make([]time.Duration, 0, latenzBurstGroesse)
+	for range latenzBurstGroesse {
+		txID := uuid.NewString()
+		start := time.Now()
+		if _, err := client.StartTransaction(t.Context(), txID); err != nil {
+			t.Fatalf("StartTransaction: %v", err)
+		}
+		if _, err := client.FinishTransaction(t.Context(), txID, tse.ProcessTypeKassenbelegV1, "Beleg^3.50_0.00_0.00_0.00_0.00^3.50:Bar"); err != nil {
+			t.Fatalf("FinishTransaction: %v", err)
+		}
+		dauern = append(dauern, time.Since(start))
+	}
+	return perzentil(dauern, 0.50)
+}
 
 // TestTSELiveSuite_SignaturLatenz logs p50/p95 of the end-to-end signing time for single jobs and for a burst.
 // Single jobs must hold the p95 < 5 s target of docs/verfahrensdokumentation.md §4.
@@ -150,6 +177,9 @@ func TestTSELiveSuite_SignaturLatenz(t *testing.T) {
 		t.Errorf("Regelbetrieb-p95 %s verletzt die Zusage < 5 s (Verfahrensdokumentation)", regelP95)
 	}
 
+	roh := roheSignaturdauer(t, credentials)
+	deckel := burstDeckelP95(roh)
+
 	// The burst tail measures the queue depth of the serial worker.
 	burstStart := time.Now()
 	burstIDs := make([]int, 0, latenzBurstGroesse)
@@ -169,8 +199,10 @@ func TestTSELiveSuite_SignaturLatenz(t *testing.T) {
 		latenzBurstGroesse, burstP50.Milliseconds(), burstP95.Milliseconds(),
 		drainDauer.Milliseconds(), proSignatur.Milliseconds())
 
-	if burstP95 > burstDeckelP95 {
-		t.Errorf("Burst-p95 %s ueberschreitet den Deckel %s — Signierrate-Regression?", burstP95, burstDeckelP95)
+	t.Logf("fiskaly allein: p50=%dms je Signatur, Burst-Deckel=%dms", roh.Milliseconds(), deckel.Milliseconds())
+
+	if burstP95 > deckel {
+		t.Errorf("Burst-p95 %s ueberschreitet den Deckel %s — Signierrate-Regression?", burstP95, deckel)
 	}
 }
 
