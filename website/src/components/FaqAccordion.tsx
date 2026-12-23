@@ -8,10 +8,6 @@ interface FaqItem {
 
 const faqs: FaqItem[] = [
   {
-    q: 'Was kostet jotti?',
-    a: 'jotti selbst kostet 0 €. Dazu kommen die gesetzlich vorgeschriebene TSE, rund 13 € im Monat, und einmalig ein Bondrucker für 119–225 €. Ein eigener Server für ca. 10 € im Monat ist nur nötig, wenn ihr keinen Windows-Rechner habt. Der TSE-Betrag ist eine Orientierung: der Nettopreis eines Wiederverkäufers je Kasse, Stand 7. September 2026. fiskaly veröffentlicht keinen Preis. Fragt vor dem Vertrag nach Mindestlaufzeit und Mindestabnahme.',
-  },
-  {
     q: 'Warum nicht Excel oder eine Profi-Kasse?',
     a: 'Stift und Papier oder eine Excel-Tabelle bieten keine gemeinsame Tisch-Übersicht und erfüllen die gesetzlichen Kassenregeln (TSE, Belegausgabe) nicht. Eine Profi-Kasse kann das, ist aber für den täglichen Gastrobetrieb gemacht. jotti ist für zwei, drei Feste im Jahr gedacht: Es ist kostenlos, läuft auf euren eigenen Handys und bringt TSE-Anbindung, Kassenbelege und den Export fürs Finanzamt mit.',
   },
@@ -29,15 +25,19 @@ const faqs: FaqItem[] = [
   },
   {
     q: 'Wie installieren wir jotti?',
-    a: 'Ihr ladet das Release als ZIP von der GitHub-Releases-Seite herunter, entpackt es und startet den enthaltenen Starter — dafür braucht ihr Docker Desktop auf dem Rechner. Der Leitfaden für Vereine führt euch Schritt für Schritt durch die Einrichtung.',
+    a: 'Ihr ladet am Windows-Rechner eine Datei herunter und startet sie mit einem Doppelklick. Den Knopf dafür findet ihr unten auf dieser Seite. Der Leitfaden führt euch Schritt für Schritt durch die Einrichtung.',
+  },
+  {
+    q: 'Was, wenn das Internet ausfällt?',
+    a: 'Ihr verkauft weiter, jotti signiert später nach. Lädt die gewohnte Adresse nicht, nehmt ihr die zweite Adresse auf der Status-Seite.',
+  },
+  {
+    q: 'Was, wenn jotti nicht mehr weiterentwickelt wird?',
+    a: 'Programm und Daten liegen auf eurem Rechner und laufen weiter. Es fehlen dann neue Versionen und die Adresse ohne Browserwarnung.',
   },
   {
     q: 'Gibt es Unterstützung beim Einrichten?',
     a: 'Ja. Die Software bleibt kostenlos — wer sich Einrichtung, Hosting oder Schulung der Helfer nicht allein zutraut, kann diese Unterstützung auf Anfrage kostenpflichtig dazubuchen. Sie ist freiwillig und unabhängig von jotti; die Verantwortung für den Betrieb bleibt bei eurem Verein. Schreibt einfach kurz, was ihr braucht.',
-  },
-  {
-    q: 'Für welche Vereine ist jotti gedacht?',
-    a: 'Für eingetragene Vereine (e.V.) und andere Organisationen ohne Gewinnerzielungsabsicht mit temporären Veranstaltungen — Vereinsfeste, Sommerfeste, Weihnachtsmärkte, Konzerte. Nicht für Dauerbetrieb (Restaurants, Cafés) oder Kartenzahlung.',
   },
   {
     q: 'Ist der Quellcode offen?',

@@ -10,6 +10,7 @@ const geeignet = [
 
 const nichtGeeignet = [
   'Dauerbetrieb wie Restaurants und Cafés',
+  'Feste ohne Internet',
   'Kartenzahlung, NFC oder Online-Payment',
   'Kommerzielle Gastro-Betriebe (ohne separate Lizenz)',
   'Betrieb ohne eigene TSE-Vereinbarung mit fiskaly',
@@ -18,79 +19,77 @@ const nichtGeeignet = [
 
 <section
   id="fuerwen"
-  class="border-y border-card-border bg-surface-alt py-16 sm:py-24"
+  class="mx-auto max-w-6xl px-6 py-16 sm:py-24"
 >
-  <div class="mx-auto max-w-6xl px-6">
-    <div class="reveal max-w-[660px]">
-      <p class="eyebrow">Für wen</p>
-      <h2
-        class="font-brand mt-3 text-[length:var(--fs-h2)] leading-[1.06] font-bold tracking-[-0.025em]"
-      >
-        Passt jotti zu euch?
-      </h2>
-      <p class="mt-4 text-[1.0625rem] leading-relaxed text-muted">
-        jotti ist auf Vereinsfeste zugeschnitten.
-      </p>
+  <div class="reveal max-w-[660px]">
+    <p class="eyebrow">Für wen</p>
+    <h2
+      class="font-brand mt-3 text-[length:var(--fs-h2)] leading-[1.06] font-bold tracking-[-0.025em]"
+    >
+      Gemacht für Vereine.<br />Ehrlich über die Grenzen.
+    </h2>
+    <p class="mt-4 text-[1.0625rem] leading-relaxed text-muted">
+      jotti ist bewusst fokussiert. Hier seht ihr sofort, ob es passt.
+    </p>
+  </div>
+
+  <div class="reveal mt-10 grid gap-6 md:grid-cols-2">
+    <div
+      class="rounded-[20px] border border-card-border bg-card p-[30px] shadow-[var(--shadow)]"
+    >
+      <div class="flex items-center gap-3">
+        <span
+          class="flex h-10 w-10 items-center justify-center rounded-xl text-[var(--sp-green)]"
+          style="background: color-mix(in srgb, var(--sp-green) 16%, transparent);"
+        >
+          <Check size={22} stroke-width={2.4} />
+        </span>
+        <h3 class="font-brand text-[20px] font-bold">Geeignet für</h3>
+      </div>
+      <ul class="mt-[22px] flex flex-col gap-[13px]">
+        {
+          geeignet.map((punkt) => (
+            <li class="flex gap-[11px] text-[15px] leading-[1.45]">
+              <span
+                class="mt-0.5 shrink-0 text-[var(--sp-green)]"
+                aria-hidden="true"
+              >
+                <Check size={19} />
+              </span>
+              {punkt}
+            </li>
+          ))
+        }
+      </ul>
     </div>
 
-    <div class="reveal mt-10 grid gap-6 md:grid-cols-2">
-      <div
-        class="rounded-[20px] border border-card-border bg-card p-[30px] shadow-[var(--shadow)]"
-      >
-        <div class="flex items-center gap-3">
-          <span
-            class="flex h-10 w-10 items-center justify-center rounded-xl text-[var(--sp-green)]"
-            style="background: color-mix(in srgb, var(--sp-green) 16%, transparent);"
-          >
-            <Check size={22} stroke-width={2.4} />
-          </span>
-          <h3 class="font-brand text-[20px] font-bold">Geeignet für</h3>
-        </div>
-        <ul class="mt-[22px] flex flex-col gap-[13px]">
-          {
-            geeignet.map((punkt) => (
-              <li class="flex gap-[11px] text-[15px] leading-[1.45]">
-                <span
-                  class="mt-0.5 shrink-0 text-[var(--sp-green)]"
-                  aria-hidden="true"
-                >
-                  <Check size={19} />
-                </span>
-                {punkt}
-              </li>
-            ))
-          }
-        </ul>
+    <div
+      class="rounded-[20px] border border-card-border bg-card p-[30px] shadow-[var(--shadow)]"
+    >
+      <div class="flex items-center gap-3">
+        <span
+          class="flex h-10 w-10 items-center justify-center rounded-xl text-[var(--sp-red)]"
+          style="background: color-mix(in srgb, var(--sp-red) 15%, transparent);"
+        >
+          <X size={20} stroke-width={2.4} />
+        </span>
+        <h3 class="font-brand text-[20px] font-bold">Nicht geeignet für</h3>
       </div>
-
-      <div
-        class="rounded-[20px] border border-card-border bg-card p-[30px] shadow-[var(--shadow)]"
-      >
-        <div class="flex items-center gap-3">
-          <span
-            class="flex h-10 w-10 items-center justify-center rounded-xl text-[var(--sp-red)]"
-            style="background: color-mix(in srgb, var(--sp-red) 15%, transparent);"
-          >
-            <X size={20} stroke-width={2.4} />
-          </span>
-          <h3 class="font-brand text-[20px] font-bold">Nicht geeignet für</h3>
-        </div>
-        <ul class="mt-[22px] flex flex-col gap-[13px]">
-          {
-            nichtGeeignet.map((punkt) => (
-              <li class="flex gap-[11px] text-[15px] leading-[1.45] text-muted">
-                <span
-                  class="mt-0.5 shrink-0 text-[var(--sp-red)]"
-                  aria-hidden="true"
-                >
-                  <X size={17} stroke-width={2.4} />
-                </span>
-                {punkt}
-              </li>
-            ))
-          }
-        </ul>
-      </div>
+      <ul class="mt-[22px] flex flex-col gap-[13px]">
+        {
+          nichtGeeignet.map((punkt) => (
+            <li class="flex gap-[11px] text-[15px] leading-[1.45] text-muted">
+              <span
+                class="mt-0.5 shrink-0 text-[var(--sp-red)]"
+                aria-hidden="true"
+              >
+                <X size={17} stroke-width={2.4} />
+              </span>
+              {punkt}
+            </li>
+          ))
+        }
+      </ul>
     </div>
   </div>
 </section>

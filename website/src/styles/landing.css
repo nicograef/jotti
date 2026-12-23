@@ -308,11 +308,11 @@
   }
 
   .btn-sm {
-    @apply px-4 py-2 text-[0.8125rem];
+    @apply px-4 py-2;
   }
 
   .eyebrow {
-    @apply inline-flex items-center gap-2.5 text-[0.78rem] font-bold tracking-[0.14em] text-[var(--sp-teal-text)] uppercase;
+    @apply inline-flex items-center gap-2.5 text-[15px] font-bold tracking-[0.12em] text-[var(--sp-teal-text)] uppercase;
   }
 
   .eyebrow::before {
@@ -388,18 +388,6 @@
     display: block;
   }
 
-  .device-browser {
-    @apply overflow-hidden rounded-2xl border border-card-border bg-card shadow-2xl;
-  }
-
-  .device-browser-bar {
-    @apply flex h-[38px] items-center gap-2 border-b border-card-border bg-surface-alt px-3.5;
-  }
-
-  .device-browser-dot {
-    @apply h-[11px] w-[11px] rounded-full;
-  }
-
   .device-phone {
     @apply shrink-0 rounded-[2.25rem] p-2.5 shadow-2xl;
     background: #0a0a08;
@@ -427,6 +415,73 @@
 
   .device-tablet-screen img {
     @apply h-auto w-full;
+  }
+}
+
+/* Der Bon bleibt im Dunkelmodus weißes Papier; unten die Abrisskante. */
+@layer components {
+  .bon {
+    filter: drop-shadow(0 6px 14px rgba(12, 12, 9, 0.25));
+  }
+
+  .bon pre {
+    padding: 18px 16px 26px;
+    background: #fff;
+    color: #14140f;
+    font-family: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
+    font-size: clamp(11px, 3vw, 13px);
+    line-height: 1.45;
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% calc(100% - 7px),
+      96.67% 100%,
+      93.33% calc(100% - 7px),
+      90% 100%,
+      86.67% calc(100% - 7px),
+      83.33% 100%,
+      80% calc(100% - 7px),
+      76.67% 100%,
+      73.33% calc(100% - 7px),
+      70% 100%,
+      66.67% calc(100% - 7px),
+      63.33% 100%,
+      60% calc(100% - 7px),
+      56.67% 100%,
+      53.33% calc(100% - 7px),
+      50% 100%,
+      46.67% calc(100% - 7px),
+      43.33% 100%,
+      40% calc(100% - 7px),
+      36.67% 100%,
+      33.33% calc(100% - 7px),
+      30% 100%,
+      26.67% calc(100% - 7px),
+      23.33% 100%,
+      20% calc(100% - 7px),
+      16.67% 100%,
+      13.33% calc(100% - 7px),
+      10% 100%,
+      6.67% calc(100% - 7px),
+      3.33% 100%,
+      0% calc(100% - 7px)
+    );
+  }
+
+  .bon-zeile {
+    display: block;
+    width: 42ch;
+    height: 1.45em;
+  }
+
+  .bon-fett {
+    font-weight: 700;
+  }
+
+  .bon-hoch {
+    height: 2.9em;
+    transform: scaleY(2);
+    transform-origin: top;
   }
 }
 

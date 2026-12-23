@@ -1,0 +1,38 @@
+---
+import { Image } from 'astro:assets'
+
+import nico from '../assets/nico.webp'
+import feldfeedback from '../../../docs/feldfeedback.md?raw'
+
+function zahl(muster: RegExp): string {
+  const treffer = muster.exec(feldfeedback)?.[1]
+  if (!treffer) throw new Error(`docs/feldfeedback.md: ${muster.source} fehlt`)
+  return Number(treffer).toLocaleString('de-DE')
+}
+
+const vereinbarungen = zahl(/(\d+) Vereinbarungen gelten/)
+const bestellungen = zahl(/zwei Festtage mit über (\d+) Tischbestellungen/)
+---
+
+<section id="autor" class="mx-auto max-w-[760px] px-6 py-10">
+  <div class="flex items-start gap-5">
+    <Image
+      src={nico}
+      alt="Nico Gräf"
+      width={72}
+      height={72}
+      densities={[1, 2]}
+      class="h-[72px] w-[72px] shrink-0 rounded-full"
+    />
+    <p class="text-[15px] leading-relaxed text-muted">
+      jotti entwickelt Nico Gräf, Softwareentwickler in Freiburg, neben seinem
+      Beruf. {vereinbarungen} Vereine und Organisationen haben die Vereinbarung
+      geschlossen. Einer davon nahm an zwei Festtagen über {bestellungen}{' '}
+      Tischbestellungen auf.{' '}
+      <a
+        href="https://nicograef.de"
+        class="font-semibold text-brand hover:underline">nicograef.de</a
+      >
+    </p>
+  </div>
+</section>

@@ -1,90 +1,146 @@
 ---
-import {
-  ShieldCheck,
-  FileCheck,
-  ScrollText,
-  Download,
-  Users,
-  Lock,
-} from '@lucide/astro'
+import { Building2, Check, ShieldCheck } from '@lucide/astro'
 
-// Die Compliance-Aussagen müssen zu docs/compliance.md passen (DSFinV-K v2.4).
+import auswertungDark from '../assets/screenshots/auswertung-dark.png'
+import auswertungLight from '../assets/screenshots/auswertung-light.png'
+import ThemeImage from './ThemeImage.astro'
 
-const bausteine = [
+// Die Aussagen müssen zu docs/compliance.md passen (DSFinV-K v2.4).
+
+const jottiMacht = [
+  'Jeden Vorgang mit der TSE signieren',
+  'Belege mit QR-Code drucken',
+  'Jede Buchung unveränderbar festhalten',
+  'Den Export fürs Finanzamt erstellen (DSFinV-K)',
+]
+
+const ihrMacht = [
   {
-    Icon: ShieldCheck,
-    accent: 'var(--sp-blue)',
-    titel: 'BSI-zertifizierte Cloud-TSE',
-    text: 'Integrierte TSE von fiskaly, signiert jeden Vorgang — TSE-Pflicht nach § 146a AO.',
+    wann: 'Einmal',
+    aufgaben: [
+      {
+        text: 'TSE-Vertrag schließen',
+        href: '/docs/leitfaden/tse-einrichten/',
+      },
+      {
+        text: 'Kasse innerhalb eines Monats melden',
+        href: '/docs/leitfaden/finanzamt-anmelden/',
+      },
+      {
+        text: 'Verfahrensdokumentation ausfüllen',
+        href: '/docs/verfahrensdokumentation/',
+      },
+    ],
   },
   {
-    Icon: FileCheck,
-    accent: 'var(--sp-teal)',
-    titel: 'Belegausgabe § 146a AO',
-    text: 'Gesetzeskonforme Belege mit TSE-Signatur, QR-Code, Steuersatz und Betreiberadresse.',
-  },
-  {
-    Icon: ScrollText,
-    accent: 'var(--sp-green)',
-    titel: 'GoBD-Kassenjournal',
-    text: 'Jede Buchung wird lückenlos und unveränderbar festgehalten.',
-  },
-  {
-    Icon: Download,
-    accent: 'var(--sp-violet)',
-    titel: 'DSFinV-K-Export v2.4',
-    text: 'Maschinenlesbarer Export für die Finanzverwaltung als ZIP-Archiv.',
-  },
-  {
-    Icon: Users,
-    accent: 'var(--sp-red)',
-    titel: 'Rollenmodell',
-    text: 'Admin, Serviceleitung und Service — Stornos nur mit Berechtigung und Pflichtkommentar.',
-  },
-  {
-    Icon: Lock,
-    accent: 'var(--sp-orange)',
-    titel: 'Sicheres Onboarding',
-    text: 'Helfer melden sich mit einem Einmalpasswort an und legen dann ihr eigenes Passwort fest. jotti speichert kein Passwort im Klartext.',
+    wann: 'An jedem Festtag',
+    aufgaben: [
+      {
+        text: 'Belege anbieten',
+        href: '/docs/leitfaden/belege-steuersaetze/',
+      },
+      {
+        text: 'Export sichern und 10 Jahre aufbewahren',
+        href: '/docs/leitfaden/datenaufbewahrung/',
+      },
+    ],
   },
 ]
 ---
 
-<section id="sicherheit" class="mx-auto max-w-6xl px-6 py-16 sm:py-24">
-  <div class="reveal max-w-[680px]">
-    <p class="eyebrow">Sicherheit & Compliance</p>
-    <h2
-      class="font-brand mt-3 text-[length:var(--fs-h2)] leading-[1.06] font-bold tracking-[-0.025em]"
-    >
-      Auf die KassenSichV ausgelegt.
-    </h2>
-    <p class="mt-4 text-[1.0625rem] leading-relaxed text-muted">
-      jotti bringt die fiskalischen Bausteine mit. Den konformen Betrieb
-      verantwortet der Verein als Betreiber.
+<section
+  id="sicherheit"
+  class="border-y border-card-border bg-surface-alt py-16 sm:py-24"
+>
+  <div class="mx-auto max-w-6xl px-6">
+    <div class="reveal max-w-[680px]">
+      <p class="eyebrow">Pflichten</p>
+      <h2
+        class="font-brand mt-3 text-[length:var(--fs-h2)] leading-[1.06] font-bold tracking-[-0.025em]"
+      >
+        Was das Finanzamt verlangt
+      </h2>
+    </div>
+
+    <div class="mt-10 grid items-center gap-6 nav:grid-cols-[1fr_1.15fr] nav:gap-10">
+      <div class="reveal flex flex-col gap-6">
+        <div
+          class="rounded-[20px] border border-card-border bg-card p-[26px] shadow-[var(--shadow)]"
+        >
+          <div class="flex items-center gap-3">
+            <span
+              class="flex h-10 w-10 items-center justify-center rounded-xl text-[var(--sp-blue)]"
+              style="background: color-mix(in srgb, var(--sp-blue) 15%, transparent);"
+            >
+              <ShieldCheck size={22} />
+            </span>
+            <h3 class="font-brand text-[20px] font-bold">Das macht jotti</h3>
+          </div>
+          <ul class="mt-5 flex flex-col gap-[11px]">
+            {
+              jottiMacht.map((punkt) => (
+                <li class="flex gap-[11px] text-[15px] leading-[1.45]">
+                  <span
+                    class="mt-0.5 shrink-0 text-[var(--sp-green)]"
+                    aria-hidden="true"
+                  >
+                    <Check size={19} />
+                  </span>
+                  {punkt}
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+
+        <div
+          class="rounded-[20px] border border-card-border bg-card p-[26px] shadow-[var(--shadow)]"
+        >
+          <div class="flex items-center gap-3">
+            <span
+              class="flex h-10 w-10 items-center justify-center rounded-xl text-[var(--sp-orange)]"
+              style="background: color-mix(in srgb, var(--sp-orange) 15%, transparent);"
+            >
+              <Building2 size={22} />
+            </span>
+            <h3 class="font-brand text-[20px] font-bold">Das macht ihr</h3>
+          </div>
+          {
+            ihrMacht.map(({ wann, aufgaben }) => (
+              <>
+                <p class="mt-5 text-[15px] font-semibold">{wann}</p>
+                <ul class="mt-2 flex list-disc flex-col gap-2 pl-5 text-[15px] leading-[1.45] marker:text-muted">
+                  {aufgaben.map(({ text, href }) => (
+                    <li>
+                      <a {href} class="font-medium text-brand hover:underline">
+                        {text}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ))
+          }
+        </div>
+      </div>
+
+      <div
+        class="reveal overflow-hidden rounded-[20px] border border-card-border bg-card shadow-[var(--shadow)]"
+      >
+        <ThemeImage
+          light={auswertungLight}
+          dark={auswertungDark}
+          alt="Kassenbericht in jotti: der Umsatz einer abgeschlossenen Sitzung, aufgeteilt nach Steuersatz."
+          widths={[380, 760, 1140]}
+          sizes="(min-width: 860px) 570px, 90vw"
+          class="h-auto w-full"
+        />
+      </div>
+    </div>
+
+    <p class="mt-6 max-w-[64em] text-[15px] leading-[1.5] text-muted">
+      Eine geprüfte Konformität wird nicht zugesichert. Verantwortlich für den
+      Betrieb ist der Verein.
     </p>
   </div>
-
-  <div class="reveal mt-10 grid gap-4 sm:grid-cols-2 nav:grid-cols-3">
-    {
-      bausteine.map(({ Icon, accent, titel, text }) => (
-        <div class="rounded-[16px] border border-card-border bg-card p-[22px]">
-          <span
-            class="flex h-[42px] w-[42px] items-center justify-center rounded-xl"
-            style={`color: ${accent}; background: color-mix(in srgb, ${accent} 15%, transparent);`}
-          >
-            <Icon size={22} />
-          </span>
-          <h3 class="font-brand mt-3.5 text-[16.5px] font-semibold">{titel}</h3>
-          <p class="mt-1.5 text-[13.5px] leading-[1.5] text-muted">{text}</p>
-        </div>
-      ))
-    }
-  </div>
-
-  <p class="mt-[22px] max-w-[64em] text-[13px] leading-[1.5] text-muted">
-    Hinweis: jotti ist ein elektronisches Aufzeichnungssystem nach § 1
-    KassenSichV. Die fiskalischen Bausteine sind integriert; eine geprüfte
-    Konformität wird nicht zugesichert. Der Betreiber schließt den TSE-Vertrag
-    mit fiskaly selbst ab und verantwortet Kassenmeldung und Aufbewahrung.
-  </p>
 </section>
