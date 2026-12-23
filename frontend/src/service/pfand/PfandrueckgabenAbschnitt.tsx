@@ -28,10 +28,10 @@ export function PfandrueckgabenAbschnitt({
   tischId,
   onErfolg,
 }: PfandrueckgabenAbschnittProps) {
-  const { historie, isPending, isError, refetch } =
+  const { historie, isPending, isLoadingError, refetch } =
     usePfandrueckgabeHistorie(tischId)
 
-  if (isError) {
+  if (isLoadingError) {
     return (
       <LadefehlerAlert
         titel="Pfandrückgaben konnten nicht geladen werden"

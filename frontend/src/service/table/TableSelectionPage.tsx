@@ -28,20 +28,20 @@ export function TableSelectionPage() {
   const {
     tische,
     isPending: tischeLoading,
-    isError: tischeError,
+    isLoadingError: tischeError,
     refetch: reloadTische,
   } = useMeineTischeState()
   // Die Suche greift über alle aktiven Tische, nicht nur die favorisierten — so
   // ist auch ein nicht markierter Tisch erreichbar.
   const {
     tische: alleTische,
-    isError: alleTischeError,
+    isLoadingError: alleTischeError,
     refetch: reloadAlleTische,
   } = useAktiveTischeMitFavoriten()
   const {
     uebersicht,
     isPending: uebersichtLoading,
-    isError: uebersichtError,
+    isLoadingError: uebersichtError,
     refetch: reloadUebersicht,
   } = useEigeneUebersicht()
 

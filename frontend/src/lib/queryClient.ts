@@ -15,6 +15,14 @@ export interface QueryResult<T> {
   refetch: UseQueryResult<T>['refetch']
 }
 
+// Service-Hooks melden nur, dass noch nie Daten da waren. Eine gescheiterte
+// Aktualisierung lässt das Bild stehen und zeigt das VerbindungsBanner.
+export interface ServiceQueryResult<T> {
+  isPending: boolean
+  isLoadingError: boolean
+  refetch: UseQueryResult<T>['refetch']
+}
+
 // Danach ist die Störung dauerhaft genug, um sie der Helferin zu melden.
 const MAX_WIEDERHOLUNGEN = 2
 
@@ -25,6 +33,9 @@ const queryFehlerMeldung =
 // Fehler-Toast: Eine dauerhaft weiterlaufende Hintergrundabfrage würde im
 // Funkloch sonst alle 30 Sekunden melden, ohne dass jemand reagieren kann.
 export const OHNE_FEHLER_TOAST = { ohneFehlerToast: true }
+
+// `meta` der Service-Abfragen: Statt des Toasts zeigt sie das VerbindungsBanner.
+export const SERVICE_ABFRAGE = { ...OHNE_FEHLER_TOAST, serviceAbfrage: true }
 
 // Wiederholt nur, was beim nächsten Versuch anders ausgehen kann: Netzfehler
 // und Serverfehler ab 500. Ein 4xx (Validierung, Berechtigung, Konflikt) und
@@ -64,6 +75,10 @@ export function createQueryClient(): QueryClient {
     defaultOptions: {
       queries: {
         retry: sollWiederholen,
+        // Sonst hält TanStack Query Abfragen offline an, und die Seite lädt endlos.
+        networkMode: 'always',
+        // `always` schaltet das Nachladen nach einem Funkloch sonst ab.
+        refetchOnReconnect: true,
       },
     },
     queryCache: new QueryCache({

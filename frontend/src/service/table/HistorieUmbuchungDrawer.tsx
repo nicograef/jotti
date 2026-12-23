@@ -56,7 +56,7 @@ export function HistorieUmbuchungDrawer({
   const {
     tische,
     isPending: tischeLoading,
-    isError: tischeError,
+    isLoadingError: tischeError,
     refetch: reloadTische,
   } = useAktiveTischeMitFavoriten()
 

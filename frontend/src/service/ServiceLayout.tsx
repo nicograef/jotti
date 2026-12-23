@@ -3,6 +3,8 @@ import { Link, Outlet, useMatch } from 'react-router'
 
 import { UserDropdown } from '@/components/common/UserDropdown'
 
+import { VerbindungsBanner } from './VerbindungsBanner'
+
 // Höhe einer Seite mit fester Spalte ab lg: Viewport minus Header (h-14) und
 // vertikalem Main-Padding (md:py-4, xl:py-6); ändert sich eins, muss sie mit.
 export const seitenHoehe = 'h-[calc(100dvh-5.5rem)] xl:h-[calc(100dvh-6.5rem)]'
@@ -30,6 +32,7 @@ export function ServiceLayout() {
         </div>
         <UserDropdown />
       </header>
+      <VerbindungsBanner />
       <main className="flex-1 px-4 py-2 md:px-8 md:py-4 xl:px-12 xl:py-6">
         <Outlet />
       </main>

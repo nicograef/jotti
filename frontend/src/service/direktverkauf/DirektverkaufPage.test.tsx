@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -100,6 +100,28 @@ describe('DirektverkaufPage', () => {
     // Der Leer-Default (Verkaufs-Summe 0,00 €) darf bei einem Fehler nicht
     // erscheinen — das Sortiment wirkt sonst leer und der Verkauf abgerechnet.
     expect(screen.queryByText(/0,00 €/)).not.toBeInTheDocument()
+  })
+
+  it('behält den Korb, wenn eine Aktualisierung scheitert', async () => {
+    const user = userEvent.setup()
+    const fake = backend([], [testProdukt])
+    const { queryClient } = renderWithBackend(<DirektverkaufPage />, fake)
+    await user.click(
+      await screen.findByRole('button', { name: 'Variante hinzufügen' }),
+    )
+
+    fake
+      .fail('service/get-aktive-produkte')
+      .fail('service/get-direktverkauf-historie')
+    await act(() => queryClient.refetchQueries())
+    expect(fake.bodies('service/get-aktive-produkte')).toHaveLength(2)
+
+    expect(screen.getByRole('button', { name: /Kassieren/ })).toHaveTextContent(
+      '3,50',
+    )
+    expect(
+      screen.queryByText('Produkte konnten nicht geladen werden'),
+    ).not.toBeInTheDocument()
   })
 
   it('lädt die Produkte über „Erneut versuchen" neu', async () => {

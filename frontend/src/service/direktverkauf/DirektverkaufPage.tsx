@@ -25,13 +25,13 @@ export function DirektverkaufPage() {
     produkte,
     pfandProdukte,
     isPending,
-    isError: produkteError,
+    isLoadingError: produkteError,
     refetch: reloadProdukte,
   } = useAktiveProdukte()
   const {
     historie,
     isPending: historieLoading,
-    isError: historieError,
+    isLoadingError: historieError,
     refetch: reloadHistorie,
   } = useDirektverkaufHistorie()
   // Korb, verkaufId und Pfand-Vorgang liegen hier, damit sie einen Blick in die

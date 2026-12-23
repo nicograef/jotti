@@ -2,13 +2,13 @@ import { useQuery } from '@tanstack/react-query'
 
 import { BackendSingleton } from '@/lib/Backend'
 import type { Produkt } from '@/lib/produktSchemas'
-import type { QueryResult } from '@/lib/queryClient'
+import { SERVICE_ABFRAGE, type ServiceQueryResult } from '@/lib/queryClient'
 
 import { type AktiveProdukte, ProduktBackend } from './ProduktBackend'
 
 const produktBackend = new ProduktBackend(BackendSingleton)
 
-interface AktiveProdukteResult extends QueryResult<AktiveProdukte> {
+interface AktiveProdukteResult extends ServiceQueryResult<AktiveProdukte> {
   produkte: Produkt[]
   pfandProdukte: Produkt[]
 }
@@ -19,17 +19,18 @@ export function useAktiveProdukte(): AktiveProdukteResult {
   const {
     data = leer,
     isPending,
-    isError,
+    isLoadingError,
     refetch,
   } = useQuery({
     queryKey: ['aktive-produkte'],
     queryFn: () => produktBackend.getAktiveProdukte(),
+    meta: SERVICE_ABFRAGE,
   })
   return {
     produkte: data.produkte,
     pfandProdukte: data.pfandProdukte,
     isPending,
-    isError,
+    isLoadingError,
     refetch,
   }
 }

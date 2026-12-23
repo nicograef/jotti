@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -124,6 +124,31 @@ describe('TablePage', () => {
       expect(screen.queryByText('0,00 €')).not.toBeInTheDocument()
     },
   )
+
+  it('behält Korb und Reiter, wenn eine Aktualisierung scheitert', async () => {
+    getTischState.mockReturnValueOnce(stammtisch).mockImplementation(abbruch)
+    getTischHistorie.mockReturnValueOnce([]).mockImplementation(abbruch)
+    const fake = backend([testProdukt])
+    const user = userEvent.setup()
+    const { queryClient } = renderPage(fake)
+
+    await screen.findByText('Stammtisch')
+    await user.click(
+      screen.getByRole('button', { name: 'Variante hinzufügen' }),
+    )
+    fake.fail('service/get-aktive-produkte')
+    await act(() => queryClient.refetchQueries())
+    expect(getTischState).toHaveBeenCalledTimes(2)
+
+    expect(
+      screen.getByRole('button', { name: /Bestellung überprüfen/ }),
+    ).toHaveTextContent('3,50')
+    expect(screen.getByRole('tab', { name: 'Kassieren' })).toBeEnabled()
+    expect(screen.getByText('12,50 €')).toBeInTheDocument()
+    expect(
+      screen.queryByText(/konnten nicht geladen werden/),
+    ).not.toBeInTheDocument()
+  })
 
   it('zeigt bei Produkt-Fehler den Bestellen-Tab als Fehlerzustand statt leerer Liste', async () => {
     getTischState.mockReturnValue(stammtisch)

@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Locator, type Page, test } from '@playwright/test'
 
 import { anmelden } from '../support/anmelden'
 import { resetAndSeed } from '../support/seed'
@@ -40,6 +40,12 @@ async function erwarteEineBestellung(page: Page): Promise<void> {
   await expect(page.getByRole('button', { name: /^Bestellung/ })).toHaveCount(1)
 }
 
+async function flaeche(element: Locator) {
+  const box = await element.boundingBox()
+  if (box === null) throw new Error('Element hat keine Fläche')
+  return box
+}
+
 test.describe('Verbindungsabbruch am Tisch', () => {
   test.beforeEach(async ({ page, request }) => {
     const zugangsdaten = await resetAndSeed(request)
@@ -79,5 +85,35 @@ test.describe('Verbindungsabbruch am Tisch', () => {
 
     await absenden.click()
     await erwarteEineBestellung(page)
+  })
+
+  test('gescheiterte Aktualisierung: Korb und Reiter bleiben stehen', async ({
+    page,
+  }) => {
+    await waehleVariante(page, 'Wasser', 'Still 0,5l')
+    const korb = page.getByRole('button', { name: /Bestellung überprüfen/ })
+    await expect(korb).toContainText('2,00')
+
+    const tischdaten = /\/api\/service\/get-tisch-(state|historie)$/
+    await page.route(tischdaten, (route) => route.abort())
+    // TanStack Query lädt beim Aufwecken des Handys über dieses Ereignis nach.
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event('visibilitychange'))
+    })
+
+    const banner = page.getByText(/^Keine Verbindung – Stand von \d{2}:\d{2}$/)
+    await expect(banner).toBeVisible()
+    await expect(korb).toContainText('2,00')
+    await expect(page.getByRole('tab', { name: 'Kassieren' })).toBeEnabled()
+    // Das Banner schiebt den Inhalt nach unten, statt ihn zu verdecken.
+    const bannerFlaeche = await flaeche(banner)
+    expect((await flaeche(tischSaldo(page))).y).toBeGreaterThanOrEqual(
+      bannerFlaeche.y + bannerFlaeche.height,
+    )
+
+    await page.unroute(tischdaten)
+    await page.getByRole('button', { name: 'Erneut versuchen' }).click()
+    await expect(banner).toBeHidden()
+    await expect(korb).toContainText('2,00')
   })
 })

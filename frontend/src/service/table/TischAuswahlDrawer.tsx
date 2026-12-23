@@ -31,7 +31,7 @@ export function TischAuswahlDrawer({
 }: TischAuswahlDrawerProps) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const { tische, isError, refetch } = useAktiveTischeMitFavoriten()
+  const { tische, isLoadingError, refetch } = useAktiveTischeMitFavoriten()
   const { loading: favoritLoading, run: runToggleFavorit } = useActionSubmit({
     actionLabel: 'Favorit ändern',
   })
@@ -67,7 +67,7 @@ export function TischAuswahlDrawer({
         <DrawerBody className="flex flex-col gap-0 px-4 pb-6">
           {/* Expliziter Fehlerzustand statt der leeren Liste — sonst wirkt es,
               als gäbe es keinen aktiven Tisch. */}
-          {isError && (
+          {isLoadingError && (
             <LadefehlerAlert
               titel="Tische konnten nicht geladen werden"
               onErneutVersuchen={() => {

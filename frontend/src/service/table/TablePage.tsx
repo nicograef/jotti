@@ -87,19 +87,19 @@ export function TablePage() {
   const {
     state,
     isPending: stateLoading,
-    isError: stateError,
+    isLoadingError: stateError,
     refetch: reloadState,
   } = useTischState(Number(tischId))
   const {
     isPending: produkteLoading,
-    isError: produkteError,
+    isLoadingError: produkteError,
     produkte,
     pfandProdukte,
     refetch: reloadProdukte,
   } = useAktiveProdukte()
   const {
     isPending: historieLoading,
-    isError: historieError,
+    isLoadingError: historieError,
     historie,
     refetch: reloadHistorie,
   } = useTischHistorie(Number(tischId))

@@ -1,8 +1,9 @@
+import { onlineManager } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BackendError, ResponseBodyError, VerbindungsFehler } from './Backend'
-import { createQueryClient } from './queryClient'
+import { createQueryClient, SERVICE_ABFRAGE } from './queryClient'
 
 vi.mock('sonner', () => ({
   toast: { error: vi.fn<typeof toast.error>() },
@@ -13,6 +14,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  onlineManager.setOnline(true)
   vi.clearAllMocks()
   vi.restoreAllMocks()
 })
@@ -65,7 +67,30 @@ describe('createQueryClient Wiederholungen', () => {
   })
 })
 
+describe('createQueryClient offline', () => {
+  it('meldet offline einen Fehler statt zu warten', async () => {
+    onlineManager.setOnline(false)
+
+    expect(
+      await zaehleVersuche(new VerbindungsFehler('keine-verbindung')),
+    ).toBe(3)
+  })
+})
+
 describe('createQueryClient Fehler-Toast', () => {
+  it('schweigt bei einer Service-Abfrage, die das Banner meldet', async () => {
+    await expect(
+      createQueryClient().query({
+        queryKey: ['service'],
+        queryFn: () => Promise.reject(new Error('Netzabbruch')),
+        meta: SERVICE_ABFRAGE,
+        retry: false,
+      }),
+    ).rejects.toThrow('Netzabbruch')
+
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
   it('zeigt bei einem Query-Fehler einen globalen Fehler-Toast', async () => {
     const queryClient = createQueryClient()
 

@@ -1,4 +1,4 @@
-import { cleanup, screen } from '@testing-library/react'
+import { act, cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { NavigateFunction } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -213,6 +213,29 @@ describe('TableSelectionPage bei Ladefehler', () => {
     expect(
       screen.queryByText('Tischübersicht konnte nicht geladen werden'),
     ).not.toBeInTheDocument()
+  })
+
+  it('behält Tische und Suche, wenn eine Aktualisierung scheitert', async () => {
+    const fake = backend({
+      meineTische: [tischSession(1, 'Stammtisch', true)],
+      alleTische: [
+        { id: 1, name: 'Stammtisch', istFavorit: true, saldoCents: 500 },
+      ],
+    })
+    const { queryClient } = renderPage(fake)
+    await screen.findByText('Noch offen · 1')
+    await screen.findByPlaceholderText(/Tisch suchen/)
+
+    fake
+      .fail('service/get-meine-tische-state')
+      .fail('service/get-aktive-tische-mit-favoriten')
+      .fail('service/get-eigene-uebersicht')
+    await act(() => queryClient.refetchQueries())
+    expect(fake.bodies('service/get-meine-tische-state')).toHaveLength(2)
+
+    expect(screen.getByText('Noch offen · 1')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText(/Tisch suchen/)).toBeInTheDocument()
+    expect(screen.queryByText(/nicht geladen werden/)).not.toBeInTheDocument()
   })
 
   // Scheitert nur die Suchliste, wäre sonst kein Tisch mehr erreichbar.
