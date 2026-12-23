@@ -79,7 +79,7 @@ Mehr braucht die Roadmap von ihm nicht.
 
 ### Acceptance criteria
 
-- [ ] Der Hinweis nennt für 1.x den Umzug und für 0.x das ZIP: `cd windows/starter && go test -count=1 -run '^TestUpdateHinweis$' -v ./core/ | grep -- '--- PASS: TestUpdateHinweis '`
+- [x] Der Hinweis nennt für 1.x den Umzug und für 0.x das ZIP: `cd windows/starter && go test -count=1 -run '^TestUpdateHinweis$' -v ./core/ | grep -- '--- PASS: TestUpdateHinweis '`
 - [ ] v0.20.0 ist veröffentlicht und trägt das ZIP: `gh release view v0.20.0 --json assets -q '.assets[].name' | grep -x 'jotti-windows-v0.20.0.zip'`
 - [ ] Die Images bestehen den Rauchtest mit Verkauf, Beleg und Export: `make server-vm-test VERSION=v0.20.0`
 
