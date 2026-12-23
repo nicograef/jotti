@@ -373,11 +373,11 @@ Risiken:
 
 ### Acceptance criteria
 
-- [ ] Eigene offene Tische stehen vorn, „Tisch 2" vor „Tisch 10", fremde Positionen zählen nicht: `cd backend && go test -count=1 -run '^TestGetAktiveTische$' -v ./api/kasse/tischgeschaeft/application/ | grep -- '--- PASS: TestGetAktiveTische '`
-- [ ] Alle aktiven Tische kommen mit Saldo der laufenden Kassensitzung: `TEST_PG_CONTAINER=jotti-pg-uiux TEST_PG_PORT=5462 TEST_PKG='./repository/kassenjournal_repo/' TEST_RUN='^TestReadAktiveTischStates$' make check-integration | grep -- '--- PASS: TestReadAktiveTischStates '`
-- [ ] Die Seite zeigt alle Tische ohne Stern und die Suche erst ab 21: `pnpm --dir frontend exec vitest run src/service/table/TableSelectionPage.test.tsx --reporter=verbose | grep '✓.*zeigt die Suche erst ab 21 Tischen'`
-- [ ] Favoriten sind aus Code und Doku verschwunden: `! grep -rqi --exclude-dir=dbreset 'favorit' backend/api backend/domain backend/repository backend/seed backend/sqlc/queries frontend/src README.md docs/handbuch.md docs/anforderungen.md docs/language.md && make check-frontend check-backend`
-- [ ] Servicewege finden jeden Tisch: `! grep -q 'Alle Tische' e2e/support/servicekraft.ts && E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test --project=mobile-service`
+- [x] Eigene offene Tische stehen vorn, „Tisch 2" vor „Tisch 10", fremde Positionen zählen nicht: `cd backend && go test -count=1 -run '^TestGetAktiveTische$' -v ./api/kasse/tischgeschaeft/application/ | grep -- '--- PASS: TestGetAktiveTische '`
+- [x] Alle aktiven Tische kommen mit Saldo der laufenden Kassensitzung: `TEST_PG_CONTAINER=jotti-pg-uiux TEST_PG_PORT=5462 TEST_PKG='./repository/kassenjournal_repo/' TEST_RUN='^TestReadAktiveTischStates$' make check-integration | grep -- '--- PASS: TestReadAktiveTischStates '`
+- [x] Die Seite zeigt alle Tische ohne Stern und die Suche erst ab 21: `pnpm --dir frontend exec vitest run src/service/table/TableSelectionPage.test.tsx --reporter=verbose | grep '✓.*zeigt die Suche erst ab 21 Tischen'`
+- [x] Favoriten sind aus Code und Doku verschwunden: `! grep -rqi --exclude-dir=dbreset 'favorit' backend/api backend/domain backend/repository backend/seed backend/sqlc/queries frontend/src README.md docs/handbuch.md docs/anforderungen.md docs/language.md && make check-frontend check-backend`
+- [x] Servicewege finden jeden Tisch: `! grep -q 'Alle Tische' e2e/support/servicekraft.ts && E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test --project=mobile-service`
 
 ## Phase 10: Das Zahlungsblatt zeigt Betrag und Rückgeld
 
