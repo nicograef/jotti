@@ -33,7 +33,7 @@ export async function resetAndSeed(
   const response = await request.post('/api/test/reset-and-seed')
   expect(
     response.ok(),
-    `reset-and-seed muss erfolgreich sein (Status ${response.status().toString()})`,
+    `reset-and-seed muss erfolgreich sein (Status ${response.status().toString()}: ${await response.text()})`,
   ).toBeTruthy()
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the API answers untyped JSON
   const antwort = (await response.json()) as SeedAntwort
