@@ -72,3 +72,5 @@ if ((failures > 0)); then
 fi
 
 info "lib.sh fixtures pass: read_env strips blanks, CRLF and one pair of quotes; schwaerze hides every value."
+
+bash "$SCRIPT_DIR/test-tse-abbau.sh"

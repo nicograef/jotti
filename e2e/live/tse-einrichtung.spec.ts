@@ -95,6 +95,13 @@ async function richteTSEEin(page: Page): Promise<void> {
   })
   if (await schritt.trotzdemNeu.isVisible()) await schritt.trotzdemNeu.click()
 
+  // Ab dem Klick legt das Backend die TSS an, auch wenn dieser Lauf vorher endet.
+  // Die Marke bleibt stehen, bis TSS-ID, PUK und PIN da sind; das Skript wertet sie aus.
+  writeFileSync(
+    ausUmgebung('JOTTI_TSE_GEHEIMNISSE'),
+    `begonnen=${String(Math.floor(Date.now() / 1000))}\n`,
+    { mode: 0o600 },
+  )
   const gesichert = sichereGeheimnisse(page)
   await schritt.einrichten.click()
   expect(await gesichert, 'Einrichtung liefert TSS-ID, PUK und PIN').toBe(true)

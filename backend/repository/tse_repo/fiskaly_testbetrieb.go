@@ -135,19 +135,11 @@ func (c *FiskalyTSESetupClient) DeaktiviereTSS(ctx context.Context, tssID, pin, 
 // DeaktiviereAlteTestTSS disables marked TSS older than mindestalter, so parallel runs survive.
 // A TSS it cannot disable only yields a warning.
 func (c *FiskalyTSESetupClient) DeaktiviereAlteTestTSS(ctx context.Context, mindestalter time.Duration) error {
-	// Disabled TSS stay listed forever, so without the filter the page of 100 would fill up.
-	query := url.Values{
-		"states[0]": {string(tse.TSSCreated)},
-		"states[1]": {string(tse.TSSUninitialized)},
-		"states[2]": {string(tse.TSSInitialized)},
+	liste, err := c.nichtDeaktivierteTSS(ctx)
+	if err != nil {
+		return err
 	}
-	liste := struct {
-		Data []testTSSResponse `json:"data"`
-	}{}
-	if err := c.doJSONRequest(ctx, http.MethodGet, "/api/v2/tss", query, nil, mitAuth, &liste); err != nil {
-		return fmt.Errorf("TSS auflisten: %w", mapSetupError(err))
-	}
-	for _, tss := range liste.Data {
+	for _, tss := range liste {
 		alt := c.now().Sub(time.Unix(tss.TimeCreation, 0)) > mindestalter
 		if !tss.istTestlauf() || !alt {
 			continue
@@ -200,6 +192,43 @@ func (c *fiskalyClient) ladeDatei(ctx context.Context, pfad string) ([]byte, err
 		return nil, fmt.Errorf("datei laden: %w", mapAPIError(datei.status, datei.body))
 	}
 	return datei.body, nil
+}
+
+// TSSUebersicht describes one TSS that is not disabled.
+type TSSUebersicht struct {
+	ID       string
+	State    string
+	Erstellt time.Time
+	Testlauf bool // carries our metadata
+}
+
+// ListeAktiveTSS returns every TSS that is not disabled. It changes none.
+func (c *FiskalyTSESetupClient) ListeAktiveTSS(ctx context.Context) ([]TSSUebersicht, error) {
+	liste, err := c.nichtDeaktivierteTSS(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]TSSUebersicht, 0, len(liste))
+	for _, tss := range liste {
+		out = append(out, TSSUebersicht{ID: tss.ID, State: tss.State, Erstellt: time.Unix(tss.TimeCreation, 0), Testlauf: tss.istTestlauf()})
+	}
+	return out, nil
+}
+
+func (c *FiskalyTSESetupClient) nichtDeaktivierteTSS(ctx context.Context) ([]testTSSResponse, error) {
+	// Disabled TSS stay listed forever, so without the filter the page of 100 would fill up.
+	query := url.Values{
+		"states[0]": {string(tse.TSSCreated)},
+		"states[1]": {string(tse.TSSUninitialized)},
+		"states[2]": {string(tse.TSSInitialized)},
+	}
+	liste := struct {
+		Data []testTSSResponse `json:"data"`
+	}{}
+	if err := c.doJSONRequest(ctx, http.MethodGet, "/api/v2/tss", query, nil, mitAuth, &liste); err != nil {
+		return nil, fmt.Errorf("TSS auflisten: %w", mapSetupError(err))
+	}
+	return liste.Data, nil
 }
 
 // fuehreNachDisabled takes a TSS from any living state to DISABLED. CREATED has no direct way there:

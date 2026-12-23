@@ -15,12 +15,16 @@
 # What it does with "wizard":
 #   1. Disables forgotten TSS, then sets one up in the browser against its own e2e stack.
 #   2. Prints the output only after the run and without key, secret, PUK and PIN; one found fails the run.
-#   3. Disables the TSS with the PIN the browser received.
+#   3. Disables the TSS with the PIN the browser received. Without the PIN it lists the TSS that may be left.
+#   A first Ctrl-C or TERM waits until PUK and PIN have arrived. A hard CI cancel does not: it kills the
+#   browser within seconds, and the TSS then stays active until fiskaly removes it, listed but not disabled.
+# What it does with "abbau": only step 3, for the file JOTTI_TSE_GEHEIMNISSE of an earlier wizard run.
 #
 # Environment:
 #   JOTTI_TSE_LIVE_ABLAGE   directory that receives export.zip, export.tar, qr.txt and gegenprobe.zip of the suite
 #   TSE_TSS_FILE            holds the suite's TSS ID until the TSS is disabled, so a caller can finish after a kill
-#   JOTTI_TSE_GEHEIMNISSE   the same for the wizard: tssId, puk and adminPin, one KEY=VALUE per line
+#   JOTTI_TSE_GEHEIMNISSE   the same for the wizard: tssId, puk and adminPin, one KEY=VALUE per line, or only
+#                           begonnen=<Unix seconds> until they arrive; default below ~/.local/state/jotti
 #   E2E_STACK_PORT, E2E_STACK_PROJECT   stack of the wizard, default 8094 and jotti-e2e-live
 set -euo pipefail
 
@@ -30,7 +34,7 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 . "$SCRIPT_DIR/lib.sh"
 
 MODE="${1:-suite}"
-[[ "$MODE" == suite || "$MODE" == wizard ]] || fatal "Usage: $0 [wizard]"
+[[ "$MODE" == suite || "$MODE" == wizard || "$MODE" == abbau ]] || fatal "Usage: $0 [wizard|abbau]"
 
 TSE_PG_CONTAINER="${TSE_PG_CONTAINER:-jotti-pg-tse-live}"
 TSE_PG_PORT="${TSE_PG_PORT:-5453}"
@@ -67,21 +71,43 @@ cleanup_suite() {
   docker rm -fv "$TSE_PG_CONTAINER" >/dev/null 2>&1 || true
 }
 
-cleanup_wizard() {
-  [[ -s "$JOTTI_TSE_GEHEIMNISSE" ]] || return 0
-  local tss_id
-  tss_id="$(read_env tssId "$JOTTI_TSE_GEHEIMNISSE")"
-  if { read_env adminPin "$JOTTI_TSE_GEHEIMNISSE"; read_env puk "$JOTTI_TSE_GEHEIMNISSE"; } | baue_ab "$tss_id" -; then
-    rm -f "$JOTTI_TSE_GEHEIMNISSE"
-  else
-    error "TEST TSS $tss_id is not DISABLED. It carries no metadata, so no later run retries it."
-    status=1
-  fi
+# Between click and answer the file holds only the marker: a TSS may exist whose PIN nobody has.
+antwort_offen() {
+  [[ -s "$JOTTI_TSE_GEHEIMNISSE" && -z "$(read_env tssId "$JOTTI_TSE_GEHEIMNISSE")" ]]
 }
+
+cleanup_wizard() {
+  if [[ ! -s "$JOTTI_TSE_GEHEIMNISSE" ]]; then
+    rm -f "$JOTTI_TSE_GEHEIMNISSE"
+    return 0
+  fi
+  if antwort_offen; then
+    status=1
+    error "The setup began, but PUK and PIN never arrived. A TSS may stay active; these come into question:"
+    if "$WORK_DIR/fiskaly-test" auflisten "$(read_env begonnen "$JOTTI_TSE_GEHEIMNISSE")" >&2; then
+      rm -f "$JOTTI_TSE_GEHEIMNISSE"
+      return 0
+    fi
+  else
+    local tss_id
+    tss_id="$(read_env tssId "$JOTTI_TSE_GEHEIMNISSE")"
+    if { read_env adminPin "$JOTTI_TSE_GEHEIMNISSE"; read_env puk "$JOTTI_TSE_GEHEIMNISSE"; } | baue_ab "$tss_id" -; then
+      rm -f "$JOTTI_TSE_GEHEIMNISSE"
+      return 0
+    fi
+    status=1
+    error "TEST TSS $tss_id is not DISABLED. It carries no metadata, so no later run retries it."
+  fi
+  error "Kept for a retry: $JOTTI_TSE_GEHEIMNISSE"
+  error "Retry: JOTTI_TSE_GEHEIMNISSE='$JOTTI_TSE_GEHEIMNISSE' $SCRIPT_DIR/test-tse-live.sh abbau"
+}
+
+cleanup_abbau() { cleanup_wizard; }
 
 cleanup() {
   local status=$?
   trap - EXIT
+  trap '' INT TERM HUP
   "cleanup_$MODE"
   rm -rf "$WORK_DIR"
   exit "$status"
@@ -114,6 +140,29 @@ run_suite() {
   info "TSE live tests passed."
 }
 
+# fuehre_geschuetzt FILE COMMAND... — runs COMMAND in a session of its own, which a Ctrl-C does not reach,
+# with its output in FILE. A signal ends it only once PUK and PIN have arrived. Polling, because a signal just before `wait` is lost.
+fuehre_geschuetzt() {
+  local ausgabe="$1" kind abbruch="" status=0
+  shift
+  setsid "$@" >"$ausgabe" 2>&1 &
+  kind=$!
+  trap 'abbruch=1' INT TERM HUP
+  while [[ -z "$abbruch" ]] && kill -0 "$kind" 2>/dev/null; do sleep 1 || true; done
+  if [[ -n "$abbruch" ]]; then
+    ! antwort_offen || warn "Interrupted during the TSE setup; waiting for PUK and PIN, at most five minutes ..."
+    while antwort_offen && kill -0 "$kind" 2>/dev/null; do sleep 1 || true; done
+    kill -TERM -- "-$kind" 2>/dev/null || true
+    while kill -0 "$kind" 2>/dev/null; do sleep 1 || true; done
+  fi
+  wait "$kind" || status=$?
+  trap - INT TERM HUP
+  [[ -z "$abbruch" ]] || status=130
+  return "$status"
+}
+
+run_abbau() { :; }
+
 run_wizard() {
   "$WORK_DIR/fiskaly-test" aufraeumen
 
@@ -121,9 +170,9 @@ run_wizard() {
   local ausgabe="$WORK_DIR/ausgabe.log" status=0
   # Traces, browser profile and downloads may hold the secrets, so they land in WORK_DIR too.
   mkdir "$WORK_DIR/tmp"
-  TMPDIR="$WORK_DIR/tmp" "$SCRIPT_DIR/e2e-stack.sh" \
+  TMPDIR="$WORK_DIR/tmp" fuehre_geschuetzt "$ausgabe" "$SCRIPT_DIR/e2e-stack.sh" \
     pnpm --dir "$PROJECT_ROOT/e2e" exec playwright test \
-    --config playwright.live.config.ts --output "$WORK_DIR/playwright" >"$ausgabe" 2>&1 || status=$?
+    --config playwright.live.config.ts --output "$WORK_DIR/playwright" || status=$?
 
   if ! schwaerze "$FISKALY_TEST_API_KEY" "$FISKALY_TEST_API_SECRET" \
     "$(read_env puk "$JOTTI_TSE_GEHEIMNISSE")" "$(read_env adminPin "$JOTTI_TSE_GEHEIMNISSE")" <"$ausgabe"; then
@@ -144,7 +193,16 @@ if [[ "$MODE" == suite ]]; then
     export JOTTI_TSE_LIVE_ABLAGE
   fi
 else
-  export JOTTI_TSE_GEHEIMNISSE="${JOTTI_TSE_GEHEIMNISSE:-$WORK_DIR/geheimnisse}"
+  if [[ -z "${JOTTI_TSE_GEHEIMNISSE:-}" ]]; then
+    [[ "$MODE" == wizard ]] || fatal "abbau needs JOTTI_TSE_GEHEIMNISSE, the file a wizard run kept."
+    # Outside WORK_DIR, so the only copy of the PIN outlives a failed teardown and a kill.
+    ablage="${XDG_STATE_HOME:-$HOME/.local/state}/jotti"
+    install -d -m 700 "$ablage"
+    JOTTI_TSE_GEHEIMNISSE="$(mktemp "$ablage/tse-geheimnisse.XXXXXX")"
+  fi
+  JOTTI_TSE_GEHEIMNISSE="$(realpath -m "$JOTTI_TSE_GEHEIMNISSE")"
+  export JOTTI_TSE_GEHEIMNISSE
+  [[ "$JOTTI_TSE_GEHEIMNISSE" != "$PROJECT_ROOT"/* ]] || fatal "JOTTI_TSE_GEHEIMNISSE must not lie in the repository."
   export E2E_STACK_PORT="${E2E_STACK_PORT:-8094}"
   export E2E_STACK_PROJECT="${E2E_STACK_PROJECT:-jotti-e2e-live}"
 fi

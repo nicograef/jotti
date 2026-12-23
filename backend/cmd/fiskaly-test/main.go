@@ -11,6 +11,7 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -26,7 +27,10 @@ const aufruf = `Aufruf:
                                         legt eine TSS mit Client an, gibt "<TSS-ID> <Client-ID>" aus;
                                         schreibt die TSS-ID vorher in die Datei, für den Abbau nach einem Abbruch
   fiskaly-test abbauen <TSS-ID> [-]     deaktiviert eine TSS, ohne "-" nur eine selbst angelegte;
-                                        mit "-" stehen PIN und PUK in je einer Zeile auf stdin`
+                                        mit "-" stehen PIN und PUK in je einer Zeile auf stdin
+  fiskaly-test auflisten <Unix-Sekunden>
+                                        zeigt seitdem angelegte, nicht deaktivierte TSS ohne Metadaten und
+                                        die Zahl aller aktiven; ändert nichts`
 
 // mindestalter spares the TSS of runs still in progress.
 const mindestalter = 2 * time.Hour
@@ -50,21 +54,15 @@ func run(ctx context.Context, args []string) error {
 		}
 	case (len(args) == 2 || len(args) == 3) && args[0] == "anlegen":
 		befehl = func(client *tse_repo.FiskalyTSESetupClient) error {
-			tssID := uuid.NewString()
-			if len(args) == 3 {
-				if err := os.WriteFile(args[2], []byte(tssID+"\n"), 0o600); err != nil { //nolint:gosec // the caller names the file
-					return err
-				}
-			}
-			tss, err := client.LegeTestTSSAn(ctx, tssID, args[1])
-			if err == nil {
-				fmt.Println(tss.ID, tss.ClientID)
-			}
-			return err
+			return legeAn(ctx, client, args[1], args[2:])
 		}
 	case (len(args) == 2 || len(args) == 3) && args[0] == "abbauen":
 		befehl = func(client *tse_repo.FiskalyTSESetupClient) error {
 			return baueAb(ctx, client, args[1], args[2:])
+		}
+	case len(args) == 2 && args[0] == "auflisten":
+		befehl = func(client *tse_repo.FiskalyTSESetupClient) error {
+			return listeAuf(ctx, client, args[1])
 		}
 	default:
 		return errors.New("falscher Aufruf\n" + aufruf)
@@ -75,6 +73,20 @@ func run(ctx context.Context, args []string) error {
 		return err
 	}
 	return befehl(client)
+}
+
+func legeAn(ctx context.Context, client *tse_repo.FiskalyTSESetupClient, seriennummer string, datei []string) error {
+	tssID := uuid.NewString()
+	if len(datei) > 0 {
+		if err := os.WriteFile(datei[0], []byte(tssID+"\n"), 0o600); err != nil { //nolint:gosec // the caller names the file
+			return err
+		}
+	}
+	tss, err := client.LegeTestTSSAn(ctx, tssID, seriennummer)
+	if err == nil {
+		fmt.Println(tss.ID, tss.ClientID)
+	}
+	return err
 }
 
 // baueAb reads PIN and PUK from stdin if quelle is "-", which keeps both out of the process list. The PUK
@@ -96,6 +108,31 @@ func baueAb(ctx context.Context, client *tse_repo.FiskalyTSESetupClient, tssID s
 		return errors.New("keine PIN auf stdin")
 	}
 	return client.DeaktiviereTSS(ctx, tssID, pin, puk)
+}
+
+// uhrenabweichung widens the period, because fiskaly's clock sets the creation time.
+const uhrenabweichung = 2 * time.Minute
+
+func listeAuf(ctx context.Context, client *tse_repo.FiskalyTSESetupClient, seit string) error {
+	sekunden, err := strconv.ParseInt(seit, 10, 64)
+	if err != nil {
+		return fmt.Errorf("keine Unix-Sekunden: %w", err)
+	}
+	liste, err := client.ListeAktiveTSS(ctx)
+	if err != nil {
+		return err
+	}
+	grenze := time.Unix(sekunden, 0).Add(-uhrenabweichung)
+	fremde := 0
+	for _, tss := range liste {
+		if tss.Testlauf || tss.Erstellt.Before(grenze) {
+			continue
+		}
+		fremde++
+		fmt.Printf("%s %s, angelegt %s\n", tss.ID, tss.State, tss.Erstellt.UTC().Format(time.RFC3339))
+	}
+	fmt.Printf("TSS ohne Metadaten seit %s: %d; aktive TSS im Konto: %d\n", grenze.UTC().Format(time.RFC3339), fremde, len(liste))
+	return nil
 }
 
 // testkonto returns a client that is proven to act on a TEST account.

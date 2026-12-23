@@ -66,7 +66,7 @@ jobs:
           FISKALY_TEST_API_SECRET: ${{ secrets.FISKALY_TEST_API_SECRET }}
         run: make test-tse-live
 
-      # Test data and public keys only. After a failure it shows what differed.
+      # Test data and public keys only. fiskaly's own export stays out; the log names each difference.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
@@ -129,14 +129,11 @@ jobs:
           FISKALY_TEST_API_SECRET: ${{ secrets.FISKALY_TEST_API_SECRET }}
         run: make test-tse-wizard
 
-      # The PIN exists only in this file, so no later run could disable the TSS.
+      # PUK and PIN exist only in this file, so no later run could disable the TSS.
       - name: Disable a TSS left active
         if: ${{ always() }}
         env:
           JOTTI_TSE_GEHEIMNISSE: ${{ runner.temp }}/tse-geheimnisse
           FISKALY_TEST_API_KEY: ${{ secrets.FISKALY_TEST_API_KEY }}
           FISKALY_TEST_API_SECRET: ${{ secrets.FISKALY_TEST_API_SECRET }}
-        run: |
-          [ -s "$JOTTI_TSE_GEHEIMNISSE" ] || exit 0
-          wert() { sed -n "s/^$1=//p" "$JOTTI_TSE_GEHEIMNISSE"; }
-          { wert adminPin; wert puk; } | go -C backend run -tags=integration ./cmd/fiskaly-test abbauen "$(wert tssId)" -
+        run: ./scripts/test-tse-live.sh abbau
