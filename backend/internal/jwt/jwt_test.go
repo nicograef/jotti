@@ -1,7 +1,9 @@
 package jwt
 
 import (
+	"errors"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -49,6 +51,25 @@ func TestParseAndValidateJWTToken(t *testing.T) {
 	if claims.Role != "service" {
 		t.Errorf("Expected Role '%s', got '%s'", "service", claims.Role)
 	}
+}
+
+func TestTokenGiltEinenFesttag(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		token, err := GenerateJWTTokenForUser(2, "service", "test_secret")
+		if err != nil {
+			t.Fatalf("Failed to generate JWT token: %v", err)
+		}
+
+		time.Sleep(23 * time.Hour)
+		if _, err := ParseAndValidateJWTToken(token, "test_secret"); err != nil {
+			t.Errorf("after 23 hours: expected a valid token, got %v", err)
+		}
+
+		time.Sleep(2 * time.Hour)
+		if _, err := ParseAndValidateJWTToken(token, "test_secret"); !errors.Is(err, jwt.ErrTokenExpired) {
+			t.Errorf("after 25 hours: expected ErrTokenExpired, got %v", err)
+		}
+	})
 }
 
 func makeTokenWithClaims(claims jwt.MapClaims) string {

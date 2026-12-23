@@ -77,5 +77,5 @@ Habt ihr jotti über Nacht mit `jotti-stop.cmd` beendet, startet ihr am Morgen
 `jotti-start.exe` und für Bons `jotti-relay.exe`. Zählt das Wechselgeld neu und
 tragt es beim Eröffnen als Anfangsbestand ein.
 
-Eine Anmeldung gilt 12 Stunden. Die Helfer melden sich deshalb jeden Morgen neu an.
+Eine Anmeldung gilt 24 Stunden. An jedem Festtag melden sich die Helfer einmal neu an.
 Produkte, Tische und Benutzer bleiben über alle Tage erhalten.

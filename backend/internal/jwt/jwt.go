@@ -13,7 +13,7 @@ func GenerateJWTTokenForUser(userID int, userRole string, secret string) (string
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
 		"iss":  issuer,
 		"iat":  jwt.NewNumericDate(time.Now().UTC()),
-		"exp":  jwt.NewNumericDate(time.Now().UTC().Add(12 * time.Hour)),
+		"exp":  jwt.NewNumericDate(time.Now().UTC().Add(24 * time.Hour)),
 		"sub":  userID,
 		"role": userRole,
 	})

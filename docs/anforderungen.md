@@ -64,7 +64,7 @@ Bewusst nicht geplant.
 
 | ID   | Titel           | Beschreibung                                                |
 | ---- | --------------- | ----------------------------------------------------------- |
-| A-01 | Login           | Benutzername und Passwort gegen JWT (12 h, Argon2id).       |
+| A-01 | Login           | Benutzername und Passwort gegen JWT (24 h, Argon2id).       |
 | A-02 | Passwort setzen | Einmalpasswort führt zu „Passwort setzen" (min. 6 Zeichen). |
 | A-03 | Logout          | JWT verwerfen, zurück zum Login.                            |
 
