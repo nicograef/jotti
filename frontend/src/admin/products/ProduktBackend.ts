@@ -17,14 +17,21 @@ import {
   RichtungSchema,
 } from './Produkt'
 
-export const CreateProduktSchema = z.object({
+const ProduktEingabeSchema = z.object({
   name: NameEingabeSchema,
   kategorie: KategorieSchema,
   steuersatz: SteuersatzSchema,
   pfand: z.boolean(),
 })
 
-export const UpdateProduktSchema = CreateProduktSchema.extend({
+export const CreateProduktSchema = ProduktEingabeSchema.extend({
+  variante: z.object({
+    name: NameEingabeSchema,
+    preisCents: PreisCentsEingabeSchema,
+  }),
+})
+
+export const UpdateProduktSchema = ProduktEingabeSchema.extend({
   id: ProduktIdSchema,
 })
 

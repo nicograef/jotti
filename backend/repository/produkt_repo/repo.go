@@ -55,18 +55,32 @@ func (r Repository) GetActiveProdukte(ctx context.Context) ([]produkt.Produkt, e
 	return produkte, nil
 }
 
+// CreateProdukt inserts p together with its Varianten in one transaction.
 func (r Repository) CreateProdukt(ctx context.Context, p produkt.Produkt) (int, error) {
-	id, err := r.q.CreateProdukt(ctx, dbgen.CreateProduktParams{
-		Name:       p.Name,
-		Kategorie:  dbgen.Produktkategorie(p.Kategorie),
-		Steuersatz: dbgen.Steuersatz(p.Steuersatz),
-		Pfand:      p.Pfand,
-		Status:     dbgen.Entitystatus(p.Status),
-		CreatedAt:  p.CreatedAt,
-		UpdatedAt:  p.UpdatedAt,
+	var id int
+	err := db.WithTx(ctx, r.db, func(qtx *dbgen.Queries) error {
+		var err error
+		id, err = qtx.CreateProdukt(ctx, dbgen.CreateProduktParams{
+			Name:       p.Name,
+			Kategorie:  dbgen.Produktkategorie(p.Kategorie),
+			Steuersatz: dbgen.Steuersatz(p.Steuersatz),
+			Pfand:      p.Pfand,
+			Status:     dbgen.Entitystatus(p.Status),
+			CreatedAt:  p.CreatedAt,
+			UpdatedAt:  p.UpdatedAt,
+		})
+		if err != nil {
+			return db.Error(err)
+		}
+		for _, v := range p.Varianten {
+			if _, err := createVariante(ctx, qtx, id, v); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 	if err != nil {
-		return 0, db.Error(err)
+		return 0, err
 	}
 
 	return id, nil

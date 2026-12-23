@@ -34,7 +34,11 @@ func (r Repository) UpdateVarianten(ctx context.Context, varianten []produkt.Var
 }
 
 func (r Repository) CreateVariante(ctx context.Context, produktID int, v produkt.Variante) (int, error) {
-	id, err := r.q.CreateVariante(ctx, dbgen.CreateVarianteParams{
+	return createVariante(ctx, r.q, produktID, v)
+}
+
+func createVariante(ctx context.Context, q *dbgen.Queries, produktID int, v produkt.Variante) (int, error) {
+	id, err := q.CreateVariante(ctx, dbgen.CreateVarianteParams{
 		ProduktID:       produktID,
 		Name:            v.Name,
 		PreisCents:      v.PreisCents,

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 
-import { NameField } from '@/components/common/FormFields'
+import { EuroField, NameField, TextField } from '@/components/common/FormFields'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -44,6 +44,7 @@ export function NewProductDialog(props: NewProductDialogProps) {
       kategorie: Kategorie.ESSEN,
       steuersatz: defaultSteuersatzByKategorie(Kategorie.ESSEN),
       pfand: false,
+      variante: { name: 'Normal', preisCents: 0 },
     },
     resolver: zodResolver(FormDataSchema),
     mode: 'onTouched',
@@ -91,8 +92,7 @@ export function NewProductDialog(props: NewProductDialogProps) {
         <DialogHeader className="mb-4">
           <DialogTitle>Neues Produkt anlegen</DialogTitle>
           <DialogDescription>
-            Produkte haben einen Namen und eine Kategorie. Varianten mit Preisen
-            können später hinzugefügt werden.
+            Mit Name und Preis ist das Produkt sofort verkaufbar.
           </DialogDescription>
         </DialogHeader>
         <DialogBody>
@@ -105,6 +105,19 @@ export function NewProductDialog(props: NewProductDialogProps) {
           >
             <FieldGroup>
               <NameField form={form} placeholder="Produktname eingeben" />
+              <EuroField
+                form={form}
+                name="variante.preisCents"
+                label="Preis"
+                placeholder="Preis in Euro (z.B. 4,50)"
+              />
+              <TextField
+                form={form}
+                name="variante.name"
+                label="Name der Variante"
+                autoComplete="off"
+                description="Weitere Größen legst du danach an."
+              />
               <CategoryField form={form} />
               <SteuersatzField form={form} />
               <PfandField form={form} />

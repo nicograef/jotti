@@ -27,7 +27,7 @@ func TestCreateProdukt(t *testing.T) {
 	repo := repotest.NewProduktRepo(nil, nil)
 	cmd := Command{ProduktRepo: repo}
 
-	id, err := cmd.CreateProdukt(context.Background(), "Bier", produkt.GetraenkKategorie, steuer.RegelSteuersatz, false)
+	id, err := cmd.CreateProdukt(context.Background(), "Bier", produkt.GetraenkKategorie, steuer.RegelSteuersatz, false, nil)
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
@@ -40,7 +40,7 @@ func TestCreateProdukt_AlreadyExists(t *testing.T) {
 	repo := repotest.NewProduktRepo(nil, db.ErrAlreadyExists)
 	cmd := Command{ProduktRepo: repo}
 
-	_, err := cmd.CreateProdukt(context.Background(), "Bier", produkt.GetraenkKategorie, steuer.RegelSteuersatz, false)
+	_, err := cmd.CreateProdukt(context.Background(), "Bier", produkt.GetraenkKategorie, steuer.RegelSteuersatz, false, nil)
 	if !errors.Is(err, ErrProduktAlreadyExists) {
 		t.Errorf("expected ErrProduktAlreadyExists, got %v", err)
 	}

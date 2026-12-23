@@ -303,6 +303,7 @@ describe('Produkt-Formulare', () => {
       if (open) {
         await user.click(screen.getByRole('button', { name: open }))
         await user.type(screen.getByLabelText('Name'), 'Pfand')
+        await user.type(screen.getByLabelText('Preis'), '2')
       }
 
       await user.click(screen.getByRole('switch', { name: 'Pfand-Produkt' }))
@@ -315,6 +316,37 @@ describe('Produkt-Formulare', () => {
       })
     },
   )
+
+  it('creates a produkt together with its price', async () => {
+    const user = userEvent.setup()
+    const fake = backend()
+    renderWithBackend(
+      <NewProductDialog
+        created={vi.fn<ComponentProps<typeof NewProductDialog>['created']>()}
+      />,
+      fake,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Neues Produkt' }))
+    await user.type(screen.getByLabelText('Name'), 'Pommes')
+    expect(
+      screen.getByRole('button', { name: 'Produkt anlegen' }),
+    ).toBeDisabled()
+    await user.type(screen.getByLabelText('Preis'), '4,50')
+    await user.click(screen.getByRole('button', { name: 'Produkt anlegen' }))
+
+    await waitFor(() => {
+      expect(fake.bodies('admin/create-produkt')).toEqual([
+        {
+          name: 'Pommes',
+          kategorie: 'essen',
+          steuersatz: 'ermaessigt',
+          pfand: false,
+          variante: { name: 'Normal', preisCents: 450 },
+        },
+      ])
+    })
+  })
 
   it('marks a Pfand-Produkt with a badge', () => {
     renderProducts([

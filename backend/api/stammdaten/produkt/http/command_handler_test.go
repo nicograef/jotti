@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -40,6 +41,7 @@ func TestCommandHandler_Abweisungen(t *testing.T) {
 		wantCode string
 	}{
 		{"update-produkt: Name vergeben", h.UpdateProduktHandler(), `{"id":1,"name":"French Fries","kategorie":"essen","steuersatz":"ermaessigt"}`, "produkt_already_exists"},
+		{"create-produkt: erste Variante ohne Preis", h.CreateProduktHandler(), `{"name":"Eistee","kategorie":"getraenk","steuersatz":"regel","variante":{"name":"Normal","preisCents":0}}`, "validation_error"},
 		{"create-variante: ungültige Werte", h.CreateVarianteHandler(), `{"produktId":0,"name":"ab","preisCents":-1}`, "validation_error"},
 		{"update-variante: ungültige Werte", h.UpdateVarianteHandler(), `{"id":0,"name":"ab","preisCents":-1}`, "validation_error"},
 		{"verschiebe-produkt: unbekannte Richtung", h.VerschiebeProduktHandler(), `{"id":1,"richtung":"links"}`, "validation_error"},
@@ -65,6 +67,42 @@ func TestCommandHandler_Abweisungen(t *testing.T) {
 			}
 			if body.Code != tt.wantCode {
 				t.Errorf("expected code %s, got %s", tt.wantCode, body.Code)
+			}
+		})
+	}
+}
+
+func TestCreateProduktHandler_ErsteVariante(t *testing.T) {
+	tests := []struct {
+		name      string
+		variante  string
+		wantPreis []int
+	}{
+		{"ohne Feld", ``, []int{}},
+		{"mit Variante", `,"variante":{"name":"Normal","preisCents":280}`, []int{280}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			repo := repotest.NewProduktRepo(nil, nil)
+			h := &CommandHandler{Command: application.Command{ProduktRepo: repo}}
+			rec := httptest.NewRecorder()
+			body := `{"name":"Eistee","kategorie":"getraenk","steuersatz":"regel","pfand":false` + tt.variante + `}`
+
+			h.CreateProduktHandler().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body)))
+
+			if rec.Code != http.StatusOK {
+				t.Fatalf("expected status 200, got %d: %s", rec.Code, rec.Body.String())
+			}
+			created, err := repo.GetProdukt(context.Background(), 1)
+			if err != nil {
+				t.Fatalf("expected the created produkt to be stored: %v", err)
+			}
+			preise := make([]int, 0, len(created.Varianten))
+			for _, v := range created.Varianten {
+				preise = append(preise, v.PreisCents)
+			}
+			if !slices.Equal(preise, tt.wantPreis) {
+				t.Errorf("expected Varianten with prices %v, got %v", tt.wantPreis, preise)
 			}
 		})
 	}

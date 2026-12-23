@@ -174,6 +174,41 @@ func TestGetProdukt_NotFound(t *testing.T) {
 	}
 }
 
+func TestCreateProdukt_MitVariante(t *testing.T) {
+	repo, teardown := setup(t)
+	defer teardown(t)
+
+	ctx := context.Background()
+
+	// The CHECK on preis_cents refuses the Variante after the Produkt row is written.
+	kaputt := newProdukt("Eistee", produkt.GetraenkKategorie)
+	kaputt.Varianten = []produkt.Variante{newVariante("Normal", -1, produkt.ActiveStatus)}
+	if _, err := repo.CreateProdukt(ctx, kaputt); err == nil {
+		t.Fatal("expected an error for a negative price")
+	}
+	alle, err := repo.GetAllProdukte(ctx)
+	if err != nil {
+		t.Fatalf("GetAllProdukte: %v", err)
+	}
+	if len(alle) != 0 {
+		t.Fatalf("expected no produkt after the failed variante, got %+v", alle)
+	}
+
+	p := newProdukt("Eistee", produkt.GetraenkKategorie)
+	p.Varianten = []produkt.Variante{newVariante("Normal", 280, produkt.ActiveStatus)}
+	id, err := repo.CreateProdukt(ctx, p)
+	if err != nil {
+		t.Fatalf("CreateProdukt: %v", err)
+	}
+	got, err := repo.GetProdukt(ctx, id)
+	if err != nil {
+		t.Fatalf("GetProdukt: %v", err)
+	}
+	if len(got.Varianten) != 1 || got.Varianten[0].Name != "Normal" || got.Varianten[0].PreisCents != 280 {
+		t.Errorf("expected one Variante Normal for 280, got %+v", got.Varianten)
+	}
+}
+
 // Every read path carries the flag: the admin list, the service list, the single
 // read and the batch read that enrichment uses.
 func TestCreateProdukt_StoresPfand(t *testing.T) {

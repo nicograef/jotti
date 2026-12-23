@@ -53,6 +53,13 @@ func (m *ProduktRepo) GetProdukt(ctx context.Context, id int) (produkt.Produkt, 
 func (m *ProduktRepo) CreateProdukt(ctx context.Context, t produkt.Produkt) (int, error) {
 	newID := len(m.produkte) + 1
 	t.ID = newID
+	for i := range t.Varianten {
+		id, err := m.CreateVariante(ctx, newID, t.Varianten[i])
+		if err != nil {
+			return 0, err
+		}
+		t.Varianten[i].ID = id
+	}
 	m.produkte[newID] = t
 	return newID, m.err
 }

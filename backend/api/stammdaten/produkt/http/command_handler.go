@@ -12,7 +12,7 @@ import (
 )
 
 type command interface {
-	CreateProdukt(ctx context.Context, name string, kategorie dom.Kategorie, steuersatz steuer.Steuersatz, pfand bool) (int, error)
+	CreateProdukt(ctx context.Context, name string, kategorie dom.Kategorie, steuersatz steuer.Steuersatz, pfand bool, ersteVariante *application.ErsteVariante) (int, error)
 	UpdateProdukt(ctx context.Context, id int, name string, kategorie dom.Kategorie, steuersatz steuer.Steuersatz, pfand bool) error
 	DeleteProdukt(ctx context.Context, produktID int) error
 	VerschiebeProdukt(ctx context.Context, produktID int, richtung dom.Richtung) error
@@ -31,10 +31,16 @@ type CommandHandler struct {
 }
 
 type createProduktRequest struct {
-	Name       string            `json:"name"`
-	Kategorie  dom.Kategorie     `json:"kategorie"`
-	Steuersatz steuer.Steuersatz `json:"steuersatz"`
-	Pfand      bool              `json:"pfand"`
+	Name       string                `json:"name"`
+	Kategorie  dom.Kategorie         `json:"kategorie"`
+	Steuersatz steuer.Steuersatz     `json:"steuersatz"`
+	Pfand      bool                  `json:"pfand"`
+	Variante   *ersteVarianteRequest `json:"variante"`
+}
+
+type ersteVarianteRequest struct {
+	Name       string `json:"name"`
+	PreisCents int    `json:"preisCents"`
 }
 
 var createProduktSchema = z.Struct(z.Shape{
@@ -42,6 +48,10 @@ var createProduktSchema = z.Struct(z.Shape{
 	"Kategorie":  dom.KategorieSchema.Required(),
 	"Steuersatz": steuer.SteuersatzSchema.Required(),
 	"Pfand":      z.Bool(),
+	"Variante": z.Ptr(z.Struct(z.Shape{
+		"Name":       dom.NameSchema.Required(),
+		"PreisCents": dom.PreisCentsSchema,
+	})),
 })
 
 type createProduktResponse struct {
@@ -55,11 +65,17 @@ func (h *CommandHandler) CreateProduktHandler() http.HandlerFunc {
 			return
 		}
 
-		id, err := h.Command.CreateProdukt(r.Context(), body.Name, body.Kategorie, body.Steuersatz, body.Pfand)
+		var ersteVariante *application.ErsteVariante
+		if body.Variante != nil {
+			ersteVariante = &application.ErsteVariante{Name: body.Variante.Name, PreisCents: body.Variante.PreisCents}
+		}
+
+		id, err := h.Command.CreateProdukt(r.Context(), body.Name, body.Kategorie, body.Steuersatz, body.Pfand, ersteVariante)
 		if err != nil {
 			helper.MapError(w, err, []helper.ErrorCode{
 				{Err: application.ErrProduktAlreadyExists, Code: "produkt_already_exists"},
 				{Err: application.ErrInvalidProduktData, Code: "invalid_produkt_data"},
+				{Err: application.ErrInvalidVarianteData, Code: "invalid_variante_data"},
 			})
 			return
 		}

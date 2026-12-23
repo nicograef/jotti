@@ -29,18 +29,35 @@ type Command struct {
 	ProduktRepo produktRepo
 }
 
-func (c Command) CreateProdukt(ctx context.Context, name string, kategorie produkt.Kategorie, steuersatz steuer.Steuersatz, pfand bool) (int, error) {
+// ErsteVariante is the Variante a new Produkt starts with.
+type ErsteVariante struct {
+	Name       string
+	PreisCents int
+}
+
+// CreateProdukt creates the Produkt and its first Variante together or not at all; ersteVariante nil
+// creates a Produkt without Varianten.
+func (c Command) CreateProdukt(ctx context.Context, name string, kategorie produkt.Kategorie, steuersatz steuer.Steuersatz, pfand bool, ersteVariante *ErsteVariante) (int, error) {
 	log := logging.FromContext(ctx)
 
-	produkt, err := produkt.NewProdukt(name, kategorie, steuersatz, pfand)
+	p, err := produkt.NewProdukt(name, kategorie, steuersatz, pfand)
 	if err != nil {
 		log.Warn("Invalid produkt data", "error", err, "produkt_name", name)
 		return 0, ErrInvalidProduktData
 	}
 
-	produktID, err := c.ProduktRepo.CreateProdukt(ctx, produkt)
+	if ersteVariante != nil {
+		variante, err := produkt.NewVariante(ersteVariante.Name, ersteVariante.PreisCents, nil)
+		if err != nil {
+			log.Warn("Invalid variante data", "error", err, "variante_name", ersteVariante.Name)
+			return 0, ErrInvalidVarianteData
+		}
+		p.Varianten = append(p.Varianten, variante)
+	}
+
+	produktID, err := c.ProduktRepo.CreateProdukt(ctx, p)
 	if err != nil {
-		return 0, fromProduktError(err, log, "creation", "name", produkt.Name)
+		return 0, fromProduktError(err, log, "creation", "name", p.Name)
 	}
 
 	log.Info("Produkt created", "produkt_id", produktID)
