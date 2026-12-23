@@ -99,11 +99,6 @@ func (r Repository) GetReporting(ctx context.Context, kassensitzungNr int) (repo
 		return reporting.ReportingData{}, err
 	}
 
-	metadaten, err := toMetadaten(metadatenRow)
-	if err != nil {
-		return reporting.ReportingData{}, err
-	}
-
 	// Raw gross position rows; the application layer replaces them with the aggregated VAT breakdown.
 	umsatzProSteuersatz := make([]reporting.UmsatzSteuersatz, len(zeilenRows))
 	for i, row := range zeilenRows {
@@ -115,7 +110,7 @@ func (r Repository) GetReporting(ctx context.Context, kassensitzungNr int) (repo
 
 	return reporting.ReportingData{
 		KassensitzungNr: kassensitzungNr,
-		Metadaten:       metadaten,
+		Metadaten:       toMetadaten(metadatenRow),
 		Summary:         toSummary(gemeinsam.stats),
 		Breakdowns: reporting.Breakdowns{
 			AbrechnungProServicekraft: toAbrechnungServicekraft(gemeinsam.kassiertRows),
@@ -126,7 +121,7 @@ func (r Repository) GetReporting(ctx context.Context, kassensitzungNr int) (repo
 	}, nil
 }
 
-func toMetadaten(row dbgen.GetKassensitzungMetadatenRow) (reporting.Metadaten, error) {
+func toMetadaten(row dbgen.GetKassensitzungMetadatenRow) reporting.Metadaten {
 	metadaten := reporting.Metadaten{}
 
 	if row.EroeffnetAm.Valid {
@@ -140,17 +135,11 @@ func toMetadaten(row dbgen.GetKassensitzungMetadatenRow) (reporting.Metadaten, e
 	if row.AbgeschlossenVon.Valid {
 		metadaten.AbgeschlossenVon = row.AbgeschlossenVon.String
 	}
-	// Without a Kassensturz the query yields the JSON literal 'null', which decodes to a nil pointer.
-	var data *kasse.KassensturzDurchgefuehrtV1Data
-	if err := json.Unmarshal(row.KassensturzData, &data); err != nil {
-		return reporting.Metadaten{}, fmt.Errorf("unmarshal kassensturz data: %w", err)
-	}
-	if data != nil {
-		differenzCents := data.DifferenzCents
-		metadaten.KassensturzDifferenzCents = &differenzCents
+	if row.HatKassensturz {
+		metadaten.KassensturzDifferenzCents = &row.KassensturzDifferenzCents
 	}
 
-	return metadaten, nil
+	return metadaten
 }
 
 func (r Repository) GetLiveReporting(ctx context.Context, kassensitzungNr int) (reporting.LiveReportingData, error) {

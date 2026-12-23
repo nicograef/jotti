@@ -602,9 +602,12 @@ func TestGetReporting_MetadatenAusJournalEvents(t *testing.T) {
 		"datum": "2026-07-05", "bezeichnung": "Sommerfest", "betragCents": 10000, "eroeffnetVon": annaID,
 	}, ksNr)
 	insertEvent(t, db, nicoID, "nico", "kassensturz-durchgefuehrt:v1", "kassensitzung-1", 2, map[string]any{
-		"sollBestandCents": 20000, "istBestandCents": 19850, "differenzCents": -150, "durchgefuehrtVon": nicoID,
+		"sollBestandCents": 20000, "istBestandCents": 20150, "differenzCents": -150, "durchgefuehrtVon": nicoID,
 	}, ksNr)
-	insertEvent(t, db, nicoID, "nico", "tagesabschluss-erstellt:v1", "kassensitzung-1", 3, map[string]any{
+	insertEvent(t, db, nicoID, "nico", "differenz-soll-ist-gebucht:v1", "kassensitzung-1", 3, map[string]any{
+		"betragCents": -150, "gebuchtVon": nicoID,
+	}, ksNr)
+	insertEvent(t, db, nicoID, "nico", "tagesabschluss-erstellt:v1", "kassensitzung-1", 4, map[string]any{
 		"zNr": ksNr, "umsatzGesamtCents": 341200, "erstelltVon": nicoID,
 	}, ksNr)
 
@@ -626,6 +629,47 @@ func TestGetReporting_MetadatenAusJournalEvents(t *testing.T) {
 	if m.KassensturzDifferenzCents == nil || *m.KassensturzDifferenzCents != -150 {
 		t.Errorf("expected kassensturzDifferenzCents -150, got %v", m.KassensturzDifferenzCents)
 	}
+}
+
+// TestGetReporting_DifferenzAusMehrerenKassenstuerzen: a recount books its own Differenz, so the report sums them; the
+// last Kassensturz alone would hide the first shortfall. A count without Differenz reports 0, not nil.
+func TestGetReporting_DifferenzAusMehrerenKassenstuerzen(t *testing.T) {
+	db := dbtest.Open(t.Context())
+	defer func() { _ = db.Close() }()
+	dbreset.ResetDB(t, db)
+	defer dbreset.ResetDB(t, db)
+
+	repo := NewRepository(db)
+	ctx := context.Background()
+
+	nicoID := createUser(t, db, "Nico Gräf", "nico", "active")
+	ksNr := createKassensitzung(t, db)
+	pruefeDifferenz := func(want int) {
+		t.Helper()
+		data, err := repo.GetReporting(ctx, ksNr)
+		if err != nil {
+			t.Fatalf("GetReporting failed: %v", err)
+		}
+		if got := data.Metadaten.KassensturzDifferenzCents; got == nil || *got != want {
+			t.Errorf("expected kassensturzDifferenzCents %d, got %v", want, got)
+		}
+	}
+
+	insertEvent(t, db, nicoID, "nico", "kassensturz-durchgefuehrt:v1", "kassensitzung-1", 1, map[string]any{
+		"sollBestandCents": 20000, "istBestandCents": 19500, "differenzCents": 500, "durchgefuehrtVon": nicoID,
+	}, ksNr)
+	pruefeDifferenz(0)
+
+	insertEvent(t, db, nicoID, "nico", "differenz-soll-ist-gebucht:v1", "kassensitzung-1", 2, map[string]any{
+		"betragCents": 500, "gebuchtVon": nicoID,
+	}, ksNr)
+	insertEvent(t, db, nicoID, "nico", "kassensturz-durchgefuehrt:v1", "kassensitzung-1", 3, map[string]any{
+		"sollBestandCents": 19500, "istBestandCents": 19700, "differenzCents": -200, "durchgefuehrtVon": nicoID,
+	}, ksNr)
+	insertEvent(t, db, nicoID, "nico", "differenz-soll-ist-gebucht:v1", "kassensitzung-1", 4, map[string]any{
+		"betragCents": -200, "gebuchtVon": nicoID,
+	}, ksNr)
+	pruefeDifferenz(300)
 }
 
 // TestGetReporting_MetadatenLeerOhneAbschlussEvents: an open session leaves the optional metadata empty instead of

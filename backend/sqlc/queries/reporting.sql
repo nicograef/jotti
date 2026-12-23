@@ -260,18 +260,17 @@ GROUP BY kategorie, variante_id, produkt_name, variante_name;
 -- Projektion über die vorhandenen Journal-Events. Eröffnungs- und
 -- Abschlusszeitpunkt sind die Event-timestamps von kassensitzung-eroeffnet:v1
 -- bzw. tagesabschluss-erstellt:v1; der abschließende Benutzer ist der
--- eingefrorene user_name des Tagesabschluss-Events; die Kassensturz-Differenz
--- kommt aus data->differenzCents des kassensturz-durchgefuehrt:v1-Events. Alle
--- Felder sind nullable, solange die zugehörigen Events noch nicht existieren.
+-- eingefrorene user_name des Tagesabschluss-Events; die Kassensturz-Differenz ist
+-- die Summe der differenz-soll-ist-gebucht:v1-Events (Soll − Ist), weil jede Neuzählung
+-- ihre eigene Differenz bucht. Alle Felder sind nullable, solange die zugehörigen Events
+-- noch nicht existieren.
 SELECT
     eroeffnet.eroeffnet_am,
     abschluss.abgeschlossen_am,
     abschluss.abgeschlossen_von,
-    -- kassensturz_data ist das JSONB-Event des letzten Kassensturzes; ohne
-    -- Kassensturz liefert die COALESCE das JSON-Literal 'null' (kein SQL-NULL,
-    -- damit json.RawMessage sauber scannt). Die Anwendungsschicht parst
-    -- differenzCents daraus — wie das Reporting-Repo die Storno-Positionen.
-    COALESCE(kassensturz.kassensturz_data, 'null'::jsonb)::jsonb AS kassensturz_data
+    -- sqlc leitet für eine Summe kein nullable int ab; deshalb trägt hat_kassensturz das Fehlen.
+    kassensturz.hat_kassensturz,
+    kassensturz.kassensturz_differenz_cents
 FROM (SELECT @kassensitzung_nr::int AS nr) params
 LEFT JOIN LATERAL (
     SELECT kj.timestamp AS eroeffnet_am FROM kassenjournal kj
@@ -286,10 +285,11 @@ LEFT JOIN LATERAL (
     ORDER BY kj.timestamp DESC LIMIT 1
 ) abschluss ON true
 LEFT JOIN LATERAL (
-    SELECT kj.data AS kassensturz_data FROM kassenjournal kj
+    SELECT (COUNT(*) FILTER (WHERE kj.type = 'kassensturz-durchgefuehrt:v1') > 0)::bool AS hat_kassensturz,
+           COALESCE(SUM(kj_extract_differenz_cents(kj.type, kj.data)), 0)::int AS kassensturz_differenz_cents
+    FROM kassenjournal kj
     WHERE kj.kassensitzung_nr = params.nr
-      AND kj.type = 'kassensturz-durchgefuehrt:v1'
-    ORDER BY kj.timestamp DESC LIMIT 1
+      AND kj.type IN ('kassensturz-durchgefuehrt:v1', 'differenz-soll-ist-gebucht:v1')
 ) kassensturz ON true;
 
 -- name: GetEigeneUebersicht :one
