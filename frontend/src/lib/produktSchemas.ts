@@ -47,9 +47,9 @@ export const SteuersatzSchema = z.enum([
 ])
 
 export const STEUERSATZ_LABEL: Record<Steuersatz, string> = {
-  regel: 'Regelsteuersatz (19 %)',
-  ermaessigt: 'Ermäßigter Steuersatz (7 %)',
-  befreit: 'Steuerbefreit (0 %)',
+  regel: 'Regelsteuersatz (19\u00a0%)',
+  ermaessigt: 'Ermäßigter Steuersatz (7\u00a0%)',
+  befreit: 'Steuerbefreit (0\u00a0%)',
   kombi: 'Kombi (70/30)',
 }
 
