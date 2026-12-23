@@ -66,7 +66,12 @@ func LoggingMiddleware(next http.Handler) http.Handler {
 		ww := &responseWriter{ResponseWriter: w, statusCode: http.StatusOK}
 		next.ServeHTTP(ww, r)
 
-		logger.Info("Request completed", "path", r.URL.Path, "status", ww.statusCode, "duration_ms", time.Since(start).Milliseconds())
+		level := slog.LevelInfo
+		if r.URL.Path == "/relay/poll" && ww.statusCode < http.StatusBadRequest {
+			// The relay asks every two seconds; at Info that alone fills the log files within days.
+			level = slog.LevelDebug
+		}
+		logger.Log(r.Context(), level, "Request completed", "path", r.URL.Path, "status", ww.statusCode, "duration_ms", time.Since(start).Milliseconds())
 	})
 }
 

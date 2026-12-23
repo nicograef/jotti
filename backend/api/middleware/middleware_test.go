@@ -1,8 +1,10 @@
 package middleware
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -613,5 +615,28 @@ func TestRecoveryMiddleware_PanicErgibt500UndNaechsterRequestFunktioniert(t *tes
 
 	if rec.Code != http.StatusOK {
 		t.Errorf("expected next request to succeed with 200, got %d", rec.Code)
+	}
+}
+
+// A successful relay poll every two seconds filled the log files of jotti.exe within two days; a rejected one is a finding.
+func TestLoggingMiddleware_RelayPoll(t *testing.T) {
+	previous := slog.Default()
+	t.Cleanup(func() { slog.SetDefault(previous) })
+	for _, tt := range []struct {
+		path   string
+		status int
+		logged bool
+	}{
+		{"/relay/poll", http.StatusOK, false},
+		{"/relay/poll", http.StatusUnauthorized, true},
+		{"/service/get-tische", http.StatusOK, true},
+	} {
+		var out bytes.Buffer
+		slog.SetDefault(slog.New(slog.NewJSONHandler(&out, nil)))
+		handler := LoggingMiddleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(tt.status) }))
+		handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, tt.path, http.NoBody))
+		if got := strings.Contains(out.String(), "Request completed"); got != tt.logged {
+			t.Errorf("%s with %d logged = %v, want %v", tt.path, tt.status, got, tt.logged)
+		}
 	}
 }
