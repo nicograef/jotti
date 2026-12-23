@@ -55,6 +55,11 @@ forbid "backend comments use real umlauts (für, not fuer)" \
   -nP "(?:^|\s)//\s+(?:\S+\s(?:.*?[^\w\"\`/.:\x80-\xff-])?|(?=[a-z]))(?!schluessel\b|dsfinvkpruefung\b|geprueft\b)(?=(?i:[a-z]*(?:$STEMS)))[A-Za-z][a-z]*(?![\w\"\`]|[/.:-]\w)" \
   -- 'backend/*.go' ':(exclude)backend/sqlc/dbgen'
 
+# Docker kills only the shell of a slow probe. The orphaned pg_isready then exits with 2 as a child of the
+# postmaster, which takes that for a crashed backend and ends every session.
+forbid "a Postgres health check runs pg_isready without a shell: test: ['CMD', 'pg_isready', ...]" \
+  -nE 'CMD-SHELL.*pg_isready' -- '*.yml'
+
 forbid "an oxlint-disable states its reason: oxlint-disable-next-line <rule> -- <reason>" \
   -nP 'oxlint-disable(?!.* -- +\S)' -- frontend website e2e
 forbid "a '?? 0' fallback lets a failed e2e measurement pass as 0" \

@@ -25,7 +25,8 @@ services:
     networks:
       - app-network
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U jotti -d jotti']
+      test:
+        ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'jotti', '-d', 'jotti']
       interval: 5s
       timeout: 3s
       retries: 10

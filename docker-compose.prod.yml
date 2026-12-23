@@ -32,7 +32,16 @@ services:
       - db-network
     healthcheck:
       test:
-        ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U ${POSTGRES_USER} -d jotti']
+        [
+          'CMD',
+          'pg_isready',
+          '-h',
+          '127.0.0.1',
+          '-U',
+          '${POSTGRES_USER}',
+          '-d',
+          'jotti',
+        ]
       interval: 5s
       timeout: 3s
       retries: 10
