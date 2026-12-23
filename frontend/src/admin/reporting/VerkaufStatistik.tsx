@@ -63,7 +63,7 @@ export function VerkaufStatistik({
           Keine Verkäufe an diesem Kassentag.
         </p>
       ) : (
-        <div className="max-h-[60vh] overflow-y-auto rounded-lg border">
+        <div className="max-h-[60vh] overflow-y-auto rounded-lg border print:max-h-none print:overflow-visible">
           <div className="sticky top-0 z-10 grid grid-cols-[1.6fr_1fr_1fr] gap-x-3 bg-sidebar px-3 py-2 text-xs font-semibold text-muted-foreground">
             <span>Produkt</span>
             <span className="text-right">Ausgegeben</span>
