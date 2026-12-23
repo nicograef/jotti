@@ -63,5 +63,5 @@ make up                           # dev stack via docker compose, frontend on ht
 - `make check-all` before landing executable code, build, CI or settings. It checks every area plus the vulnerability scans, which need the network.
 - `make verify`: `check-all` plus integration tests on their own Postgres, port 5432; with the dev stack up, set `TEST_PG_PORT`.
 - `make test-e2e`: the Playwright suite against `E2E_BASE_URL` or its own `docker-compose.e2e.yml` stack; CI runs it as job `e2e`. `make verify` does not run it.
-- `make test-tse-live`: the live suite against the fiskaly TEST TSS. `make test-tse-live-setup` creates a TSS in the TEST account, which allows five active ones; run it only on request.
+- `make test-tse-live`: the live suite against fiskaly TEST. Each run creates its own TSS and disables it afterwards; the account allows five active ones.
 - Each Go module keeps its own `check-<module>` target and never `check-%`. In CI it runs in `go-modules-ci` or in its own job. Every Compose file sets `name:`.
