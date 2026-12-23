@@ -1,6 +1,6 @@
 import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { VorgangsRegisterSingleton } from '@/lib/VorgangsRegister'
@@ -30,12 +30,18 @@ afterEach(() => {
   signOut()
 })
 
+function Standort() {
+  return <output data-testid="standort">{useLocation().pathname}</output>
+}
+
 function renderLogin(
   fake = new FakeBackend().respond('auth/login', { token: testToken() }),
+  adresse = '/login',
 ) {
   const { queryClient } = renderWithBackend(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[adresse]}>
       <LoginForm />
+      <Standort />
     </MemoryRouter>,
     fake,
   )
@@ -54,9 +60,7 @@ describe('LoginForm', () => {
         'Benutzername muss mindestens 3 Zeichen lang sein.',
       ),
     ).toBeInTheDocument()
-    expect(
-      screen.getByText('Passwort muss mindestens 6 Zeichen lang sein.'),
-    ).toBeInTheDocument()
+    expect(screen.getByText('Passwort muss mindestens 6 Zeichen lang sein.')).toBeInTheDocument()
     expect(fake.bodies('auth/login')).toHaveLength(0)
   })
 
@@ -86,6 +90,43 @@ describe('LoginForm', () => {
       expect(fake.bodies('auth/login')).toEqual([
         { username: 'anna', password: 'geheim1' },
       ])
+    })
+  })
+
+  it('kehrt nach abgelaufener Sitzung auf die vorige Seite zurück', async () => {
+    const user = userEvent.setup()
+    renderLogin(
+      undefined,
+      '/login?abgelaufen=1&weiter=%2Fservice%2Ftische%2F12',
+    )
+
+    expect(
+      screen.getByText(
+        'Sitzung abgelaufen. Melde dich neu an, dann geht es hier weiter.',
+      ),
+    ).toBeInTheDocument()
+    await user.type(screen.getByPlaceholderText('Benutzername'), 'anna')
+    await user.type(screen.getByPlaceholderText('Passwort'), 'geheim1')
+    await user.click(screen.getByRole('button', { name: /Anmelden/ }))
+
+    await waitFor(() => {
+      expect(screen.getByTestId('standort')).toHaveTextContent(
+        /^\/service\/tische\/12$/,
+      )
+    })
+  })
+
+  it('führt ohne abgelaufene Sitzung ohne Hinweis zum üblichen Ziel', async () => {
+    const user = userEvent.setup()
+    renderLogin(undefined, '/login?weiter=%2F%2Fboese.example')
+
+    expect(screen.queryByText(/Sitzung abgelaufen/)).not.toBeInTheDocument()
+    await user.type(screen.getByPlaceholderText('Benutzername'), 'anna')
+    await user.type(screen.getByPlaceholderText('Passwort'), 'geheim1')
+    await user.click(screen.getByRole('button', { name: /Anmelden/ }))
+
+    await waitFor(() => {
+      expect(screen.getByTestId('standort')).toHaveTextContent(/^\/$/)
     })
   })
 

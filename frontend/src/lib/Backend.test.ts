@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import { AuthSingleton } from './Auth'
@@ -13,6 +13,10 @@ const dummyTokenGetter = {
 function createClient() {
   return new Backend('/api', dummyTokenGetter)
 }
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 describe('Backend.post', () => {
   it('logs the user out on 401, e.g. for an expired token', async () => {
@@ -36,6 +40,22 @@ describe('Backend.post', () => {
       code: 'unauthorized',
     })
     expect(logoutSpy).toHaveBeenCalled()
+  })
+
+  it('merkt sich bei 401 die Seite für die Rückkehr', async () => {
+    const location = { pathname: '/service/tische/12', href: '' }
+    vi.stubGlobal('location', location)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response(null, { status: 401 })),
+    )
+
+    await expect(createClient().post('service/foo', {})).rejects.toMatchObject({
+      status: 401,
+    })
+    expect(location.href).toBe(
+      '/login?abgelaufen=1&weiter=%2Fservice%2Ftische%2F12',
+    )
   })
 
   it('throws BackendError with backend code/details from JSON error payload', async () => {

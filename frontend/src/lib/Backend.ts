@@ -125,7 +125,8 @@ export class Backend implements BackendClient {
 
     if (response.status === 401) {
       AuthSingleton.logout()
-      window.location.href = '/login'
+      const weiter = encodeURIComponent(window.location.pathname)
+      window.location.href = `/login?abgelaufen=1&weiter=${weiter}`
       throw new BackendError(401, 'unauthorized')
     }
 
