@@ -111,6 +111,9 @@ services:
       JOTTI_WWW_REDIRECT: ${JOTTI_WWW_REDIRECT:-}
       # Set to 1 to issue via the Let's Encrypt staging CA while testing.
       PROXY_LE_STAGING: ${PROXY_LE_STAGING:-}
+      # Test values of scripts/server-vm.sh: another ACME CA and its root. Empty means Let's Encrypt.
+      PROXY_ACME_CA: ${PROXY_ACME_CA:-}
+      PROXY_ACME_CA_ROOT: ${PROXY_ACME_CA_ROOT:-}
     ports:
       - '80:80'
       - '443:443'

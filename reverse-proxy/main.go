@@ -36,6 +36,8 @@ type config struct {
 	lanIPEnv    string
 	acmeDNSURL  string
 	leStaging   bool
+	acmeCA      string // PROXY_ACME_CA (Public-Mode, nur Tests): leer ⇒ Let's Encrypt
+	acmeCARoot  string // PROXY_ACME_CA_ROOT
 }
 
 // loadConfig legt den Modus fest. dirExists prüft, ob das State-Verzeichnis
@@ -52,6 +54,8 @@ func loadConfig(getenv func(string) string, dirExists func(string) bool) (config
 		lanIPEnv:    strings.TrimSpace(getenv("LAN_IP")),
 		acmeDNSURL:  valueOrDefault(getenv("ACMEDNS_BASE_URL"), lan.DefaultACMEDNSURL),
 		leStaging:   parseBool(getenv("PROXY_LE_STAGING")),
+		acmeCA:      strings.TrimSpace(getenv("PROXY_ACME_CA")),
+		acmeCARoot:  strings.TrimSpace(getenv("PROXY_ACME_CA_ROOT")),
 	}
 
 	if !cfg.httpOnly && cfg.domain == "" {
@@ -99,7 +103,9 @@ func runPublicMode(ctx context.Context, cfg config) {
 	if cfg.wwwRedirect {
 		log.Printf("www.%s leitet dauerhaft auf %s um", cfg.domain, cfg.domain)
 	}
-	if cfg.leStaging {
+	if cfg.acmeCA != "" {
+		log.Printf("ACME-CA: %s (Testmodus, kein vertrauenswürdiges Zertifikat)", cfg.acmeCA)
+	} else if cfg.leStaging {
 		log.Printf("ACME-CA: Let's-Encrypt-STAGING (Testmodus, kein vertrauenswürdiges Zertifikat)")
 	}
 
@@ -108,6 +114,8 @@ func runPublicMode(ctx context.Context, cfg config) {
 		Email:       cfg.email,
 		WWWRedirect: cfg.wwwRedirect,
 		LEStaging:   cfg.leStaging,
+		ACMECA:      cfg.acmeCA,
+		ACMECARoot:  cfg.acmeCARoot,
 	})
 	exitOnError(startCaddy(ctx, caddyfile))
 }

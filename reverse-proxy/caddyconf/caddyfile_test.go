@@ -157,6 +157,37 @@ func TestRenderPublicCaddyfileStagingAddsStagingCA(t *testing.T) {
 	}
 }
 
+// An empty ACMECA must leave the production config as it is: Let's Encrypt, Caddy's default.
+func TestPublicMode_EigeneCA(t *testing.T) {
+	const url, root = "https://ca.test:14000/dir", "/data/test-ca.pem"
+	tests := []struct {
+		name       string
+		ca, caRoot string
+		staging    bool
+		want       string
+	}{
+		{name: "both empty", want: ""},
+		{name: "own CA", ca: url, caRoot: root, want: "\tacme_ca https://ca.test:14000/dir\n\tacme_ca_root /data/test-ca.pem\n"},
+		{name: "own CA with a public root", ca: url, want: "\tacme_ca https://ca.test:14000/dir\n"},
+		{name: "own CA beats staging", ca: url, staging: true, want: "\tacme_ca https://ca.test:14000/dir\n"},
+		{name: "root alone never touches Let's Encrypt", caRoot: root, want: ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			in := publicInputFixture()
+			in.ACMECA, in.ACMECARoot, in.LEStaging = tt.ca, tt.caRoot, tt.staging
+
+			_, rest, _ := strings.Cut(RenderPublic(in), "\n{\n")
+			global, _, _ := strings.Cut(rest, "\n}\n")
+
+			want := "\tadmin off\n\temail verein@example.de\n" + tt.want
+			if global+"\n" != want {
+				t.Errorf("global options = %q, want %q", global+"\n", want)
+			}
+		})
+	}
+}
+
 func TestRenderHTTPOnlyCaddyfile(t *testing.T) {
 	out := RenderHTTPOnly()
 

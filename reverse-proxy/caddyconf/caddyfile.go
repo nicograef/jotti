@@ -185,15 +185,23 @@ type PublicInput struct {
 	Email       string // Kontakt-E-Mail für den ACME-Account
 	WWWRedirect bool   // true ⇒ www.<domain> dauerhaft auf <domain> umleiten
 	LEStaging   bool   // true ⇒ Zertifikate über die LE-Staging-CA holen (Tests)
+	ACMECA      string // Verzeichnis-URL einer eigenen ACME-CA, vor LEStaging; leer ⇒ Let's Encrypt (Tests)
+	ACMECARoot  string // PEM-Datei, der Caddy beim Aufruf von ACMECA vertraut; zählt nur mit ACMECA
 }
 
 // RenderPublic erzeugt den Caddyfile des Self-Hoster-prod-Stacks: dasselbe
 // `(jotti_proxy)`-Snippet wie der LAN-Mode, aber stärkeres HSTS und das
 // /api/-Rate-Limit.
 func RenderPublic(in PublicInput) string {
-	staging := ""
-	if in.LEStaging {
-		staging = "\n\tacme_ca " + leStagingCA
+	acmeCA := ""
+	switch {
+	case in.ACMECA != "":
+		acmeCA = "\n\tacme_ca " + in.ACMECA
+		if in.ACMECARoot != "" {
+			acmeCA += "\n\tacme_ca_root " + caddyPath(in.ACMECARoot)
+		}
+	case in.LEStaging:
+		acmeCA = "\n\tacme_ca " + leStagingCA
 	}
 
 	www := ""
@@ -213,7 +221,7 @@ func RenderPublic(in PublicInput) string {
 %s {
 	import jotti_proxy
 }%s
-`, in.Email, staging, proxySnippet(hstsPublic, true, ContainerUpstream, ContainerAppRoot), in.Domain, www)
+`, in.Email, acmeCA, proxySnippet(hstsPublic, true, ContainerUpstream, ContainerAppRoot), in.Domain, www)
 }
 
 // RenderHTTPOnly bedient ausschließlich Klartext-HTTP auf :80 — nur für
