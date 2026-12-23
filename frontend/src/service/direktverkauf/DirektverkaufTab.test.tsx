@@ -106,7 +106,7 @@ describe('DirektverkaufTab', () => {
     renderDirektverkauf()
 
     expect(screen.getByText('Bratwurst')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Kassieren/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Kassieren' })).toBeDisabled()
     expect(screen.queryAllByRole('tab')).toHaveLength(0)
   })
 

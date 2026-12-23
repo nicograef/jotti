@@ -1,7 +1,14 @@
 import { Button } from '@/components/ui/button'
+import { formatEuro } from '@/lib/utils'
 
-/** Zweitknopf im Dock, solange nichts ausgewählt ist: Das Blatt öffnet dann mit aufgeklapptem Pfand. */
-export function PfandZurueckKnopf({ onOeffnen }: { onOeffnen: () => void }) {
+/** Zweitknopf im Dock. Ein im Blatt stehen gelassenes Pfand nennt er: Der nächste Gast bekäme es sonst unbemerkt abgezogen. */
+export function PfandZurueckKnopf({
+  pfandCents,
+  onOeffnen,
+}: {
+  pfandCents: number
+  onOeffnen: () => void
+}) {
   return (
     <Button
       variant="outline"
@@ -10,7 +17,9 @@ export function PfandZurueckKnopf({ onOeffnen }: { onOeffnen: () => void }) {
       className="w-full"
       onClick={onOeffnen}
     >
-      Pfand zurück
+      {pfandCents > 0
+        ? `Pfand zurück · ${formatEuro(pfandCents)}`
+        : 'Pfand zurück'}
     </Button>
   )
 }

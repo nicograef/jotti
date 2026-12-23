@@ -6,7 +6,7 @@ import type { Produkt } from '@/lib/produktSchemas'
 
 import { DockActionButton } from '../DockActionButton'
 import { calculateTotalPrice, toMengen } from '../drawerUtils'
-import type { PfandVorgang } from '../pfand/pfandAuswahl'
+import { pfandAuswahl, type PfandVorgang } from '../pfand/pfandAuswahl'
 import { PfandZurueckKnopf } from '../PfandZurueckKnopf'
 import { DockActionSlot } from '../ServiceDock'
 import { VersuchsHinweis } from '../VersuchsHinweis'
@@ -41,9 +41,14 @@ interface ZahlungDrawerProps {
 export function ZahlungDrawer(props: ZahlungDrawerProps) {
   const [open, setOpen] = useState(false)
   const noPositionenSelected = props.positionenToPay.length === 0
+  const pfandCents = pfandAuswahl(
+    props.pfandProdukte,
+    props.pfandVorgang,
+  ).summeCents
   const knoepfe = dockKnoepfe({
     leer: noPositionenSelected,
     pfandAngebot: props.pfandProdukte.length > 0,
+    pfandCents,
     zustand: props.vorgang.zustand,
     pfandZustand: props.pfandVorgang.zustand,
   })
@@ -98,6 +103,7 @@ export function ZahlungDrawer(props: ZahlungDrawerProps) {
         )}
         {knoepfe.pfandZurueck && (
           <PfandZurueckKnopf
+            pfandCents={pfandCents}
             onOeffnen={() => {
               setOpen(true)
             }}

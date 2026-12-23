@@ -328,6 +328,22 @@ describe('ZahlungTab ohne Auswahl', () => {
     expect(screen.getByRole('button', { name: 'Pfand zurück' })).toBeEnabled()
   })
 
+  it('nennt ein stehen gelassenes Pfand im Dock, auch neben einer Auswahl', async () => {
+    const user = userEvent.setup()
+    renderZahlung([position], [pfandProdukt])
+    await user.click(screen.getByRole('button', { name: 'Pfand zurück' }))
+    const blatt = await screen.findByRole('dialog')
+    await user.click(
+      within(blatt).getByRole('button', { name: 'Variante hinzufügen' }),
+    )
+    await user.click(within(blatt).getByRole('button', { name: 'Abbrechen' }))
+
+    const pfand = { name: /^Pfand zurück · 2,00/ }
+    expect(screen.getByRole('button', pfand)).toBeEnabled()
+    await user.click(pluszeichen())
+    expect(screen.getByRole('button', pfand)).toBeEnabled()
+  })
+
   it('wählt nach einer Pfandauszahlung ohne Antwort nichts dazu', async () => {
     const user = userEvent.setup()
     renderZahlung(
@@ -353,7 +369,7 @@ describe('ZahlungTab ohne Auswahl', () => {
       screen.getByRole('button', { name: /^Alles kassieren · 7,00/ }),
     ).toBeDisabled()
     await user.click(
-      screen.getByRole('button', { name: 'Pfand zurück' }),
+      screen.getByRole('button', { name: /^Pfand zurück · 2,00/ }),
     )
     expect(
       within(await screen.findByRole('dialog')).getByRole('button', {

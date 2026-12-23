@@ -5,7 +5,7 @@ import type { Vorgang } from '@/hooks/use-vorgang'
 import type { Produkt } from '@/lib/produktSchemas'
 
 import { DockActionButton } from '../DockActionButton'
-import type { PfandVorgang } from '../pfand/pfandAuswahl'
+import { pfandAuswahl, type PfandVorgang } from '../pfand/pfandAuswahl'
 import { PfandZurueckKnopf } from '../PfandZurueckKnopf'
 import type { ReceiptPosition } from '../Receipt'
 import type { KommentiertePositionInput } from '../schemas'
@@ -32,9 +32,14 @@ interface DirektverkaufDrawerProps {
 export function DirektverkaufDrawer(props: DirektverkaufDrawerProps) {
   const [open, setOpen] = useState(false)
   const noPositionenSelected = props.positionen.length === 0
+  const pfandCents = pfandAuswahl(
+    props.pfandProdukte,
+    props.pfandVorgang,
+  ).summeCents
   const knoepfe = dockKnoepfe({
     leer: noPositionenSelected,
     pfandAngebot: props.pfandProdukte.length > 0,
+    pfandCents,
     zustand: props.vorgang.zustand,
     pfandZustand: props.pfandVorgang.zustand,
   })
@@ -47,6 +52,7 @@ export function DirektverkaufDrawer(props: DirektverkaufDrawerProps) {
         />
         {knoepfe.pfandZurueck && (
           <PfandZurueckKnopf
+            pfandCents={pfandCents}
             onOeffnen={() => {
               setOpen(true)
             }}
@@ -56,8 +62,8 @@ export function DirektverkaufDrawer(props: DirektverkaufDrawerProps) {
       <DrawerTrigger asChild>
         <DockActionButton
           label="Kassieren"
-          anzahl={props.anzahl}
-          summeCents={props.totalCents}
+          anzahl={knoepfe.kassieren ? props.anzahl : undefined}
+          summeCents={knoepfe.kassieren ? props.totalCents : undefined}
           disabled={!knoepfe.kassieren}
         />
       </DrawerTrigger>

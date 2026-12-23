@@ -22,7 +22,7 @@ export function DockActionSlot({ children }: { children: React.ReactNode }) {
 // Unterer Freiraum der Tab-Inhalte in Dock-Höhe, damit die letzte Zeile über dem
 // fixierten Dock endet und antippbar bleibt, auch mit Zweitknopf. Nur unter lg relevant.
 export const dockFreiraum =
-  'pb-[calc(13.625rem+env(safe-area-inset-bottom,0px))]'
+  'pb-[calc(15.75rem+env(safe-area-inset-bottom,0px))]'
 
 interface ServiceDockProps {
   // Seiteninhalt oberhalb des Docks (Tab-Inhalte). Er muss innerhalb des

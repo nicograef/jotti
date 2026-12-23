@@ -32,17 +32,22 @@ export function kassierSperre({
 export function dockKnoepfe({
   leer,
   pfandAngebot,
+  pfandCents,
   zustand,
   pfandZustand,
 }: {
   leer: boolean
   pfandAngebot: boolean
+  // Schon gewähltes Pfand; es bleibt auch neben einer Auswahl sichtbar.
+  pfandCents: number
   zustand: VorgangsZustand
   pfandZustand: VorgangsZustand
 }) {
   const kassieren = !leer || zustand !== 'frei'
   return {
     kassieren,
-    pfandZurueck: !kassieren && (pfandAngebot || pfandZustand !== 'frei'),
+    pfandZurueck:
+      zustand === 'frei' &&
+      (pfandCents > 0 || (leer && (pfandAngebot || pfandZustand !== 'frei'))),
   }
 }
