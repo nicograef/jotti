@@ -19,7 +19,7 @@ import (
 )
 
 const aufruf = `Aufruf:
-  fiskaly-test aufraeumen               deaktiviert vergessene TSS früherer Läufe
+  fiskaly-test aufraeumen               deaktiviert vergessene TSS älterer Läufe
   fiskaly-test anlegen <Seriennummer>   legt eine TSS mit Client an, gibt "<TSS-ID> <Client-ID>" aus
   fiskaly-test abbauen <TSS-ID> [PIN]   deaktiviert eine TSS; ohne PIN nur eine selbst angelegte`
 

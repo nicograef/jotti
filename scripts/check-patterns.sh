@@ -32,11 +32,13 @@ forbid() {
   violations=$((violations + 1))
 }
 
-# Any other tag drops the file silently from `go test ./...` and golangci-lint.
-forbid "an *_integration_test.go file needs the line //go:build integration" \
-  -L '^//go:build integration$' -- 'backend/*_integration_test.go'
-forbid "only *_integration_test.go files carry a //go:build line in backend/" \
-  -n '^//go:build' -- 'backend/*.go' ':(exclude)backend/*_integration_test.go'
+# Any other tag drops the file silently from `go test ./...` and golangci-lint. The tag also keeps the
+# setup of the TEST TSS (fiskaly-test, fiskaly_testbetrieb) out of the program.
+INTEGRATION_FILES=('backend/*_integration_test.go' 'backend/cmd/fiskaly-test/*.go' 'backend/repository/tse_repo/fiskaly_testbetrieb*.go')
+forbid "an integration file needs the line //go:build integration" \
+  -L '^//go:build integration$' -- "${INTEGRATION_FILES[@]}"
+forbid "only integration files carry a //go:build line in backend/" \
+  -n '^//go:build' -- 'backend/*.go' "${INTEGRATION_FILES[@]/#/:(exclude)}"
 
 # A non-ASCII byte inside a "..." or `...` literal of one line; comments may hold umlauts.
 # shellcheck disable=SC2016 # the backticks delimit Go raw strings
