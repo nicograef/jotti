@@ -287,6 +287,10 @@ jobs:
         shell: bash
         run: bash scripts/einzeldatei-smoke.sh start ./jotti.exe
 
+      - name: 'smoke: lan'
+        shell: bash
+        run: bash scripts/einzeldatei-smoke.sh lan ./jotti.exe
+
       # The runner image ships the Visual C++ runtime, a fresh Windows does not. Processes of the
       # image still use the DLLs, so the uninstall leaves them; a DLL in use can only be renamed.
       - name: Remove the Visual C++ runtime

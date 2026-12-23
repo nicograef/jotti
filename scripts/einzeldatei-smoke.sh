@@ -4,6 +4,7 @@
 # Usage:
 #   bash scripts/einzeldatei-smoke.sh start <jotti.exe>
 #   bash scripts/einzeldatei-smoke.sh messung <jotti.exe> <tsv>
+#   bash scripts/einzeldatei-smoke.sh lan <jotti.exe>
 #   bash scripts/einzeldatei-smoke.sh laufzeit <jotti.exe>
 #   bash scripts/einzeldatei-smoke.sh auswerten <tsv>
 #
@@ -15,6 +16,9 @@
 #   messung    requires a host jotti never ran on, appends groesse_bytes to <tsv>, then runs
 #              `start` twice and appends erststart_s and folgestart_s (process start until health
 #              and app answer) after each run, one "<key>\t<value>" line each.
+#   lan        runs `start` without a reachable acme-dns and checks what the network sees: the
+#              status page and the backend answer on loopback only, health answers on the LAN IP
+#              with a certificate of the internal CA, and the firewall rule exists.
 #   laufzeit   requires a host without the Visual C++ runtime, then runs `start` and answers the
 #              file's prompt: it downloads Microsoft's package, checks its signature and installs it.
 #   auswerten  prints the values of <tsv> and fails when one is missing or over its threshold:
@@ -36,7 +40,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TIMEOUT="${EINZELDATEI_TIMEOUT:-180}"
 
 usage() {
-  fatal "Usage: $0 start <jotti.exe> | messung <jotti.exe> <tsv> | laufzeit <jotti.exe> | auswerten <tsv>"
+  fatal "Usage: $0 start <jotti.exe> | messung <jotti.exe> <tsv> | lan <jotti.exe> | laufzeit <jotti.exe> | auswerten <tsv>"
 }
 
 # now_s prints the wall clock in seconds with milliseconds.
@@ -100,11 +104,11 @@ keep_waiting() {
   sleep 0.5
 }
 
-# run_once EXE [PROMPT] — one start-serve-stop cycle as described for `start`, with PROMPT answered
-# by Enter; sets SERVED_S to the
-# seconds from process start until health and app answered.
+# run_once EXE [PROMPT] [CHECK] — one start-serve-stop cycle as described for `start`, with PROMPT
+# answered by Enter and the function CHECK called while jotti serves; sets SERVED_S to the seconds
+# from process start until health and app answered.
 run_once() {
-  local exe="$1" prompt="${2:-}" work log release started status=0
+  local exe="$1" prompt="${2:-}" check="${3:-}" work log release started status=0
   [[ -f "$exe" ]] || fatal "$exe not found."
   work="$(mktemp -d)"
   log="$work/jotti.log"
@@ -127,6 +131,10 @@ run_once() {
   if ! kill -0 "$EXE_PID" 2>/dev/null; then
     cat "$log" >&2
     fatal "$exe ended on the Enter sent during its start."
+  fi
+
+  if [[ -n "$check" ]] && ! "$check"; then
+    give_up "$log" "$release" "$check failed."
   fi
 
   touch "$release"
@@ -156,6 +164,38 @@ mode_messung() {
   run_once "$exe"
   printf 'folgestart_s\t%s\n' "$SERVED_S" >>"$tsv"
   info "First start ${erststart}s, later start ${SERVED_S}s."
+}
+
+# check_lan — the checks of `lan` against a serving jotti.exe.
+check_lan() {
+  local page ip root code port
+  page="$(curl -fsS --max-time 20 http://127.0.0.1:8484/)" || { error "No status page on 127.0.0.1:8484."; return 1; }
+  ip="$(grep -oE 'https://([0-9]{1,3}\.){3}[0-9]{1,3}' <<<"$page" | head -n1)" || true
+  ip="${ip#https://}"
+  [[ -n "$ip" && "$ip" != 127.* ]] || { error "The status page names no LAN address."; return 1; }
+  info "LAN IP $ip."
+
+  # Folder ID 35 is %PROGRAMDATA%. schannel checks revocation, which the internal CA does not offer.
+  root="$(cygpath -F 35)/jotti/caddy/pki/authorities/local/root.crt"
+  code="$(curl -sS --ssl-no-revoke --cacert "$root" -o /dev/null -w '%{http_code}' --max-time 10 "https://$ip/api/health")" || true
+  [[ "$code" == 200 ]] || { error "https://$ip/api/health answers $code under the internal CA."; return 1; }
+
+  for port in 8484 13000; do
+    if curl -sS -o /dev/null --max-time 5 "http://$ip:$port/" 2>/dev/null; then
+      error "Port $port answers on $ip."
+      return 1
+    fi
+  done
+  curl -fsS -o /dev/null --max-time 5 http://127.0.0.1:13000/health \
+    || { error "The backend does not answer on 127.0.0.1:13000."; return 1; }
+
+  netsh advfirewall firewall show rule name=jotti-einzeldatei \
+    || { error "The firewall rule jotti-einzeldatei is missing."; return 1; }
+}
+
+mode_lan() {
+  export ACMEDNS_BASE_URL=http://127.0.0.1:9
+  run_once "$1" '' check_lan
 }
 
 mode_laufzeit() {
@@ -202,6 +242,10 @@ case "$1" in
   messung)
     [[ $# -eq 3 ]] || usage
     mode_messung "$2" "$3"
+    ;;
+  lan)
+    [[ $# -eq 2 ]] || usage
+    mode_lan "$2"
     ;;
   laufzeit)
     [[ $# -eq 2 ]] || usage
