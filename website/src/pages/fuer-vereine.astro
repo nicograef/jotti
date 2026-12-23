@@ -10,6 +10,8 @@ const description =
 const linkKlassen = 'font-semibold text-brand hover:underline'
 const kreisKlassen =
   'font-brand flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[17px] font-bold text-white'
+// Feste Töne statt --sp-*: Die weiße Ziffer braucht in beiden Modi 4,5:1.
+const [rot, petrol, violett] = ['#c03f1c', '#177a6b', '#8b3fc0']
 const titelKlassen = 'font-brand text-[24px] font-bold tracking-[-0.02em]'
 ---
 
@@ -34,7 +36,7 @@ const titelKlassen = 'font-brand text-[24px] font-bold tracking-[-0.02em]'
         <div class="flex items-center gap-3.5">
           <span
             class={kreisKlassen}
-            style="background: var(--sp-red);"
+            style={`background: ${rot};`}
             aria-hidden="true">1</span
           >
           <h2 class={titelKlassen}>Vereinbarung schließen</h2>
@@ -49,7 +51,7 @@ const titelKlassen = 'font-brand text-[24px] font-bold tracking-[-0.02em]'
         <div class="flex items-center gap-3.5">
           <span
             class={kreisKlassen}
-            style="background: var(--sp-teal-text);"
+            style={`background: ${petrol};`}
             aria-hidden="true">2</span
           >
           <h2 class={titelKlassen}>Herunterladen</h2>
@@ -65,7 +67,7 @@ const titelKlassen = 'font-brand text-[24px] font-bold tracking-[-0.02em]'
         <div class="flex items-center gap-3.5">
           <span
             class={kreisKlassen}
-            style="background: var(--sp-violet);"
+            style={`background: ${violett};`}
             aria-hidden="true">3</span
           >
           <h2 class={titelKlassen}>Einrichten</h2>
