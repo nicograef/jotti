@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query'
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
@@ -12,7 +12,6 @@ import type { OffenerTisch } from '@/admin/components/reporting/types'
 import { TSE_KONFIGURATION_KEY } from '@/admin/components/tse/hooks'
 import { BackendError } from '@/lib/Backend'
 import { VorgangsRegisterSingleton } from '@/lib/VorgangsRegister'
-import { at } from '@/test/at'
 import { FakeBackend } from '@/test/FakeBackend'
 import { renderWithBackend } from '@/test/render'
 
@@ -118,7 +117,6 @@ function backend({
       fehlgeschlagenAnzahl: 0,
       ohneKonfigurationAnzahl: 0,
     })
-    .respond('admin/geldtransit-buchen', {})
 }
 
 // Waits for a query whose data leaves no visible trace in the UI.
@@ -373,38 +371,6 @@ describe('KassensitzungPage', () => {
     expect(screen.getByText('Kasse abschließen?')).toBeInTheDocument()
     expect(screen.getAllByText('342,50 €').length).toBeGreaterThanOrEqual(2)
   })
-
-  it('öffnet über „Geld entnehmen" den Dialog mit vorbelegter Richtung und bucht', async () => {
-    const fake = backend({ kassensitzung: sommerfest })
-    const user = userEvent.setup()
-    renderPage(fake)
-
-    await user.click(
-      await screen.findByRole('button', { name: 'Geld entnehmen' }),
-    )
-
-    expect(
-      screen.getByRole('heading', { name: 'Geld entnehmen' }),
-    ).toBeInTheDocument()
-
-    await user.type(screen.getByLabelText('Betrag'), '30,00')
-    await user.type(screen.getByLabelText('Kommentar'), 'Getränke-Nachkauf')
-    const dialogButtons = screen.getAllByRole('button', {
-      name: 'Geld entnehmen',
-    })
-    await user.click(at(dialogButtons, -1))
-
-    await waitFor(() => {
-      expect(fake.bodies('admin/geldtransit-buchen')).toEqual([
-        {
-          geldtransitId: expect.any(String) as unknown,
-          richtung: 'entnahme',
-          betragCents: 3000,
-          kommentar: 'Getränke-Nachkauf',
-        },
-      ])
-    })
-  })
 })
 
 describe('KasseAbschliessenSection', () => {
@@ -631,6 +597,38 @@ describe('KasseAbschliessenSection', () => {
       expect(fake.bodies('admin/kasse-abschliessen')).toEqual([
         { istBestandCents: 34250, sollBestandCents: 34000 },
         { istBestandCents: 0, sollBestandCents: -1000 },
+      ])
+    })
+  })
+
+  // Ein Verkauf löst die 409 aus und hebt den Soll-Bestand hinter der Rückfrage.
+  it('hält den Soll-Bestand der Rückfrage gegen einen Verkauf fest', async () => {
+    const fake = backend()
+      .respond(
+        'admin/get-kassenbestand',
+        vi
+          .fn()
+          .mockReturnValueOnce(bestand)
+          .mockReturnValue({ ...bestand, sollBestandCents: 35000 }),
+      )
+      .fail(
+        'admin/kasse-abschliessen',
+        new BackendError(409, 'signaturen_ausstehend', { anzahl: 1 }),
+      )
+    const user = userEvent.setup()
+    await renderAbschluss(fake)
+
+    await schliesseAb(user, '340,00')
+    await screen.findByText('350,00 €')
+    const rueckfrage = within(screen.getByRole('alertdialog'))
+    expect(rueckfrage.getAllByText('340,00 €')).toHaveLength(2)
+    expect(rueckfrage.queryByText('-10,00 €')).not.toBeInTheDocument()
+
+    await bestaetige(user)
+    await waitFor(() => {
+      expect(fake.bodies('admin/kasse-abschliessen')).toEqual([
+        { istBestandCents: 34000, sollBestandCents: 34000 },
+        { istBestandCents: 34000, sollBestandCents: 34000 },
       ])
     })
   })

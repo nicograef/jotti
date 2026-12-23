@@ -214,7 +214,6 @@ function AbschlussBestaetigungDialog({
   loading,
   sollBestandCents,
   istBestandCents,
-  differenzCents,
   summary,
   onAbschliessen,
 }: {
@@ -223,10 +222,10 @@ function AbschlussBestaetigungDialog({
   loading: boolean
   sollBestandCents: number | null
   istBestandCents: number | null
-  differenzCents: number | null
   summary: LiveReportingData['summary'] | null
   onAbschliessen: () => void
 }) {
+  const differenzCents = anzeigeDifferenz(sollBestandCents, istBestandCents)
   const grosseDifferenz =
     differenzCents !== null &&
     Math.abs(differenzCents) >= GROSSE_DIFFERENZ_CENTS
@@ -323,7 +322,12 @@ export function KasseAbschliessenSection({
   } = useLiveReporting()
   const [dialogOpen, setDialogOpen] = useState(false)
   const [zaehlhilfeOpen, setZaehlhilfeOpen] = useState(false)
-  const [istBestandCents, setIstBestandCents] = useState<number | null>(null)
+  // Die bestätigte Zählung samt dem Soll-Bestand, gegen den gezählt wurde. Ein
+  // späterer Abruf darf ihn nicht verschieben, sonst gälte ein Verkauf als Fehlbetrag.
+  const [zaehlung, setZaehlung] = useState<{
+    istBestandCents: number
+    sollBestandCents: number
+  } | null>(null)
 
   const form = useForm<FormEingabe, unknown, FormData>({
     defaultValues: { istBestandCents: null },
@@ -338,7 +342,7 @@ export function KasseAbschliessenSection({
   const verwirfZaehlung = () => {
     setDialogOpen(false)
     form.reset()
-    setIstBestandCents(null)
+    setZaehlung(null)
   }
 
   const abgeschlossen = () => {
@@ -396,7 +400,6 @@ export function KasseAbschliessenSection({
     name: 'istBestandCents',
   })
   const liveDifferenzCents = anzeigeDifferenz(sollBestandCents, gezaehltCents)
-  const differenzCents = anzeigeDifferenz(sollBestandCents, istBestandCents)
 
   // Im unterbrochenen Abschluss lehnt das Backend jede Zahlung ab; erst ein
   // neuer Versuch gibt die Tische frei. Ohne Tischdaten entscheidet das Backend.
@@ -406,16 +409,17 @@ export function KasseAbschliessenSection({
     (tischeLaden || liveData?.offeneTische.length !== 0)
 
   const onSubmit = (data: FormData) => {
-    setIstBestandCents(data.istBestandCents)
+    if (sollBestandCents === null) return
+    setZaehlung({ istBestandCents: data.istBestandCents, sollBestandCents })
     setDialogOpen(true)
   }
 
   const handleAbschliessen = async () => {
-    if (istBestandCents === null || sollBestandCents === null) return
+    if (zaehlung === null) return
     await run(async () => {
       const ergebnis = await kasseBackend.kasseAbschliessen(
-        istBestandCents,
-        sollBestandCents,
+        zaehlung.istBestandCents,
+        zaehlung.sollBestandCents,
       )
       toast.success(abschlussErfolgMeldung(ergebnis))
       abgeschlossen()
@@ -498,9 +502,8 @@ export function KasseAbschliessenSection({
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         loading={loading}
-        sollBestandCents={sollBestandCents}
-        istBestandCents={istBestandCents}
-        differenzCents={differenzCents}
+        sollBestandCents={zaehlung?.sollBestandCents ?? null}
+        istBestandCents={zaehlung?.istBestandCents ?? null}
         summary={liveData?.summary ?? null}
         onAbschliessen={() => void handleAbschliessen()}
       />
