@@ -115,14 +115,14 @@ Nur Text und Entfernen; Aufbau und Gestaltung bleiben.
 
 ### Acceptance criteria
 
-- [ ] Keine Beta, kein Versprechen, keine Funktion, die es nicht gibt: `! grep -rnE 'Beta|für immer|dauerhaft|Unbegrenzt|Preis auf Anfrage|[Zz]usammenlegen|Trinkgeld-Feld|30 bis 200|Hardware-Bindung' website/src README.md docs/leitfaden/betriebsarten.md`
-- [ ] Die Demo ist überall weg: `! grep -rniE 'live-?demo|Demo durchklicken' website/src docs/leitfaden docs/language.md assets/README.md`
-- [ ] Durchgehend „ihr": `! grep -rnE '\b([Dd]eine?[mnrs]?|[Dd]u|[Dd]ir)\b|:in(nen)?\b|eine:n|\b(Bitte (gib|prüfe|fülle)|sende ihn|Kopiere|Tippe|Schreib) ' website/src --include='*.astro' --include='*.tsx' --include='anfrage-mailto.ts'`
-- [ ] Keine Entwicklerwörter: `! grep -rnE 'Argon2id|JWT|[Aa]ppend-only|Event-Sourcing|BYOD|[Ss]elf-hosted|mPOS' website/src --include='*.astro' --include='*.tsx'`
-- [ ] Nichts wird „angefragt": `! grep -rn 'anfragen' website/src/components website/src/layouts`
-- [ ] Das Formular verlinkt die Bedingungen vor dem Absenden: `grep -q 'nutzungsbedingungenUrl' website/src/components/AnfrageFormular.tsx`
-- [ ] Die Mail kommt mit Absätzen an: `cd website && pnpm exec vitest run src/lib/anfrage-mailto.test.ts -t 'CRLF' --reporter=verbose | grep '✓.*trennt Zeilen mit CRLF'`
-- [ ] Gates sind grün: `make check-website check-repo check-format`
+- [x] Keine Beta, kein Versprechen, keine Funktion, die es nicht gibt: `! grep -rnE 'Beta|für immer|dauerhaft|Unbegrenzt|Preis auf Anfrage|[Zz]usammenlegen|Trinkgeld-Feld|30 bis 200|Hardware-Bindung' website/src README.md docs/leitfaden/betriebsarten.md`
+- [x] Die Demo ist überall weg: `! grep -rniE 'live-?demo|Demo durchklicken' website/src docs/leitfaden docs/language.md assets/README.md`
+- [x] Durchgehend „ihr": `! grep -rnE '\b([Dd]eine?[mnrs]?|[Dd]u|[Dd]ir)\b|:in(nen)?\b|eine:n|\b(Bitte (gib|prüfe|fülle)|sende ihn|Kopiere|Tippe|Schreib) ' website/src --include='*.astro' --include='*.tsx' --include='anfrage-mailto.ts'`
+- [x] Keine Entwicklerwörter: `! grep -rnE 'Argon2id|JWT|[Aa]ppend-only|Event-Sourcing|BYOD|[Ss]elf-hosted|mPOS' website/src --include='*.astro' --include='*.tsx'`
+- [x] Nichts wird „angefragt": `! grep -rn 'anfragen' website/src/components website/src/layouts`
+- [x] Das Formular verlinkt die Bedingungen vor dem Absenden: `grep -q 'nutzungsbedingungenUrl' website/src/components/AnfrageFormular.tsx`
+- [x] Die Mail kommt mit Absätzen an: `cd website && pnpm exec vitest run src/lib/anfrage-mailto.test.ts -t 'CRLF' --reporter=verbose | grep '✓.*trennt Zeilen mit CRLF'`
+- [x] Gates sind grün: `make check-website check-repo check-format`
 
 ## Phase 2: Nur Seiten, die ein Verein braucht
 
