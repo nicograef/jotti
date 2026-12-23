@@ -74,7 +74,7 @@ const bereiche: {
 
 test.use({ viewport: { width: 390, height: 844 } })
 
-test.describe('Kein Admin-Bereich schneidet bei 390px Inhalt ab', () => {
+test.describe('Kein Admin-Bereich schneidet am schmalen Bildschirm Inhalt ab', () => {
   let zugangsdaten: Awaited<ReturnType<typeof resetAndSeed>>
 
   test.beforeAll(async ({ request }) => {
@@ -87,6 +87,30 @@ test.describe('Kein Admin-Bereich schneidet bei 390px Inhalt ab', () => {
       await page.goto(url)
       await geladen(page)
       await erwarteKeinenHorizontalenUeberlauf(page, `${name} 390px`)
+    })
+  }
+
+  // Bei jeder Breite wechselt das Raster; ab 1024 px nimmt zudem die
+  // Seitenleiste Platz weg.
+  for (const width of [640, 1024, 1280]) {
+    test(`Übersicht und Berichte bei ${width.toString()}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await anmelden(page, zugangsdaten.admin)
+      await expect(page.getByText('TSE benötigt Aufmerksamkeit')).toBeVisible()
+      await expect(page.getByText('Offene Tische').first()).toBeVisible()
+      await erwarteKeinenHorizontalenUeberlauf(
+        page,
+        `Übersicht ${width.toString()}px`,
+      )
+
+      await page.goto('/admin/kassenberichte')
+      await expect(page.getByText('Umsatz nach Steuersatz')).toBeVisible()
+      await erwarteKeinenHorizontalenUeberlauf(
+        page,
+        `Berichte ${width.toString()}px`,
+      )
     })
   }
 })

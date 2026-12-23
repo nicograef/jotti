@@ -18,12 +18,12 @@ import { resetAndSeed } from '../support/seed'
 
 const REGELN = ['color-contrast']
 
-// Die drei Screens tragen die Grün-Aktionen, Outline-Buttons, Drucker-IP-Felder
+// Die ersten drei Screens tragen die Grün-Aktionen, Outline-Buttons, Drucker-IP-Felder
 // und WarnKarten, deren Kontrast dieser Test prüft. ladeText ist der
 // Ladeplatzhalter, den die jeweilige Seite zeigt, während ihre Abfrage noch
 // läuft (siehe pruefeKontrast) — verschwindet er, ist der destruktive Inhalt
 // gemountet.
-const screens = [
+const screens: { url: string; sichtbar: RegExp; ladeText?: string }[] = [
   {
     url: '/admin/druckstationen',
     sichtbar: /Bondrucker/,
@@ -35,6 +35,10 @@ const screens = [
     ladeText: 'Lade Einrichtung…',
   },
   { url: '/admin/kasse', sichtbar: /Kassentag/, ladeText: 'Laden…' },
+  // Roter „Beheben"-Button auf der roten Statuszelle.
+  { url: '/admin/auswertung', sichtbar: /^Beheben$/ },
+  // Deaktivierter Tisch.
+  { url: '/admin/tische', sichtbar: /^aus$/ },
 ]
 
 // Die vier per Seed erreichbaren Lösch-Bestätigungen tragen den soliden
@@ -129,7 +133,7 @@ async function pruefeKontrast(
   theme: 'light' | 'dark',
   url: string,
   sichtbar: RegExp,
-  ladeText: string,
+  ladeText: string | undefined,
 ): Promise<void> {
   await setzeTheme(page, theme)
   await page.goto(url)
@@ -137,7 +141,9 @@ async function pruefeKontrast(
   // Die geprüften destructive-Inhalte (WarnKarten, Fehlertexte) hängen an
   // asynchronen Queries; der synchron gerenderte Header allein garantiert ihr
   // Mounten nicht. Bis der Ladeplatzhalter verschwindet, misst axe zu früh.
-  await page.getByText(ladeText).waitFor({ state: 'hidden' })
+  if (ladeText !== undefined) {
+    await page.getByText(ladeText).waitFor({ state: 'hidden' })
+  }
 
   await erwarteKeineAxeVerstoesse(page, `${theme} ${url}`, { regeln: REGELN })
 }
