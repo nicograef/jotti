@@ -1,8 +1,8 @@
-import { AxeBuilder } from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 
 import { anmelden } from '../support/anmelden'
+import { erwarteKeineAxeVerstoesse, setzeTheme } from '../support/axe'
 import { resetAndSeed } from '../support/seed'
 
 // WCAG-AA-Kontrast-Gate für die Recovery- und Compliance-Screens.
@@ -15,6 +15,8 @@ import { resetAndSeed } from '../support/seed'
 // axe' `color-contrast` deckt WCAG 1.4.3 (Text 4,5:1) ab, nicht 1.4.11 (UI-Ränder
 // 3:1). Die 3:1-Ränder der Outline-Buttons und Drucker-IP-Felder sind daher über
 // die Token-Werte (`--input`/`--border`) abgesichert, nicht über dieses Gate.
+
+const REGELN = ['color-contrast']
 
 // Die drei Screens tragen die Grün-Aktionen, Outline-Buttons, Drucker-IP-Felder
 // und WarnKarten, deren Kontrast dieser Test prüft. ladeText ist der
@@ -122,10 +124,6 @@ const loeschDialoge: {
   },
 ]
 
-// pruefeKontrast lädt einen Screen im gewünschten Theme und lässt axe nur die
-// color-contrast-Regel laufen. Das Theme wird über den localStorage-Schlüssel
-// des ThemeProviders gesetzt (siehe frontend/src/components/theme-provider.tsx);
-// die anschließende Navigation mountet die App neu und liest den Wert.
 async function pruefeKontrast(
   page: Page,
   theme: 'light' | 'dark',
@@ -133,9 +131,7 @@ async function pruefeKontrast(
   sichtbar: RegExp,
   ladeText: string,
 ): Promise<void> {
-  await page.evaluate((t) => {
-    localStorage.setItem('vite-ui-theme', t)
-  }, theme)
+  await setzeTheme(page, theme)
   await page.goto(url)
   await page.getByText(sichtbar).first().waitFor()
   // Die geprüften destructive-Inhalte (WarnKarten, Fehlertexte) hängen an
@@ -143,17 +139,7 @@ async function pruefeKontrast(
   // Mounten nicht. Bis der Ladeplatzhalter verschwindet, misst axe zu früh.
   await page.getByText(ladeText).waitFor({ state: 'hidden' })
 
-  const ergebnis = await new AxeBuilder({ page })
-    .withRules(['color-contrast'])
-    .analyze()
-
-  const befunde = ergebnis.violations.flatMap((v) =>
-    v.nodes.map((n) => `${n.target.join(' ')} :: ${n.failureSummary ?? ''}`),
-  )
-  expect(
-    befunde,
-    `${theme} ${url}: Kontrast-Verstöße\n${befunde.join('\n')}`,
-  ).toEqual([])
+  await erwarteKeineAxeVerstoesse(page, `${theme} ${url}`, { regeln: REGELN })
 }
 
 // pruefeDialogKontrast setzt das Theme, öffnet über oeffne den Lösch-Dialog und
@@ -167,9 +153,7 @@ async function pruefeDialogKontrast(
   name: string,
   oeffne: (page: Page) => Promise<void>,
 ): Promise<void> {
-  await page.evaluate((t) => {
-    localStorage.setItem('vite-ui-theme', t)
-  }, theme)
+  await setzeTheme(page, theme)
   await oeffne(page)
   const dialog = page.locator('[data-slot="alert-dialog-content"]')
   await expect(dialog, `${name}: Lösch-Dialog sichtbar`).toBeVisible()
@@ -182,18 +166,10 @@ async function pruefeDialogKontrast(
     '1',
   )
 
-  const ergebnis = await new AxeBuilder({ page })
-    .include('[data-slot="alert-dialog-content"]')
-    .withRules(['color-contrast'])
-    .analyze()
-
-  const befunde = ergebnis.violations.flatMap((v) =>
-    v.nodes.map((n) => `${n.target.join(' ')} :: ${n.failureSummary ?? ''}`),
-  )
-  expect(
-    befunde,
-    `${theme} ${name}: Kontrast-Verstöße\n${befunde.join('\n')}`,
-  ).toEqual([])
+  await erwarteKeineAxeVerstoesse(page, `${theme} ${name}`, {
+    regeln: REGELN,
+    bereich: '[data-slot="alert-dialog-content"]',
+  })
 }
 
 test.describe('WCAG-AA-Kontrast auf Recovery-/Compliance-Screens', () => {

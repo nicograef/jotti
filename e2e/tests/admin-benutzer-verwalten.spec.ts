@@ -62,8 +62,7 @@ test.describe('Admin verwaltet Helfer', () => {
     ).toBeVisible()
     await page.getByPlaceholder('Benutzername').fill('petra')
     await page.getByPlaceholder('Neues Passwort').fill(PETRA_PASSWORT)
-    // Das OTP-Feld (input-otp) trägt keinen zugänglichen Namen.
-    await page.locator('input[autocomplete="one-time-code"]').fill(code)
+    await page.getByLabel('Einmalpasswort (6 Ziffern)').fill(code)
     await page.getByRole('button', { name: 'Passwort festlegen' }).click()
 
     // … und ist damit als Servicekraft angemeldet.
