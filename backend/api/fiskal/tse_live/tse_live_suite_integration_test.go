@@ -350,7 +350,8 @@ func restBezahlen(t *testing.T, u *liveTestUmgebung, ksNr, tischID int) {
 }
 
 // TestTSELiveSuite_GeschaeftsvorfaelleUndStammdaten signs each signature-bound business event live and checks
-// its signature data and processType mapping, then the completeness of the persisted TSS master data.
+// its signature data and processType mapping, then the completeness of the persisted TSS master data and the
+// DSFinV-K export of the closed Kassensitzung.
 func TestTSELiveSuite_GeschaeftsvorfaelleUndStammdaten(t *testing.T) {
 	credentials := credentialsOderSkip(t)
 	pruefeTestUmgebungOderAbbruch(t, credentials)
@@ -509,6 +510,8 @@ func TestTSELiveSuite_GeschaeftsvorfaelleUndStammdaten(t *testing.T) {
 	signiereUndPruefe("Tagesabschluss", string(kasse.EventTypeTagesabschlussErstelltV1), ksSubject, tse.ProcessTypeSonstigerVorgang)
 
 	pruefeStammdatenVollstaendigkeit(t, u, credentials)
+
+	pruefeLiveExport(t, u, credentials, ksNr)
 }
 
 func warteBisKeineOffenenAuftraege(t *testing.T, db *sql.DB) {

@@ -11,6 +11,7 @@
 #   2. Disables forgotten TSS of earlier runs, then creates one for this run.
 #   3. Runs the live signing tests against it.
 #   4. Disables the TSS again, also after a failure. A TSS still active fails the run.
+# JOTTI_TSE_LIVE_ABLAGE names a directory that receives export.zip, export.tar and qr.txt of the run.
 # TSE_TSS_FILE holds the TSS ID until the TSS is disabled, so a caller can finish after a kill.
 set -euo pipefail
 
@@ -33,6 +34,13 @@ export FISKALY_TEST_API_KEY FISKALY_TEST_API_SECRET
 
 WORK_DIR="$(mktemp -d)"
 TSE_TSS_FILE="${TSE_TSS_FILE:-$WORK_DIR/tss-id}"
+
+# The tests run in their package directories, so a relative path would miss.
+if [[ -n "${JOTTI_TSE_LIVE_ABLAGE:-}" ]]; then
+  mkdir -p "$JOTTI_TSE_LIVE_ABLAGE"
+  JOTTI_TSE_LIVE_ABLAGE="$(cd "$JOTTI_TSE_LIVE_ABLAGE" && pwd)"
+  export JOTTI_TSE_LIVE_ABLAGE
+fi
 
 cleanup() {
   local status=$?

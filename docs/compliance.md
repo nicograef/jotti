@@ -315,6 +315,12 @@ Bei Kassen-Nachschau oder Betriebsprüfung verlangt die Finanzverwaltung einen g
 
 Das Paket `backend/dsfinvkpruefung` prüft einen Export gegen die Struktur- und Inhaltsregeln der DSFinV-K 2.4, auch gegen die Feldlängen (`MaxLength`) der `index.xml`. Ein Integrationstest prüft damit die Exporte des Seed-Szenarios, der Befehl `jotti dsfinvk-pruefen [-ohne-tse] [-signaturen] <Datei|->` jedes fertige ZIP ohne Datenbank. Mit `-signaturen` prüft er die Signaturen der Vorgangsarten `Kassenbeleg-V1` und `Bestellung-V1` kryptografisch. Einen `SonstigerVorgang` (Tagesabschluss) zählt er nur als nicht prüfbar, weil der Export dessen `processData` nicht enthält. Jeder Bon braucht eine Zeile in `transactions_tse.csv`, signiert oder mit `TSE_TA_FEHLER`; eine fehlende Zeile ist ein Befund. Schlüssel und Seriennummer stammen aus demselben ZIP. Die Prüfung belegt daher, dass Daten und Signaturen zusammenpassen, nicht dass eine echte TSE signiert hat. Das Paket parst CSV und `index.xml` unabhängig vom Erzeuger (`api/fiskal/dsfinvk`), damit ein beiderseits geteilter Formatfehler auffällt. Beträge plausibilisiert es nicht; das leisten die Golden-Row-Tests des Erzeugers.
 
+Den Nachweis gegen eine echte TSE liefert der Live-Lauf (`make test-tse-live`, Workflow `tse-live.yml`), wöchentlich und vor jedem Release. Er signiert alle Vorgangsarten mit einer TSS in fiskaly TEST, exportiert die Kassensitzung und prüft sie so:
+
+- Der Export hat keinen Befund.
+- Jede Signatur ist gültig, im Export wie im QR-Text. Der QR-Text enthält die `processData` und deckt deshalb auch den Tagesabschluss ab.
+- Export und TAR-Export der TSE enthalten dieselben Vorgänge mit gleicher Transaktionsnummer, gleichem Signaturzähler und gleicher Signatur.
+
 ### 6.2 Dateiformat und Grundregeln
 
 - **Gesamtstruktur:** ZIP-Archiv mit CSV-Dateien, einer `index.xml` (Metadaten für das Prüftool) und der zugehörigen `gdpdu-01-09-2004.dtd` (Beschreibungsstandard nach GoBD-Anlage „Ergänzende Informationen zur Datenträgerüberlassung") [20]. Die `index.xml` deklariert die vorhandenen Tabellen samt Spalten, Feldtypen und Trennzeichen; sie ist zwingend, ebenso die DTD. Das ZIP enthält nur `index.xml`, die DTD und CSV-Dateien, alle flach im Wurzelverzeichnis. Die GDPdU-Beschreibung lässt im Element `URL` nur relative Dateinamen zu.

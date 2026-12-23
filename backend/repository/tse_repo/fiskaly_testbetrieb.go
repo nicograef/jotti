@@ -160,6 +160,42 @@ func (c *FiskalyTSESetupClient) DeaktiviereAlteTestTSS(ctx context.Context, mind
 	return nil
 }
 
+const tarAbfrageAbstand = time.Second
+
+type tarExportResponse struct {
+	State     string `json:"state"`
+	Exception string `json:"exception"`
+}
+
+// ExportiereTAR returns the TAR archive with every log message of the TSS. ctx bounds the wait.
+func (c *FiskalyTSESetupClient) ExportiereTAR(ctx context.Context, tssID string) ([]byte, error) {
+	pfad := testTSSPfad(tssID) + "/export/" + uuid.NewString()
+	export := tarExportResponse{}
+	if err := c.doJSONRequest(ctx, http.MethodPut, pfad, nil, struct{}{}, mitAuth, &export); err != nil {
+		return nil, fmt.Errorf("TAR-Export auslösen: %w", err)
+	}
+	for export.State != "COMPLETED" {
+		if export.State == "ERROR" || export.State == "CANCELLED" {
+			return nil, fmt.Errorf("TAR-Export endete als %s %s", export.State, export.Exception)
+		}
+		if err := c.sleep(ctx, tarAbfrageAbstand); err != nil {
+			return nil, fmt.Errorf("TAR-Export steht auf %q: %w", export.State, err)
+		}
+		if err := c.doJSONRequest(ctx, http.MethodGet, pfad, nil, nil, mitAuth, &export); err != nil {
+			return nil, fmt.Errorf("TAR-Export abfragen: %w", err)
+		}
+	}
+
+	datei, err := c.sendOnce(ctx, c.httpClient, http.MethodGet, c.baseURL+pfad+"/file", nil, true)
+	if err != nil {
+		return nil, fmt.Errorf("TAR-Datei laden: %w", err)
+	}
+	if datei.status != http.StatusOK {
+		return nil, fmt.Errorf("TAR-Datei laden: %w", mapAPIError(datei.status, datei.body))
+	}
+	return datei.body, nil
+}
+
 // fuehreNachDisabled takes a TSS from any living state to DISABLED. CREATED has no direct way there:
 // it goes through UNINITIALIZED with the PUK, which fiskaly shows only in CREATED.
 func (c *FiskalyTSESetupClient) fuehreNachDisabled(ctx context.Context, tssID, puk, pin string) error {

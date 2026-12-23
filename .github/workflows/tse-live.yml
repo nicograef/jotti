@@ -60,9 +60,22 @@ jobs:
         timeout-minutes: 12
         env:
           TSE_TSS_FILE: ${{ runner.temp }}/tse-tss-id
+          JOTTI_TSE_LIVE_ABLAGE: ${{ runner.temp }}/tse-live-export
           FISKALY_TEST_API_KEY: ${{ secrets.FISKALY_TEST_API_KEY }}
           FISKALY_TEST_API_SECRET: ${{ secrets.FISKALY_TEST_API_SECRET }}
         run: make test-tse-live
+
+      # Test data and public keys only. After a failure it shows what differed.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: tse-live-export
+          path: |
+            ${{ runner.temp }}/tse-live-export/export.zip
+            ${{ runner.temp }}/tse-live-export/export.tar
+            ${{ runner.temp }}/tse-live-export/qr.txt
+          if-no-files-found: error
+          retention-days: 30
 
       # The script disables its TSS itself; its trap does not survive a kill on cancel or timeout.
       - name: Disable a TSS left active
