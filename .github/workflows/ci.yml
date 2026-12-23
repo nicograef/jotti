@@ -49,6 +49,7 @@ jobs:
       einzeldatei: ${{ steps.areas.outputs.einzeldatei == 'true' }}
       website: ${{ steps.areas.outputs.website == 'true' }}
       e2e: ${{ steps.areas.outputs.e2e == 'true' }}
+      scripts: ${{ steps.areas.outputs.scripts == 'true' }}
       ci: ${{ steps.areas.outputs.ci == 'true' }}
       golangci-lint: ${{ steps.lint-version.outputs.version }}
     steps:
@@ -562,52 +563,24 @@ jobs:
       - name: Run integration tests
         run: make check-integration
 
-  # A database filled by the previous release's images must survive the upgrade to this checkout, roll back
-  # from its pre-update dump and restore from a new one. Details: database/migrations/README.md.
+  # The production stack, filled by the previous release's images, must survive the update to this
+  # checkout, the way back with the operator's scripts and a second update. Details:
+  # database/migrations/README.md.
   upgrade-path:
     needs: changes
     if: ${{ (needs.changes.outputs.backend == 'true') || (needs.changes.outputs.database == 'true') || (needs.changes.outputs.ci == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      # Throwaway CI-only values (no secrets); long enough to pass the
-      # backend's secret validation (config.MinSecretLength).
-      POSTGRES_HOST: localhost
-      POSTGRES_PORT: '5432'
-      POSTGRES_USER: admin
-      POSTGRES_PASSWORD: upgrade-harness-postgres-password
-      POSTGRES_DBNAME: jotti
-      JWT_SECRET: upgrade-harness-jwt-secret
-      RELAY_AUTH_TOKEN: upgrade-harness-relay-token
+      COMPOSE_FILE: docker-compose.prod.yml
+      # Tag of the images built from the checkout; Compose finds them locally and pulls nothing.
+      CANDIDATE_VERSION: candidate
       # Schema version and event count; the rollback must bring both back.
       STATE_QUERY: SELECT (SELECT version FROM schema_migrations) || '/' || (SELECT count(*) FROM kassenjournal)
-      DATABASE_URL: postgres://admin:upgrade-harness-postgres-password@localhost:5432/jotti?sslmode=disable
-    services:
-      postgres:
-        image: postgres:17.12
-        env:
-          POSTGRES_USER: admin
-          # Must match the job-level POSTGRES_PASSWORD (services cannot
-          # reference job env, hence the duplication).
-          POSTGRES_PASSWORD: upgrade-harness-postgres-password
-          POSTGRES_DB: jotti
-        ports:
-          - 5432:5432
-        # TCP, not the socket: the image's init server listens on the socket only and
-        # restarts, so a socket probe reports ready before the real server is up.
-        options: >-
-          --health-cmd "pg_isready -h 127.0.0.1 -U admin -d jotti"
-          --health-interval 2s
-          --health-timeout 5s
-          --health-retries 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
 
       # release.yml publishes the GitHub release only after its images are on GHCR.
       - name: Determine the previous release
@@ -618,93 +591,95 @@ jobs:
           echo "Previous release: $PREVIOUS_VERSION"
           echo "PREVIOUS_VERSION=$PREVIOUS_VERSION" >> "$GITHUB_ENV"
 
-      - name: Apply previous version's migrations
+      # Helpers for the steps below. The reverse proxy stays down: it needs a public domain.
+      - name: Write the .env and the helpers
         run: |
-          docker run --rm --network host \
-            "ghcr.io/nicograef/jotti-migrate:${PREVIOUS_VERSION}" \
-            /usr/local/bin/migrate -path /migrations -database "$DATABASE_URL" up
-
-      # The seed guard (JOTTI_ALLOW_SEED) protects real instances; the harness
-      # sets it explicitly. The second guard (empty kassenjournal) holds on the
-      # freshly migrated database. Seeding fails hard otherwise, so the
-      # following steps are guaranteed to run against populated data.
-      - name: Seed previous version's demo data
-        run: |
-          docker run --rm --network host \
-            -e POSTGRES_HOST -e POSTGRES_PORT -e POSTGRES_USER \
-            -e POSTGRES_PASSWORD -e POSTGRES_DBNAME \
-            -e JWT_SECRET -e RELAY_AUTH_TOKEN \
-            -e JOTTI_ALLOW_SEED=1 \
-            "ghcr.io/nicograef/jotti-backend:${PREVIOUS_VERSION}" seed
-
-      # Dumped like scripts/prod-backup.sh does before an update.
-      - name: Dump the previous version's database
-        env:
-          SOURCE: ${{ job.services.postgres.id }}
-        run: |
-          docker exec "$SOURCE" pg_dump --clean --if-exists -U "$POSTGRES_USER" -d "$POSTGRES_DBNAME" \
-            > "$RUNNER_TEMP/pre-update.sql"
-          echo "PREVIOUS_STATE=$(docker exec "$SOURCE" psql -U "$POSTGRES_USER" -d "$POSTGRES_DBNAME" -tAc "$STATE_QUERY")" >> "$GITHUB_ENV"
-
-      - name: Build the current migrate image
-        run: docker build -t jotti-migrate:ci -f database/migrate/Dockerfile database
-
-      - name: Migrate to the current checkout's schema
-        run: |
-          docker run --rm --network host jotti-migrate:ci \
-            /usr/local/bin/migrate -path /migrations -database "$DATABASE_URL" up
-
-      - name: Build current backend
-        working-directory: ./backend
-        run: go build -o /tmp/jotti .
-
-      - name: Boot current backend against previous version's data
-        run: |
-          /tmp/jotti &
-          APP_PID=$!
-          trap 'kill "$APP_PID" 2>/dev/null || true' EXIT
-          for i in $(seq 1 30); do
-            if curl -sf http://localhost:3000/health > /dev/null; then
-              echo "Backend is healthy on previous version's data."
-              exit 0
+          make init
+          sed -i 's/^JOTTI_DOMAIN=.*/JOTTI_DOMAIN=jotti.example.org/' .env
+          cat > "$RUNNER_TEMP/helpers.sh" <<'EOF'
+          . scripts/lib.sh
+          # deploy VERSION — runs VERSION's migrations and backend on the existing data.
+          deploy() {
+            sed -i "s/^JOTTI_VERSION=.*/JOTTI_VERSION=$1/" .env
+            docker compose up -d backend
+            if ! wait_for_healthy jotti-backend; then
+              docker compose logs migrate backend
+              fatal "The backend of $1 did not become healthy."
             fi
-            if ! kill -0 "$APP_PID" 2>/dev/null; then
-              echo "Backend process died during boot."
-              exit 1
-            fi
-            echo "waiting for /health ($i/30) ..."
-            sleep 2
-          done
-          echo "Backend did not become healthy."
-          exit 1
+            [ "$(docker inspect -f '{{.Config.Image}}' jotti-backend)" = "ghcr.io/nicograef/jotti-backend:$1" ] \
+              || fatal "The running backend is not $1."
+            info "The backend of $1 is healthy."
+          }
+          database_state() {
+            docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d jotti -tAc "$1"' sh "$STATE_QUERY"
+          }
+          EOF
 
-      # The rollback of a forward-only migration is a backup restore, here with the psql options of
-      # scripts/prod-restore.sh. Tables the update added would block the dump's own DROPs.
-      - name: Roll back to the previous version's dump
-        env:
-          SOURCE: ${{ job.services.postgres.id }}
+      # The seed runs only with JOTTI_ALLOW_SEED and on an empty kassenjournal; it fails
+      # otherwise, so the next steps always work on populated data.
+      - name: Install and seed the previous version
         run: |
-          docker exec -i "$SOURCE" psql -q -U "$POSTGRES_USER" -d "$POSTGRES_DBNAME" -1 -v ON_ERROR_STOP=1 \
-            -c 'DROP SCHEMA public CASCADE' -c 'CREATE SCHEMA public' -f - < "$RUNNER_TEMP/pre-update.sql" > /dev/null
-          STATE="$(docker exec "$SOURCE" psql -U "$POSTGRES_USER" -d "$POSTGRES_DBNAME" -tAc "$STATE_QUERY")"
-          echo "schema version/events: before the update $PREVIOUS_STATE, after the rollback $STATE"
+          sed -i "s/^JOTTI_VERSION=.*/JOTTI_VERSION=$PREVIOUS_VERSION/" .env
+          docker compose up -d --wait postgres
+          docker compose run --rm migrate
+          docker compose run --rm --no-deps -e JOTTI_ALLOW_SEED=1 backend seed
+
+      - name: Back up the previous version's data
+        run: |
+          . "$RUNNER_TEMP/helpers.sh"
+          PREVIOUS_DUMP="$(./scripts/prod-backup.sh)"
+          PREVIOUS_STATE="$(database_state)"
+          echo "PREVIOUS_DUMP=$PREVIOUS_DUMP" >> "$GITHUB_ENV"
+          echo "PREVIOUS_STATE=$PREVIOUS_STATE" >> "$GITHUB_ENV"
+
+      - name: Build the images of this checkout
+        run: |
+          docker build -t "ghcr.io/nicograef/jotti-migrate:$CANDIDATE_VERSION" -f database/migrate/Dockerfile database
+          docker build -t "ghcr.io/nicograef/jotti-backend:$CANDIDATE_VERSION" backend
+
+      - name: Update to this checkout
+        run: |
+          . "$RUNNER_TEMP/helpers.sh"
+          deploy "$CANDIDATE_VERSION"
+
+      # The rollback of a forward-only migration is a backup restore.
+      - name: Restore the previous version's dump
+        run: |
+          . "$RUNNER_TEMP/helpers.sh"
+          echo yes | ./scripts/prod-restore.sh --no-start "$PREVIOUS_DUMP"
+          STATE="$(database_state)"
+          echo "schema version/events: before the update $PREVIOUS_STATE, after the restore $STATE"
           [ "$STATE" = "$PREVIOUS_STATE" ]
 
-      - name: Repeat the update after the rollback
+      - name: Run the previous version on the restored data
         run: |
-          docker run --rm --network host jotti-migrate:ci \
-            /usr/local/bin/migrate -path /migrations -database "$DATABASE_URL" up
+          . "$RUNNER_TEMP/helpers.sh"
+          deploy "$PREVIOUS_VERSION"
 
-      # The dump is taken like scripts/prod-backup.sh takes it; prod-backup-verify.sh needs a .env.
-      - name: Restore drill on the upgraded data
-        env:
-          SOURCE: ${{ job.services.postgres.id }}
+      - name: Repeat the update
         run: |
-          set -o pipefail
-          docker exec "$SOURCE" pg_dump --clean --if-exists -U "$POSTGRES_USER" -d "$POSTGRES_DBNAME" \
-            | gzip -c > "$RUNNER_TEMP/jotti-drill.sql.gz"
-          make init
-          ./scripts/prod-backup-verify.sh "$RUNNER_TEMP/jotti-drill.sql.gz"
+          . "$RUNNER_TEMP/helpers.sh"
+          deploy "$CANDIDATE_VERSION"
+
+      - name: Back up the upgraded data and verify the dump
+        run: |
+          DUMP="$(./scripts/prod-backup.sh)"
+          ./scripts/prod-backup-verify.sh "$DUMP"
+
+  # prod-harden.sh changes the firewall, sshd and users of its host, so it only runs on a
+  # throwaway runner.
+  prod-harden:
+    needs: changes
+    if: ${{ (needs.changes.outputs.scripts == 'true') || (needs.changes.outputs.ci == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Harden the runner and check it
+        run: ./scripts/test-prod-harden.sh
 
   # End-to-end tests (Playwright) against the REAL stack: the prod images are
   # built from the checkout via docker-compose.e2e.yml (HTTP-only, fixed test

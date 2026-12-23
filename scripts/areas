@@ -5,7 +5,7 @@
 # shared: build, CI, toolchain and selector files; a shared path selects every area.
 # none: selects nothing, and only applies when no real area matches. check-repo and check-format
 # run on every change and read the Markdown, so docs outside the website have no area.
-# Each area needs a `check-<area>` target in the Makefile and a job in ci.yml; repo-checks runs `scripts`.
+# Each area needs a `check-<area>` target in the Makefile and a job in ci.yml; repo-checks and prod-harden run `scripts`.
 shared Makefile scripts/areas scripts/changed-areas.sh .github/workflows/ci.yml scripts/setup-dev-tools.sh
 none *.md docs/* assets/* packaging/cron/* packaging/systemd/* cliff.toml docker-compose.yml docker-compose.rocks.yml
 none .handbook-rev .prettierrc .prettierignore .gitignore .gitattributes .gitleaksignore .editorconfig LICENSE .env.fiskaly-test.example .vscode/* .claude/* .devcontainer/*
@@ -25,8 +25,8 @@ frontend frontend/* .node-version oxlintrc.base.json
 # The website publishes docs/*.md and docs/leitfaden; the rocks image builds from reverse-proxy/Dockerfile.
 website website/* docs/+([!/]).md docs/leitfaden/* TERMS.md reverse-proxy/Dockerfile* reverse-proxy/Caddyfile.rocks .node-version oxlintrc.base.json
 
-# The restore drill in upgrade-path runs make init, which reads .env.example.
-database database/* docker-compose.prod.yml scripts/test-integration.sh scripts/prod-backup-verify.sh scripts/lib.sh .env.example scripts/init-env.sh
+# upgrade-path runs the backup and restore scripts and make init, which reads .env.example.
+database database/* docker-compose.prod.yml scripts/test-integration.sh scripts/prod-backup.sh scripts/prod-restore.sh scripts/prod-backup-verify.sh scripts/lib.sh .env.example scripts/init-env.sh
 scripts scripts/* .shellcheckrc
 
 # Everything the E2E stack builds from, plus the suite itself.

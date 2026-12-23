@@ -37,11 +37,15 @@ jotti verwendet für Status- und Kategorie-Spalten TEXT+CHECK statt PostgreSQL-E
 ## Testen
 
 - **Frischinstallation:** `migrate ... up` auf leerer DB (deckt der Integrationstest `scripts/test-integration.sh` ab).
-- **Upgrade-Pfad:** `up` auf einer mit Vorversions-Daten befüllten DB, danach der Boot samt Projektions-Neuaufbau. Das ist der Pfad, der auf echten Instanzen läuft, und der wichtigste Migrations-Test. Automatisiert im CI-Job `upgrade-path` (`.github/workflows/ci.yml`): Migrationen und Seed-Daten kommen mit den Release-Images der Vorversion. Danach laufen Migration und Boot mit dem aktuellen Checkout.
+- **Upgrade-Pfad:** `up` auf einer mit Vorversions-Daten befüllten DB, danach der Boot samt Projektions-Neuaufbau. Das ist der Pfad, der auf echten Instanzen läuft, und der wichtigste Migrations-Test. Automatisiert im CI-Job `upgrade-path` (`.github/workflows/ci.yml`): Migrationen und Seed-Daten kommen mit den Release-Images der Vorversion. Danach laufen Migration und Boot mit den Images des aktuellen Checkouts.
 
 ## Vorversion und Restore-Drill (CI-Job `upgrade-path`)
 
 - Die Vorversion ist das jüngste veröffentlichte GitHub-Release; `release.yml` veröffentlicht es erst, wenn die Images auf `ghcr.io/nicograef` liegen (`jotti-migrate`, `jotti-backend`). Nach einem Release rückt sie ohne Handgriff nach.
-- Nach dem Boot spielt der Job das Backup von vor dem Update über die aktualisierte Datenbank ein. Er vergleicht Schema-Version und Event-Zahl und migriert erneut.
-- Danach spielt `scripts/prod-backup-verify.sh` einen Dump der aktualisierten Datenbank in ein Wegwerf-Postgres ein. Der Rückweg einer Vorwärts-Migration ist das Backup.
+- Der Job läuft auf `docker-compose.prod.yml` mit den Skripten des Betreibers, nur ohne Reverse-Proxy:
+  1. Die Vorversion migriert und füllt die Datenbank, `scripts/prod-backup.sh` sichert sie.
+  2. Migrate- und Backend-Image des Checkouts übernehmen die Daten, das Backend wird gesund.
+  3. `scripts/prod-restore.sh --no-start` spielt das Backup zurück. Schema-Version und Event-Zahl müssen wieder stimmen.
+  4. Das Backend der Vorversion wird auf den alten Daten gesund, danach gelingt das Update erneut.
+  5. `scripts/prod-backup.sh` sichert die aktualisierten Daten, `scripts/prod-backup-verify.sh` spielt sie in ein Wegwerf-Postgres ein.
 - Der Job ist das Pflicht-Gate für Schema-Änderungen: Er beweist, dass eine befüllte Bestandsinstanz das Upgrade übersteht.
