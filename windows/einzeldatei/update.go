@@ -38,7 +38,11 @@ func aktualisieren(ctx context.Context, ein *eingabe, neu layout.Paths, alt stri
 	}
 	if auftrag != nil {
 		fmt.Println("Ein angefangenes Einspielen wird zuerst beendet ...")
-		return errors.Join(starten(ctx, altePfade), errors.New("Bitte danach jotti.exe noch einmal doppelklicken")) //nolint:staticcheck // Konsolentext
+		if err := starten(ctx, altePfade); err != nil {
+			return fmt.Errorf("%w\n  Bitte jotti.exe noch einmal doppelklicken und auf die Frage nach dem Update mit n antworten:\n"+
+				"  Das fuehrt ins Menue, und dort spielt 3 ein anderes Backup ein", err)
+		}
+		return errors.New("Das Einspielen ist beendet. Fuer das Update bitte jotti.exe noch einmal doppelklicken") //nolint:staticcheck // Konsolentext
 	}
 	// Was ohne Halt geht, zuerst: Ein voller Datenträger lässt so die alte Version laufen.
 	if err := programmordner(ctx, ein, neu); err != nil {
@@ -92,9 +96,6 @@ func rueckweg(ctx context.Context, paths layout.Paths, ursache error) error {
 		return errors.Join(ursache, err)
 	}
 	if auftrag != nil && !auftrag.Wiederholung {
-		if auftrag.Vorher == "" {
-			return mitDump(ursache, auftrag.Datei)
-		}
 		return zurueckVomEinspielen(ctx, *auftrag, paths, ursache)
 	}
 	update, err := sicherung.LiesUpdate(paths)

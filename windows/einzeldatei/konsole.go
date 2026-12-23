@@ -424,6 +424,13 @@ func starteDienst(ctx context.Context, paths layout.Paths) error {
 	if err := host.PrepareStateDir(paths.Data, "jotti.exe", dienstSID()); err != nil {
 		return err
 	}
+	zustand, _, err := service.Status()
+	if err != nil {
+		return ratlos("Der Zustand von jotti ist nicht lesbar: %w", err)
+	}
+	if zustand == service.Laeuft { // Die belegten Ports sind die eigenen.
+		return warteAufKasse(ctx, paths)
+	}
 	msg := host.CheckPorts(ctx, []string{
 		":80", ":443", service.LoopbackAddr(service.StatusPort), service.LoopbackAddr(service.BackendPort),
 	})

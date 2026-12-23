@@ -163,8 +163,12 @@ func spieleEin(ctx context.Context, auftrag sicherung.Auftrag, vorher, ziel layo
 	return nil
 }
 
-// zurueckVomEinspielen holt nach ursache die abgelöste Datenbank und ihre Version zurück.
+// zurueckVomEinspielen holt nach ursache die abgelöste Datenbank und ihre Version zurück. Ohne sie
+// bleibt der Auftrag offen, und der nächste Start beginnt ihn von vorn.
 func zurueckVomEinspielen(ctx context.Context, auftrag sicherung.Auftrag, paths layout.Paths, ursache error) error {
+	if auftrag.Vorher == "" {
+		return mitDump(ursache, auftrag.Datei)
+	}
 	fmt.Printf("%v\nDer vorige Stand wird wiederhergestellt ...\n", ursache)
 	if err := service.Stop(ctx); err != nil {
 		return errors.Join(ursache, err)
