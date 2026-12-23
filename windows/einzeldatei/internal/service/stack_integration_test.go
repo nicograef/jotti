@@ -44,7 +44,7 @@ func neuerClub(t *testing.T) club {
 	}
 	c := club{t: t, bin: bin}
 	c.pfade = layout.NewPaths(t.TempDir(), t.TempDir(), alt)
-	for _, dir := range []string{c.pfade.Logs, c.pfade.Caddy, c.pfade.Backups, c.pfade.Auftraege} {
+	for _, dir := range []string{c.pfade.Zugang, c.pfade.Logs, c.pfade.Caddy, c.pfade.Backups, c.pfade.Auftraege} {
 		ok(t, os.MkdirAll(dir, 0o700))
 	}
 	ok(t, os.WriteFile(c.pfade.Env, []byte(core.EnvContent()), 0o600))
