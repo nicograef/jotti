@@ -491,12 +491,12 @@ Prüfung:
 
 ### Acceptance criteria
 
-- [ ] Das Modul besteht sein Gate: `make check-einzeldatei`
-- [ ] Abweichende Zeilenzahl, Journal-ID, Seriennummer oder Schema-Version ergeben je eine Abweichung, gleiche Werte keine: `cd windows/einzeldatei && go test -count=1 -run '^TestAbgleich$' -v ./internal/uebernahme/ | grep -- '--- PASS: TestAbgleich '`
-- [ ] Demo-Szenario dumpen, einspielen, Abgleich leer: `TEST_PG_CONTAINER=jotti-pg-einzeldatei TEST_PG_PORT=5447 TEST_RUN='^TestUebernahme_DemoSzenario$' make check-integration | grep -- '--- PASS: TestUebernahme_DemoSzenario '`
-- [ ] Die übrigen Integrationstests bleiben grün: `TEST_PG_CONTAINER=jotti-pg-einzeldatei TEST_PG_PORT=5447 make check-integration`
-- [ ] Shell-Skripte und Workflows bestehen ihre Prüfungen: `make check-scripts check-ci`
-- [ ] Runner grün mit `uebernahme` gegen jeden Bestand der Matrix
+- [x] Das Modul besteht sein Gate: `make check-einzeldatei`
+- [x] Abweichende Zeilenzahl, Journal-ID, Seriennummer oder Schema-Version ergeben je eine Abweichung, gleiche Werte keine: `cd windows/einzeldatei && go test -count=1 -run '^TestAbgleich$' -v ./internal/uebernahme/ | grep -- '--- PASS: TestAbgleich '`
+- [x] Demo-Szenario dumpen, einspielen, Abgleich leer: `TEST_PG_CONTAINER=jotti-pg-einzeldatei TEST_PG_PORT=5447 TEST_RUN='^TestUebernahme_DemoSzenario$' make check-integration | grep -- '--- PASS: TestUebernahme_DemoSzenario '`
+- [x] Die übrigen Integrationstests bleiben grün: `TEST_PG_CONTAINER=jotti-pg-einzeldatei TEST_PG_PORT=5447 make check-integration`
+- [x] Shell-Skripte und Workflows bestehen ihre Prüfungen: `make check-scripts check-ci`
+- [x] Runner grün mit `uebernahme` gegen jeden Bestand der Matrix
 
 ## Phase 16: Release-Weg für `jotti.exe`
 
