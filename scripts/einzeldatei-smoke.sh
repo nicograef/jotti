@@ -43,7 +43,8 @@
 #                         to exit and for each PowerShell query, default 120
 set -euo pipefail
 # mawk follows LC_NUMERIC: under de_DE it reads 60.5 as 60 and compares 9.4 as a string.
-export LC_ALL=C
+# UTF-8, because under plain C cygpath prints an umlaut in the ANSI code page.
+export LC_ALL=C.UTF-8
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/lib.sh

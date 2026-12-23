@@ -84,7 +84,7 @@ func zurueckspielen(ctx context.Context, ein *eingabe, paths layout.Paths) error
 		// Der Dienst darf fremde Ordner und USB-Sticks nicht lesen.
 		datei = filepath.Join(paths.Auftraege, "einspielen"+strings.ToLower(filepath.Ext(quelle)))
 		if err := sicherung.Kopiere(ctx, quelle, datei); err != nil {
-			return err
+			return fmt.Errorf("%s laesst sich nicht lesen: %w", quelle, err)
 		}
 	}
 	uebergeben := false
