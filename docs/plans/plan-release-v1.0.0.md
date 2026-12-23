@@ -1,153 +1,148 @@
 # Plan: Release v1.0.0
 
-**Ziel:** jotti 1.0.0 veröffentlichen — manuelle QA abnehmen, Version heben, Tag setzen, danach
-die Nachlaufarbeiten erledigen.
+> Source PRD: n/a — dieser Plan ordnet alle Pläne bis v1.0.0
 
-**Betroffene Dateien:** `CHANGELOG.md`, `docs/leitfaden/self-hosting.md`,
-`docs/leitfaden/aktualisieren.md`, `.github/workflows/ci.yml`, `docs/plans/`.
+## Goal
 
-**Reihenfolge = Abhängigkeit.** Die Abschnitte 4 und 5 sind kein Release-Blocker.
+jotti 1.0.0 erscheint als eine Windows-Datei `jotti.exe`: herunterladen, doppelklicken, kassieren.
+Vorher erscheint v0.20.0 als letzte Version mit dem Docker-ZIP, mit denselben Funktionen und Korrekturen.
+Kein Mensch prüft vor dem Tag etwas von Hand; das erledigen Workflows, Emulatoren, Prüfdienste und Skripte.
 
-## 1. Manuelle QA
+## Architectural decisions
 
-Nur das Nicht-Automatisierbare: physische Hardware, der echte Windows-Rechner, das fiskaly-Konto
-samt TEST→LIVE-Umschaltung und PUK/PIN-Verwahrung, destruktive Ops-Schritte, TLS-Abnahme,
-Usability mit echten Vereinshelfern und die Abnahme-Entscheidungen selbst.
+- **Reihenfolge.** Erst alle Funktionen, dann v0.20.0 mit ZIP, dann entfällt das ZIP, dann der Repo-Durchgang, dann Doku und Website, dann v1.0.0.
+  So bekommt ein Verein, der bei Docker bleibt, den vollen Stand. Der Durchgang räumt keinen Code auf, der danach verschwindet.
+- **v0.20.0 ist ein Endpunkt.** Danach bekommt der Docker-Weg unter Windows keine Korrekturen mehr. Der Server-Weg mit Docker Compose bleibt.
+- **Der Umzug ist ein Doppelklick.** `jotti.exe` findet die Docker-Installation und übernimmt Daten, Zugänge und Adresse.
+  Scheitert etwas, läuft die alte Installation weiter. Eine Anleitung führt Laien Schritt für Schritt.
+- **Automatik statt Abnahme.** Ein Release-Kriterium ist ein grüner Lauf. Es gibt keinen Release-Kandidaten und keine Probezeit bei einem Verein.
+- **Fehler nach dem Release.** Meldet ein Verein einen Fehler, behebt ihn die nächste Version.
+- **Freeze-Regeln gelten weiter.** Keine bestehende Migration und kein Event-Format ändert sich auf dem Weg zu 1.0.
+- **Nicht in 1.0.** DSFinV-K 3.0 (Pflicht für Aufzeichnungen nach dem 31.12.2028), Microsoft Store, winget und IPv6 im Public-Stack bleiben im Backlog.
 
-### Vorbereitung
+## Roadmap
 
-- [ ] fiskaly-TEST-Konto angelegt (Zugangsdaten griffbereit, `.env.fiskaly-test` nach
-      `.env.fiskaly-test.example` befüllt — ohne diese Datei bricht `make test-tse-live` ab)
-- [ ] 80-mm-Bondrucker (ESC/POS) angeschlossen
-- [ ] Zwei Endgeräte (Handys/Tablets) für den Zwei-Geräte-Test in echt
-- [ ] Ein echter Windows-Rechner für den Starter-Smoke-Test
-- [ ] Frischer Server/VM für den destruktiven Restore-Test und die TLS-Abnahme (nicht der
-      Build-Host, nicht der Dev-Rechner)
+| Etappe                | Inhalt                                                                                                                                                                                                             | Fertig, wenn                                                                                                    |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| 1. Netz und Bedienung | [QA](plan-qa-automatisierung.md) Phasen 1 bis 10, 13 und 14; [UI und UX](plan-ui-ux.md) Phasen 1 bis 17; [Website](plan-website.md) Phasen 1 und 2; [Einzeldatei](plan-windows-einzeldatei.md) Phasen 15, 7, 9, 18 | Export, Signaturen und Bons prüft die CI; die Bedienung ist überarbeitet; die Website behauptet nichts Falsches |
+| 2. Letzte ZIP-Version | Phase 1 dieses Plans                                                                                                                                                                                               | v0.20.0 ist veröffentlicht                                                                                      |
+| 3. Einzeldatei        | Einzeldatei Phasen 8, 10, 11, 12, 16, 17                                                                                                                                                                           | Ein Verein zieht mit einem Doppelklick um; der Probelauf baut und prüft die Datei                               |
+| 4. Aufräumen          | Einzeldatei Phase 14; Phase 2 dieses Plans                                                                                                                                                                         | Das ZIP ist weg, alle Bereiche sind durch Architektur, Simplify und Cleanup gegangen                            |
+| 5. Doku und Website   | Einzeldatei Phase 13; Website Phasen 3, 6, 4, 5                                                                                                                                                                    | Leitfaden und Website kennen für Windows nur `jotti.exe` und den Umzug                                          |
+| 6. Release            | QA Phase 11, wenn ein Server-Token da ist; Phase 3 dieses Plans                                                                                                                                                    | v1.0.0 ist „Latest"                                                                                             |
 
-### Block A: Hardware und Beleg
+Etappe 3 beginnt parallel zu Etappe 1, sobald Phase 15 steht. Beide laufen mit `/nico:implement-plan <Pläne>` als Programm paralleler Spuren.
+QA Phase 12 läuft, sobald ein Prüfdienst gebucht ist, und hält nichts auf.
+Gemeinsame Engstellen sind `.github/workflows/ci.yml`, `Makefile` und `scripts/areas`; sie gehören je Welle einer Spur.
 
-- [ ] QR-Code auf echtem 80-mm-Drucker gedruckt und mit dem Handy scannbar — die dynamische
-      Modulgröße ist gegen echte fiskaly-Payload (~350–470 Byte) zu prüfen. Byteform und
-      Pflichtangaben deckt bereits die ESC/POS-Formatter-Testsuite ab; hier zählt nur das
-      physische Druckbild.
-- [ ] Bondrucker-Druckbild insgesamt sichtprüfen (Lesbarkeit, Schnitt, Papiervorschub).
-- [ ] Positionskommentar auf Sammel-, Einzel- und Stückbon sichtprüfen: unter seiner Position, fett, umbrochen; auf dem Einzelbon vor dem Bestellkommentar.
+## Was Nico beisteuert
 
-### Block B: Windows-Rechner
+| Was                                                                                                        | Wohin                                                                                          | Schaltet frei                          | Ohne das                                                           |
+| ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------ |
+| API-Key und Secret eines kostenlosen fiskaly-TEST-Kontos                                                   | `gh secret set FISKALY_TEST_API_KEY --env fiskaly-test`, dann `FISKALY_TEST_API_SECRET` ebenso | QA Phasen 4 bis 7                      | fiskaly bleibt ungeprüft, 1.0 wartet                               |
+| Zustimmung zur Lizenz „Distributable Code" von Visual Studio Community                                     | Antwort im Chat                                                                                | Laufzeit-DLLs in `jotti.exe`           | die Datei startet auf einem frischen Windows nicht      |
+| Hetzner-Token eines eigenen Projekts                                                                       | `gh secret set HCLOUD_TOKEN --env server-smoke`                                                | QA Phase 11                            | der Rauchtest für Server braucht einen Testrechner von Nico        |
+| Preisanfrage „Verify as a Service" bei LINA / Gastro-MIS                                                   | API-Key in die Umgebung `dsfinvk-pruefer`                                                      | QA Phase 12                            | eigene Prüfungen, einmal die kostenlose Prüfung von Caseware       |
+| Ordner `.crm/` vom anderen Laptop                                                                          | Hauptordner des Repos                                                                          | Feldfeedback, Prüfung auf Vereinsdaten | die Prüfung vor jedem Push läuft leer                              |
+| `make rocks-up` auf dem Server von jotti.rocks: jetzt, nach Website Phase 2 und direkt nach dem Tag v1.0.0 | Server                                                                                         | jeden neuen Stand der Website          | die Website nennt alte Bedingungen, der Umzugslink führt ins Leere |
+| Antworten in den Issues #144, #145 und #146                                                                | GitHub                                                                                         | Rückmeldung zum Testbon                | behobene Issues bleiben offen                                      |
+| Foto und ein Gegenlesen des Abschnitts „Wer steckt dahinter?"                                              | Antwort im Chat                                                                                | Website Phase 4                        | der Abschnitt erscheint ohne Foto                                  |
 
-- [ ] `make release-windows VERSION=…` baut `jotti-start.exe` + `jotti-relay.exe` + Release-ZIP
-      unter `dist/`; ZIP auf dem echten Windows-Rechner entpacken und bis zum ersten Login
-      smoke-testen. Der API-Roundtrip auf Linux-Hosts läuft bereits über
-      `scripts/ops-smoke.sh install`; hier zählt nur der reale Windows-Start.
-- [ ] `jotti-restore.cmd` auf dem Windows-Rechner: eine Sicherung aus v0.18.0 über einen neueren
-      Stand zurückspielen, danach mit der `jotti-start.exe` aus v0.18.0 starten. Die CI prüft diesen
-      Weg nur unter Linux (Job `upgrade-path`).
+## Was keine Automatik prüft
 
-### Block C: fiskaly-Konto und TSE-Inbetriebnahme
+| Rest                                                         | Umgang                                                                                   |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| Echtes Papier: Schnitt, Vorschub, Eigenheiten eines Druckers | Emulatoren mit mehreren Geräteprofilen und Abgleich mit der Herstellerdoku; Rest per Fix |
+| WLAN mit echten Handys, Reaktion von Erstnutzern             | Rückmeldung nach dem Release                                                             |
+| LIVE-TSS und ihre Zertifikatskette                           | API und URL sind dieselben wie in TEST                                                   |
+| Steuerliche Richtigkeit der Zuordnung                        | Referenztests nach den amtlichen Beispielen; im Zweifel ein Steuerberater                |
 
-- [ ] Setup-Wizard im Admin-Bereich real durchlaufen: TSS und Client von jotti anlegen lassen,
-      nicht im fiskaly-HUB.
-- [ ] TEST→LIVE-Umschaltung im Wizard geprüft; PUK/PIN-Verwahrung dokumentiert
-      (Betreiber-Leitfaden). PUK/PIN existieren nur im fiskaly-Konto, nicht in einer Suite
-      reproduzierbar.
-- [ ] Signaturbetrieb, Ausfall/Nachsignierung und Latenzmessung sind durch `make test-tse-live`
-      abgedeckt (alle Geschäftsvorfälle, Störungsprotokoll, Nachsignierung, Abschluss-Gate,
-      p95-Messung). Hier nur gegenlesen, ob die Verfahrensdokumentation die gemessene Latenz
-      korrekt wiedergibt.
+## Open questions / Risks
 
-**Vorsicht bei `make test-tse-live-setup` bzw. dem Test `TestFiskalySetup_LiveVollerDurchlauf`:**
-legt eine unlöschbare TSS im fiskaly-TEST-Konto an (begrenztes Kontolimit). Nur bewusst ausführen,
-wenn eine neue TSS gebraucht wird — nicht Teil des normalen QA-Durchlaufs und kein Ersatz für den
-Setup-Wizard-Durchlauf oben.
+1. **Größe.** Die Datei liegt 7 MB unter ihrer Schwelle von 120 MB; Laufzeit-DLLs, Relay und Lizenztexte kommen noch hinein.
+2. **Vereine auf v0.19.x.** Ihr Update-Hinweis spricht nach v1.0.0 noch vom ZIP. Der Release-Text beginnt deshalb mit dem Umzug.
 
-### Block D: DSFinV-K-Gegenlesen
+## Phase 1: v0.20.0, die letzte Version mit Docker-ZIP
 
-- [ ] Export möglichst mit IDEA oder fiskaly-Prüftooling gegenlesen; mindestens gegen die
-      DSFinV-K-2.4-Beispiele plausibilisieren. Struktur- und Inhaltsregeln (Dateinamen, CSV-Form,
-      index.xml/DTD, Storno-Referenzen, Kombi-Aufteilung, Bediener-Felder, TSE-Stammdaten,
-      Tagesabschluss-Zeile, Steuersätze) prüft automatisch der DSFinV-K-Validator in
-      `make verify`; hier zählt nur der externe Tooling-Abgleich als zusätzliche Absicherung.
+**Depends on**: Etappe 1
 
-### Block E: Ops — destruktiv und TLS
+**Files**: `windows/starter/core/update.go`, `windows/starter/core/update_test.go`, `windows/starter/host/update.go`, `CHANGELOG.md`, `docs/leitfaden/`
 
-- [ ] `make prod-restore` destruktiv einmal geprüft (mit Bestätigung). Bewusst nicht in
-      `scripts/ops-smoke.sh`, weil destruktiv.
-- [ ] `scripts/prod-harden.sh` auf dem frischen Server ausführen; danach sind SSH und die Kasse erreichbar.
-- [ ] `make rocks-reset-and-seed` auf jotti.rocks ausführen; danach meldet sich die Demo-App an.
-- [ ] TLS/Let's Encrypt live grün auf dem produktiv genutzten Host (lokale LAN-Infra bereits E2E
-      verifiziert, hier nur Regressionscheck gegen den echten Domain-Namen).
-      `prod-init`/`prod-update`/`prod-backup`/`prod-backup-verify` inkl. Security-Header und
-      Rate-Limiting deckt `scripts/ops-smoke.sh install|ops` auf einem Testhost ab; beide Läufe
-      mit demselben `ADMIN_PASSWORD`, denn `ops` meldet sich an und bucht vor dem Backup einen
-      Verkauf.
+### What to build
 
-### Block F: Zwei-Geräte-Test in echt
+- Der Update-Hinweis des Starters nennt ab Version 1.0 den Umzug statt des ZIP:
+  „jotti 1.0 läuft ohne Docker. Eure Daten ziehen mit um. Anleitung: …" mit dem Link auf die Umzugsseite.
+  `core.UpdateHinweis(current, latest string) string` wählt den Text; neuer Test `TestUpdateHinweis`.
+- `CHANGELOG.md` bekommt einen Abschnitt `[0.20.0]`; er sagt, dass es die letzte Version mit Docker unter Windows ist.
+- Die Leitfaden-Seiten zum Docker-Weg passen zu v0.20.0. Vereine finden sie danach über den Tag `v0.20.0`.
+- `make prod-release VERSION=0.20.0`.
 
-- [ ] Zwei echte Servicekraft-Handys am selben Tisch parallel bedienen, ohne Dateninkonsistenz.
-      Die Datenkonsistenz-Zusage selbst prüft der Parallelzugriffstest in `make verify`; hier
-      zählt nur der reale Zwei-Geräte-Eindruck (Latenz, UI-Reaktion, echtes WLAN).
+### Acceptance criteria
 
-### Block G: Usability mit Vereinshelfern
+- [ ] Der Hinweis nennt für 1.x den Umzug und für 0.x das ZIP: `cd windows/starter && go test -count=1 -run '^TestUpdateHinweis$' -v ./core/ | grep -- '--- PASS: TestUpdateHinweis '`
+- [ ] v0.20.0 ist veröffentlicht und trägt das ZIP: `gh release view v0.20.0 --json assets -q '.assets[].name' | grep -x 'jotti-windows-v0.20.0.zip'`
+- [ ] Die Images bestehen den Rauchtest mit Verkauf, Beleg und Export: `bash scripts/ops-smoke.sh release v0.20.0` auf einem frischen Testrechner
 
-- [ ] Mindestens eine Servicekraft und ein Admin aus einem echten Verein die Kernflows ohne
-      Anleitung bedienen lassen; Stolperstellen notieren. Nicht durch die E2E-Suite oder eine
-      heuristische UX-Review ersetzbar, weil es um echte Erstnutzer-Reaktionen geht.
+## Phase 2: Repo-Durchgang
 
-### Abnahme
+**Depends on**: 1 und `plan-windows-einzeldatei` Phase 14
 
-- [ ] Alle Suiten-Läufe grün: `make verify` (DSFinV-K-Validator, Berechtigungs-Matrix,
-      Parallelzugriffstest, Fuzz-Seed-Korpus, Repo-Gates), `make test-e2e`, `make test-tse-live`,
-      `scripts/ops-smoke.sh install|ops`, Schwachstellen-Scans
-      (Jobs `vuln-scan-go` und `vuln-scan-npm` in `.github/workflows/ci.yml`).
-- [ ] Blöcke A–G durchgespielt und abgenommen.
-- [ ] Go/No-Go-Entscheidung für den v1.0.0-Tag getroffen.
+**Files**: `backend/`, `frontend/`, `windows/`, `reverse-proxy/`, `resolver/`, `e2e/`, `website/`, `scripts/`, `.github/`, `Makefile`, `docs/`, `AGENTS.md`
 
-## 2. Release schneiden (Block H, nur nach Go)
+### What to build
 
-- [ ] Beispielversion in `docs/leitfaden/self-hosting.md` (`JOTTI_VERSION=v0.19.0`) auf `v1.0.0`
-      heben. Nur diese Datei ist betroffen: `docker-compose.release.yml` ist ein
-      `:RELEASE_VERSION`-Template (der Release-Workflow ersetzt den Platzhalter), `.env.example`
-      hält `JOTTI_VERSION=` bewusst leer, die Verfahrensdokumentation trägt an dieser Stelle einen
-      Betreiber-Platzhalter (`«z. B. v1.0.0»`) und `frontend/package.json` steht auf `0.0.0`, das
-      nirgends im Build gelesen wird.
-- [ ] `docs/leitfaden/aktualisieren.md` prüfen: Relay-Tausch beim Update und die Neuladen-Ausnahme
-      für Versionen vor 0.17.3 gegen den 1.0.0-Stand halten
-- [ ] Release-Datum im Abschnitt `[1.0.0]` der `CHANGELOG.md` eintragen
-- [ ] CI auf der Spitze von `main` grün, als Push-Lauf. Den vollen Lauf über alle Bereiche startet
-      `release.yml` beim Tag-Push und veröffentlicht nur, wenn er besteht.
-- [ ] Version-Bump auf 1.0.0 (Image-Tags/`JOTTI_VERSION`, `VERSION` für den Windows-Build,
-      ldflags-Version), dann `make prod-release VERSION=1.0.0`: setzt und pusht Tag `v1.0.0`;
-      `release.yml` baut Images, Windows-ZIP und Release-Notes (git-cliff) und veröffentlicht
-      das GitHub-Release.
-- [ ] Release-Text (Abschnitt „Release-Text“ unten) vor die git-cliff-Notes stellen; die
-      Laufzeit-Versionen beim Schneiden aus `backend/go.mod`, `.node-version`,
-      `frontend/package.json`, `docker-compose.prod.yml` und `reverse-proxy/Dockerfile` eintragen
-- [ ] Block I: `bash scripts/ops-smoke.sh release v1.0.0` auf frischem Server (nicht der
-      Build-Host) mit den gepinnten 1.0.0-Images: prüft `prod-init`, ersten Login, einen Verkauf,
-      einen Beleg, einen Export automatisiert. Hier nur das Ergebnis abnehmen.
+Vorher und nachher sind `make verify`, `make test-e2e` und `tse-live` grün; dazwischen ändert sich kein Verhalten.
 
-## 3. Nach dem Tag (eigener Commit)
+1. `/nico:architecture` über das ganze Repo, Bereiche nach `scripts/areas`.
+2. `/simplify` über alles, was seit v0.19.0 dazugekommen ist.
+3. `/nico:cleanup` je Bereich, mit den Punkten „Folgekandidaten" aus dem Backlog als Startliste.
+   Dazu gehört die Umbenennung der englischen Domänennamen im Frontend als eigener Commit.
+4. `/nico:distill` über Doku und Kommentare, danach `/nico:distill verify` in einer frischen Sitzung.
 
-- [ ] Diesen Plan löschen, sobald alle Boxen abgehakt sind
+Der Durchgang nimmt keine Funktion hinzu. Was ein Verein bemerken würde, wird ein Backlog-Eintrag.
+
+### Acceptance criteria
+
+- [ ] Alle Bereiche, Scans und Integrationstests sind grün: `make verify`
+- [ ] Die Abläufe sind unverändert: `make test-e2e`
+- [ ] Keine bestehende Migration hat sich geändert: `test -z "$(git diff --name-status v0.19.0 -- database/migrations | grep '\.sql$' | grep -v '^A')"`
+- [ ] Der Event-Vertrag hat keine Zeile verloren: `test -z "$(git diff v0.19.0 -- backend/domain/kasse/event_json_contract_test.go | grep '^-[^-]')"`
+- [ ] Domänenverzeichnisse im Frontend sind deutsch: `! git ls-files frontend/src | grep -E '/(table|tables|product|products)/'`
+
+## Phase 3: v1.0.0
+
+**Depends on**: 2, `plan-windows-einzeldatei` Phase 13, `plan-website`
+
+**Files**: `CHANGELOG.md`, `docs/leitfaden/self-hosting.md`, `docs/leitfaden/haeufige-fragen.md`, `docs/plans/`, `docs/prds/`
+
+### What to build
+
+- `CHANGELOG.md`, Abschnitt `[1.0.0]`, beschreibt den Stand von 1.0 statt des Docker-ZIP:
+  - Windows: eine Datei `jotti.exe`, ohne Docker Desktop; Umzug einer Docker-Installation mit allen Daten und derselben Adresse; bei einem gescheiterten Update startet die vorige Version.
+  - Hinweise für 0.x stehen unter der Überschrift „Umzug von 0.x". Formulierungen wie „nicht mehr" und „nur noch" entfallen im übrigen Abschnitt.
+- `docs/leitfaden/self-hosting.md` nennt `JOTTI_VERSION=v1.0.0`; die Frage „Warten wir auf 1.0?" entfällt.
+- Der Probelauf von `release.yml` baut die Datei aus dem Release-Commit. `make windows-vm-test` prüft genau sie: einmal frisch, einmal als Umzug von v0.20.0.
+- Danach `make prod-release VERSION=1.0.0`. Der Release-Text unten steht vor den git-cliff-Notes.
+- Direkt nach dem Tag rollt `make rocks-up` die Website auf dem Server aus. Zwischen Einzeldatei Phase 13 und dem Tag läuft es nicht, weil der Leitfaden dann schon `jotti.exe` beschreibt.
+- Der Rauchtest prüft die Server-Images. Dieser Plan, die erledigten Pläne und das PRD der Einzeldatei entfallen samt Verweisen.
+
+### Acceptance criteria
+
+- [ ] Die Datei des Probelaufs besteht auf Windows 11, frisch und als Umzug: `gh run download "$(gh run list -w release.yml -e workflow_dispatch -c "$(git rev-parse HEAD)" -L 1 --json databaseId -q '.[0].databaseId')" -n jotti-exe -D dist/probelauf && make windows-vm-test EXE=dist/probelauf/jotti.exe && make windows-vm-test EXE=dist/probelauf/jotti.exe UMZUG=v0.20.0`
+- [ ] Der Changelog nennt keinen Weg über das ZIP: `! sed -n '/^## \[1.0.0\]/,/^## \[0/p' CHANGELOG.md | grep -n -e 'jotti-start' -e 'jotti-restore' -e 'jotti-repair'`
+- [ ] v1.0.0 ist die neueste Version und trägt die Windows-Datei, das Relay für Server und beide Prüfsummen: `gh release view --json tagName,assets -q '.tagName, (.assets[].name)' | LC_ALL=C sort | tr '\n' ' ' | grep -x 'jotti-relay.exe jotti-relay.exe.sha256 jotti.exe jotti.exe.sha256 v1.0.0 '`
+- [ ] Der direkte Link der Website liefert die Datei: `curl -fsIL -o /dev/null https://github.com/nicograef/jotti/releases/latest/download/jotti.exe`
+- [ ] Die Website ist ausgerollt: `curl -fsS https://jotti.rocks/ | grep -q 'releases/latest/download/jotti.exe' && curl -fsSo /dev/null https://jotti.rocks/docs/leitfaden/umzug/`
+- [ ] Die Server-Images bestehen den Rauchtest: `bash scripts/ops-smoke.sh release v1.0.0` auf einem frischen Testrechner
 
 ## Release-Text
 
-Text des GitHub-Releases vor den git-cliff-Notes:
+jotti 1.0.0 ist die erste stabile Version des kostenlosen Kassensystems für Vereinsfeste.
+Eure Helfer nehmen am eigenen Handy Bestellungen auf und kassieren. Das Programm läuft auf einem Windows-Rechner im Verein.
 
-jotti 1.0.0 ist die erste stabile Version des kostenlosen Mobile-Kassensystems für Vereinsfeste:
-Servicekräfte nehmen auf ihren eigenen Smartphones Bestellungen auf, kassieren und stornieren,
-Admins verwalten Produkte, Tische und Benutzer. Alle Vorgänge werden von einer BSI-zertifizierten
-Cloud-TSE signiert, das Kassenjournal ist append-only und der DSFinV-K-Export liegt bereit.
+- **Ihr nutzt jotti schon mit Docker?** Macht den Kassenabschluss, ladet `jotti.exe` und doppelklickt sie. Eure Daten und die Adresse bleiben. Schritt für Schritt: https://jotti.rocks/docs/leitfaden/umzug/
+- **Neu einrichten:** `jotti.exe` herunterladen und doppelklicken. Mehr braucht ihr nicht.
+- **Eigener Server:** Projektdateien von v1.0.0 holen, `JOTTI_VERSION=v1.0.0` in `.env` setzen, `make prod-update` ausführen.
+- **Ihr wollt bei Docker unter Windows bleiben?** v0.20.0 ist die letzte Version dafür und bleibt verfügbar. Korrekturen gibt es nur noch für `jotti.exe`.
 
-Alle Funktionen und Änderungen im Detail: Abschnitt `[1.0.0]` in `CHANGELOG.md`.
-
-### Aktualisieren
-
-- **Windows-Rechner (Standardweg):** `jotti-stop.cmd`, neues Release-ZIP entpacken,
-  `jotti-start.exe` starten. Der Starter sichert die Datenbank automatisch, bevor er
-  aktualisiert. Ablauf, Rauchtest und der Weg zurück: `docs/leitfaden/aktualisieren.md`.
-- **Eigener Server (Self-Hosting):** die Projektdateien von v1.0.0 holen (`git checkout v1.0.0`
-  oder das Quellcode-Archiv), `JOTTI_VERSION=v1.0.0` in `.env` setzen und `make prod-update`
-  ausführen. Die Compose-Datei muss die von v1.0.0 sein: Ältere verlangen das Image
-  `jotti-frontend`, das v1.0.0 nicht veröffentlicht. Das Skript zieht vor der Aktualisierung ein
-  Backup. Ablauf und Backup-Strategie: `docs/leitfaden/aktualisieren-backups.md`.
+Anleitung: https://jotti.rocks. Alle Änderungen: Abschnitt `[1.0.0]` in `CHANGELOG.md`.

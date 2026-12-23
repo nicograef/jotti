@@ -54,8 +54,7 @@ Phasennummern sind feste Kennungen, keine Reihenfolge. Es gilt `Depends on`:
 - **Dienst.** Der Windows-Dienst `jotti` startet manuell und läuft unter dem virtuellen Konto `NT SERVICE\jotti`.
   Sein Binary ist `<Programmordner>\jotti.exe dienst`. `golang.org/x/sys/windows/svc` und `svc/mgr` liefern Dienst und Registrierung.
 - **Konsole.** Der Doppelklick ohne Argument startet die Konsole: Einrichten, Update, Menü.
-  Das Manifest steht auf `asInvoker`; ohne erhöhte Rechte startet sich die Konsole per `ShellExecute` mit dem Verb `runas` neu.
-  Mit `requireAdministrator` verweigert Windows voraussichtlich den Dienststart unter `NT SERVICE\jotti` (Fehler 740). Der Runner zeigt das nicht, weil UAC dort aus ist.
+  Das Manifest bleibt bei `requireAdministrator`. Windows 11 mit aktiver UAC startet dieselbe Datei auch als Dienst unter `NT SERVICE\…`, in der VM geprüft.
   Konsolentexte sind ASCII (`scripts/check-patterns.sh`).
 - **Testumgebung.** Die Konsole reicht `ACMEDNS_BASE_URL` und `PROXY_LE_STAGING` aus ihrer Umgebung an Prozess und Dienst weiter.
   Die CI zeigt `ACMEDNS_BASE_URL` auf `http://127.0.0.1:9`, damit kein Lauf sich bei `auth.jotti.rocks` registriert oder Let's-Encrypt-Limits verbraucht.
@@ -139,11 +138,13 @@ Offen, die Empfehlung gilt bis zu Nicos Einspruch:
 
 - `scripts/einzeldatei-assets.sh — POSTGRES_ALLOWLIST`: `postgres.exe`, `initdb.exe` und `libpq.dll` importieren `VCRUNTIME140.dll`, `icuuc67.dll` auch `MSVCP140.dll`.
   Keine der beiden liegt in der Datei. Der Windows-Runner hat sie vorinstalliert, deshalb fällt der Fehler dort nicht auf.
+- In einer frischen Windows-11-VM endet `initdb.exe` mit `0xC0000135`, und `jotti.exe` legt keine Datenbank an.
+  Mit `vcruntime140.dll`, `vcruntime140_1.dll` und `msvcp140.dll` neben `postgres.exe` antwortet `/api/health` nach 7 Sekunden. Zwei der drei genügen nicht.
 - `.github/workflows/ci.yml — einzeldatei-windows`, Schritt „Switch on Defender realtime protection" mit `continue-on-error`.
 
 ### What to build
 
-- `scripts/einzeldatei-assets.sh` legt die nötigen Laufzeit-DLLs (x64) neben `postgres.exe`.
+- `scripts/einzeldatei-assets.sh` legt diese drei Laufzeit-DLLs (x64) neben `postgres.exe`.
   Quelle ist das Microsoft-Paket `VC_redist.x64.exe` unter fester Versions-URL, gepinnt mit SHA-256. `cabextract` entpackt es in zwei Schritten: erst das Paket, dann das CAB der x64-Laufzeit.
   `cabextract` ist neu: Das Skript prüft es wie `unzip`, `scripts/setup-dev-tools.sh` nennt es, die Bau-Jobs installieren es per `apt-get`.
 - Das Skript prüft danach mit `objdump -p` jede ausgelieferte EXE und DLL.
@@ -154,7 +155,7 @@ Offen, die Empfehlung gilt bis zu Nicos Einspruch:
 
 ### Acceptance criteria
 
-- [ ] Der Bau besteht mit vollständigen Importen: `make build-einzeldatei-windows VERSION=v0.0.1-ci && unzip -l windows/einzeldatei/assets/files/postgres.zip | grep -ci -e 'bin/vcruntime140.dll' -e 'bin/msvcp140.dll' | grep -x 2`
+- [ ] Der Bau besteht mit vollständigen Importen: `make build-einzeldatei-windows VERSION=v0.0.1-ci && unzip -l windows/einzeldatei/assets/files/postgres.zip | grep -ciE 'bin/(vcruntime140|vcruntime140_1|msvcp140)\.dll' | grep -x 3`
 - [ ] Die Importprüfung besteht mit den DLLs und nennt die fehlende ohne sie: `d="$(mktemp -d)" && unzip -q windows/einzeldatei/assets/files/postgres.zip -d "$d" && bash scripts/einzeldatei-assets.sh pruefe-importe "$d" && find "$d/bin" -iname vcruntime140.dll -delete && ! bash scripts/einzeldatei-assets.sh pruefe-importe "$d" 2>"$d/fehler" && grep -qi vcruntime140.dll "$d/fehler"`
 - [ ] Shell-Skripte und Workflows bestehen ihre Prüfungen: `make check-scripts check-ci check-einzeldatei`
 - [ ] Runner grün mit `messung`, und die Messung nennt das Alter der Signaturen: `d="$(mktemp -d)" && gh run download "$id" -n einzeldatei-messung -D "$d" && grep -P '^defender_signatur_alter_tage\t[0-7]\r?$' "$d/messung.tsv"`
@@ -289,7 +290,7 @@ Offen, die Empfehlung gilt bis zu Nicos Einspruch:
 
 **Depends on**: 8, 9, 18
 
-**Files**: `windows/einzeldatei/main.go`, `windows/einzeldatei/jotti.manifest`, `windows/einzeldatei/rsrc_windows_amd64.syso`, `windows/einzeldatei/go.mod`, `windows/einzeldatei/go.sum`, `windows/einzeldatei/internal/service/`, `windows/einzeldatei/internal/logfile/`, `windows/einzeldatei/internal/postgres/`, `windows/starter/core/statedir.go`, `windows/starter/core/statedir_test.go`, `windows/starter/host/statedir_windows.go`, `windows/starter/host/statedir_other.go`, `windows/starter/host/statedir_windows_test.go`, `windows/starter/host/firewall.go`, `windows/starter/main.go`, `reverse-proxy/lan/statuspage.go`, `reverse-proxy/lan/statuspage_test.go`, `backend/app/serve.go`, `backend/config/config.go`, `scripts/einzeldatei-smoke.sh`, `.github/workflows/ci.yml`
+**Files**: `windows/einzeldatei/main.go`, `windows/einzeldatei/go.mod`, `windows/einzeldatei/go.sum`, `windows/einzeldatei/internal/service/`, `windows/einzeldatei/internal/logfile/`, `windows/einzeldatei/internal/postgres/`, `windows/starter/core/statedir.go`, `windows/starter/core/statedir_test.go`, `windows/starter/host/statedir_windows.go`, `windows/starter/host/statedir_other.go`, `windows/starter/host/statedir_windows_test.go`, `windows/starter/host/firewall.go`, `windows/starter/main.go`, `reverse-proxy/lan/statuspage.go`, `reverse-proxy/lan/statuspage_test.go`, `backend/app/serve.go`, `backend/config/config.go`, `scripts/einzeldatei-smoke.sh`, `.github/workflows/ci.yml`
 
 ### Context
 
@@ -368,7 +369,6 @@ Prüfung:
 - [ ] Einzeldatei, Starter, Proxy und Backend bestehen ihre Gates: `make check-einzeldatei check-starter check-proxy check-backend`
 - [ ] Beide SDDL enthalten das Dienstkonto und schützen die Ordner: `cd windows/starter && go test -count=1 -run '^TestStateDirSDDL$' -v ./core/ | grep -- '--- PASS: TestStateDirSDDL '`
 - [ ] Die Rotation hält höchstens drei Dateien und schneidet bei 5 MB: `cd windows/einzeldatei && go test -count=1 -run '^TestLogfile_Rotation$' -v ./internal/logfile/ | grep -- '--- PASS: TestLogfile_Rotation '`
-- [ ] Das Manifest verlangt keine Administratorrechte: `grep -q 'level="asInvoker"' windows/einzeldatei/jotti.manifest && ! grep -aq 'level="requireAdministrator"' windows/einzeldatei/rsrc_windows_amd64.syso`
 - [ ] Ein fremder Host bekommt die Status-Seite nicht: `cd reverse-proxy && go test -count=1 -run '^TestStatusSeite_FremderHost$' -v ./lan/ | grep -- '--- PASS: TestStatusSeite_FremderHost '`
 - [ ] Ohne `AnmeldeCode` zeigt die Status-Seite keinen Code, mit ihm Code und Einrichtungslink: `cd reverse-proxy && go test -count=1 -run '^TestStatusSeite_AnmeldeCode$' -v ./lan/ | grep -- '--- PASS: TestStatusSeite_AnmeldeCode '`
 - [ ] Shell-Skripte und Workflows bestehen ihre Prüfungen: `make check-scripts check-ci`
@@ -539,8 +539,10 @@ Prüfung:
     Ein Aufruf ohne diese Regel muss scheitern; so ist auch die Sperre belegt.
     Den Einrichtungslink liest ein Skript in der VM von `http://127.0.0.1:8484`; die Spec bekommt ihn über `E2E_EINRICHTUNGSLINK`;
   - lesen das Ereignisprotokoll von Smart App Control (IDs 3076 und 3077) und melden jeden Treffer;
-  - legen Bildschirmfotos von SmartScreen, UAC, Konsole und Status-Seite für den Leitfaden ab.
-- Von Hand bleibt nur der Klick auf „Ja" in der UAC-Abfrage, weil kein Programm den sicheren Desktop erreicht. Das Skript sagt, wann er dran ist.
+  - legen Bildschirmfotos von SmartScreen, UAC, Konsole und Status-Seite nach `dist/windows-vm/`, mit `UMZUG` eines je Schritt des Umzugs.
+- Die UAC-Abfrage bestätigt das Skript selbst, über die Tastatur von QEMU: `sendkey alt-j` am Monitor `/run/shm/monitor.sock` im Container. `screendump` am selben Monitor liefert die Bilder.
+  `dockurr/windows` richtet Windows mit abgeschalteter UAC ein. Das Skript setzt `EnableLUA` auf 1 und startet die VM neu, bevor es etwas prüft.
+- Über SSH ist kein Benutzer angemeldet, und `jotti.exe` bricht dort ab. Das Skript startet sie als geplante Aufgabe in der Desktop-Sitzung.
 - `make windows-vm-test EXE=<Pfad> UMZUG=<Version>` richtet vorher Docker Desktop und das ZIP der Version ein, bucht einen Verkauf und prüft die Übernahme.
   Es läuft zweimal: einmal mit laufendem Stack, einmal nach `jotti-stop.cmd`. Dafür braucht die VM verschachtelte Virtualisierung.
 - Die VM nutzt die 90-Tage-Testversion `11e` auf Deutsch, nicht das voreingestellte Windows 11 Pro. Sie lauscht nur auf `127.0.0.1`.

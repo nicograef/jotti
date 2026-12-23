@@ -1,44 +1,40 @@
 # Backlog
 
-Offene Produktentscheidungen und Folgekandidaten ohne Release-Bezug.
+Offene Produktentscheidungen und Folgekandidaten. Die Reihenfolge bis v1.0.0 steht in der
+[Roadmap](plans/plan-release-v1.0.0.md).
+
+## Eingeplant bis v1.0.0
+
+| Punkt                                                               | Plan                                             |
+| ------------------------------------------------------------------- | ------------------------------------------------ |
+| Kassenabschluss lässt sich nach einer Geldbewegung nicht fortsetzen | [UI und UX](plans/plan-ui-ux.md)                 |
+| Tische mit eigenen offenen Bestellungen automatisch zeigen          | [UI und UX](plans/plan-ui-ux.md)                 |
+| Letzter Admin hat sein Passwort vergessen                           | [Einzeldatei](plans/plan-windows-einzeldatei.md) |
+| Bondrucker hängt still, Relay meldet nichts                         | [Einzeldatei](plans/plan-windows-einzeldatei.md) |
+| Eigenes Backup unter Windows zurückspielen                          | [Einzeldatei](plans/plan-windows-einzeldatei.md) |
+| `dsfinvkpruefung` prüft `MaxLength`                                 | [QA](plans/plan-qa-automatisierung.md)           |
+| TSE-Tabellen ohne Schutz gegen Löschen in der Datenbank             | [QA](plans/plan-qa-automatisierung.md)           |
+| Bons auf Druckern mit 42 Zeichen je Zeile                           | [QA](plans/plan-qa-automatisierung.md)           |
+| Anfrage-Mail ohne Zeilenumbrüche                                    | [Website](plans/plan-website.md)                 |
+| Englische Domänennamen im Frontend                                  | [Roadmap](plans/plan-release-v1.0.0.md)          |
 
 ## Produktentscheidungen
 
-- [ ] Kassenabschluss-Wiederanlauf nach einer Geldbewegung: Steht ein Kassensturz und bewegt sich
-      danach Geld, bricht jeder Wiederanlauf mit `ErrBuchungenNachKassensturz` ab. Geldbewegungen
-      sind Tischzahlung, Direktverkauf, Storno mit Rückgabe, Pfandrückgabe samt Storno und
-      Geldtransit. Kein Befehl hebt einen
-      Kassensturz auf. Die Kassensitzung bleibt offen, das Frontend sagt „Bitte den Administrator kontaktieren".
-      Reparaturweg (z. B. zweiter Kassensturz beim Wiederanlauf) bauen oder Admin-Ablauf
-      dokumentieren.
 - [ ] `GetEigeneUebersicht` im Barrierestatus: liest weiter `GetOffeneKassensitzungNr`; die eigene
       Übersicht der Servicekraft zeigt Nullen, solange die Kassensitzung `wird_abgeschlossen` ist.
       Auf `GetAktiveKassensitzung` umstellen oder die Nullen hinnehmen.
 - [ ] Login-Formular: `frontend/src/lib/AuthBackend.ts` prüft den Login mit dem vollen
       `PasswordSchema` (min 6/max 72). Das verrät die Passwort-Policy; der Login-Endpunkt prüft
       nur trim + min 1. Eigenes Login-Schema (trim + min 1).
-- [ ] Windows: `jotti-restore.cmd` liest nur `jotti-*.sql` aus dem Volume; für `manuell-*.sql` auf
-      dem Host gibt es keinen dokumentierten Weg. Restore-Weg dokumentieren oder das Skript
-      erweitern.
 - [ ] Rabatt und Gutschrift: Ein Verein fragt danach. Eine Gutschrift für ein reklamiertes Getränk deckt
       die Stornierung ab. Ein Rabatt bräuchte eine negative Positionszeile vom Typ „Rabatt" je Steuersatz
       (DSFinV-K Tz. 4.2.4) und Folgeversionen der Zahlungs-Events. Offen: nur bei weiterer Nachfrage.
-- [ ] Offene Tische automatisch unter „Meine Tische": Ein Verein wünscht sich Tische mit eigenen
-      offenen Bestellungen ohne Stern auf dem Dashboard.
-- [ ] Letzter Admin ausgesperrt: Ein Verein hat das Passwort seines einzigen Admins vergessen. Andere
-      Konten setzt ein Admin per Einmalpasswort zurück; für den letzten Admin gibt es keinen Weg.
-      Wiederherstellung über die Startkonsole bauen oder einen Weg dokumentieren.
 
 ## Folgekandidaten
 
-- [ ] Frontend-Bezeichner der Domäne nach Regel 5 der Sprachkonventionen umbenennen, als ein Change, der nichts
-      anderes tut. Vorziehen, wenn ein fachlicher Change die Variantenliste oder die Produktverwaltung ohnehin
-      umschreibt.
 - [ ] `scripts/check-ui-labels.sh` prüft das Vorkommen zitierter Bedienelemente in `frontend/src`;
       ein Zitat, das nur als Bezeichner oder Kommentar vorkommt, läuft durch. Treffer in
       Bezeichnern und Kommentaren ausschließen — schärfer ginge es nur gegen gerenderte Texte.
-- [ ] `dsfinvkpruefung` prüft Typen und Dezimalformat, nicht `MaxLength`; die Feldlängen sichern
-      allein die Mapper-Tests. `MaxLength` ergänzen.
 - [ ] `backend/repository/repotest/kassenjournal.go` kann keine Summe der Differenzbuchungen ≠ 0
       abbilden; den unterscheidenden Fall deckt nur der Integrationstest. Abbildbar machen.
 - [ ] `tisch_sessions.unbezahlte_positionen` persistiert `[]kasse.Position` (ohne JSON-Tags,
@@ -52,22 +48,15 @@ Offene Produktentscheidungen und Folgekandidaten ohne Release-Bezug.
       lässt den Proxy nur mit der internen CA weiterlaufen. Die Status-Seite rät dann zu einem
       Neustart, der nichts ändert. Der Fall ist theoretisch, weil acme-dns Kleinbuchstaben-UUIDs
       vergibt.
-- [ ] Bondrucker hängt still: Im Einsatz druckte ein WLAN-Bondrucker zweimal nach 1–1,5 h nichts
-      mehr, bis er neu startete. Relay und Kasse meldeten keinen Fehler. Das Relay fragt vor dem Druck
-      nur den Papiersensor ab, eine fehlende Antwort gilt als OK. Kandidat: Offline-Status abfragen
-      und Schweigen als Fehler werten.
 - [ ] Umlaute auf Epson-Bondruckern (#144): jotti druckt in PC437 (`ESC t 0`), der Testbon zeigt
-      eine Umlautzeile. Offen: Druckprobe auf Epson TM-T20IV und Sam4s Hcube, danach #144 schließen.
+      eine Umlautzeile. Offen: Druckprobe auf Epson TM-T20IV und Sam4s Hcube. Danach #144 schließen.
 - [ ] Migration vorab gegen eine Kopie prüfen: `make prod-update` sichert vor der Migration und nennt
       bei einem Fehlschlag den Restore-Weg. Eine Migration, die an Bestandsdaten scheitert, fällt aber
       erst im Live-Stack auf. Dort bleibt `schema_migrations` auf `dirty = true`, und der Stack fährt
       nicht hoch. `scripts/prod-backup-verify.sh` spielt den Dump schon in ein Wegwerf-Postgres. Vor
       `up -d` dort das `jotti-migrate`-Image der Zielversion laufen lassen. Dessen `CMD` erwartet den
-      Host `postgres`; der Windows-Starter zieht nach.
-- [ ] Anfrage-Mail ohne Zeilenumbrüche: Zwei Annahme-Mails kamen als ein einziger Absatz an.
-      `buildMailtoUrl` in `website/src/lib/anfrage-mailto.ts` trennt die Zeilen mit `\n`, kodiert als
-      `%0A`. RFC 6068 verlangt `%0D%0A` für Zeilenumbrüche im Body. Für die URL mit `\r\n` verbinden;
-      die Anzeige zum Kopieren behält `\n`.
+      Host `postgres`. Unter Windows spielt die geplante
+      [Einzeldatei](plans/plan-windows-einzeldatei.md) das Backup selbst zurück.
 - [ ] IPv6 im Public-Stack: `app-network` hat kein IPv6. Alle Handys mit IPv6 erscheinen deshalb unter einer
       Adresse und teilen sich das Limit von 30 Anfragen pro Sekunde. Kein Verein hat das gemeldet.
       `enable_ipv6` braucht Docker 27 auf den Servern. Angehen, sobald ein Verein Fehler 429 meldet.
@@ -82,5 +71,6 @@ Offene Produktentscheidungen und Folgekandidaten ohne Release-Bezug.
 - [ ] DSFinV-K 3.0: Der Export folgt der DSFinV-K 2.4. Version 3.0 gilt für Aufzeichnungen nach dem
       31.12.2028 und ist nach dem 31.12.2027 wahlweise anwendbar (BMF 30.10.2026). 2.4 gegen 3.0
       abgleichen, Einstieg ist der Änderungsnachweis. Danach ein PRD für die Migration schreiben.
+      Wer 3.0 vor dem 1.1.2029 nutzt, muss ab da auch den neuen AEAO zu § 146a anwenden. Beides zusammen umstellen.
 - [ ] Devcontainer: Image und Features folgen dem Handbuch, ein Build damit steht aus. Einmal bauen und
       `make check-all` darin laufen lassen.
