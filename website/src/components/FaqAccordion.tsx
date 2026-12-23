@@ -29,11 +29,11 @@ const faqs: FaqItem[] = [
   },
   {
     q: 'Was, wenn das Internet ausfällt?',
-    a: 'Ihr verkauft weiter, jotti signiert später nach. Lädt die gewohnte Adresse nicht, nehmt ihr die zweite Adresse auf der Status-Seite.',
+    a: 'Ihr verkauft weiter, jotti signiert später nach. Lädt die gewohnte Adresse nicht, nehmt ihr die zweite Adresse auf der Status-Seite. Die Browserwarnung bestätigt ihr einmal.',
   },
   {
     q: 'Was, wenn jotti nicht mehr weiterentwickelt wird?',
-    a: 'Programm und Daten liegen auf eurem Rechner und laufen weiter. Es fehlen dann neue Versionen und die Adresse ohne Browserwarnung.',
+    a: 'Das Programm läuft auf eurem Rechner weiter, eure Daten bleiben dort. Es fehlen dann neue Versionen und die Adresse ohne Browserwarnung.',
   },
   {
     q: 'Gibt es Unterstützung beim Einrichten?',
