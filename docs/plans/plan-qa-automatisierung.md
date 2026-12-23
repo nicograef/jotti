@@ -135,10 +135,10 @@ Risiken:
 
 ### Acceptance criteria
 
-- [ ] Ein zu langes Feld ist ein Befund, ein genau volles mit Umlauten nicht: `cd backend && go test -count=1 -run '^TestPruefen_CSVFeldlaenge$' -v ./dsfinvkpruefung/ | grep -- '--- PASS: TestPruefen_CSVFeldlaenge '`
-- [ ] Der Befehl trennt befundfrei, Befund und unlesbar, mit und ohne `-ohne-tse`: `cd backend && go test -count=1 -run '^TestBefehl$' -v ./dsfinvkpruefung/ | grep -- '--- PASS: TestBefehl '`
-- [ ] Er läuft ohne Datenbank und Umgebung: `cd backend && go build -o /tmp/jotti-pruefer . && { env -i /tmp/jotti-pruefer dsfinvk-pruefen - </dev/null; test $? -eq 2; }`
-- [ ] Der Server-Rauchtest prüft den Export: `grep -q 'dsfinvk-pruefen -ohne-tse' scripts/ops-smoke.sh && make check-scripts`
+- [x] Ein zu langes Feld ist ein Befund, ein genau volles mit Umlauten nicht: `cd backend && go test -count=1 -run '^TestPruefen_CSVFeldlaenge$' -v ./dsfinvkpruefung/ | grep -- '--- PASS: TestPruefen_CSVFeldlaenge '`
+- [x] Der Befehl trennt befundfrei, Befund und unlesbar, mit und ohne `-ohne-tse`: `cd backend && go test -count=1 -run '^TestBefehl$' -v ./dsfinvkpruefung/ | grep -- '--- PASS: TestBefehl '`
+- [x] Er läuft ohne Datenbank und Umgebung: `cd backend && go build -o /tmp/jotti-pruefer . && { env -i /tmp/jotti-pruefer dsfinvk-pruefen - </dev/null; test $? -eq 2; }`
+- [x] Der Server-Rauchtest prüft den Export: `grep -q 'dsfinvk-pruefen -ohne-tse' scripts/ops-smoke.sh && make check-scripts`
 
 ## Phase 2: `BON_STORNO` und die amtlichen Beispiele
 
