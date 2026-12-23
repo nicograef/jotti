@@ -16,6 +16,9 @@ Kein Mensch prüft vor dem Tag etwas von Hand; das erledigen Workflows, Emulator
 - **Der Umzug ist ein Doppelklick.** `jotti.exe` findet die Docker-Installation und übernimmt Daten, Zugänge und Adresse.
   Scheitert etwas, läuft die alte Installation weiter. Eine Anleitung führt Laien Schritt für Schritt.
 - **Automatik statt Abnahme.** Ein Release-Kriterium ist ein grüner Lauf. Es gibt keinen Release-Kandidaten und keine Probezeit bei einem Verein.
+- **Freigabe.** Sind alle Kriterien grün, veröffentlicht die Sitzung v0.20.0 und v1.0.0 ohne Rückfrage.
+- **Nico sieht die Oberfläche zweimal.** Bilder vorher und nachher, einmal nach UI und UX Phase 17, einmal nach Website Phase 4.
+  Andere Arbeit läuft weiter. v0.20.0 wartet auf das Ja zur App, das Ausrollen der neuen Startseite auf das Ja zur Seite.
 - **Fehler nach dem Release.** Meldet ein Verein einen Fehler, behebt ihn die nächste Version.
 - **Freeze-Regeln gelten weiter.** Keine bestehende Migration und kein Event-Format ändert sich auf dem Weg zu 1.0.
 - **Nicht in 1.0.** DSFinV-K 3.0 (Pflicht für Aufzeichnungen nach dem 31.12.2028), Microsoft Store, winget und IPv6 im Public-Stack bleiben im Backlog.
@@ -24,7 +27,7 @@ Kein Mensch prüft vor dem Tag etwas von Hand; das erledigen Workflows, Emulator
 
 | Etappe                | Inhalt                                                                                                                                                                                                                                                       | Fertig, wenn                                                                                                    |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| 1. Netz und Bedienung | [QA](plan-qa-automatisierung.md) Phasen 1 bis 10 und 13 bis 15, dazu 11, wenn ein Server-Token da ist; [UI und UX](plan-ui-ux.md) Phasen 1 bis 17; [Website](plan-website.md) Phasen 1 und 2; [Einzeldatei](plan-windows-einzeldatei.md) Phasen 15, 7, 9, 18 | Export, Signaturen und Bons prüft die CI; die Bedienung ist überarbeitet; die Website behauptet nichts Falsches |
+| 1. Netz und Bedienung | [QA](plan-qa-automatisierung.md) Phasen 1 bis 11 und 13 bis 15; [UI und UX](plan-ui-ux.md) Phasen 1 bis 17; [Website](plan-website.md) Phasen 1 und 2; [Einzeldatei](plan-windows-einzeldatei.md) Phasen 15, 7, 9, 18 | Export, Signaturen und Bons prüft die CI; die Bedienung ist überarbeitet; die Website behauptet nichts Falsches |
 | 2. Letzte ZIP-Version | Phase 1 dieses Plans                                                                                                                                                                                                                                         | v0.20.0 ist veröffentlicht                                                                                      |
 | 3. Einzeldatei        | Einzeldatei Phasen 8, 10, 11, 12, 16, 17                                                                                                                                                                                                                     | Ein Verein zieht mit einem Doppelklick um; der Probelauf baut und prüft die Datei                               |
 | 4. Aufräumen          | Einzeldatei Phase 14; Phase 2 dieses Plans                                                                                                                                                                                                                   | Das ZIP ist weg, alle Bereiche sind durch Architektur, Simplify und Cleanup gegangen                            |
@@ -41,8 +44,6 @@ Der fiskaly-TEST-Schlüssel liegt in der GitHub-Umgebung `fiskaly-test` und loka
 
 | Was                                                                                                                                                   | Wohin                                                                                                        | Schaltet frei                 | Ohne das                                                           |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------- | ------------------------------------------------------------------ |
-| Lizenz von Visual Studio Community annehmen, Abschnitt „Distributable Code" lesen                                                                     | einmal, vor v1.0.0                                                                                           | Laufzeit-DLLs in `jotti.exe`  | die Datei startet auf einem frischen Windows nicht                 |
-| Hetzner-Token eines eigenen Projekts                                                                                                                  | die drei Befehle „Server, für Phase 11" in [QA](plan-qa-automatisierung.md), Abschnitt „Was Nico einrichtet" | QA Phase 11                   | der Rauchtest für Server braucht einen Testrechner von Nico        |
 | Gmail-Entwurf an Gastro-MIS senden (AmadeusVerify: Preis, Testschlüssel)                                                                                              | API-Key in die Umgebung `dsfinvk-pruefer`                                                                    | QA Phase 12                   | eigene Prüfungen, einmal die kostenlose Prüfung von Caseware       |
 | `git pull --ff-only && make rocks-up` auf dem Server von jotti.rocks: nach Website Phase 2, direkt nach v0.20.0 und direkt nach dem Tag v1.0.0 | Server                                                                                                       | jeden neuen Stand der Website | die Website bleibt auf altem Stand, der Umzugslink führt ins Leere |
 
@@ -57,7 +58,7 @@ Der fiskaly-TEST-Schlüssel liegt in der GitHub-Umgebung `fiskaly-test` und loka
 
 ## Open questions / Risks
 
-1. **Größe.** Die Datei liegt 7 MB unter ihrer Schwelle von 120 MB; Laufzeit-DLLs, Relay und Lizenztexte kommen noch hinein.
+1. **Größe.** Die Datei liegt 7 MB unter ihrer Schwelle von 120 MB; Relay und Lizenztexte kommen noch hinein.
 2. **Vereine auf v0.19.x.** Ihr Update-Hinweis spricht nach v1.0.0 noch vom ZIP. Der Release-Text beginnt deshalb mit dem Umzug.
 
 ## Phase 1: v0.20.0, die letzte Version mit Docker-ZIP
@@ -75,13 +76,13 @@ Der fiskaly-TEST-Schlüssel liegt in der GitHub-Umgebung `fiskaly-test` und loka
   Im Abschnitt `[1.0.0]` entfallen die Zeilen zu Favoriten und zum abgebrochenen Kassenabschluss.
 - Die Leitfaden-Seiten zum Docker-Weg und `packaging/windows/KURZANLEITUNG.md` passen zu v0.20.0, auch `jotti-passwort.cmd` und der erste Login.
   `haeufige-fragen.md` nennt für 1.0 den Umzug statt „wie bei jedem Update". Vereine finden die Seiten danach über den Tag `v0.20.0`.
-- `make prod-release VERSION=0.20.0`.
+- Nicos Ja zu den Bildern der App liegt vor, dann `make prod-release VERSION=0.20.0`.
 
 ### Acceptance criteria
 
 - [ ] Der Hinweis nennt für 1.x den Umzug und für 0.x das ZIP: `cd windows/starter && go test -count=1 -run '^TestUpdateHinweis$' -v ./core/ | grep -- '--- PASS: TestUpdateHinweis '`
 - [ ] v0.20.0 ist veröffentlicht und trägt das ZIP: `gh release view v0.20.0 --json assets -q '.assets[].name' | grep -x 'jotti-windows-v0.20.0.zip'`
-- [ ] Die Images bestehen den Rauchtest mit Verkauf, Beleg und Export: `gh workflow run server-smoke.yml -f version=v0.20.0 && sleep 20 && gh run watch "$(gh run list -w server-smoke.yml -e workflow_dispatch -L 1 --json databaseId -q '.[0].databaseId')" --exit-status`; ohne Server-Token `bash scripts/ops-smoke.sh release v0.20.0` auf einem frischen Testrechner
+- [ ] Die Images bestehen den Rauchtest mit Verkauf, Beleg und Export: `make server-vm-test VERSION=v0.20.0`
 
 ## Phase 2: Repo-Durchgang
 
@@ -133,7 +134,7 @@ Der Durchgang nimmt keine Funktion hinzu. Was ein Verein bemerken würde, wird e
 - [ ] v1.0.0 ist die neueste Version und trägt die Windows-Datei, das Relay für Server und beide Prüfsummen: `gh release view --json tagName,assets -q '.tagName, (.assets[].name)' | LC_ALL=C sort | tr '\n' ' ' | grep -x 'jotti-relay.exe jotti-relay.exe.sha256 jotti.exe jotti.exe.sha256 v1.0.0 '`
 - [ ] Der direkte Link der Website liefert die Datei: `curl -fsIL -o /dev/null https://github.com/nicograef/jotti/releases/latest/download/jotti.exe`
 - [ ] Die Website ist ausgerollt: `curl -fsS https://jotti.rocks/ | grep -q 'releases/latest/download/jotti.exe' && curl -fsSo /dev/null https://jotti.rocks/docs/leitfaden/umzug/`
-- [ ] Die Server-Images bestehen den Rauchtest: `gh workflow run server-smoke.yml -f version=v1.0.0 && sleep 20 && gh run watch "$(gh run list -w server-smoke.yml -e workflow_dispatch -L 1 --json databaseId -q '.[0].databaseId')" --exit-status`; ohne Server-Token `bash scripts/ops-smoke.sh release v1.0.0` auf einem frischen Testrechner
+- [ ] Die Server-Images bestehen den Rauchtest: `make server-vm-test VERSION=v1.0.0`
 
 ## Release-Text
 

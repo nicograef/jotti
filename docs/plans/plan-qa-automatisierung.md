@@ -8,7 +8,7 @@ Vor einem Release prüft kein Mensch mehr DSFinV-K-Export, fiskaly-Anbindung ode
 Jeder Push prüft Format, Inhalt und Signaturverfahren ohne Konto.
 Ein eigener Workflow signiert wöchentlich und vor jedem Release gegen fiskaly TEST, exportiert und vergleicht mit dem TAR-Export der TSE.
 
-Phasen 1 bis 3, 8 bis 10, 13 und 14 brauchen kein Konto. Phasen 4 bis 7 und 15 brauchen den TEST-Schlüssel, Phase 11 einen Server-Anbieter, Phase 12 einen Prüfdienst.
+Phasen 1 bis 3, 8 bis 10, 13 und 14 brauchen kein Konto. Phasen 4 bis 7 und 15 brauchen den TEST-Schlüssel, Phase 12 einen Prüfdienst. Phase 11 läuft in einer VM auf dem Entwicklungsrechner.
 
 ## Architectural decisions
 
@@ -41,8 +41,6 @@ fiskaly, für Phasen 4 bis 7 und 15, ist eingerichtet:
 
 - Die Umgebung `fiskaly-test` hält beide Secrets, ohne Branch-Regel, damit auch der Probelauf eines Branches prüft.
 - Lokal liegen dieselben Werte in `.env.fiskaly-test`. Die Datei ist gitignored; ein Agent liest sie nie, nur das Skript.
-
-Server, für Phase 11: `gh api -X PUT repos/nicograef/jotti/environments/server-smoke`, dann `gh secret set HCLOUD_TOKEN --env server-smoke` und `gh variable set SERVER_SMOKE_EMAIL --env server-smoke`.
 
 Prüfdienst, für Phase 12: `gh api -X PUT repos/nicograef/jotti/environments/dsfinvk-pruefer`, dann `gh secret set AMADEUSVERIFY_API_KEY --env dsfinvk-pruefer`.
 
@@ -93,7 +91,8 @@ Entschieden:
 
 Offen, die Empfehlung gilt bis zu Nicos Einspruch:
 
-1. **Server-Anbieter (Phase 11).** Empfehlung: Hetzner Cloud mit eigenem Projekt, abgerechnet nach Stunden. Ohne Token prüft Nico `scripts/ops-smoke.sh release` von Hand auf einem frischen Server.
+1. **Server-Test (Phase 11).** Entschieden: Er läuft lokal in einer Ubuntu-VM, von Hand vor jedem Release. Ein eigener Testserver bei netcup steht im Backlog.
+   Die VM prüft weder öffentliches DNS noch das echte Let's Encrypt.
 2. **Externer Prüfer (Phase 12).** Entschieden: Nico fragt bei LINA / Gastro-MIS nach Preis, Testschlüssel, aktueller API und DSFinV-K-Version.
    AmadeusVerify ist der einzige gefundene Dienst, der einen fremden Export per API mit Schlüssel prüft.
    fiskaly bietet das nicht: Seine DSFinV-K-API nimmt keinen fertigen Export an und prüft laut Leistungsbeschreibung keine steuerliche Richtigkeit.
@@ -425,38 +424,42 @@ Zwei Browser-Kontexte im Viewport des Projekts, einer als `service`, einer als `
 - [ ] Die Härtung hält auf einem echten Ubuntu: `lauf_gruen ci.yml prod-harden`
 - [ ] Eine Änderung am Restore-Skript startet den Job: `grep -E '^database ' scripts/areas | grep -q 'scripts/prod-restore.sh' && make check-ci check-scripts`
 
-## Phase 11: Rauchtest auf einem frischen Server
+## Phase 11: Rauchtest auf einem frischen Server in der VM
 
-**Depends on**: 1, Umgebung `server-smoke` mit `HCLOUD_TOKEN` und `SERVER_SMOKE_EMAIL`
+**Depends on**: 1
 
-**Files**: `scripts/server-smoke.sh` (neu), `.github/workflows/server-smoke.yml` (neu)
+**Files**: `scripts/server-vm.sh` (neu), `Makefile`, `reverse-proxy/main.go`, `reverse-proxy/main_test.go`, `reverse-proxy/caddyconf/caddyfile.go`, `reverse-proxy/caddyconf/caddyfile_test.go`, `docker-compose.prod.yml`, `.env.example`
 
 ### Context
 
-- `prod-init.sh` braucht eine öffentliche Domain und ein Zertifikat; auf dem Runner geht beides nicht. `PROXY_LE_STAGING=1` nutzt die Test-CA von Let's Encrypt.
-- `ops-smoke.sh` ruft curl ohne `-k` auf. `CURL_CA_BUNDLE` mit System-CAs plus Staging-Root lässt es der Test-CA trauen.
-- `<IP mit Bindestrichen>.sslip.io` löst ohne eigenes DNS auf die IP auf.
+- Der Linux-Rechner hat KVM. `prod-init.sh` braucht eine Domain und ein Zertifikat; Let's Encrypt erreicht die VM nicht.
+- Pebble ist der ACME-Testserver von Let's Encrypt. Der Proxy kennt bisher nur die echte CA und mit `PROXY_LE_STAGING` deren Testumgebung.
+- `<IP mit Bindestrichen>.sslip.io` löst ohne eigenes DNS auf die IP auf, auch auf eine private.
+- `ops-smoke.sh` ruft curl ohne `-k` auf. `CURL_CA_BUNDLE` mit System-CAs plus Pebble-Root lässt es der Test-CA trauen.
 - `ops-smoke.sh release` setzt `JOTTI_VERSION` nur für seinen Lauf und stellt den alten Wert wieder her. Ist er leer, bricht `ops` danach ab.
 - Die veröffentlichten Images gibt es nur für x86-64.
 
 ### What to build
 
-- `scripts/server-smoke.sh <Version>` (neu), lokal und in Actions gleich, spricht die Hetzner-API mit curl und jq an:
-  1. Server und SSH-Schlüssel mit dem Label `jotti-smoke` älter als zwei Stunden löschen.
-  2. Kleinsten x86-64-Server mit aktuellem Ubuntu LTS und einem Einweg-Schlüssel anlegen, Benutzer mit sudo einrichten, Docker nach `docs/leitfaden/self-hosting.md` installieren.
-     Dazu `make` und `bind9-dnsutils` für die Skripte.
-  3. Projektdateien des Tags übertragen, auch `ops-smoke.sh`: Der Prüfbefehl aus Phase 1 fehlt älteren Images. Dann `make init`.
-     In `.env` stehen `JOTTI_DOMAIN`, `LETSENCRYPT_EMAIL`, `JOTTI_VERSION` und `PROXY_LE_STAGING=1`.
+- Der Proxy liest `PROXY_ACME_CA` (Verzeichnis-URL) und `PROXY_ACME_CA_ROOT` (PEM-Datei) und schreibt sie als `acme_ca` und `acme_ca_root` in den Public-Mode.
+  Beide leer heißt wie heute Let's Encrypt. `docker-compose.prod.yml` reicht sie durch, `.env.example` nennt sie als reine Testwerte. Neuer Test `TestPublicMode_EigeneCA`.
+- `scripts/server-vm.sh <Version|lokal>` (neu) und `make server-vm-test VERSION=<Version|lokal>`:
+  1. Eine Ubuntu-LTS-VM aus dem Cloud-Image starten, über den Container `qemux/qemu` (MIT, per Digest gepinnt), mit Einweg-Schlüssel und einem Benutzer mit sudo.
+     Das Cloud-Image liegt mit geprüfter SHA-256 in `~/.cache/jotti-server-vm`; jeder Lauf nutzt eine frische Kopie. Ports lauschen nur auf `127.0.0.1`.
+  2. Docker nach `docs/leitfaden/self-hosting.md` installieren, dazu `make` und `bind9-dnsutils`. Pebble als Container in der VM starten.
+  3. Projektdateien des Tags übertragen, auch `ops-smoke.sh`. `lokal` baut die Images aus dem Arbeitsstand und lädt sie in die VM. Dann `make init`.
+     In `.env` stehen `JOTTI_DOMAIN`, `LETSENCRYPT_EMAIL`, `JOTTI_VERSION`, `PROXY_ACME_CA` und `PROXY_ACME_CA_ROOT`.
   4. `ops-smoke.sh release <Version>`, dann `ops-smoke.sh ops`, jeweils mit demselben `ADMIN_PASSWORD`.
   5. `prod-restore.sh` mit dem neuesten Dump, danach antwortet `/api/health`.
   6. `prod-harden.sh`; von außen gelingt die Anmeldung mit Schlüssel, `root` scheitert, HTTPS antwortet noch.
-  7. Die `EXIT`-Falle löscht Server und Schlüssel, auch nach einem Fehlschlag.
-- `server-smoke.yml` (neu): nur von Hand, Eingabe `version`, Umgebung `server-smoke`. Er ersetzt den Handlauf von `ops-smoke.sh release` in `plan-release-v1.0.0` Phasen 1 und 3.
+  7. Die `EXIT`-Falle entfernt Container und Kopie, auch nach einem Fehlschlag. Die letzte Zeile nennt `server-vm: ok <Version>`.
+- Versionen vor v0.20.0 kennen `PROXY_ACME_CA` nicht; das Skript weist sie mit einem Satz ab.
 
 ### Acceptance criteria
 
-- [ ] Das jüngste Release besteht auf einem frischen Server, mit `HCLOUD_TOKEN` in der Umgebung: `./scripts/server-smoke.sh "$(gh release view --json tagName -q .tagName)"`
-- [ ] Skript und Workflow bestehen ihre Prüfungen: `test -f .github/workflows/server-smoke.yml && make check-scripts check-ci`
+- [ ] Der Proxy nutzt die eigene CA nur, wenn sie gesetzt ist: `cd reverse-proxy && go test -count=1 -run '^TestPublicMode_EigeneCA$' -v ./caddyconf/ | grep -- '--- PASS: TestPublicMode_EigeneCA '`
+- [ ] Der Arbeitsstand besteht auf einem frischen Server: `make server-vm-test VERSION=lokal`
+- [ ] Skripte, Proxy und Compose-Dateien bestehen ihre Prüfungen: `make check-scripts check-ci check-repo`
 
 ## Phase 12: Externer Prüfer
 

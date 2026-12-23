@@ -121,8 +121,9 @@ Entschieden:
 
 Offen, die Empfehlung gilt bis zu Nicos Einspruch:
 
-1. **Laufzeit-DLLs von Microsoft.** Entschieden: Sie liegen in `jotti.exe`. Weitergeben darf sie nur, wer Visual Studio lizenziert nutzt; die kostenlose Community-Ausgabe genügt.
-   Nico nimmt ihre Lizenz vor v1.0.0 an. Updates der DLLs liefert jotti, nicht Windows Update.
+1. **Visual-C++-Laufzeit.** Entschieden: v1.0.0 liefert keine Dateien von Microsoft mit, `jotti.exe` installiert sie beim ersten Start (Phase 15).
+   Mitliefern verlangt eine Visual-Studio-Lizenz und einen Zusatz in den Nutzungsbedingungen. Die Fassung 2026 verlangt auch, Microsoft bei Klagen freizustellen.
+   Eine Lösung ohne Internet steht im Backlog.
 2. **Doppeldruck.** `GetOffeneDruckauftraege` sperrt nicht. Läuft nach dem Umstieg noch `jotti-relay.exe`, druckt jeder Bon doppelt.
    Die Konsole warnt; Leitfaden und Übernahme sagen es ausdrücklich.
 3. **Übernahme.** Windows-Runner fahren keine Linux-Container.
@@ -132,31 +133,39 @@ Offen, die Empfehlung gilt bis zu Nicos Einspruch:
 
 **Depends on**: none
 
-**Files**: `scripts/einzeldatei-assets.sh`, `scripts/einzeldatei-smoke.sh`, `scripts/setup-dev-tools.sh`, `.github/workflows/ci.yml`, `windows/einzeldatei/internal/layout/`
+**Files**: `windows/einzeldatei/internal/laufzeit/` (neu), `windows/einzeldatei/main.go`, `scripts/einzeldatei-assets.sh`, `scripts/einzeldatei-smoke.sh`, `.github/workflows/ci.yml`, `windows/einzeldatei/internal/layout/`
 
 ### Context
 
 - `scripts/einzeldatei-assets.sh — POSTGRES_ALLOWLIST`: `postgres.exe`, `initdb.exe` und `libpq.dll` importieren `VCRUNTIME140.dll`, `icuuc67.dll` auch `MSVCP140.dll`.
   Keine der beiden liegt in der Datei. Der Windows-Runner hat sie vorinstalliert, deshalb fällt der Fehler dort nicht auf.
 - In einer frischen Windows-11-VM endet `initdb.exe` mit `0xC0000135`, und `jotti.exe` legt keine Datenbank an.
-  Mit `vcruntime140.dll`, `vcruntime140_1.dll` und `msvcp140.dll` neben `postgres.exe` antwortet `/api/health` nach 7 Sekunden. Zwei der drei genügen nicht.
+  Nötig sind `vcruntime140.dll`, `vcruntime140_1.dll` und `msvcp140.dll`. Zwei der drei genügen nicht.
+- In derselben VM gemessen: Das Paket von Microsoft (18,9 MB) lädt in 2 s und installiert still in 2,3 s mit Code 0, ohne Neustart. Danach antwortet `/api/health` nach 11 s.
+  Ein zweiter Lauf endet mit 0, eine ältere Version über einer neueren mit 1638. `jotti.exe` läuft schon mit Administratorrechten, es kommt keine zweite UAC-Abfrage.
 - `.github/workflows/ci.yml — einzeldatei-windows`, Schritt „Switch on Defender realtime protection" mit `continue-on-error`.
 
 ### What to build
 
-- `scripts/einzeldatei-assets.sh` legt diese drei Laufzeit-DLLs (x64) neben `postgres.exe`.
-  Quelle ist das Microsoft-Paket `VC_redist.x64.exe` unter fester Versions-URL, gepinnt mit SHA-256. `cabextract` entpackt es in zwei Schritten: erst das Paket, dann das CAB der x64-Laufzeit.
-  `cabextract` ist neu: Das Skript prüft es wie `unzip`, `scripts/setup-dev-tools.sh` nennt es, die Bau-Jobs installieren es per `apt-get`.
-- Das Skript prüft danach mit `objdump -p` jede ausgelieferte EXE und DLL.
-  Jede importierte DLL liegt im Archiv oder steht auf einer kurzen Liste von Windows-System-DLLs; sonst bricht der Bau ab.
+- Neues Paket `windows/einzeldatei/internal/laufzeit`. Es läuft vor dem ersten Aufruf von `initdb.exe`:
+  - Liegen `vcruntime140.dll`, `vcruntime140_1.dll` und `msvcp140.dll` in `System32`, tut es nichts.
+  - Sonst nimmt es `VC_redist.x64.exe` neben `jotti.exe`, etwa vom USB-Stick, oder lädt es von `https://aka.ms/vc14/vc_redist.x64.exe`.
+  - Die Konsole nennt vorher Microsoft als Quelle, den Zweck und den Link zu den Lizenzbedingungen und wartet auf Enter.
+  - Es startet die Datei nur mit gültiger Authenticode-Signatur von `Microsoft Corporation`, geprüft mit `WinVerifyTrust`.
+  - Aufruf `/install /quiet /norestart`. Die Codes 0, 1638 (neuere Version vorhanden) und 3010 (Neustart empfohlen) gelten als Erfolg, wenn danach alle drei DLLs da sind.
+  - Bei jedem Fehler nennt die Konsole den Grund, den Download-Link und den Weg per USB-Stick. Der nächste Doppelklick versucht es erneut.
+- `scripts/einzeldatei-assets.sh` prüft mit `objdump -p` jede ausgelieferte EXE und DLL.
+  Jede importierte DLL liegt im Archiv, ist eine der drei Laufzeit-DLLs oder steht auf einer kurzen Liste von Windows-System-DLLs; sonst bricht der Bau ab.
+- Neuer Test `TestLaufzeit` mit den Fällen `vorhanden`, `datei_daneben`, `download`, `signatur_falsch`, `neuere_version`, `neustart`, `kein_internet`.
 - Die Lizenztexte aus dem EDB-ZIP (`server_license.txt`, `commandlinetools_3rd_party_licenses.txt`) und die der Go-Module und npm-Pakete kommen als `lizenzen\` in den Programmordner.
 - Der Defender-Schritt versucht `Update-MpSignature` bis zu dreimal.
   `messung.tsv` bekommt `defender_signatur_alter_tage` aus `Get-MpComputerStatus`; `auswerten` scheitert über 7 Tagen.
 
 ### Acceptance criteria
 
-- [ ] Der Bau besteht mit vollständigen Importen: `make build-einzeldatei-windows VERSION=v0.0.1-ci && unzip -l windows/einzeldatei/assets/files/postgres.zip | grep -ciE 'bin/(vcruntime140|vcruntime140_1|msvcp140)\.dll' | grep -x 3`
-- [ ] Die Importprüfung besteht mit den DLLs und nennt die fehlende ohne sie: `d="$(mktemp -d)" && unzip -q windows/einzeldatei/assets/files/postgres.zip -d "$d" && bash scripts/einzeldatei-assets.sh pruefe-importe "$d" && find "$d/bin" -iname vcruntime140.dll -delete && ! bash scripts/einzeldatei-assets.sh pruefe-importe "$d" 2>"$d/fehler" && grep -qi vcruntime140.dll "$d/fehler"`
+- [ ] Alle Fälle der Laufzeit-Installation bestehen: `cd windows/einzeldatei && go test -count=1 -run '^TestLaufzeit$' -v ./internal/laufzeit/ | grep -cE -- '--- PASS: TestLaufzeit/(vorhanden|datei_daneben|download|signatur_falsch|neuere_version|neustart|kein_internet) ' | grep -x 7`
+- [ ] Der Bau liefert keine Laufzeit-DLL mit: `make build-einzeldatei-windows VERSION=v0.0.1-ci && ! unzip -l windows/einzeldatei/assets/files/postgres.zip | grep -iE 'bin/(vcruntime140|vcruntime140_1|msvcp140)\.dll'`
+- [ ] Die Importprüfung besteht und nennt eine fehlende DLL: `d="$(mktemp -d)" && unzip -q windows/einzeldatei/assets/files/postgres.zip -d "$d" && bash scripts/einzeldatei-assets.sh pruefe-importe "$d" && find "$d/bin" -iname libpq.dll -delete && ! bash scripts/einzeldatei-assets.sh pruefe-importe "$d" 2>"$d/fehler" && grep -qi libpq.dll "$d/fehler"`
 - [ ] Shell-Skripte und Workflows bestehen ihre Prüfungen: `make check-scripts check-ci check-einzeldatei`
 - [ ] Runner grün mit `messung`, und die Messung nennt das Alter der Signaturen: `d="$(mktemp -d)" && gh run download "$id" -n einzeldatei-messung -D "$d" && grep -P '^defender_signatur_alter_tage\t[0-7]\r?$' "$d/messung.tsv"`
 
@@ -556,7 +565,7 @@ Prüfung:
 
 - [ ] Suite und Skripte bestehen ihre Gates: `make check-e2e check-scripts check-ci`
 - [ ] Die Spec besteht auf beiden Runnern, `id` wie bei „Runner grün": `gh run view "$id" --json jobs -q '.jobs[] | select(.name | startswith("einzeldatei-e2e")) | .conclusion' | grep -cx success | grep -x 2`
-- [ ] Der volle Weg läuft auf Windows 11 ohne Visual-C++-Laufzeit: `make windows-vm-test EXE=windows/einzeldatei/jotti.exe`
+- [ ] Der volle Weg läuft auf Windows 11 ohne Visual-C++-Laufzeit, `jotti.exe` installiert sie selbst: `make windows-vm-test EXE=windows/einzeldatei/jotti.exe`
 - [ ] Die Übernahme aus der neuesten 0.x-Version läuft auf Windows 11: `make windows-vm-test EXE=windows/einzeldatei/jotti.exe UMZUG="$(gh release view --json tagName -q .tagName)"`
 
 ## Phase 14: Docker-ZIP entfernen
@@ -616,11 +625,14 @@ Prüfung:
 - Der Leitfaden kennt für Windows sonst nur `jotti.exe`:
   - Installation: laden, doppelklicken, SmartScreen und UAC bestätigen, „jotti einrichten" anklicken.
     Ein Bild je Windows-Hinweis, mit dem Satz, warum dort „Unbekannter Herausgeber" steht. Die Prüfsumme steht daneben.
+  - Beim ersten Start holt `jotti.exe` eine Programmbibliothek von Microsoft; dafür braucht der Rechner einmal Internet.
+    Ohne Internet oder bei gesperrtem Download: `VC_redist.x64.exe` auf einem anderen Rechner laden, per USB-Stick neben `jotti.exe` legen, wieder doppelklicken.
+    Die Seite zeigt den Link zu Microsoft und die Meldung bei einem Fehler.
   - Startet die Datei gar nicht: nachsehen, ob Smart App Control an ist, was das Ausschalten bedeutet und wie es wieder angeht.
   - Der Anmelde-Code steht auf der Status-Seite; einen verlorenen Admin-Zugang stellt das Menü wieder her.
   - Update: neue Datei doppelklicken. Weg zurück: Menü „Backup zurückspielen", auch auf einem neuen Rechner vom USB-Stick.
   - `datenaufbewahrung.md` beschreibt den Menüpunkt „Daten sichern" statt des Befehls aus der Kurzanleitung.
-  - Fehlersuche: Ports, Firewall, Defender, Smart App Control, Protokolle unter `C:\ProgramData\jotti\logs`.
+  - Fehlersuche: Visual-C++-Laufzeit, Ports, Firewall, Defender, Smart App Control, Protokolle unter `C:\ProgramData\jotti\logs`.
 - Die Verfahrensdokumentation beschreibt im Systemüberblick beide Wege: `jotti.exe` auf dem Kassenrechner, Docker Compose auf einem Server.
 - Das Handbuch beschreibt im Betriebsteil Dienst, Datenverzeichnis, Rechte und Backups.
 - `docs/language.md` bekommt Einzeldatei und Übernahme mit Definition und zu vermeidenden Wörtern aus dem PRD.
