@@ -457,9 +457,9 @@ Zwei Browser-Kontexte im Viewport des Projekts, einer als `service`, einer als `
 
 ### Acceptance criteria
 
-- [ ] Der Proxy nutzt die eigene CA nur, wenn sie gesetzt ist: `cd reverse-proxy && go test -count=1 -run '^TestPublicMode_EigeneCA$' -v ./caddyconf/ | grep -- '--- PASS: TestPublicMode_EigeneCA '`
-- [ ] Der Arbeitsstand besteht auf einem frischen Server: `make server-vm-test VERSION=lokal`
-- [ ] Skripte, Proxy und Compose-Dateien bestehen ihre Prüfungen: `make check-scripts check-ci check-repo`
+- [x] Der Proxy nutzt die eigene CA nur, wenn sie gesetzt ist: `cd reverse-proxy && go test -count=1 -run '^TestPublicMode_EigeneCA$' -v ./caddyconf/ | grep -- '--- PASS: TestPublicMode_EigeneCA '`
+- [x] Der Arbeitsstand besteht auf einem frischen Server: `make server-vm-test VERSION=lokal`
+- [x] Skripte, Proxy und Compose-Dateien bestehen ihre Prüfungen: `make check-scripts check-ci check-repo`
 
 ## Phase 12: Externer Prüfer
 
