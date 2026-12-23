@@ -11,8 +11,8 @@
 # and install.json for `einzeldatei-smoke.sh uebernahme`. The .env stays out: jotti.exe takes no
 # secret from it.
 #
-# Needs free ports 80, 443 and 8484, gh and Docker, and refuses beside an existing installation: it
-# removes the containers and volumes of the Compose project at the end.
+# Needs gh and Docker. Publishes no port. Refuses beside an existing installation: it removes the
+# containers and volumes of the Compose project at the end.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -36,7 +36,7 @@ versionen() {
 }
 
 compose() {
-  docker compose -f "$WORK/zip/docker-compose.yml" "$@"
+  docker compose -f "$WORK/zip/docker-compose.yml" -f "$WORK/ohne-ports.yml" "$@"
 }
 
 cleanup() {
@@ -66,6 +66,7 @@ quelle() {
   if [[ "$file" != "$WORK/zip/docker-compose.yml" ]]; then
     mv "$file" "$WORK/zip/docker-compose.yml"
   fi
+  printf 'services:\n  reverse-proxy:\n    ports: !reset []\n' >"$WORK/ohne-ports.yml"
 
   export POSTGRES_USER=admin POSTGRES_PASSWORD JWT_SECRET RELAY_AUTH_TOKEN
   POSTGRES_PASSWORD="$(openssl rand -hex 24)"
