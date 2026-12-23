@@ -4,20 +4,18 @@ import FaqAccordion from './FaqAccordion.tsx'
 
 <section
   id="faq"
-  class="border-y border-card-border bg-surface-alt py-16 sm:py-24"
+  class="mx-auto max-w-[820px] px-6 py-16 sm:py-24"
 >
-  <div class="mx-auto max-w-[820px] px-6">
-    <div class="reveal text-center">
-      <p class="eyebrow">FAQ</p>
-      <h2
-        class="font-brand mt-3 text-[length:var(--fs-h2)] leading-[1.06] font-bold tracking-[-0.025em]"
-      >
-        Häufige Fragen
-      </h2>
-    </div>
+  <div class="reveal text-center">
+    <p class="eyebrow">FAQ</p>
+    <h2
+      class="font-brand mt-3 text-[length:var(--fs-h2)] leading-[1.06] font-bold tracking-[-0.025em]"
+    >
+      Häufige Fragen
+    </h2>
+  </div>
 
-    <div class="reveal">
-      <FaqAccordion client:visible />
-    </div>
+  <div class="reveal">
+    <FaqAccordion client:visible />
   </div>
 </section>

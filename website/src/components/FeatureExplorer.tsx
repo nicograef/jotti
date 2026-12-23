@@ -177,7 +177,7 @@ export default function FeatureExplorer() {
               <span className="font-brand mt-[13px] text-[16.5px] font-semibold">
                 {feature.title}
               </span>
-              <span className="mt-[3px] text-[13px] text-muted">
+              <span className="mt-[3px] text-[15px] text-muted">
                 {feature.short}
               </span>
             </button>
@@ -216,7 +216,7 @@ export default function FeatureExplorer() {
           {activeFeature.points.map((point) => (
             <li
               key={point}
-              className="flex items-center gap-2.5 text-[14.5px] font-medium"
+              className="flex items-center gap-2.5 text-[15px] font-medium"
             >
               <span
                 className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-lg text-brand"

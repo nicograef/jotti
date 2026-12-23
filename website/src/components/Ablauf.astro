@@ -1,4 +1,5 @@
 ---
+import Bon from './Bon.astro'
 import { Settings2, Smartphone, Euro, FileCheck } from '@lucide/astro'
 
 // accent färbt das Icon (Non-Text, 3:1 genügt), labelColor den kleinen
@@ -70,15 +71,25 @@ const schritte = [
             <Icon size={26} />
           </span>
           <p
-            class="font-brand mt-[18px] text-[13px] font-bold tracking-[0.04em]"
+            class="font-brand mt-[18px] text-[15px] font-bold tracking-[0.04em]"
             style={{ color: labelColor }}
           >
             {label}
           </p>
           <h3 class="font-brand mt-[5px] text-[19px] font-semibold">{titel}</h3>
-          <p class="mt-[7px] text-[14.5px] leading-[1.55] text-muted">{text}</p>
+          <p class="mt-[7px] text-[15px] leading-[1.55] text-muted">{text}</p>
         </li>
       ))
     }
   </ol>
+
+  <div class="reveal mt-14">
+    <div class="flex flex-wrap items-start justify-center gap-x-10 gap-y-6">
+      <Bon station="Küche" />
+      <Bon station="Theke" />
+    </div>
+    <p class="mt-6 text-center text-[17px] font-semibold">
+      Jede Station druckt nur, was sie ausgibt.
+    </p>
+  </div>
 </section>

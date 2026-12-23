@@ -17,7 +17,7 @@ const fremdkosten = [
     accent: 'var(--sp-blue)',
     titel: 'TSE von fiskaly',
     preis: 'rund 13 €/Monat',
-    text: 'Gesetzlich vorgeschrieben, den Vertrag schließt ihr direkt mit fiskaly. Der Betrag ist eine Orientierung: Nettopreis eines Wiederverkäufers je Kasse, Stand 7. September 2026. fiskaly veröffentlicht keinen Preis. Fragt vor dem Vertrag nach Mindestlaufzeit und Mindestabnahme.',
+    text: 'Gesetzlich vorgeschriebene Signatur, den Vertrag schließt ihr direkt mit fiskaly. Der Betrag ist eine Orientierung: Nettopreis eines Wiederverkäufers je Kasse, Stand 7. September 2026. fiskaly veröffentlicht keinen Preis. Fragt vor dem Vertrag nach Mindestlaufzeit und Mindestabnahme.',
   },
   {
     Icon: Printer,
@@ -42,11 +42,11 @@ const fremdkosten = [
 >
   <div class="mx-auto max-w-6xl px-6">
     <div class="reveal mx-auto max-w-[680px] text-center">
-      <p class="eyebrow">Preis</p>
+      <p class="eyebrow">Kosten</p>
       <h2
         class="font-brand mt-3 text-[length:var(--fs-h2)] leading-[1.06] font-bold tracking-[-0.025em]"
       >
-        Kostenlos. Punkt.
+        Was kostet das?
       </h2>
       <p class="mx-auto mt-4 max-w-[34em] text-[1.0625rem] leading-relaxed text-muted">
         Keine Lizenzgebühr und kein Abo für jotti. Bezahlen müsst ihr nur, was
@@ -77,7 +77,7 @@ const fremdkosten = [
         <ul class="mt-5 grid gap-x-[18px] gap-y-[11px] sm:grid-cols-2">
           {
             leistungen.map((punkt) => (
-              <li class="flex items-center gap-[9px] text-[14.5px]">
+              <li class="flex items-center gap-[9px] text-[15px]">
                 <span
                   class="shrink-0 text-[var(--sp-green)]"
                   aria-hidden="true"
@@ -100,7 +100,7 @@ const fremdkosten = [
 
       <div class="rounded-[22px] border border-card-border bg-card p-[28px]">
         <p class="font-brand text-[16px] font-semibold">Was kommt dazu?</p>
-        <p class="mt-2 mb-[18px] text-[13.5px] leading-[1.5] text-muted">
+        <p class="mt-2 mb-[18px] text-[15px] leading-[1.5] text-muted">
           Diese Kosten zahlt ihr nicht an jotti, sondern an andere
           Anbieter.
         </p>
@@ -117,12 +117,12 @@ const fremdkosten = [
                 </span>
                 <div class="min-w-0 flex-1">
                   <div class="flex items-baseline justify-between gap-3">
-                    <span class="text-[14px] font-semibold">{titel}</span>
-                    <span class="text-[13px] font-bold whitespace-nowrap text-brand">
+                    <span class="text-[15px] font-semibold">{titel}</span>
+                    <span class="text-[15px] font-bold whitespace-nowrap text-brand">
                       {preis}
                     </span>
                   </div>
-                  <p class="mt-0.5 text-[12.5px] leading-[1.45] text-muted">
+                  <p class="mt-0.5 text-[15px] leading-[1.45] text-muted">
                     {text}
                   </p>
                 </div>

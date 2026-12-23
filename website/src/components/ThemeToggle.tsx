@@ -53,7 +53,7 @@ export default function ThemeToggle() {
       type="button"
       onClick={toggle}
       aria-label={theme === null ? 'Design wechseln' : label}
-      className="flex h-10 w-10 items-center justify-center rounded-xl border border-card-border bg-card text-foreground transition-colors hover:border-brand hover:text-brand"
+      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-card-border bg-card text-foreground transition-colors hover:border-brand hover:text-brand"
     >
       {theme === 'dark' ? (
         <Sun size={19} aria-hidden="true" />

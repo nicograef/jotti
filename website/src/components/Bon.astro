@@ -1,0 +1,28 @@
+---
+import kueche from '../../../backend/api/druck/bondruck/application/escpos/testdata/website-kueche.txt?raw'
+import theke from '../../../backend/api/druck/bondruck/application/escpos/testdata/website-theke.txt?raw'
+
+// Die Textraster schreibt TestBons_Textraster aus dem echten Formatierer.
+// Je Zeile drei Markierungen (F fett, H doppelt hoch, frei), dann bis zu 42 Zeichen.
+
+interface Props {
+  station: 'Küche' | 'Theke'
+}
+
+const { station } = Astro.props
+
+const zeilen = (station === 'Küche' ? kueche : theke)
+  .replace(/\s*\[Schnitt\]\s*$/, '')
+  .split('\n')
+---
+
+<figure>
+  <figcaption class="font-brand mb-2 text-center text-[17px] font-semibold">
+    {station}
+  </figcaption>
+  <div class="bon">
+    <pre>{zeilen.map((zeile) => (
+      <span class:list={['bon-zeile', { 'bon-fett': zeile[0] === 'F', 'bon-hoch': zeile[1] === 'H' }]}>{zeile.slice(3) || ' '}</span>
+    ))}</pre>
+  </div>
+</figure>
