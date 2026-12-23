@@ -43,8 +43,7 @@ POSTGRES_ALLOWLIST=(
   'share/extension/plpgsql*'
   'share/locale/de/LC_MESSAGES/initdb-*' 'share/locale/de/LC_MESSAGES/pg_ctl-*'
   'share/locale/de/LC_MESSAGES/pg_dump-*' 'share/locale/de/LC_MESSAGES/libpq5-*'
-  'share/locale/de/LC_MESSAGES/postgres-*' 'share/locale/de/LC_MESSAGES/pg_restore-*'
-  'share/locale/de/LC_MESSAGES/psql-*'
+  'share/locale/de/LC_MESSAGES/postgres-*' 'share/locale/de/LC_MESSAGES/psql-*'
 )
 
 # The DLLs jotti.exe installs with Microsoft's package (windows/einzeldatei/internal/laufzeit).

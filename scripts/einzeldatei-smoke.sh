@@ -5,6 +5,7 @@
 #   bash scripts/einzeldatei-smoke.sh messung <jotti.exe> <tsv>
 #   bash scripts/einzeldatei-smoke.sh lan <jotti.exe>
 #   bash scripts/einzeldatei-smoke.sh dienst <jotti.exe>
+#   bash scripts/einzeldatei-smoke.sh betrieb <old.exe> <new.exe> <broken.exe>
 #   bash scripts/einzeldatei-smoke.sh laufzeit <jotti.exe>
 #   bash scripts/einzeldatei-smoke.sh auswerten <tsv>
 #
@@ -21,8 +22,13 @@
 #              firewall rule exists. Set ACMEDNS_BASE_URL=http://127.0.0.1:9 when jotti is set up,
 #              so the status page names the LAN IP.
 #   dienst     requires a running service whose admin has no password yet. Checks the one-time code
-#              on the status page, a sale, the password reset in the menu, the restart of a killed
-#              Postgres, the service configuration, that no secret reached a log, and the stop.
+#              on the status page, a sale, a Bon on port 9100, the password reset in the menu, the
+#              restart of a killed Postgres and of a killed service, the service configuration, that
+#              no secret reached a log, and the stop.
+#   betrieb    sets an existing installation aside, then walks a club's years: setup over planted
+#              secrets, update, refused downgrade, failed update, restore, backup to a folder,
+#              removal, restore on a "new" computer, a .sql of v0.19.1, repair. After every step the
+#              bookings are compared. <broken.exe> carries a migration that fails.
 #   laufzeit   requires a host without the service and the Visual C++ runtime, then sets jotti up
 #              and answers the file's prompt: it downloads Microsoft's package, checks its
 #              signature and installs it. Data of an earlier run must survive.
@@ -49,7 +55,7 @@ STATUS_PAGE=http://127.0.0.1:8484/
 MENU='Enter allein schliesst nur dieses Fenster'
 
 usage() {
-  fatal "Usage: $0 messung <jotti.exe> <tsv> | lan <jotti.exe> | dienst <jotti.exe> | laufzeit <jotti.exe> | auswerten <tsv>"
+  fatal "Usage: $0 messung <jotti.exe> <tsv> | lan <jotti.exe> | dienst <jotti.exe> | betrieb <old.exe> <new.exe> <broken.exe> | laufzeit <jotti.exe> | auswerten <tsv>"
 }
 
 # now_s prints the wall clock in seconds with milliseconds.
@@ -155,10 +161,10 @@ console_expect() {
   CONSOLE_LINE=$((CONSOLE_LINE + ${line%%:*}))
 }
 
-# console_close — waits for the menu, sends Enter and requires exit 0.
+# console_close [STATUS TEXT] — waits for TEXT, default the menu, sends Enter and requires exit STATUS, default 0.
 console_close() {
-  local status=0 started
-  console_expect "$MENU"
+  local want="${1:-0}" status=0 started
+  console_expect "${2:-$MENU}"
   console_say ''
   started="$(now_s)"
   while kill -0 "$CONSOLE_PID" 2>/dev/null; do
@@ -167,7 +173,7 @@ console_close() {
   done
   wait "$CONSOLE_PID" || status=$?
   touch "$WORK/end"
-  [[ "$status" -eq 0 ]] || fail "The console exited with $status after Enter."
+  [[ "$status" -eq "$want" ]] || fail "The console exited with $status after Enter, expected $want."
 }
 
 # wait_served STARTED — waits until jotti serves; sets SERVED_S to the seconds since STARTED.
@@ -272,17 +278,16 @@ field() {
 # set_password CODE PASSWORD — redeems a one-time code of the admin and logs in; sets TOKEN.
 set_password() {
   api auth/set-password "$(printf '{"username":"admin","password":"%s","onetimePassword":"%s"}' "$2" "$1")"
-  api auth/login "$(printf '{"username":"admin","password":"%s"}' "$2")"
-  TOKEN="$(field token)"
-  [[ -n "$TOKEN" ]] || fail "login: no token in the response."
+  login "$2"
 }
 
-# sale TOKEN — one Direktverkauf, as step_sale of ops-smoke.sh.
+# sale TOKEN [NAME] — one Direktverkauf, as step_sale of ops-smoke.sh; with NAME a further one of a
+# product of that name in the open Kassensitzung.
 sale() {
   local produkt variante verkauf
   api admin/update-betreiber '{"vereinsname":"Smoke-Verein","strasse":"Testweg 1","plz":"12345","ort":"Teststadt"}' "$1"
-  api admin/kassensitzung-eroeffnen '{"bezeichnung":"smoke","betragCents":0}' "$1"
-  api admin/create-produkt '{"name":"Smoke-Produkt","kategorie":"sonstiges","steuersatz":"regel"}' "$1"
+  [[ -n "${2:-}" ]] || api admin/kassensitzung-eroeffnen '{"bezeichnung":"smoke","betragCents":0}' "$1"
+  api admin/create-produkt "$(printf '{"name":"Smoke-Produkt%s","kategorie":"sonstiges","steuersatz":"regel"}' "${2:+-$2}")" "$1"
   produkt="$(field id)"
   api admin/create-variante "$(printf '{"produktId":%s,"name":"Standard","preisCents":250}' "$produkt")" "$1"
   variante="$(field id)"
@@ -293,18 +298,51 @@ sale() {
 
 # no_secret_logged SECRET WHAT — requires that SECRET is in no log file and no Windows event.
 no_secret_logged() {
-  if grep -rqF -- "$1" "$(data_dir)/logs"; then
-    fail "$2 is in a log file."
-  fi
+  local found=0
+  grep -rqF -- "$1" "$(data_dir)/logs" || found=$?
+  [[ "$found" -ne 0 ]] || fail "$2 is in a log file."
+  [[ "$found" -eq 1 ]] || fail "The log files are not readable."
   # shellcheck disable=SC2016 # PowerShell variables
   SECRET="$1" timeout "$TIMEOUT" powershell -NoProfile -Command '
     $e = Get-WinEvent -FilterHashtable @{ LogName = "Application", "System"; StartTime = (Get-Date).AddHours(-1) } -ErrorAction SilentlyContinue
+    if (-not $e) { exit 2 }
     if ($e | Where-Object { $_.ToXml().Contains($env:SECRET) }) { exit 1 }' \
     || fail "$2 is in the Windows event log, or the log was not readable within ${TIMEOUT}s."
 }
 
+# firewall_names PROGRAM requires that the firewall rule opens exactly PROGRAM.
+firewall_names() {
+  netsh advfirewall firewall show rule name=jotti-einzeldatei verbose | grep -iqF -- "$1" \
+    || fail "The firewall rule does not name $1."
+}
+
+# service_pid prints the process ID of the service, 0 while it is stopped.
+service_pid() {
+  sc.exe queryex jotti | awk '/PID/ { sub(/\r$/, ""); print $3 }'
+}
+
+# print_testbon TOKEN — a listener on port 9100 stands in for the printer and must get a Bon.
+print_testbon() {
+  local out listener status=0
+  out="$(mktemp)"
+  # shellcheck disable=SC2016 # PowerShell variables
+  BON="$(cygpath -w "$out")" timeout "$TIMEOUT" powershell -NoProfile -Command '
+    $l = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 9100); $l.Start()
+    $a = $l.AcceptTcpClientAsync(); if (-not $a.Wait(60000)) { exit 1 }
+    $s = $a.Result.GetStream(); $s.ReadTimeout = 20000; $m = [IO.MemoryStream]::new(); $b = [byte[]]::new(4096)
+    try { while (($n = $s.Read($b, 0, 4096)) -gt 0) { $m.Write($b, 0, $n) } } catch { }
+    [IO.File]::WriteAllBytes($env:BON, $m.ToArray())' &
+  listener=$!
+  sleep 3 # PowerShell needs a moment until it listens; the relay repeats a missed Bon
+  api admin/update-druckstationen '{"kategorie":"sonstiges","druckerIp":"127.0.0.1","bonmodus":"pro_position"}' "$1"
+  api admin/testbon-drucken '{"kategorie":"sonstiges"}' "$1"
+  wait "$listener" || status=$?
+  [[ "$status" -eq 0 && "$(wc -c <"$out")" -gt 50 ]] || fail "The relay printed no Bon on port 9100."
+  info "The relay printed a Bon of $(wc -c <"$out" | tr -d '[:space:]') bytes."
+}
+
 mode_dienst() {
-  local exe="$1" code password second page binary started postmaster timeout
+  local exe="$1" code password second page binary started postmaster timeout pid
   password="Smoke-$RANDOM-$RANDOM!"
   [[ "$(service_state)" == RUNNING ]] || fail "The service is not running without a console: $(service_state)"
   healthy || fail "jotti does not answer without a console."
@@ -322,6 +360,7 @@ mode_dienst() {
 
   sale "$TOKEN"
   info "Direktverkauf booked."
+  print_testbon "$TOKEN"
 
   console_open "$exe"
   console_expect "$MENU"
@@ -349,8 +388,7 @@ mode_dienst() {
 
   binary="$(sc.exe qc jotti | tr -d '\r' | sed -nE 's/.*BINARY_PATH_NAME *: "?([^"]*\.exe).*/\1/p')"
   [[ -n "$binary" ]] || fail "The service names no program."
-  netsh advfirewall firewall show rule name=jotti-einzeldatei verbose | grep -iqF -- "$binary" \
-    || fail "The firewall rule does not name $binary."
+  firewall_names "$binary"
   # The service control manager keeps the value there; 0x2bf20 is 180000.
   timeout="$(reg.exe query 'HKLM\SYSTEM\CurrentControlSet\Services\jotti' //v PreshutdownTimeout 2>&1 | tr -d '\r')" || true
   if ! grep -qE 'REG_DWORD +0x2bf20$' <<<"$timeout"; then
@@ -360,7 +398,210 @@ mode_dienst() {
   fi
   info "Firewall rule and service name $binary."
 
+  pid="$(service_pid)"
+  taskkill //F //PID "$pid" >/dev/null
+  started="$(now_s)"
+  until [[ "$(service_pid)" != "$pid" && "$(service_state)" == RUNNING ]] && healthy; do
+    ! expired "$started" 60 || fail "The service is not back 60s after its process was killed."
+    sleep 0.5
+  done
+  info "The service is back $(since_s "$started")s after its process was killed."
+
   stop_jotti "$exe"
+}
+
+# bookings TOKEN prints every Direktverkauf the database holds.
+bookings() {
+  api service/get-direktverkauf-historie '{}' "$1"
+  grep -q '"verkaufId"' <<<"$BODY" || fail "The history holds no booking."
+  printf '%s\n' "$BODY"
+}
+
+# login PASSWORD sets TOKEN for the admin.
+login() {
+  api auth/login "$(printf '{"username":"admin","password":"%s"}' "$1")"
+  TOKEN="$(field token)"
+  [[ -n "$TOKEN" ]] || fail "login: no token in the response."
+}
+
+# state_is VERSION BOOKINGS WHEN — requires that VERSION serves exactly BOOKINGS (for the admin with
+# $PASSWORD), that the firewall opens its program, and that pgdata belongs to the service.
+state_is() {
+  local version="$1" owner got
+  wait_healthy "$3"
+  curl -kfsS --max-time 10 "$API/health" | grep -qF "\"$version\"" || fail "$3: health does not name $version."
+  login "$PASSWORD"
+  got="$(bookings "$TOKEN")" || exit 1
+  [[ "$got" == "$2" ]] || fail "$3: the bookings differ. Expected: $2. Got: $got"
+  firewall_names "$(cygpath -w "$(cygpath -F 38)/jotti/$version/jotti.exe")"
+  # shellcheck disable=SC2016 # PowerShell variables
+  owner="$(DIR="$(cygpath -w "$(data_dir)/pgdata")" timeout "$TIMEOUT" powershell -NoProfile -Command '(Get-Acl -LiteralPath $env:DIR).Owner' | tr -d '\r')"
+  [[ "$owner" == 'NT SERVICE\jotti' ]] || fail "$3: pgdata belongs to $owner, so the next setup would refuse it."
+  info "$3: $version runs with the expected bookings."
+}
+
+wait_healthy() {
+  local started
+  started="$(now_s)"
+  until healthy; do
+    ! expired "$started" 30 || fail "$1: jotti does not answer."
+    sleep 0.5
+  done
+}
+
+# refused EXE TEXT — requires that EXE says TEXT and ends with exit 1.
+refused() {
+  console_open "$1"
+  console_expect "$2"
+  console_close 1 'Enter schliesst dieses Fenster'
+}
+
+# setup_fresh EXE — sets jotti up on an empty data folder and gives the admin $PASSWORD.
+setup_fresh() {
+  local code
+  console_open "$1"
+  console_expect 'jotti wird eingerichtet'
+  wait_served "$(now_s)"
+  console_close
+  code="$(curl -fsS --max-time 20 "$STATUS_PAGE" | sed -nE 's/.*class="code">([0-9]{6})<.*/\1/p')"
+  [[ -n "$code" ]] || fail "The status page shows no one-time code."
+  set_password "$code" "$PASSWORD"
+}
+
+# restore EXE FILE — menu item 3 with FILE, a Windows path or the name of a file in backups.
+restore() {
+  local choice="$2"
+  console_open "$1"
+  console_expect "$MENU"
+  console_say 3
+  console_expect 'Zahl oder Pfad einer eigenen Datei'
+  if [[ "$choice" != *\\* ]]; then
+    choice="$(sed -nE "s/^  ([0-9]+)  $2.*/\1/p" "$WORK/console.log" | tail -n1)"
+    [[ -n "$choice" ]] || fail "The menu does not list $2."
+  fi
+  console_say "$choice"
+  console_expect 'Jetzt zurueckspielen?'
+  console_say j
+  console_expect 'Das Backup ist zurueckgespielt'
+  console_close
+}
+
+# removed EXE — menu item 4; only the data folder may be left.
+removed() {
+  console_open "$1"
+  console_expect "$MENU"
+  console_say 4
+  console_expect 'jotti von diesem Rechner entfernen?'
+  console_say j
+  console_expect 'jotti ist entfernt'
+  console_close 0 'Enter allein schliesst dieses Fenster'
+  [[ -z "$(service_state)" ]] || fail "The service still exists after the removal."
+  [[ -z "$(ls -A "$(cygpath -F 38)/jotti" 2>/dev/null)" ]] || fail "Program files are left after the removal."
+  ! netsh advfirewall firewall show rule name=jotti-einzeldatei >/dev/null || fail "The firewall rule is left after the removal."
+  [[ -d "$(data_dir)" ]] || fail "The removal deleted the data folder."
+}
+
+mode_betrieb() {
+  local old="$1" new="$2" broken="$3" data first dump stick backup set_aside
+  local v_old=v0.0.1-ci v_new=v0.0.2-ci v_broken=v0.0.3-ci
+  data="$(data_dir)"
+  PASSWORD="Smoke-$RANDOM-$RANDOM!"
+  if [[ -n "$(service_state)" ]]; then
+    removed "$old"
+    info "Menu item 4 removed the installation and kept the data."
+  fi
+  [[ ! -e "$data" ]] || mv "$data" "$data-vorher"
+
+  # Another user prepared the folder: its secrets must not become ours.
+  mkdir "$data"
+  printf 'JWT_SECRET=untergeschoben\n' >"$data/.env"
+  icacls "$(cygpath -w "$data")" //setowner '*S-1-5-32-544' //T >/dev/null
+  setup_fresh "$old"
+  ! grep -q untergeschoben "$data/.env" || fail "The setup adopted a planted .env."
+  set_aside="$(find "$data" -maxdepth 1 -name '.env-vorgefunden-*')"
+  [[ -n "$set_aside" ]] || fail "The planted .env is gone instead of renamed."
+  sale "$TOKEN"
+  first="$(bookings "$TOKEN")" || exit 1
+  state_is "$v_old" "$first" "Setup"
+
+  # A second double-click while the first window is open.
+  console_open "$old"
+  console_expect "$MENU"
+  # The || true keeps the exit code 1 of the refused window from ending the script.
+  { timeout "$TIMEOUT" "$old" </dev/null || true; } | grep -q 'schon in einem anderen Fenster offen' || fail "A second window opened a second console."
+  console_say ''
+  wait "$CONSOLE_PID" || fail "The first window did not survive the second."
+  touch "$WORK/end"
+
+  console_open "$new"
+  console_expect "Jetzt auf $v_new aktualisieren?"
+  console_say j
+  console_expect "jotti ist jetzt auf Version $v_new"
+  console_close
+  state_is "$v_new" "$first" "Update"
+  dump="$(find "$data/backups" -name "jotti-*-$v_old.dump")"
+  [[ -s "$dump" ]] || fail "The update left no backup."
+
+  refused "$old" 'Start verweigert'
+  state_is "$v_new" "$first" "Refused old version"
+
+  console_open "$broken"
+  console_expect "Jetzt auf $v_broken aktualisieren?"
+  console_say j
+  console_expect "jotti $v_new laeuft wieder mit allen Daten"
+  console_close 1 'Enter schliesst dieses Fenster'
+  state_is "$v_new" "$first" "Failed update"
+  [[ -n "$(find "$data" -maxdepth 1 -name 'pgdata-verworfen-*')" ]] || fail "The database of the failed update is gone."
+
+  sale "$TOKEN" zweites
+  [[ "$(bookings "$TOKEN")" != "$first" ]] || fail "The second sale is not in the history."
+  restore "$new" "$(basename "$dump")"
+  state_is "$v_old" "$first" "Restore"
+  console_open "$old"
+  console_close
+  info "A double-click after the restore shows the menu."
+
+  # The data folder of a club's USB stick: with a blank and an umlaut.
+  stick="$(mktemp -d)/Süd Stick"
+  mkdir "$stick"
+  head -c 2000 "$dump" >"$stick/halb.dump"
+  console_open "$old"
+  console_expect "$MENU"
+  console_say 3
+  console_expect 'Zahl oder Pfad einer eigenen Datei'
+  console_say "$(cygpath -w "$stick/halb.dump")"
+  console_expect 'laesst sich nicht einspielen'
+  console_expect "$MENU"
+  console_say 5
+  console_expect 'In welchen Ordner?'
+  console_say "$(cygpath -w "$stick")"
+  console_expect 'Gesichert: '
+  console_close
+  backup="$(find "$stick" -name "jotti-*-$v_old.dump")"
+  [[ -s "$backup" ]] || fail "Menu item 5 left no backup in the folder."
+  state_is "$v_old" "$first" "Refused half backup"
+
+  removed "$old"
+  mv "$data" "$data-alter-rechner"
+  setup_fresh "$old"
+  restore "$old" "$(cygpath -w "$backup")"
+  state_is "$v_old" "$first" "Restore on a new computer"
+
+  restore "$old" "$(cygpath -w "$SCRIPT_DIR/../windows/einzeldatei/testdata/jotti-v0.19.1.sql")"
+  PASSWORD='Smoke-v0.19.1!'
+  login "$PASSWORD"
+  first="$(bookings "$TOKEN")" || exit 1
+  [[ "$first" == *'"verkaufId":"0f1e2d3c-4b5a-4978-8695-a4b3c2d1e0f0"'*'"gesamtbetragCents":750'* ]] \
+    || fail "The booking of v0.19.1 is missing: $first"
+  state_is "$v_old" "$first" "Restore of v0.19.1"
+
+  stop_jotti "$old"
+  rm "$(cygpath -F 38)/jotti/$v_old/postgres/bin/psql.exe"
+  console_open "$old"
+  console_expect 'Sie wird repariert'
+  console_close
+  state_is "$v_old" "$first" "Repair"
+  stop_jotti "$old"
 }
 
 mode_laufzeit() {
@@ -425,6 +666,10 @@ case "$1" in
   dienst)
     [[ $# -eq 2 ]] || usage
     mode_dienst "$2"
+    ;;
+  betrieb)
+    [[ $# -eq 4 ]] || usage
+    mode_betrieb "$2" "$3" "$4"
     ;;
   laufzeit)
     [[ $# -eq 2 ]] || usage

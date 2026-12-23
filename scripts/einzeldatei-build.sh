@@ -7,6 +7,8 @@
 #
 # Environment:
 #   VERSION   version baked into the file, default dev
+#   KAPUTT    1 adds a migration that works and one that fails, for a -ci version only: the smoke mode
+#             betrieb needs an update that breaks halfway
 #
 # Caddy's service_windows.go registers Caddy at the service control manager from an init function, in
 # every process Windows starts as a service. A process has one such registration, so jotti's own handler
@@ -22,6 +24,7 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 VERSION="${VERSION:-dev}"
 OUTPUT="$(realpath -m "${1:-$PROJECT_ROOT/windows/einzeldatei/jotti.exe}")"
+mkdir -p "$(dirname "$OUTPUT")"
 CADDY=github.com/caddyserver/caddy/v2
 LEFT_OUT=service_windows.go
 
@@ -50,6 +53,16 @@ sed -E "/^[[:space:]]+\.\/resolver$/d; s|^([[:space:]]+)\./(.*)$|\1\"$PROJECT_RO
 printf '\nreplace %s => %s\n' "$CADDY" "\"$copy\"" >>"$build/go.work"
 if [[ -f "$PROJECT_ROOT/go.work.sum" ]]; then
   cp "$PROJECT_ROOT/go.work.sum" "$build/go.work.sum"
+fi
+
+broken=("$PROJECT_ROOT/windows/einzeldatei/assets/files/migrations/998_kaputt.up.sql"
+  "$PROJECT_ROOT/windows/einzeldatei/assets/files/migrations/999_kaputt.up.sql")
+rm -f "${broken[@]}"
+if [[ "${KAPUTT:-}" == 1 ]]; then
+  [[ "$VERSION" == *-ci ]] || fatal "KAPUTT=1 builds only a -ci version, not $VERSION."
+  trap 'rm -f "${broken[@]}"' EXIT
+  echo 'CREATE TABLE kaputt (id integer);' >"${broken[0]}"
+  echo 'SELECT fehlt FROM kaputt;' >"${broken[1]}"
 fi
 
 # -w drops 18 MB of debug information; the symbol table stays for the check below.
