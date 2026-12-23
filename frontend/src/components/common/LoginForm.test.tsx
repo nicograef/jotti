@@ -60,7 +60,7 @@ describe('LoginForm', () => {
         'Benutzername muss mindestens 3 Zeichen lang sein.',
       ),
     ).toBeInTheDocument()
-    expect(screen.getByText('Passwort muss mindestens 6 Zeichen lang sein.')).toBeInTheDocument()
+    expect(screen.getByText('Passwort ist erforderlich.')).toBeInTheDocument()
     expect(fake.bodies('auth/login')).toHaveLength(0)
   })
 

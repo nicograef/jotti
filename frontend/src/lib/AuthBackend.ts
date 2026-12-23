@@ -9,7 +9,7 @@ import {
 
 export const LoginSchema = z.object({
   username: UsernameSchema,
-  password: PasswordSchema,
+  password: z.string().trim().min(1, { error: 'Passwort ist erforderlich.' }),
 })
 const LoginResponseSchema = z.object({
   token: z.string().min(10),
