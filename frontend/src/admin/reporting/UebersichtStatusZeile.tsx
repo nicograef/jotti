@@ -53,7 +53,7 @@ function StatusZelle({
         >
           {titel}
         </span>
-        <span className="truncate text-xs text-muted-foreground">{text}</span>
+        <span className="text-xs text-muted-foreground">{text}</span>
       </div>
       {fehler && behebenHref && (
         <Button
