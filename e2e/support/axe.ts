@@ -22,11 +22,16 @@ export async function erwarteKeineAxeVerstoesse(
   { regeln, bereich }: { regeln: string[]; bereich?: string },
 ): Promise<void> {
   // Ein laufender Übergang, etwa beim Wechsel ins dunkle Design, zeigt
-  // Zwischenfarben. Endlose Animationen wie der Spinner zählen nicht.
+  // Zwischenfarben. Endlose Animationen wie der Spinner zählen nicht, und eine
+  // angehaltene würde nie fertig.
   await page.evaluate(async () => {
     const endlich = document
       .getAnimations()
-      .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+      .filter(
+        (a) =>
+          a.playState === 'running' &&
+          a.effect?.getComputedTiming().endTime !== Infinity,
+      )
     await Promise.allSettled(endlich.map((a) => a.finished))
   })
 

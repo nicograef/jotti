@@ -27,14 +27,26 @@ export async function erwarteKeinenHorizontalenUeberlauf(
 
 // Kein Behälter im Hauptbereich darf breiter werden als sein Platz: overflow-hidden
 // schneidet den Inhalt sonst ab, ohne dass die Seite selbst überläuft.
+// Nicht sichtbar für die Prüfung: links oder senkrecht Abgeschnittenes und alles,
+// was direkt in einem Behälter mit overflow-y: auto übersteht.
 async function erwarteKeinenAbgeschnittenenBehaelter(
   page: Page,
   screen: string,
 ): Promise<void> {
   const messung = await page.evaluate(() => {
     const elemente = [...document.querySelectorAll<HTMLElement>('main, main *')]
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- evaluate() serialises this callback into the page, so it cannot reach module scope
+    const traegtPseudoText = (el: HTMLElement) =>
+      [el, ...el.querySelectorAll('*')].some((knoten) =>
+        ['::before', '::after'].some(
+          (pseudo) =>
+            !['none', 'normal', '""'].includes(
+              getComputedStyle(knoten, pseudo).content,
+            ),
+        ),
+      )
     // scrollWidth zählt auch unsichtbare Tippflächen (::after) mit. Der Range
-    // misst nur, was wirklich im Behälter steht.
+    // misst nur, was wirklich im Behälter steht, aber keinen Pseudo-Text.
     // oxlint-disable-next-line unicorn/consistent-function-scoping -- evaluate() serialises this callback into the page, so it cannot reach module scope
     const inhaltRagtHinaus = (el: HTMLElement) => {
       const inhalt = document.createRange()
@@ -46,9 +58,15 @@ async function erwarteKeinenAbgeschnittenenBehaelter(
     const zuBreit = elemente.filter((el) => {
       // Inline-Elemente und SVG-Teile haben keine eigene Breite (clientWidth 0).
       if (el.clientWidth === 0 || el.scrollWidth <= el.clientWidth) return false
-      if (!inhaltRagtHinaus(el)) return false
+      if (!inhaltRagtHinaus(el) && !traegtPseudoText(el)) return false
       // Schmuck wie der Farbschein im Seitenkopf trägt keinen Inhalt.
-      if (el.ariaHidden === 'true' && el.textContent === '') return false
+      if (
+        el.ariaHidden === 'true' &&
+        el.textContent === '' &&
+        el.querySelector('svg, img') === null &&
+        !traegtPseudoText(el)
+      )
+        return false
       const { overflowX, textOverflow } = getComputedStyle(el)
       return !(
         overflowX === 'auto' ||
