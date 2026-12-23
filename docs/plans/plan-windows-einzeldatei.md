@@ -377,13 +377,13 @@ Prüfung:
 
 ### Acceptance criteria
 
-- [ ] Einzeldatei, Starter, Proxy und Backend bestehen ihre Gates: `make check-einzeldatei check-starter check-proxy check-backend`
-- [ ] Beide SDDL enthalten das Dienstkonto und schützen die Ordner: `cd windows/starter && go test -count=1 -run '^TestStateDirSDDL$' -v ./core/ | grep -- '--- PASS: TestStateDirSDDL '`
-- [ ] Die Rotation hält höchstens drei Dateien und schneidet bei 5 MB: `cd windows/einzeldatei && go test -count=1 -run '^TestLogfile_Rotation$' -v ./internal/logfile/ | grep -- '--- PASS: TestLogfile_Rotation '`
-- [ ] Ein fremder Host bekommt die Status-Seite nicht: `cd reverse-proxy && go test -count=1 -run '^TestStatusSeite_FremderHost$' -v ./lan/ | grep -- '--- PASS: TestStatusSeite_FremderHost '`
-- [ ] Ohne `AnmeldeCode` zeigt die Status-Seite keinen Code, mit ihm Code und Einrichtungslink: `cd reverse-proxy && go test -count=1 -run '^TestStatusSeite_AnmeldeCode$' -v ./lan/ | grep -- '--- PASS: TestStatusSeite_AnmeldeCode '`
-- [ ] Shell-Skripte und Workflows bestehen ihre Prüfungen: `make check-scripts check-ci`
-- [ ] Runner grün mit `messung`, `lan` und `dienst`
+- [x] Einzeldatei, Starter, Proxy und Backend bestehen ihre Gates: `make check-einzeldatei check-starter check-proxy check-backend`
+- [x] Beide SDDL enthalten das Dienstkonto und schützen die Ordner: `cd windows/starter && go test -count=1 -run '^TestStateDirSDDL$' -v ./core/ | grep -- '--- PASS: TestStateDirSDDL '`
+- [x] Die Rotation hält höchstens drei Dateien und schneidet bei 5 MB: `cd windows/einzeldatei && go test -count=1 -run '^TestLogfile_Rotation$' -v ./internal/logfile/ | grep -- '--- PASS: TestLogfile_Rotation '`
+- [x] Ein fremder Host bekommt die Status-Seite nicht: `cd reverse-proxy && go test -count=1 -run '^TestStatusSeite_FremderHost$' -v ./lan/ | grep -- '--- PASS: TestStatusSeite_FremderHost '`
+- [x] Ohne `AnmeldeCode` zeigt die Status-Seite keinen Code, mit ihm Code und Einrichtungslink: `cd reverse-proxy && go test -count=1 -run '^TestStatusSeite_AnmeldeCode$' -v ./lan/ | grep -- '--- PASS: TestStatusSeite_AnmeldeCode '`
+- [x] Shell-Skripte und Workflows bestehen ihre Prüfungen: `make check-scripts check-ci`
+- [x] Runner grün mit `messung`, `lan` und `dienst`
 
 ## Phase 11: Update, Backup, Zurückspielen und Entfernen
 
