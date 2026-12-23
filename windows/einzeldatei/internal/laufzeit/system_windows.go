@@ -34,9 +34,13 @@ func system32() (string, error) {
 	return windows.GetSystemDirectory()
 }
 
-// sperren öffnet path ohne Freigabe zum Schreiben, Löschen und Umbenennen und prüft die
-// Signatur über dieses Handle. Bis freigeben kann niemand die geprüfte Datei austauschen.
 func sperren(path string) (freigeben func(), err error) {
+	return Sperren(path, herausgeber)
+}
+
+// Sperren öffnet path ohne Freigabe zum Schreiben, Löschen und Umbenennen und prüft die
+// Signatur von herausgeber über dieses Handle. Bis freigeben kann niemand die geprüfte Datei austauschen.
+func Sperren(path, herausgeber string) (freigeben func(), err error) {
 	name, err := windows.UTF16PtrFromString(path)
 	if err != nil {
 		return nil, err
@@ -46,7 +50,7 @@ func sperren(path string) (freigeben func(), err error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := pruefeSignatur(name, datei); err != nil {
+	if err := pruefeSignatur(name, datei, herausgeber); err != nil {
 		_ = windows.CloseHandle(datei)
 		return nil, fmt.Errorf("%w: %w", errSignatur, err)
 	}
@@ -55,7 +59,7 @@ func sperren(path string) (freigeben func(), err error) {
 
 // pruefeSignatur verlangt eine gültige eingebettete Authenticode-Signatur von herausgeber.
 // Sperrlisten bleiben ungeprüft: Der Weg per USB-Stick muss ohne Internet gelingen.
-func pruefeSignatur(name *uint16, datei windows.Handle) error {
+func pruefeSignatur(name *uint16, datei windows.Handle, herausgeber string) error {
 	data := &windows.WinTrustData{
 		Size:             uint32(unsafe.Sizeof(windows.WinTrustData{})),
 		UIChoice:         windows.WTD_UI_NONE,

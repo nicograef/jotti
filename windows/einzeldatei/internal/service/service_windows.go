@@ -35,7 +35,7 @@ func Install(exePath string, env []string) error {
 
 	cfg := mgr.Config{
 		ServiceType:      windows.SERVICE_WIN32_OWN_PROCESS,
-		StartType:        mgr.StartManual,
+		StartType:        mgr.StartDisabled, // bis Start
 		ErrorControl:     mgr.ErrorNormal,
 		BinaryPathName:   syscall.EscapeArg(exePath) + " " + Argument,
 		ServiceStartName: konto,
@@ -73,17 +73,27 @@ func configure(s *mgr.Service, env []string) error {
 	return setEnvironment(env)
 }
 
-// RestartAfterCrash lässt Windows den Dienst nach einem Absturz bis zu dreimal je Stunde neu starten.
-// Ein Ende, das der Dienst selbst meldet, zählt nicht als Absturz.
-func RestartAfterCrash() error {
-	return mitDienst(func(s *mgr.Service) error {
-		return s.SetRecoveryActions([]mgr.RecoveryAction{
-			{Type: mgr.ServiceRestart, Delay: 5 * time.Second},
-			{Type: mgr.ServiceRestart, Delay: 30 * time.Second},
-			{Type: mgr.ServiceRestart, Delay: time.Minute},
-			{Type: mgr.NoAction},
-		}, uint32(time.Hour.Seconds()))
-	})
+// erlaube lässt den Dienst starten und Windows ihn nach einem Absturz bis zu dreimal je Stunde neu
+// starten. Ein Ende, das der Dienst selbst meldet, zählt nicht als Absturz.
+func erlaube(s *mgr.Service) error {
+	if err := setzeStartart(s, mgr.StartManual); err != nil {
+		return err
+	}
+	return s.SetRecoveryActions([]mgr.RecoveryAction{
+		{Type: mgr.ServiceRestart, Delay: 5 * time.Second},
+		{Type: mgr.ServiceRestart, Delay: 30 * time.Second},
+		{Type: mgr.ServiceRestart, Delay: time.Minute},
+		{Type: mgr.NoAction},
+	}, uint32(time.Hour.Seconds()))
+}
+
+func setzeStartart(s *mgr.Service, art uint32) error {
+	cfg, err := s.Config()
+	if err != nil {
+		return err
+	}
+	cfg.StartType = art
+	return s.UpdateConfig(cfg)
 }
 
 func setEnvironment(env []string) error {
@@ -118,6 +128,9 @@ func mitDienst(f func(s *mgr.Service) error) error {
 // Start startet den Dienst; ob jotti antwortet, sagt erst WaitHealthy.
 func Start() error {
 	return mitDienst(func(s *mgr.Service) error {
+		if err := erlaube(s); err != nil {
+			return err
+		}
 		err := s.Start()
 		if errors.Is(err, windows.ERROR_SERVICE_ALREADY_RUNNING) {
 			return nil
@@ -131,8 +144,9 @@ func Stop(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, stopTimeout)
 	defer cancel()
 	return mitDienst(func(s *mgr.Service) error {
-		// Wer den Dienst anhält, tauscht danach vielleicht Daten: Windows darf ihn dann nicht neu starten.
-		if err := s.ResetRecoveryActions(); err != nil {
+		// Wer den Dienst anhält, tauscht danach vielleicht Daten. Windows darf ihn dann nicht neu starten,
+		// auch nicht mit einem Neustart, der nach einem Absturz schon geplant ist.
+		if err := setzeStartart(s, mgr.StartDisabled); err != nil {
 			return err
 		}
 		// Ein Dienst, der schon stoppt, nimmt kein zweites Stop an.

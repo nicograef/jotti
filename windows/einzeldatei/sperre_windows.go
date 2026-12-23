@@ -13,9 +13,12 @@ func sperreKonsole() (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	_, err = windows.CreateMutex(nil, false, name)
+	sperre, err := windows.CreateMutex(nil, false, name)
 	switch {
-	case errors.Is(err, windows.ERROR_ALREADY_EXISTS), errors.Is(err, windows.ERROR_ACCESS_DENIED):
+	case errors.Is(err, windows.ERROR_ALREADY_EXISTS):
+		// Dieses Fenster bleibt bis Enter offen und hielte die Sperre sonst länger als das erste.
+		return false, windows.CloseHandle(sperre)
+	case errors.Is(err, windows.ERROR_ACCESS_DENIED):
 		return false, nil
 	case err != nil:
 		return false, err

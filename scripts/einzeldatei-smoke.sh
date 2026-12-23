@@ -313,8 +313,9 @@ no_secret_logged() {
 
 # firewall_names PROGRAM requires that the firewall rule opens exactly PROGRAM.
 firewall_names() {
-  netsh advfirewall firewall show rule name=jotti-einzeldatei verbose | grep -iqF -- "$1" \
-    || fail "The firewall rule does not name $1."
+  local program
+  program="$(netsh advfirewall firewall show rule name=jotti-einzeldatei verbose | tr -d '\r' | sed -nE 's/^Program: +//p')"
+  [[ "${program,,}" == "${1,,}" ]] || fail "The firewall rule names \"$program\", expected $1."
 }
 
 # service_pid prints the process ID of the service, 0 while it is stopped.
@@ -503,7 +504,7 @@ removed() {
 }
 
 mode_betrieb() {
-  local old="$1" new="$2" broken="$3" data first dump stick backup set_aside
+  local old="$1" new="$2" broken="$3" data first dump stick backup set_aside pg_dump before docker
   local v_old=v0.0.1-ci v_new=v0.0.2-ci v_broken=v0.0.3-ci
   data="$(data_dir)"
   PASSWORD="Smoke-$RANDOM-$RANDOM!"
@@ -554,6 +555,21 @@ mode_betrieb() {
   state_is "$v_new" "$first" "Failed update"
   [[ -n "$(find "$data" -maxdepth 1 -name 'pgdata-verworfen-*')" ]] || fail "The database of the failed update is gone."
 
+  # The size stays the same, so the setup keeps this pg_dump.exe and only the backup fails.
+  pg_dump="$(cygpath -F 38)/jotti/$v_broken/postgres/bin/pg_dump.exe"
+  tr '\0' 'x' <"$pg_dump" >"$pg_dump.junk"
+  mv "$pg_dump.junk" "$pg_dump"
+  before="$(find "$data" -maxdepth 2 \( -name 'pgdata-*' -o -name '*.dump*' \) | sort)"
+  console_open "$broken"
+  console_expect "Jetzt auf $v_broken aktualisieren?"
+  console_say j
+  console_expect 'ohne Backup keine Migration'
+  console_expect "jotti $v_new laeuft wieder mit allen Daten"
+  console_close 1 'Enter schliesst dieses Fenster'
+  state_is "$v_new" "$first" "Failed backup"
+  [[ "$(find "$data" -maxdepth 2 \( -name 'pgdata-*' -o -name '*.dump*' \) | sort)" == "$before" ]] \
+    || fail "The failed backup changed the databases or the backups."
+
   sale "$TOKEN" zweites
   [[ "$(bookings "$TOKEN")" != "$first" ]] || fail "The second sale is not in the history."
   restore "$new" "$(basename "$dump")"
@@ -565,7 +581,7 @@ mode_betrieb() {
   # The data folder of a club's USB stick: with a blank and an umlaut.
   stick="$(mktemp -d)/Süd Stick"
   mkdir "$stick"
-  head -c 2000 "$dump" >"$stick/halb.dump"
+  head -c "$(($(wc -c <"$dump") * 9 / 10))" "$dump" >"$stick/halb.dump"
   console_open "$old"
   console_expect "$MENU"
   console_say 3
@@ -584,6 +600,23 @@ mode_betrieb() {
 
   removed "$old"
   mv "$data" "$data-alter-rechner"
+  # Docker Desktop is there but does not answer: only a clear "never" sets up an empty database.
+  docker="$(cygpath -F 38)/Docker/Docker"
+  mkdir -p "$docker"
+  console_open "$old"
+  console_expect 'Lief jotti auf diesem Rechner noch nie'
+  console_say ''
+  console_expect 'Bitte Docker Desktop starten'
+  console_close 1 'Enter schliesst dieses Fenster'
+  [[ ! -e "$data/pgdata" ]] || fail "The refused setup created a database."
+  console_open "$old"
+  console_expect 'Lief jotti auf diesem Rechner noch nie'
+  console_say nie
+  console_expect 'jotti laeuft'
+  console_close
+  rmdir "$docker"
+  removed "$old"
+  mv "$data" "$data-nie"
   setup_fresh "$old"
   restore "$old" "$(cygpath -w "$backup")"
   state_is "$v_old" "$first" "Restore on a new computer"
@@ -598,6 +631,10 @@ mode_betrieb() {
 
   stop_jotti "$old"
   rm "$(cygpath -F 38)/jotti/$v_old/postgres/bin/psql.exe"
+  # Only the service itself creates pgdata; an administrator's folder may come from anywhere.
+  icacls "$(cygpath -w "$data/pgdata")" //setowner '*S-1-5-32-544' >/dev/null
+  refused "$old" 'Die Datenbank wurde nicht von jotti auf diesem Rechner angelegt'
+  icacls "$(cygpath -w "$data/pgdata")" //setowner 'NT SERVICE\jotti' >/dev/null
   console_open "$old"
   console_expect 'Sie wird repariert'
   console_close
