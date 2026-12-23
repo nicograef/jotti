@@ -129,6 +129,8 @@ func Run(ctx context.Context, cfg Config) error {
 		log.Printf("TLS-Zertifikatspruefung deaktiviert (selbstsigniert)")
 	}
 
+	defer client.CloseIdleConnections()
+
 	drucker := &druckerflotte{}
 	lastStatusLog := time.Now()
 
