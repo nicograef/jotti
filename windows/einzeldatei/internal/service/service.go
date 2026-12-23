@@ -12,6 +12,8 @@ const (
 	Name = "jotti"
 	// Argument startet jotti.exe als Dienst statt als Konsole.
 	Argument = "dienst"
+	// LogEnde schließt im Log jeden Lauf des Dienstes, auf Stufe ERROR nach einem Fehler.
+	LogEnde = "jotti ist beendet"
 )
 
 // Zustand ist der Zustand des Dienstes aus Sicht der Konsole.

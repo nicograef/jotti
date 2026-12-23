@@ -11,7 +11,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"time"
+
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/sicherung"
 )
 
 // Cluster ist ein Datenverzeichnis samt Binaries; Postgres lauscht nur auf 127.0.0.1:Port.
@@ -48,22 +49,7 @@ func (c Cluster) Init(ctx context.Context, user, password string) error {
 	if err := c.initdb(ctx, neu, user, password); err != nil {
 		return err
 	}
-	return umbenennen(ctx, neu, c.Data)
-}
-
-// umbenennen wartet bis zu zehn Sekunden auf Virenscanner, die frische Dateien noch offen halten.
-func umbenennen(ctx context.Context, von, nach string) error {
-	for versuch := 1; ; versuch++ {
-		err := os.Rename(von, nach)
-		if err == nil || versuch == 20 {
-			return err
-		}
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(500 * time.Millisecond):
-		}
-	}
+	return sicherung.Umbenennen(ctx, neu, c.Data)
 }
 
 func (c Cluster) initdb(ctx context.Context, dir, user, password string) error {
@@ -145,18 +131,23 @@ func (c Cluster) exe(name string) string {
 	return filepath.Join(c.Bin, name+exeSuffix)
 }
 
-// run schreibt die Ausgabe in eine Datei statt in eine Pipe: Der Postmaster erbt die
-// Ausgabe-Handles von pg_ctl und hielte eine Pipe offen, bis er endet.
 func (c Cluster) run(ctx context.Context, name string, args ...string) error {
+	return c.runEnv(ctx, name, "pg_ctl.log", nil, args...)
+}
+
+// runEnv schreibt die Ausgabe in eine Datei statt in eine Pipe: Der Postmaster erbt die
+// Ausgabe-Handles von pg_ctl und hielte eine Pipe offen, bis er endet.
+func (c Cluster) runEnv(ctx context.Context, name, log string, env []string, args ...string) error {
 	if err := os.MkdirAll(c.Logs, 0o750); err != nil {
 		return err
 	}
-	outPath := filepath.Join(c.Logs, "pg_ctl.log")
+	outPath := filepath.Join(c.Logs, log)
 	out, err := os.Create(outPath)
 	if err != nil {
 		return err
 	}
 	cmd := exec.CommandContext(ctx, c.exe(name), args...)
+	cmd.Env = append(os.Environ(), env...)
 	cmd.Stdout = out
 	cmd.Stderr = out
 	runErr := cmd.Run()

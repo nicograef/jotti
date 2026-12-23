@@ -25,7 +25,6 @@ import (
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/proxy"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/schema"
 	"github.com/nicograef/jotti/windows/relay/transport"
-	"github.com/nicograef/jotti/windows/starter/core"
 	"github.com/nicograef/jotti/windows/starter/host"
 )
 
@@ -41,9 +40,6 @@ type Stack struct {
 // Run fährt den Stack hoch und hält ihn, bis ctx endet. Danach enden Relay, Caddy, Backend und
 // zuletzt Postgres; ein Fehler eines Teils beendet alle.
 func (s Stack) Run(ctx context.Context) (err error) {
-	if lv := ReadLastVersion(s.Paths.LastVersion); core.IsDowngrade(s.Version, lv) {
-		return fmt.Errorf("version %s ist aelter als die zuletzt gestartete %s", s.Version, lv)
-	}
 	cfg, err := LoadConfig(s.Paths.Env)
 	if err != nil {
 		return err
@@ -55,18 +51,6 @@ func (s Stack) Run(ctx context.Context) (err error) {
 	}
 	// Init und Start laufen immer zu Ende: Ein abgebrochener Start hinterließe einen verwaisten Postmaster.
 	bootCtx := context.WithoutCancel(ctx)
-	if !cluster.Initialized() {
-		slog.Info("Datenbank wird angelegt")
-		if err := cluster.Init(bootCtx, cfg.Postgres.User, cfg.Postgres.Password); err != nil {
-			return fmt.Errorf("datenbank konnte nicht angelegt werden: %w", err)
-		}
-	}
-	if err := cluster.StopOrphan(bootCtx); err != nil {
-		return err
-	}
-	if msg := host.CheckPorts(bootCtx, []string{LoopbackAddr(PostgresPort)}); msg != "" {
-		return errors.New(msg)
-	}
 	defer func() {
 		if !cluster.Running(bootCtx) {
 			return
@@ -75,11 +59,12 @@ func (s Stack) Run(ctx context.Context) (err error) {
 			err = errors.Join(err, fmt.Errorf("datenbank liess sich nicht sauber stoppen: %w", stopErr))
 		}
 	}()
-	if err := cluster.Start(bootCtx); err != nil {
-		return fmt.Errorf("datenbank startet nicht: %w", err)
+	db, err := s.oeffneDatenbank(ctx, cfg, cluster)
+	if errors.Is(err, errHalbeMigration) {
+		if err = s.verwirfHalbeMigration(bootCtx, cluster); err == nil {
+			db, err = s.oeffneDatenbank(ctx, cfg, cluster)
+		}
 	}
-
-	db, err := prepareDatabase(ctx, cfg, s.Migrations)
 	if err != nil {
 		if ctx.Err() != nil {
 			return nil
@@ -91,20 +76,49 @@ func (s Stack) Run(ctx context.Context) (err error) {
 	return s.betreiben(ctx, cfg, db, cluster)
 }
 
-// prepareDatabase legt die Datenbank an, migriert sie und öffnet den Pool des Backends.
-func prepareDatabase(ctx context.Context, cfg config.Config, migrations fs.FS) (*sql.DB, error) {
-	pg := cfg.Postgres
-	if err := schema.EnsureDatabase(ctx, ConnString(cfg, "postgres"), pg.DBName); err != nil {
+// oeffneDatenbank bringt pgdata auf den Stand dieser Version und lässt Postgres laufen.
+func (s Stack) oeffneDatenbank(ctx context.Context, cfg config.Config, cluster postgres.Cluster) (*sql.DB, error) {
+	hatDaten, err := s.bereiteDatenVor(ctx, cfg, cluster)
+	if err == nil {
+		err = ctx.Err()
+	}
+	if err != nil {
 		return nil, err
 	}
-	dsn := url.URL{
-		Scheme:   "pgx5",
-		User:     url.UserPassword(pg.User, pg.Password),
-		Host:     net.JoinHostPort(pg.Host, strconv.Itoa(pg.Port)),
-		Path:     "/" + pg.DBName,
-		RawQuery: "sslmode=disable",
+	if err := cluster.Start(context.WithoutCancel(ctx)); err != nil {
+		return nil, fmt.Errorf("postgres startet nicht: %w", err)
 	}
-	if err := schema.Migrate(ctx, dsn.String(), migrations); err != nil {
+	return s.prepareDatabase(ctx, cfg, cluster, hatDaten)
+}
+
+// prepareDatabase sichert die Datenbank vor einem Versionswechsel oder legt sie an, migriert sie und
+// öffnet den Pool des Backends.
+func (s Stack) prepareDatabase(ctx context.Context, cfg config.Config, cluster postgres.Cluster, hatDaten bool) (*sql.DB, error) {
+	if err := s.sichereVorUpdate(ctx, cfg, cluster, hatDaten); err != nil {
+		return nil, fmt.Errorf("ohne Backup keine Migration: %w", err)
+	}
+	pg := cfg.Postgres
+	migrationsDSN := func(db string) string {
+		dsn := url.URL{
+			Scheme:   "pgx5",
+			User:     url.UserPassword(pg.User, pg.Password),
+			Host:     net.JoinHostPort(pg.Host, strconv.Itoa(pg.Port)),
+			Path:     "/" + db,
+			RawQuery: "sslmode=disable",
+		}
+		return dsn.String()
+	}
+	if err := schema.CreateMigrated(ctx, ConnString(cfg, "postgres"), pg.DBName, migrationsDSN, s.Migrations); err != nil {
+		return nil, fmt.Errorf("neue Datenbank: %w", err)
+	}
+	halb, err := schema.Interrupted(ctx, ConnString(cfg, pg.DBName))
+	if err != nil {
+		return nil, err
+	}
+	if halb {
+		return nil, errHalbeMigration
+	}
+	if err := schema.Migrate(ctx, migrationsDSN(pg.DBName), s.Migrations); err != nil {
 		return nil, fmt.Errorf("migrationen: %w", err)
 	}
 	return dbpkg.Open(ctx, ConnString(cfg, pg.DBName))
@@ -182,7 +196,7 @@ func (s Stack) betreiben(ctx context.Context, cfg config.Config, db *sql.DB, clu
 
 	err = b.beaufsichtigen(ctx, func() error {
 		slog.Info("jotti antwortet")
-		if err := os.WriteFile(s.Paths.LastVersion, []byte(s.Version+"\n"), 0o600); err != nil {
+		if err := s.raeumeAuf(ctx); err != nil {
 			return fmt.Errorf("versionsmarker: %w", err)
 		}
 		b.relay = starte(teile, "relay", func(ctx context.Context) error { return transport.Run(ctx, relayConfig) })

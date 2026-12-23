@@ -1,9 +1,7 @@
 package main
 
 import (
-	"bufio"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -21,8 +19,9 @@ import (
 	"github.com/nicograef/jotti/windows/einzeldatei/assets"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/laufzeit"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/layout"
-	"github.com/nicograef/jotti/windows/einzeldatei/internal/logfile"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/service"
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/sicherung"
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/uebernahme"
 	"github.com/nicograef/jotti/windows/starter/core"
 	"github.com/nicograef/jotti/windows/starter/host"
 )
@@ -30,76 +29,189 @@ import (
 const (
 	statusURL    = "http://localhost:8484"
 	releasesURL  = "https://github.com/nicograef/jotti/releases/latest"
+	downloadURL  = releasesURL + "/download/jotti.exe"
 	firewallRule = "jotti-einzeldatei"
 	// startmarke beginnt im Log jeden Lauf des Dienstes.
 	startmarke = "jotti startet"
 	// startTimeout deckt initdb und Migrationen ab; danach hat der Dienst selbst aufgegeben.
 	startTimeout = 6 * time.Minute
+	// updateTimeout läuft ab dem fertigen Backup.
+	updateTimeout = 2 * time.Minute
 )
 
-// konsole richtet jotti beim ersten Doppelklick ein und zeigt sonst Status und Menü.
+// konsole richtet jotti beim ersten Doppelklick ein, bietet mit einer neueren Datei das Update an
+// und zeigt sonst Status und Menü.
 func konsole(ctx context.Context, ein *eingabe) error {
 	fmt.Printf("jotti %s\n\n", version)
-	paths, err := pfade()
+	frei, err := sperreKonsole()
+	if err != nil {
+		return ratlos("Die Konsole laesst sich nicht sperren: %w", err)
+	}
+	if !frei {
+		return errors.New("jotti ist schon in einem anderen Fenster offen. Bitte dort weitermachen")
+	}
+	paths, err := pfade(version)
 	if err != nil {
 		return err
 	}
 	zustand, exe, err := service.Status()
 	if err != nil {
-		return fmt.Errorf("Der Zustand von jotti ist nicht lesbar: %w", err) //nolint:staticcheck // Konsolentext
+		return ratlos("Der Zustand von jotti ist nicht lesbar: %w", err)
 	}
-	if lv := service.ReadLastVersion(paths.LastVersion); core.IsDowngrade(version, lv) {
-		return fmt.Errorf("Start verweigert: Diese Version (%s) ist aelter als die zuletzt gestartete (%s).\n"+ //nolint:staticcheck // Konsolentext
-			"  Neuere Daten lassen sich nicht auf aeltere Versionen zurueckrollen.\n"+
-			"  Neue Version herunterladen: %s", version, lv, releasesURL)
+	installiert := paths.VersionOf(exe)
+	plan := layout.PlanUpdate(installiert, version)
+	if plan != layout.Einrichten { // Dort ist last-version erst nach AdoptData glaubwürdig.
+		if err := pruefeDowngrade(paths); err != nil {
+			return err
+		}
 	}
 
 	warneVorRelay(ctx)
-	switch {
-	case zustand == service.NichtEingerichtet || !strings.EqualFold(exe, paths.Exe):
+	switch plan {
+	case layout.Ablehnen:
+		return fmt.Errorf("Start verweigert: Installiert ist Version %s, diese Datei ist %s.\n"+ //nolint:staticcheck // Konsolentext
+			"  Bitte die Datei der installierten oder einer neueren Version nutzen: %s", installiert, version, downloadURL)
+	case layout.Einrichten:
 		if err := einrichten(ctx, ein, paths, zustand); err != nil {
 			return err
 		}
 		if err := starten(ctx, paths); err != nil {
 			return err
 		}
-	case zustand == service.Laeuft:
-		oeffneStatusSeite(ctx)
+	case layout.Update:
+		if err := aktualisieren(ctx, ein, paths, installiert); err != nil {
+			return err
+		}
+	case layout.Menue:
+		if err := pruefeInstallation(ctx, ein, paths, zustand); err != nil {
+			return err
+		}
 	}
-	return menue(ctx, ein, paths)
+	return menue(ctx, ein)
+}
+
+// pruefeInstallation wartet auf einen laufenden Dienst und repariert einen stehenden, dem Dateien fehlen.
+func pruefeInstallation(ctx context.Context, ein *eingabe, paths layout.Paths, zustand service.Zustand) error {
+	if zustand == service.Laeuft {
+		if err := warteAufKasse(ctx, paths); err != nil {
+			zeigeFehler(err) // Das Menü bleibt erreichbar: Beenden und Einspielen helfen hier weiter.
+			return nil
+		}
+		oeffneStatusSeite(ctx)
+		return nil
+	}
+	ganz, err := unversehrt(paths)
+	if err != nil {
+		return err
+	}
+	if ganz {
+		return nil
+	}
+	fmt.Println("Der Installation fehlen Dateien. Sie wird repariert ...")
+	if err := einrichten(ctx, ein, paths, zustand); err != nil {
+		return err
+	}
+	return starten(ctx, paths)
+}
+
+func unversehrt(paths layout.Paths) (bool, error) {
+	files, err := fs.Sub(assets.FS, "files")
+	if err != nil {
+		return false, err
+	}
+	if !layout.Complete(files, paths.Program) {
+		return false, nil
+	}
+	for _, path := range []string{paths.Exe, paths.Env, paths.Logs, paths.Caddy, paths.Backups, paths.Auftraege} {
+		if da, err := vorhanden(path); err != nil || !da {
+			return false, err
+		}
+	}
+	return true, nil
+}
+
+// pruefeDowngrade verweigert eine ältere Datei auf neueren Daten. Ein offener Auftrag für diese
+// Version hebt das auf: Er spielt gerade ihre eigenen Daten zurück.
+func pruefeDowngrade(paths layout.Paths) error {
+	lv := service.ReadLastVersion(paths.LastVersion)
+	if !core.IsDowngrade(version, lv) {
+		return nil
+	}
+	if auftrag, err := sicherung.LiesAuftrag(paths); err == nil && auftrag != nil && auftrag.Version == version {
+		return nil
+	}
+	return fmt.Errorf("Start verweigert: Diese Version (%s) ist aelter als die zuletzt gestartete (%s).\n"+ //nolint:staticcheck // Konsolentext
+		"  Neuere Daten lassen sich nicht auf aeltere Versionen zurueckrollen.\n"+
+		"  Neue Version herunterladen: %s", version, lv, downloadURL)
 }
 
 // einrichten legt Programmordner, Datenverzeichnis, Firewall-Regel und Dienst an. Jeder Schritt
 // darf sich wiederholen: Nach einem Abbruch beginnt der nächste Doppelklick von vorn.
 func einrichten(ctx context.Context, ein *eingabe, paths layout.Paths, zustand service.Zustand) error {
-	docker, err := layout.DockerInstallation(paths.Data)
-	if err != nil {
-		return fmt.Errorf("Datenverzeichnis %s nicht lesbar: %w", paths.Data, err) //nolint:staticcheck // Konsolentext
-	}
-	if docker {
-		return fmt.Errorf("Start verweigert: In %s liegt eine jotti-Installation mit Docker.\n"+ //nolint:staticcheck // Konsolentext
-			"  Eure Daten liegen im Docker-Volume; diese Datei kann sie noch nicht uebernehmen.\n"+
-			"  Bitte weiter jotti-start.exe aus dem ZIP nutzen: %s", paths.Data, releasesURL)
+	if err := pruefeDocker(ctx, paths); err != nil {
+		return err
 	}
 	if zustand != service.NichtEingerichtet {
 		fmt.Println("Die installierte Version wird beendet ...")
 		if err := service.Stop(ctx); err != nil {
-			return fmt.Errorf("Die installierte Version laesst sich nicht beenden: %w", err) //nolint:staticcheck // Konsolentext
+			return ratlos("Die installierte Version laesst sich nicht beenden: %w", err)
 		}
 	}
 
 	fmt.Println("jotti wird eingerichtet. Beim ersten Mal dauert das bis zu einer Minute.")
+	if err := datenverzeichnis(paths, zustand == service.NichtEingerichtet); err != nil {
+		return err
+	}
+	if err := pruefeDowngrade(paths); err != nil {
+		return err
+	}
 	if err := programmordner(ctx, ein, paths); err != nil {
 		return err
 	}
-	if err := datenverzeichnis(paths); err != nil {
+	return aktiviereVersion(ctx, version)
+}
+
+// pruefeDocker verweigert eine leere Datenbank neben einer Docker-Installation mit Daten.
+func pruefeDocker(ctx context.Context, paths layout.Paths) error {
+	datenbank, err := vorhanden(paths.PGData)
+	if err != nil || datenbank {
 		return err
+	}
+	spuren := false
+	for _, path := range []string{paths.LastVersion, paths.Env} {
+		da, err := vorhanden(path)
+		if err != nil {
+			return fmt.Errorf("Datenverzeichnis %s nicht lesbar: %w", paths.Data, err) //nolint:staticcheck // Konsolentext
+		}
+		spuren = spuren || da
+	}
+	befund := uebernahme.SucheVolume(ctx, filepath.Dir(paths.ProgramRoot))
+	if !befund.Verweigern(spuren) {
+		return nil
+	}
+	if befund == uebernahme.Unbekannt {
+		return fmt.Errorf("Start verweigert: Docker Desktop ist installiert, laeuft aber nicht. Ob dort jotti-Daten liegen, ist deshalb offen.\n"+ //nolint:staticcheck // Konsolentext
+			"  Bitte Docker Desktop starten und jotti.exe noch einmal doppelklicken: %s", releasesURL)
+	}
+	return fmt.Errorf("Start verweigert: Auf diesem Rechner liegt eine jotti-Installation mit Docker.\n"+ //nolint:staticcheck // Konsolentext
+		"  Eure Daten liegen im Docker-Volume; diese Datei kann sie noch nicht uebernehmen.\n"+
+		"  Bitte weiter jotti-start.exe aus dem ZIP nutzen: %s", releasesURL)
+}
+
+// aktiviereVersion stellt Dienst und Firewall-Regel gemeinsam auf eine Version im Programmordner um.
+func aktiviereVersion(ctx context.Context, v string) error {
+	paths, err := pfade(v)
+	if err != nil {
+		return err
+	}
+	if !paths.Installed() {
+		return fmt.Errorf("Version %s liegt nicht vollstaendig in %s", v, paths.Program) //nolint:staticcheck // Konsolentext
+	}
+	if err := service.Install(paths.Exe, testUmgebung()); err != nil {
+		return ratlos("Der Windows-Dienst jotti laesst sich nicht einrichten: %w", err)
 	}
 	if host.EnsureFirewallRule(ctx, host.FirewallRule{Name: firewallRule, Ports: []int{80, 443}, Program: paths.Exe}) {
 		fmt.Println("Firewall-Freigabe fuers lokale Netzwerk ist eingerichtet.")
-	}
-	if err := service.Install(paths.Exe, testUmgebung()); err != nil {
-		return fmt.Errorf("Der Windows-Dienst jotti laesst sich nicht einrichten: %w", err) //nolint:staticcheck // Konsolentext
 	}
 	return nil
 }
@@ -107,21 +219,21 @@ func einrichten(ctx context.Context, ein *eingabe, paths layout.Paths, zustand s
 func programmordner(ctx context.Context, ein *eingabe, paths layout.Paths) error {
 	fmt.Printf("Programmdateien: %s\n", paths.Program)
 	if err := host.PrepareProgramDir(paths.Program, dienstSID()); err != nil {
-		return fmt.Errorf("Programmordner nicht bereit: %w", err) //nolint:staticcheck // Konsolentext
+		return ratlos("Programmordner nicht bereit: %w", err)
 	}
 	files, err := fs.Sub(assets.FS, "files")
 	if err != nil {
 		return err
 	}
 	if err := layout.Extract(files, paths.Program); err != nil {
-		return fmt.Errorf("Programmdateien konnten nicht entpackt werden: %w", err) //nolint:staticcheck // Konsolentext
+		return ratlos("Programmdateien konnten nicht entpackt werden: %w", err)
 	}
 	exe, err := os.Executable()
 	if err != nil {
 		return err
 	}
 	if err := layout.CopyExe(exe, paths.Exe); err != nil {
-		return fmt.Errorf("jotti.exe konnte nicht nach %s kopiert werden: %w", paths.Program, err)
+		return ratlos("jotti.exe konnte nicht nach %s kopiert werden: %w", paths.Program, err)
 	}
 	if err := laufzeit.New(filepath.Dir(exe), paths.Laufzeit, os.Stdout, ein.Bestaetigen).Sicherstellen(ctx); err != nil {
 		return fmt.Errorf("Visual-C++-Laufzeit fehlt: %w", err)
@@ -129,9 +241,33 @@ func programmordner(ctx context.Context, ein *eingabe, paths layout.Paths) error
 	return nil
 }
 
-func datenverzeichnis(paths layout.Paths) error {
+// uebernimmNurEigenes legt Dateien beiseite, die ohne eine Datenbank des Dienstes schon dalagen.
+func uebernimmNurEigenes(paths layout.Paths) error {
+	fremd := []string{paths.Env, paths.InstallState, paths.LastVersion, paths.Caddy, paths.Auftraege}
+	for i := range fremd {
+		fremd[i] = filepath.Base(fremd[i])
+	}
+	beiseite, err := host.AdoptData(paths.Data, paths.PGData, dienstSID(), fremd)
+	if err != nil {
+		return fmt.Errorf("Start verweigert: Die Datenbank wurde nicht von jotti auf diesem Rechner angelegt: %w\n"+ //nolint:staticcheck // Konsolentext
+			"  Bitte den Ordner %s umbenennen, jotti.exe neu starten und ein Backup zurueckspielen (3)", err, paths.PGData)
+	}
+	if len(beiseite) > 0 {
+		fmt.Printf("In %s lagen schon Dateien ohne Datenbank. jotti nutzt sie nicht und hat sie umbenannt: %s\n", paths.Data, strings.Join(beiseite, ", "))
+	}
+	return nil
+}
+
+// datenverzeichnis sperrt den Datenordner und ergänzt, was fehlt. erstmals heißt: Kein Dienst ist
+// eingerichtet, also kann ein anderer Benutzer den Ordner vorbereitet haben.
+func datenverzeichnis(paths layout.Paths, erstmals bool) error {
 	if err := host.PrepareStateDir(paths.Data, "jotti.exe", dienstSID()); err != nil {
 		return err
+	}
+	if erstmals {
+		if err := uebernimmNurEigenes(paths); err != nil {
+			return err
+		}
 	}
 	// Eigene DACL ohne den angemeldeten Benutzer: pgdata und Caddys CA-Schlüssel ließen ihn sonst
 	// Code als Dienst ausführen, Dumps enthalten Passwort-Hashes. pgdata legt der Dienst an.
@@ -145,7 +281,7 @@ func datenverzeichnis(paths layout.Paths) error {
 	}
 	for _, dir := range private {
 		if err := host.PreparePrivateDir(dir, dienstSID()); err != nil {
-			return fmt.Errorf("Start verweigert: %w", err) //nolint:staticcheck // Konsolentext
+			return ratlos("Start verweigert: %w", err)
 		}
 	}
 
@@ -158,17 +294,19 @@ func datenverzeichnis(paths layout.Paths) error {
 			"  Neue Zugangsdaten wuerden eure Daten aussperren. Bitte die Datei aus einer Sicherung zurueckkopieren.",
 			paths.PGData, paths.Env)
 	}
-	_, err = core.MaterializeEnv(paths.Env, vorhanden, func(path string, data []byte) error {
-		return os.WriteFile(path, data, 0o600)
-	})
+	_, err = core.MaterializeEnv(paths.Env, vorhanden, layout.WriteFileSync)
 	if err != nil {
-		return fmt.Errorf("Konfiguration (.env) konnte nicht erstellt werden: %w", err) //nolint:staticcheck // Konsolentext
+		return ratlos("Konfiguration (.env) konnte nicht erstellt werden: %w", err)
 	}
 	return nil
 }
 
-// testUmgebung reicht gesetzte Testvariablen an den Dienst weiter.
+// testUmgebung reicht gesetzte Testvariablen an den Dienst weiter, aber nur in einem Dev- oder CI-Build:
+// In einem Release lenkte sie den Zertifikatsbezug auf einen fremden Server.
 func testUmgebung() []string {
+	if version != "dev" && !strings.HasSuffix(version, "-ci") {
+		return nil
+	}
 	var env []string
 	for _, name := range service.TestEnv {
 		if v := os.Getenv(name); v != "" {
@@ -178,8 +316,33 @@ func testUmgebung() []string {
 	return env
 }
 
-// starten startet den Dienst, wartet auf eine gesunde Kasse und öffnet die Status-Seite.
+// starten startet jotti und öffnet die Status-Seite. Kommt jotti nach einem Update oder beim
+// Einspielen nicht hoch, stellt es den vorigen Stand wieder her und meldet trotzdem den Fehler.
 func starten(ctx context.Context, paths layout.Paths) error {
+	auftrag, err := sicherung.LiesAuftrag(paths)
+	if err != nil {
+		return err
+	}
+	if auftrag != nil && auftrag.Version != paths.Version {
+		// Ein Absturz zwischen Auftrag und Umstellung.
+		if err := aktiviereVersion(ctx, auftrag.Version); err != nil {
+			return err
+		}
+		if paths, err = pfade(auftrag.Version); err != nil {
+			return err
+		}
+	}
+	if err := starteDienst(ctx, paths); err != nil {
+		return rueckweg(ctx, paths, err)
+	}
+	fmt.Println("jotti laeuft, auch wenn dieses Fenster zu ist.")
+	oeffneStatusSeite(ctx)
+	fmt.Println("SICHERHEIT: jotti niemals ins Internet oeffnen (keine Port-Weiterleitung im Router).")
+	host.NotifyIfUpdateAvailable(ctx, paths.Version, downloadURL, "neue jotti.exe herunterladen und doppelklicken.")
+	return nil
+}
+
+func starteDienst(ctx context.Context, paths layout.Paths) error {
 	msg := host.CheckPorts(ctx, []string{
 		":80", ":443", service.LoopbackAddr(service.StatusPort), service.LoopbackAddr(service.BackendPort),
 	})
@@ -188,15 +351,22 @@ func starten(ctx context.Context, paths layout.Paths) error {
 	}
 	fmt.Println("jotti startet ...")
 	if err := service.Start(); err != nil {
-		return fmt.Errorf("Der Windows-Dienst jotti startet nicht: %w", err) //nolint:staticcheck // Konsolentext
+		return ratlos("Der Windows-Dienst jotti startet nicht: %w", err)
 	}
 	if err := warteAufKasse(ctx, paths); err != nil {
 		return err
 	}
-	fmt.Println("jotti laeuft, auch wenn dieses Fenster zu ist.")
-	oeffneStatusSeite(ctx)
-	fmt.Println("SICHERHEIT: jotti niemals ins Internet oeffnen (keine Port-Weiterleitung im Router).")
+	// Erst jetzt: Während eines Updates startete Windows sonst mitten im Rückweg die neue Version.
+	if err := service.RestartAfterCrash(); err != nil {
+		fmt.Printf("Hinweis: Nach einem Absturz startet jotti nicht von selbst wieder (%v).\n", err)
+	}
 	return nil
+}
+
+// backupLiegt meldet, dass das Update auf diese Version sein Backup schon hat.
+func backupLiegt(paths layout.Paths) bool {
+	update, err := sicherung.LiesUpdate(paths)
+	return err == nil && update != nil && update.Nach == paths.Version && update.Dump != ""
 }
 
 func warteAufKasse(ctx context.Context, paths layout.Paths) error {
@@ -211,57 +381,42 @@ func warteAufKasse(ctx context.Context, paths layout.Paths) error {
 			}
 		}
 	}()
+	var updateFrist <-chan time.Time
 	for {
 		select {
 		case <-gesund:
 			return nil
 		case <-ctx.Done():
-			return fmt.Errorf("jotti antwortet nicht. Einzelheiten stehen in %s", paths.Logs)
+			return ratlos("jotti antwortet nicht")
+		case <-updateFrist:
+			return ratlos("jotti %s antwortet nach %s noch nicht", paths.Version, updateTimeout)
 		case <-time.After(500 * time.Millisecond):
 		}
+		if updateFrist == nil {
+			if backupLiegt(paths) {
+				updateFrist = time.After(updateTimeout)
+			}
+		}
 		if zustand, _, err := service.Status(); err == nil && zustand == service.Gestoppt {
-			return fmt.Errorf("jotti ist beim Start stehen geblieben: %s\n  Einzelheiten stehen in %s",
-				letzterFehler(filepath.Join(paths.Logs, logfile.Name)), paths.Logs)
+			ursache := letzterLauf(paths).letzter
+			if ursache == "" {
+				ursache = "Ursache unbekannt"
+			}
+			return ratlos("jotti ist beim Start stehen geblieben: %s", ursache)
 		}
 	}
-}
-
-// letzterFehler liest den letzten Fehler des jüngsten Laufs aus dem Log des Dienstes.
-func letzterFehler(path string) string {
-	const unbekannt = "Ursache unbekannt."
-	file, err := os.Open(path)
-	if err != nil {
-		return unbekannt
-	}
-	defer file.Close() //nolint:errcheck // nur gelesen
-	fehler := unbekannt
-	scanner := bufio.NewScanner(file)
-	scanner.Buffer(nil, 1<<20)
-	for scanner.Scan() {
-		var zeile struct {
-			Level string `json:"level"`
-			Msg   string `json:"msg"`
-			Error string `json:"error"`
-		}
-		if json.Unmarshal(scanner.Bytes(), &zeile) != nil {
-			continue
-		}
-		switch {
-		case zeile.Msg == startmarke:
-			fehler = unbekannt
-		case zeile.Level == "ERROR" && zeile.Error != "":
-			fehler = zeile.Error
-		}
-	}
-	return fehler
 }
 
 func oeffneStatusSeite(ctx context.Context) {
 	fmt.Println("Status & Zugangsadresse: " + statusURL)
 	fmt.Println("  Dort stehen die Zugangsadresse fuers WLAN und ein QR-Code fuer die Helfer-Handys.")
 	// Der Explorer reicht die Adresse an den Browser des Benutzers weiter, ohne Administratorrechte.
-	explorer := filepath.Join(os.Getenv("SystemRoot"), "explorer.exe")
-	_ = exec.CommandContext(context.WithoutCancel(ctx), explorer, statusURL).Start() //nolint:gosec // fester Pfad, feste Adresse
+	_, _, windir, err := systemOrdner()
+	if err != nil {
+		return
+	}
+	explorer := filepath.Join(windir, "explorer.exe")
+	_ = exec.CommandContext(context.WithoutCancel(ctx), explorer, statusURL).Start()
 }
 
 func warneVorRelay(ctx context.Context) {
@@ -275,9 +430,9 @@ func warneVorRelay(ctx context.Context) {
 }
 
 // menue zeigt Zustand und Auswahl, bis Enter oder das Ende von stdin das Fenster schließt.
-func menue(ctx context.Context, ein *eingabe, paths layout.Paths) error {
+func menue(ctx context.Context, ein *eingabe) error {
 	for {
-		laeuft, err := zeigeMenue(ctx)
+		paths, laeuft, err := zeigeMenue(ctx)
 		if err != nil {
 			return err
 		}
@@ -285,33 +440,62 @@ func menue(ctx context.Context, ein *eingabe, paths layout.Paths) error {
 		if !ok || auswahl == "" {
 			return nil
 		}
+		if auswahl == "4" {
+			entfernt, err := entfernen(ctx, ein, paths)
+			if err != nil {
+				zeigeFehler(err)
+			}
+			if entfernt {
+				fmt.Println("\nEnter allein schliesst dieses Fenster.")
+				ein.Zeile(ctx)
+				return nil
+			}
+			continue
+		}
 		if err := waehleAus(ctx, ein, paths, auswahl, laeuft); err != nil {
-			fmt.Println(err)
+			zeigeFehler(err)
 		}
 	}
 }
 
-func zeigeMenue(ctx context.Context) (laeuft bool, err error) {
-	zustand, _, err := service.Status()
+// zeigeMenue liefert die Pfade der installierten Version; Einspielen und Rückweg können sie wechseln.
+func zeigeMenue(ctx context.Context) (paths layout.Paths, laeuft bool, err error) {
+	zustand, exe, err := service.Status()
 	if err != nil {
-		return false, err
+		return paths, false, err
 	}
 	if zustand == service.Beendet {
 		fmt.Println("jotti wird gerade beendet ...")
 		if err := service.Stop(ctx); err != nil {
-			return false, err
+			return paths, false, err
 		}
+	}
+	if paths, err = pfade(version); err != nil {
+		return paths, false, err
+	}
+	installiert := paths.VersionOf(exe)
+	if installiert == "" {
+		return paths, false, errors.New("jotti ist nicht eingerichtet. Bitte jotti.exe noch einmal doppelklicken")
+	}
+	if paths, err = pfade(installiert); err != nil {
+		return paths, false, err
 	}
 	laeuft = zustand == service.Laeuft
 	zustandText, eins := "gestoppt", "jotti starten"
 	if laeuft {
 		zustandText, eins = "laeuft", "jotti beenden"
 	}
-	fmt.Printf("\njotti %s: %s\n", version, zustandText)
+	fmt.Printf("\njotti %s: %s\n", installiert, zustandText)
+	if ursache := letzterLauf(paths).gestoppt; !laeuft && ursache != "" {
+		fmt.Printf("Zuletzt beendet mit einem Fehler: %s\n", ursache)
+	}
 	fmt.Printf("  1  %s\n", eins)
 	fmt.Println("  2  Admin-Passwort zuruecksetzen")
+	fmt.Println("  3  Backup zurueckspielen")
+	fmt.Println("  4  jotti entfernen (eure Daten bleiben)")
+	fmt.Println("  5  Daten sichern, etwa auf einen USB-Stick")
 	fmt.Println("Zahl und Enter waehlt aus. Enter allein schliesst nur dieses Fenster.")
-	return laeuft, nil
+	return paths, laeuft, nil
 }
 
 func waehleAus(ctx context.Context, ein *eingabe, paths layout.Paths, auswahl string, laeuft bool) error {
@@ -326,7 +510,11 @@ func waehleAus(ctx context.Context, ein *eingabe, paths layout.Paths, auswahl st
 		return starten(ctx, paths)
 	case auswahl == "2" && laeuft:
 		return passwortZuruecksetzen(ctx, ein, paths)
-	case auswahl == "2":
+	case auswahl == "3":
+		return zurueckspielen(ctx, ein, paths)
+	case auswahl == "5" && laeuft:
+		return datenSichern(ctx, ein, paths)
+	case auswahl == "2" || auswahl == "5":
 		fmt.Println("Bitte zuerst jotti starten (1).")
 	default:
 		fmt.Printf("%q steht nicht zur Auswahl.\n", auswahl)
@@ -341,7 +529,7 @@ func passwortZuruecksetzen(ctx context.Context, ein *eingabe, paths layout.Paths
 	}
 	db, err := dbpkg.Open(ctx, service.ConnString(cfg, cfg.Postgres.DBName))
 	if err != nil {
-		return fmt.Errorf("Datenbank nicht erreichbar: %w", err) //nolint:staticcheck // Konsolentext
+		return ratlos("Datenbank nicht erreichbar: %w", err)
 	}
 	defer db.Close() //nolint:errcheck // nach der einen Änderung gibt es nichts zu retten
 	repo := user_repo.NewRepository(db)

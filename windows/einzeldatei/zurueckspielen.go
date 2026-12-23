@@ -1,0 +1,248 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/nicograef/jotti/windows/einzeldatei/assets"
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/layout"
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/postgres"
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/service"
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/sicherung"
+)
+
+// werkzeuge sind pg_dump und pg_restore der installierten Version.
+func werkzeuge(paths layout.Paths) postgres.Cluster {
+	return postgres.Cluster{Bin: paths.PostgresBin, Data: paths.PGData, Logs: paths.Logs, Temp: paths.Auftraege, Port: service.PostgresPort}
+}
+
+// datenSichern zieht ein Backup der laufenden Kasse und legt es in einen Ordner nach Wahl.
+func datenSichern(ctx context.Context, ein *eingabe, paths layout.Paths) error {
+	fmt.Println(`In welchen Ordner? Zum Beispiel E:\ fuer einen USB-Stick. Enter allein bricht ab.`)
+	ordner := pfadEingabe(ctx, ein)
+	if ordner == "" {
+		fmt.Println("Nichts gesichert.")
+		return nil
+	}
+	if info, err := os.Stat(ordner); err != nil || !filepath.IsAbs(ordner) || !info.IsDir() {
+		return fmt.Errorf("%s ist kein Ordner auf diesem Rechner", ordner)
+	}
+	cfg, err := service.LoadConfig(paths.Env)
+	if err != nil {
+		return err
+	}
+	fmt.Println("Die Daten werden gesichert ...")
+	// Der Dump entsteht im Datenverzeichnis, weil pg_dump Umlaute in fremden Pfaden nicht sicher trifft.
+	name := sicherung.Name(time.Now(), paths.Version)
+	zwischen := filepath.Join(paths.Auftraege, name)
+	if err := werkzeuge(paths).Dump(ctx, service.Zugang(cfg), zwischen); err != nil {
+		return err
+	}
+	defer os.Remove(zwischen) //nolint:errcheck // nur die Zwischenablage
+	ziel := filepath.Join(ordner, name)
+	if err := sicherung.Kopiere(ctx, zwischen, ziel); err != nil {
+		return fmt.Errorf("kopieren nach %s: %w", ordner, err)
+	}
+	info, err := os.Stat(ziel)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Gesichert: %s (%d KB)\n", ziel, (info.Size()+1023)/1024)
+	fmt.Println("Die Datei enthaelt alle Buchungen und Zugaenge. Bitte sicher aufbewahren.")
+	return nil
+}
+
+// pfadEingabe liest einen Pfad; der Explorer kopiert ihn mit Anführungszeichen.
+func pfadEingabe(ctx context.Context, ein *eingabe) string {
+	zeile, _ := ein.Zeile(ctx)
+	return strings.Trim(zeile, `"`)
+}
+
+// zurueckspielen ersetzt die Daten durch ein Backup. Die jetzige Datenbank bleibt daneben liegen.
+func zurueckspielen(ctx context.Context, ein *eingabe, paths layout.Paths) error {
+	offen, err := sicherung.LiesAuftrag(paths)
+	if err != nil {
+		return err
+	}
+	if offen != nil {
+		return errors.New("Ein Einspielen ist noch offen. Bitte zuerst jotti starten (1)") //nolint:staticcheck // Konsolentext
+	}
+	quelle, err := waehleBackup(ctx, ein, paths)
+	if err != nil || quelle == "" {
+		return err
+	}
+	datei := quelle
+	if filepath.Dir(quelle) != paths.Backups {
+		// Der Dienst darf fremde Ordner und USB-Sticks nicht lesen.
+		datei = filepath.Join(paths.Auftraege, "einspielen"+strings.ToLower(filepath.Ext(quelle)))
+		if err := sicherung.Kopiere(ctx, quelle, datei); err != nil {
+			return err
+		}
+	}
+	uebergeben := false
+	defer func() {
+		if datei != quelle && !uebergeben {
+			_ = os.Remove(datei)
+		}
+	}()
+
+	if err := pruefeBackup(ctx, paths, datei); err != nil {
+		return fmt.Errorf("%s laesst sich nicht einspielen: %w", quelle, err)
+	}
+	ziel, err := versionFuer(quelle, paths)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Eingespielt wird %s mit jotti %s.\n", quelle, ziel.Version)
+	fmt.Println("Was nach diesem Backup gebucht wurde, fehlt danach in der Kasse. Die jetzige Datenbank bleibt im Datenordner liegen.")
+	if !frage(ctx, ein, "Jetzt zurueckspielen?") {
+		fmt.Println("Nichts geaendert.")
+		return nil
+	}
+
+	if err := service.Stop(ctx); err != nil {
+		return err
+	}
+	uebergeben = true
+	return spieleEin(ctx, sicherung.Auftrag{
+		Datei: datei, Version: ziel.Version, Vorher: paths.Version, LetzteVersion: service.ReadLastVersion(paths.LastVersion),
+	}, paths, ziel)
+}
+
+// versionFuer ist die Version aus dem Dateinamen, solange sie noch im Programmordner liegt, sonst die installierte.
+func versionFuer(quelle string, installiert layout.Paths) (layout.Paths, error) {
+	v := sicherung.VersionAus(filepath.Base(quelle))
+	if v == "" {
+		return installiert, nil
+	}
+	paths, err := pfade(v)
+	if err != nil || !paths.Installed() {
+		return installiert, err
+	}
+	return paths, nil
+}
+
+// spieleEin übergibt den Auftrag an den Dienst der Version ziel; der bisherige steht schon.
+func spieleEin(ctx context.Context, auftrag sicherung.Auftrag, bisher, ziel layout.Paths) error {
+	if err := sicherung.SchreibeAuftrag(ctx, bisher, auftrag); err != nil {
+		return errors.Join(err, starteDienst(ctx, bisher))
+	}
+	if err := aktiviereVersion(ctx, ziel.Version); err != nil {
+		return zurueckVomEinspielen(ctx, auftrag, bisher, err)
+	}
+	if err := starten(ctx, ziel); err != nil {
+		return err
+	}
+	fmt.Println("Das Backup ist zurueckgespielt.")
+	return nil
+}
+
+// zurueckVomEinspielen holt nach ursache die abgelöste Datenbank und ihre Version zurück.
+func zurueckVomEinspielen(ctx context.Context, auftrag sicherung.Auftrag, paths layout.Paths, ursache error) error {
+	fmt.Printf("%v\nDer vorige Stand wird wiederhergestellt ...\n", ursache)
+	if err := service.Stop(ctx); err != nil {
+		return errors.Join(ursache, err)
+	}
+	if err := sicherung.Zurueckholen(ctx, paths, auftrag); err != nil {
+		return errors.Join(ursache, err)
+	}
+	vorher, err := pfade(auftrag.Vorher)
+	if err != nil {
+		return errors.Join(ursache, err)
+	}
+	if err := aktiviereVersion(ctx, auftrag.Vorher); err != nil {
+		return errors.Join(ursache, err)
+	}
+	if err := starteDienst(ctx, vorher); err != nil {
+		return errors.Join(ursache, err)
+	}
+	return fmt.Errorf("Das Backup liess sich nicht einspielen. jotti %s laeuft wieder mit dem vorigen Stand", auftrag.Vorher) //nolint:staticcheck // Konsolentext
+}
+
+// waehleBackup zeigt backups\, das jüngste zuerst, und nimmt eine Nummer oder den Pfad einer Datei.
+func waehleBackup(ctx context.Context, ein *eingabe, paths layout.Paths) (string, error) {
+	dateien, err := backups(paths.Backups)
+	if err != nil {
+		return "", err
+	}
+	fmt.Println("Welches Backup?")
+	for i, name := range dateien {
+		fmt.Printf("  %d  %s\n", i+1, name)
+	}
+	fmt.Println("Zahl oder Pfad einer eigenen Datei (.dump oder .sql), etwa vom USB-Stick. Enter allein bricht ab.")
+	auswahl := pfadEingabe(ctx, ein)
+	if auswahl == "" {
+		fmt.Println("Nichts geaendert.")
+		return "", nil
+	}
+	if n, err := strconv.Atoi(auswahl); err == nil {
+		if n < 1 || n > len(dateien) {
+			return "", fmt.Errorf("%d steht nicht zur Auswahl", n)
+		}
+		return filepath.Join(paths.Backups, dateien[n-1]), nil
+	}
+	if !filepath.IsAbs(auswahl) || !istBackup(auswahl) {
+		return "", fmt.Errorf("%s ist kein vollstaendiger Pfad einer .dump- oder .sql-Datei", auswahl)
+	}
+	return filepath.Clean(auswahl), nil
+}
+
+func istBackup(name string) bool {
+	return slices.Contains([]string{".dump", ".sql"}, strings.ToLower(filepath.Ext(name)))
+}
+
+func backups(dir string) ([]string, error) {
+	eintraege, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, err
+	}
+	var dateien []fs.FileInfo
+	for _, e := range eintraege {
+		if info, err := e.Info(); err == nil && info.Mode().IsRegular() && istBackup(e.Name()) {
+			dateien = append(dateien, info)
+		}
+	}
+	slices.SortFunc(dateien, func(a, b fs.FileInfo) int { return b.ModTime().Compare(a.ModTime()) })
+	namen := make([]string, len(dateien))
+	for i, info := range dateien {
+		namen[i] = info.Name()
+	}
+	return namen, nil
+}
+
+// pruefeBackup entscheidet am Inhalt, ob diese Datei das Backup einspielen kann.
+func pruefeBackup(ctx context.Context, paths layout.Paths, datei string) error {
+	if strings.EqualFold(filepath.Ext(datei), ".sql") {
+		vollstaendig, err := sicherung.Vollstaendig(datei)
+		if err != nil {
+			return err
+		}
+		if !vollstaendig {
+			return errors.New("die Datei ist unvollstaendig")
+		}
+	}
+	schema, err := werkzeuge(paths).SchemaVersion(ctx, datei)
+	if err != nil {
+		return err
+	}
+	migrations, err := fs.Sub(assets.FS, "files/migrations")
+	if err != nil {
+		return err
+	}
+	hoechste, err := sicherung.HoechsteMigration(migrations)
+	if err != nil {
+		return err
+	}
+	if schema > hoechste {
+		return fmt.Errorf("sie stammt aus einer neueren Version. Neue Version herunterladen: %s", downloadURL)
+	}
+	return nil
+}

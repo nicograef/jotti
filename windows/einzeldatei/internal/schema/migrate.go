@@ -18,23 +18,77 @@ import (
 
 // EnsureDatabase legt die Datenbank name an, falls sie fehlt; dsn zeigt auf die Datenbank postgres.
 func EnsureDatabase(ctx context.Context, dsn, name string) error {
+	found, err := DatabaseExists(ctx, dsn, name)
+	if err != nil || found {
+		return err
+	}
 	db, err := sql.Open("pgx", dsn)
 	if err != nil {
 		return err
 	}
-	defer db.Close() //nolint:errcheck // nur lesend genutzt bis auf CREATE DATABASE
-
-	var found bool
-	if err := db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = $1)", name).Scan(&found); err != nil {
-		return fmt.Errorf("bestehende Datenbank suchen: %w", err)
-	}
-	if found {
-		return nil
-	}
+	defer db.Close() //nolint:errcheck // nur ein CREATE DATABASE
 	if _, err := db.ExecContext(ctx, "CREATE DATABASE "+pgx.Identifier{name}.Sanitize()); err != nil {
 		return fmt.Errorf("neue Datenbank anlegen: %w", err)
 	}
 	return nil
+}
+
+// DatabaseExists sucht die Datenbank name; dsn zeigt auf die Datenbank postgres.
+func DatabaseExists(ctx context.Context, dsn, name string) (found bool, err error) {
+	db, err := sql.Open("pgx", dsn)
+	if err != nil {
+		return false, err
+	}
+	defer db.Close() //nolint:errcheck // nur gelesen
+	if err := db.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = $1)", name).Scan(&found); err != nil {
+		return false, fmt.Errorf("bestehende Datenbank suchen: %w", err)
+	}
+	return found, nil
+}
+
+// CreateMigrated legt die Datenbank name fertig migriert an, falls sie fehlt. Bis dahin heißt sie
+// <name>_neu: Ein Stromausfall mitten in den ersten Migrationen hinterlässt so nichts, was bleibt.
+func CreateMigrated(ctx context.Context, adminDSN, name string, migrationsDSN func(db string) string, src fs.FS) error {
+	found, err := DatabaseExists(ctx, adminDSN, name)
+	if err != nil || found {
+		return err
+	}
+	neu := name + "_neu"
+	quoted := pgx.Identifier{neu}.Sanitize()
+	db, err := sql.Open("pgx", adminDSN)
+	if err != nil {
+		return err
+	}
+	defer db.Close() //nolint:errcheck // nur ein Handle
+	if _, err := db.ExecContext(ctx, "DROP DATABASE IF EXISTS "+quoted+" WITH (FORCE)"); err != nil {
+		return err
+	}
+	if _, err := db.ExecContext(ctx, "CREATE DATABASE "+quoted); err != nil {
+		return err
+	}
+	if err := Migrate(ctx, migrationsDSN(neu), src); err != nil {
+		return err
+	}
+	_, err = db.ExecContext(ctx, "ALTER DATABASE "+quoted+" RENAME TO "+pgx.Identifier{name}.Sanitize())
+	return err
+}
+
+// Interrupted meldet eine Migration, die nicht zu Ende lief.
+func Interrupted(ctx context.Context, dsn string) (dirty bool, err error) {
+	db, err := sql.Open("pgx", dsn)
+	if err != nil {
+		return false, err
+	}
+	defer db.Close() //nolint:errcheck // nur gelesen
+	var table sql.NullString
+	if err := db.QueryRowContext(ctx, "SELECT to_regclass('public.schema_migrations')::text").Scan(&table); err != nil || !table.Valid {
+		return false, err
+	}
+	err = db.QueryRowContext(ctx, "SELECT dirty FROM public.schema_migrations").Scan(&dirty)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	return dirty, err
 }
 
 // Migrate spielt alle Migrationen aus src (NN_name.up.sql) ein; dsn hat das Schema pgx5://.

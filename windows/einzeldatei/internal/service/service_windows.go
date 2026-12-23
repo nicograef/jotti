@@ -43,28 +43,47 @@ func Install(exePath string, env []string) error {
 		Description:      "Kassensystem jotti: Datenbank, Kasse, WLAN-Zugang und Bondruck.",
 	}
 	s, err := m.OpenService(Name)
-	switch {
-	case errors.Is(err, windows.ERROR_SERVICE_DOES_NOT_EXIST):
-		s, err = m.CreateService(Name, exePath, cfg, Argument)
-		if err != nil {
+	if errors.Is(err, windows.ERROR_SERVICE_DOES_NOT_EXIST) {
+		if s, err = m.CreateService(Name, exePath, cfg, Argument); err != nil {
 			return fmt.Errorf("anlegen des Dienstes: %w", err)
 		}
-	case err != nil:
-		return err
-	default:
-		if err := s.UpdateConfig(cfg); err != nil {
-			_ = s.Close()
-			return fmt.Errorf("umstellen des Dienstes: %w", err)
+		defer s.Close() //nolint:errcheck // nur ein Handle
+		if err := configure(s, env); err != nil {
+			// Ein halb eingerichteter Dienst sähe beim nächsten Doppelklick fertig aus.
+			return errors.Join(err, s.Delete())
 		}
+		return nil
+	}
+	if err != nil {
+		return err
 	}
 	defer s.Close() //nolint:errcheck // nur ein Handle
+	if err := s.UpdateConfig(cfg); err != nil {
+		return fmt.Errorf("umstellen des Dienstes: %w", err)
+	}
+	return configure(s, env)
+}
 
+func configure(s *mgr.Service, env []string) error {
 	// SERVICE_PRESHUTDOWN_INFO besteht nur aus der Wartezeit in Millisekunden.
 	timeout := uint32(preshutdownTimeout.Milliseconds())
 	if err := windows.ChangeServiceConfig2(s.Handle, windows.SERVICE_CONFIG_PRESHUTDOWN_INFO, (*byte)(unsafe.Pointer(&timeout))); err != nil {
 		return fmt.Errorf("wartezeit beim Herunterfahren: %w", err)
 	}
 	return setEnvironment(env)
+}
+
+// RestartAfterCrash lässt Windows den Dienst nach einem Absturz bis zu dreimal je Stunde neu starten.
+// Ein Ende, das der Dienst selbst meldet, zählt nicht als Absturz.
+func RestartAfterCrash() error {
+	return mitDienst(func(s *mgr.Service) error {
+		return s.SetRecoveryActions([]mgr.RecoveryAction{
+			{Type: mgr.ServiceRestart, Delay: 5 * time.Second},
+			{Type: mgr.ServiceRestart, Delay: 30 * time.Second},
+			{Type: mgr.ServiceRestart, Delay: time.Minute},
+			{Type: mgr.NoAction},
+		}, uint32(time.Hour.Seconds()))
+	})
 }
 
 func setEnvironment(env []string) error {
@@ -112,6 +131,10 @@ func Stop(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, stopTimeout)
 	defer cancel()
 	return mitDienst(func(s *mgr.Service) error {
+		// Wer den Dienst anhält, tauscht danach vielleicht Daten: Windows darf ihn dann nicht neu starten.
+		if err := s.ResetRecoveryActions(); err != nil {
+			return err
+		}
 		// Ein Dienst, der schon stoppt, nimmt kein zweites Stop an.
 		_, err := s.Control(svc.Stop)
 		if err != nil && !errors.Is(err, windows.ERROR_SERVICE_NOT_ACTIVE) && !errors.Is(err, windows.ERROR_SERVICE_CANNOT_ACCEPT_CTRL) {
@@ -209,10 +232,10 @@ func (h handler) Execute(_ []string, requests <-chan svc.ChangeRequest, status c
 				return true, 2
 			}
 			if err != nil {
-				slog.Error("jotti ist beendet", "error", err)
+				slog.Error(LogEnde, "error", err)
 				return true, 1
 			}
-			slog.Info("jotti ist beendet")
+			slog.Info(LogEnde)
 			return false, 0
 		case r := <-requests:
 			switch r.Cmd {

@@ -13,6 +13,8 @@ func Install(string, []string) error { return errNurWindows }
 
 func Start() error { return errNurWindows }
 
+func RestartAfterCrash() error { return errNurWindows }
+
 func Stop(context.Context) error { return errNurWindows }
 
 func Status() (Zustand, string, error) { return NichtEingerichtet, "", errNurWindows }

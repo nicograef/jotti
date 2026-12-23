@@ -5,7 +5,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io/fs"
 	"log/slog"
@@ -50,7 +49,7 @@ func main() {
 	if err := konsole(ctx, ein); err != nil {
 		code = 1
 		fmt.Println()
-		fmt.Println(err)
+		zeigeFehler(err)
 		// Ein per Doppelklick geöffnetes Fenster schließt beim Exit; die Meldung bleibt bis Enter lesbar.
 		fmt.Println("\nEnter schliesst dieses Fenster.")
 		ein.Zeile(ctx)
@@ -59,13 +58,14 @@ func main() {
 	os.Exit(code)
 }
 
-func pfade() (layout.Paths, error) {
-	programFiles := os.Getenv("ProgramFiles")
-	dataDir := core.StateDir(runtime.GOOS, os.Getenv("PROGRAMDATA"), "")
-	if programFiles == "" || dataDir == "" {
-		return layout.Paths{}, errors.New("Diese Datei laeuft nur unter Windows (ProgramFiles und PROGRAMDATA fehlen).") //nolint:staticcheck // Konsolentext
+// pfade liefert die Pfade der Version v; das Datenverzeichnis teilen sich alle.
+func pfade(v string) (layout.Paths, error) {
+	programFiles, programData, _, err := systemOrdner()
+	if err != nil {
+		return layout.Paths{}, err
 	}
-	return layout.NewPaths(programFiles, dataDir, version), nil
+	dataDir := core.StateDir(runtime.GOOS, programData, "")
+	return layout.NewPaths(programFiles, dataDir, v), nil
 }
 
 func dienstSID() string {
@@ -74,7 +74,7 @@ func dienstSID() string {
 
 // dienst ist der Prozess, den Windows als Dienst startet.
 func dienst() error {
-	paths, err := pfade()
+	paths, err := pfade(version)
 	if err != nil {
 		return err
 	}
@@ -90,7 +90,7 @@ func dienst() error {
 	}
 	return service.Run(func(ctx context.Context) error {
 		// Ein Dienst hat kein stderr; ein Absturz der Laufzeit landet deshalb in einer eigenen Datei.
-		if absturz, err := os.OpenFile(filepath.Join(paths.Logs, "absturz.log"), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600); err == nil {
+		if absturz, err := os.OpenFile(filepath.Join(paths.Logs, "absturz.log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600); err == nil {
 			_ = debug.SetCrashOutput(absturz, debug.CrashOptions{})
 			_ = absturz.Close()
 		}

@@ -33,7 +33,7 @@ POSTGRES_WINDOWS_SHA256="a2cd8a774389347b70be7748ac4a37ef43cb6ee539c5fc3e85ae264
 # share/ drops the docs, the SQL of extensions without a DLL here and all messages
 # but the German ones of the shipped programs. unzip -W: * stays in one directory, ** crosses.
 POSTGRES_ALLOWLIST=(
-  bin/postgres.exe bin/pg_ctl.exe bin/initdb.exe bin/pg_dump.exe bin/pg_restore.exe
+  bin/postgres.exe bin/pg_ctl.exe bin/initdb.exe bin/pg_dump.exe bin/pg_restore.exe bin/psql.exe
   bin/icudt67.dll bin/icuin67.dll bin/icuuc67.dll
   bin/libcrypto-3-x64.dll bin/libssl-3-x64.dll bin/libpq.dll
   bin/libiconv-2.dll bin/libintl-9.dll
@@ -43,7 +43,8 @@ POSTGRES_ALLOWLIST=(
   'share/extension/plpgsql*'
   'share/locale/de/LC_MESSAGES/initdb-*' 'share/locale/de/LC_MESSAGES/pg_ctl-*'
   'share/locale/de/LC_MESSAGES/pg_dump-*' 'share/locale/de/LC_MESSAGES/libpq5-*'
-  'share/locale/de/LC_MESSAGES/postgres-*'
+  'share/locale/de/LC_MESSAGES/postgres-*' 'share/locale/de/LC_MESSAGES/pg_restore-*'
+  'share/locale/de/LC_MESSAGES/psql-*'
 )
 
 # The DLLs jotti.exe installs with Microsoft's package (windows/einzeldatei/internal/laufzeit).
