@@ -18,7 +18,7 @@ proxy reverse-proxy/* backend/go.mod go.work go.work.sum .golangci.yml
 # The starter's stack contract test reads the compose files.
 windows windows/* docker-compose.local.yml docker-compose.release.yml packaging/windows/* backend/go.mod go.work go.work.sum .golangci.yml
 # Everything jotti.exe embeds or builds from.
-einzeldatei windows/* backend/* reverse-proxy/* frontend/* database/migrations/* scripts/einzeldatei-*.sh .node-version go.work go.work.sum .golangci.yml
+einzeldatei windows/* backend/* reverse-proxy/* frontend/* database/migrations/* scripts/einzeldatei-*.sh scripts/uebernahme-quelle.sh .node-version go.work go.work.sum .golangci.yml
 
 # The node projects share the node pin and the oxlint config; check-format reads .prettierrc on every change.
 frontend frontend/* .node-version oxlintrc.base.json

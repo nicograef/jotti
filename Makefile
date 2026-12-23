@@ -150,11 +150,12 @@ build-einzeldatei-windows: ## Windows-Einzeldatei (jotti.exe) mit Postgres, App 
 	VERSION="$(VERSION)" ./scripts/einzeldatei-assets.sh
 	VERSION="$(VERSION)" ./scripts/einzeldatei-build.sh
 
-build-einzeldatei-test: ## Drei jotti.exe für den Smoke-Modus betrieb nach dist/: v0.0.1-ci, v0.0.2-ci und v0.0.3-ci mit scheiternder Migration
+build-einzeldatei-test: ## Drei jotti.exe für den Smoke-Modus betrieb nach dist/: v0.0.1-ci, v0.0.2-ci und v0.0.3-ci mit scheiternder Migration; dazu docker.exe für uebernahme
 	VERSION=v0.0.1-ci ./scripts/einzeldatei-assets.sh
 	VERSION=v0.0.1-ci ./scripts/einzeldatei-build.sh dist/jotti.exe
 	VERSION=v0.0.2-ci ./scripts/einzeldatei-build.sh dist/jotti-neu.exe
 	VERSION=v0.0.3-ci KAPUTT=1 ./scripts/einzeldatei-build.sh dist/jotti-kaputt.exe
+	cd windows/einzeldatei && GOOS=windows GOARCH=amd64 go build -o ../../dist/docker.exe ./testdata/docker
 
 starter-syso: ## Windows-Manifest (rsrc_windows_amd64.syso) aus jotti-start.manifest neu erzeugen (selten noetig)
 	cd windows/starter && go run github.com/akavel/rsrc@v0.10.2 -manifest jotti-start.manifest -arch amd64 -o rsrc_windows_amd64.syso

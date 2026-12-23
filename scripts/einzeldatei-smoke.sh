@@ -6,6 +6,7 @@
 #   bash scripts/einzeldatei-smoke.sh lan <jotti.exe>
 #   bash scripts/einzeldatei-smoke.sh dienst <jotti.exe>
 #   bash scripts/einzeldatei-smoke.sh betrieb <old.exe> <new.exe> <broken.exe>
+#   bash scripts/einzeldatei-smoke.sh uebernahme <jotti.exe> <docker.exe> <folder>
 #   bash scripts/einzeldatei-smoke.sh laufzeit <jotti.exe>
 #   bash scripts/einzeldatei-smoke.sh auswerten <tsv>
 #
@@ -29,6 +30,12 @@
 #              secrets, update, refused downgrade, failed update, restore, backup to a folder,
 #              removal, restore on a "new" computer, a .sql of v0.19.1, repair. After every step the
 #              bookings are compared. <broken.exe> carries a migration that fails.
+#   uebernahme sets an existing installation aside, then takes over the data in <folder>, which
+#              uebernahme-quelle.sh read from a real Docker installation. <docker.exe> stands in for
+#              Docker Desktop (windows/einzeldatei/testdata/docker). Refusal, open Kassensitzung,
+#              deviating data and a killed console must each leave the Docker installation running as
+#              before; after the takeover the club logs in, keeps its TSE configuration and sells.
+#              Leaves the club's data and the stopped service.
 #   laufzeit   requires a host without the service and the Visual C++ runtime, then sets jotti up
 #              and answers the file's prompt: it downloads Microsoft's package, checks its
 #              signature and installs it. Data of an earlier run must survive.
@@ -56,7 +63,7 @@ STATUS_PAGE=http://127.0.0.1:8484/
 MENU='Enter allein schliesst nur dieses Fenster'
 
 usage() {
-  fatal "Usage: $0 messung <jotti.exe> <tsv> | lan <jotti.exe> | dienst <jotti.exe> | betrieb <old.exe> <new.exe> <broken.exe> | laufzeit <jotti.exe> | auswerten <tsv>"
+  fatal "Usage: $0 messung <jotti.exe> <tsv> | lan <jotti.exe> | dienst <jotti.exe> | betrieb <old.exe> <new.exe> <broken.exe> | uebernahme <jotti.exe> <docker.exe> <folder> | laufzeit <jotti.exe> | auswerten <tsv>"
 }
 
 # now_s prints the wall clock in seconds with milliseconds.
@@ -419,26 +426,32 @@ bookings() {
   printf '%s\n' "$BODY"
 }
 
-# login PASSWORD sets TOKEN for the admin.
+# login PASSWORD [USER] sets TOKEN, for the admin by default.
 login() {
-  api auth/login "$(printf '{"username":"admin","password":"%s"}' "$1")"
+  api auth/login "$(printf '{"username":"%s","password":"%s"}' "${2:-admin}" "$1")"
   TOKEN="$(field token)"
   [[ -n "$TOKEN" ]] || fail "login: no token in the response."
+}
+
+# pgdata_owned WHEN — requires that pgdata belongs to the service.
+pgdata_owned() {
+  local owner
+  # shellcheck disable=SC2016 # PowerShell variables
+  owner="$(DIR="$(cygpath -w "$(data_dir)/pgdata")" timeout "$TIMEOUT" powershell -NoProfile -Command '(Get-Acl -LiteralPath $env:DIR).Owner' | tr -d '\r')"
+  [[ "$owner" == 'NT SERVICE\jotti' ]] || fail "$1: pgdata belongs to $owner, so the next setup would refuse it."
 }
 
 # state_is VERSION BOOKINGS WHEN — requires that VERSION serves exactly BOOKINGS (for the admin with
 # $PASSWORD), that the firewall opens its program, and that pgdata belongs to the service.
 state_is() {
-  local version="$1" owner got
+  local version="$1" got
   wait_healthy "$3"
   curl -kfsS --max-time 10 "$API/health" | grep -qF "\"$version\"" || fail "$3: health does not name $version."
   login "$PASSWORD"
   got="$(bookings "$TOKEN")" || exit 1
   [[ "$got" == "$2" ]] || fail "$3: the bookings differ. Expected: $2. Got: $got"
   firewall_names "$(cygpath -w "$(cygpath -F 38)/jotti/$version/jotti.exe")"
-  # shellcheck disable=SC2016 # PowerShell variables
-  owner="$(DIR="$(cygpath -w "$(data_dir)/pgdata")" timeout "$TIMEOUT" powershell -NoProfile -Command '(Get-Acl -LiteralPath $env:DIR).Owner' | tr -d '\r')"
-  [[ "$owner" == 'NT SERVICE\jotti' ]] || fail "$3: pgdata belongs to $owner, so the next setup would refuse it."
+  pgdata_owned "$3"
   info "$3: $version runs with the expected bookings."
 }
 
@@ -642,6 +655,128 @@ mode_betrieb() {
   stop_jotti "$old"
 }
 
+# docker_as_before CONTAINERS WHEN — requires exactly CONTAINERS running and nothing of jotti.exe left.
+docker_as_before() {
+  [[ "$(sort "$UEBERNAHME_QUELLE/laeuft" | xargs)" == "$1" ]] || fail "$2: Docker runs $(xargs <"$UEBERNAHME_QUELLE/laeuft"), before it was $1."
+  [[ -z "$(service_state)" ]] || fail "$2: the service jotti is left."
+  [[ ! -e "$(data_dir)/pgdata" && ! -e "$(data_dir)/auftraege/uebernahme.json" ]] || fail "$2: the database or the note is left."
+  grep -qx 'JWT_SECRET=docker' "$(data_dir)/.env" || fail "$2: the .env of the Docker installation changed."
+  info "$2: the Docker installation runs as before."
+}
+
+# offered EXE ANSWER — opens the console and answers the offer of the takeover.
+offered() {
+  console_open "$1"
+  console_expect 'Daten aus der Docker-Installation uebernehmen?'
+  console_say "$2"
+}
+
+# taken_back WHEN CAUSE — requires that the takeover names CAUSE and goes back to the Docker installation.
+taken_back() {
+  console_expect "$2"
+  console_expect 'Die Uebernahme ist gescheitert'
+  console_close 1 'Enter schliesst dieses Fenster'
+  docker_as_before "$RUNNING" "$1"
+}
+
+mode_uebernahme() {
+  local exe="$1" stub="$2" folder="$3" data bin hosts serial started before
+  [[ -s "$folder/daten.dump" && -s "$folder/kennzahlen.json" ]] || fatal "$folder holds no data of uebernahme-quelle.sh."
+  data="$(data_dir)"
+  bin="$(cygpath -F 38)/Docker/Docker/resources/bin"
+  [[ ! -e "$bin" ]] || fatal "$bin exists; uebernahme needs a host without Docker Desktop."
+  export PROXY_LE_STAGING=1
+  UEBERNAHME_QUELLE="$(cygpath -m "$(mktemp -d)")"
+  export UEBERNAHME_QUELLE
+  cp -r "$folder/." "$UEBERNAHME_QUELLE/"
+  # The made-up TSE credentials must not reach fiskaly. Folder ID 37 is System32.
+  hosts="$(cygpath -F 37)/drivers/etc/hosts"
+  grep -q fiskaly "$hosts" || printf '\r\n127.0.0.1 kassensichv-middleware.fiskaly.com\r\n' >>"$hosts"
+
+  if [[ -n "$(service_state)" ]]; then
+    removed "$exe"
+  fi
+  [[ ! -e "$data" ]] || mv "$data" "$data-vor-uebernahme-$(date +%s)"
+  mkdir "$data"
+  printf 'JWT_SECRET=docker\n' >"$data/.env"
+  icacls "$(cygpath -w "$data")" //setowner '*S-1-5-32-544' //T >/dev/null
+  mkdir -p "$bin"
+  cp "$stub" "$bin/docker.exe"
+  # The backend was stopped before: it must stay so.
+  printf '%s\n' jotti-postgres-local jotti-reverse-proxy-local >"$UEBERNAHME_QUELLE/laeuft"
+  RUNNING='jotti-postgres-local jotti-reverse-proxy-local'
+
+  offered "$exe" n
+  console_expect 'Nichts geaendert'
+  console_close 1 'Enter schliesst dieses Fenster'
+  ! grep -qE ' (stop|run) ' "$UEBERNAHME_QUELLE/befehle.log" || fail "A refused takeover stopped or started a container."
+  docker_as_before "$RUNNING" "Refused takeover"
+
+  touch "$UEBERNAHME_QUELLE/offen"
+  offered "$exe" j
+  taken_back "Open Kassensitzung" 'noch eine Kassensitzung offen'
+  rm "$UEBERNAHME_QUELLE/offen"
+
+  cp "$UEBERNAHME_QUELLE/kennzahlen.json" "$UEBERNAHME_QUELLE/kennzahlen.gut"
+  sed -i -E 's/"journal":([0-9]+)/"journal":1\1/' "$UEBERNAHME_QUELLE/kennzahlen.json"
+  offered "$exe" j
+  taken_back "Deviating data" 'hoechste Journal-ID'
+  mv "$UEBERNAHME_QUELLE/kennzahlen.gut" "$UEBERNAHME_QUELLE/kennzahlen.json"
+  [[ -n "$(find "$data" -maxdepth 1 -name 'pgdata-verworfen-*')" ]] || fail "The deviating database is gone."
+
+  # The window dies between the stop of the containers and the dump.
+  touch "$UEBERNAHME_QUELLE/haengt"
+  offered "$exe" j
+  started="$(now_s)"
+  until grep -q ' pg_dump ' <(tail -n1 "$UEBERNAHME_QUELLE/befehle.log"); do
+    ! expired "$started" "$TIMEOUT" || fail "The takeover did not reach pg_dump within ${TIMEOUT}s."
+    sleep 0.5
+  done
+  taskkill //F //IM "$(basename "$exe")" >/dev/null
+  taskkill //F //IM docker.exe >/dev/null
+  wait "$CONSOLE_PID" || true
+  touch "$WORK/end"
+  rm "$UEBERNAHME_QUELLE/haengt"
+  [[ ! -s "$UEBERNAHME_QUELLE/laeuft" || -z "$(xargs <"$UEBERNAHME_QUELLE/laeuft")" ]] || fail "The containers still ran at the dump."
+  console_open "$exe"
+  console_expect 'Uebernahme aus Docker wurde unterbrochen'
+  console_expect 'Daten aus der Docker-Installation uebernehmen?'
+  console_say n
+  console_close 1 'Enter schliesst dieses Fenster'
+  docker_as_before "$RUNNING" "Killed console"
+
+  offered "$exe" j
+  console_expect 'Eure Daten sind uebernommen'
+  console_close
+  [[ -z "$(xargs <"$UEBERNAHME_QUELLE/laeuft")" ]] || fail "After the takeover Docker still runs $(xargs <"$UEBERNAHME_QUELLE/laeuft")."
+  [[ ! -e "$data/auftraege/uebernahme.json" ]] || fail "The note is left after the takeover."
+  [[ -s "$(find "$data/backups" -name 'uebernahme-*.dump' | tail -n1)" ]] || fail "The dump of the source is missing."
+  cmp "$data/install.json" "$UEBERNAHME_QUELLE/install.json" || fail "install.json is not the one of the source."
+  cmp "$data/caddy/pki/authorities/local/root.crt" "$UEBERNAHME_QUELLE/caddy/pki/authorities/local/root.crt" \
+    || fail "The internal CA is not the one of the source."
+  ! grep -q 'JWT_SECRET=docker' "$data/zugang/zugangsdaten.env" || fail "The takeover adopted the secrets of Docker."
+  pgdata_owned "Takeover"
+
+  # Admin and password of the demo scenario; uebernahme-quelle.sh wrote the TSE configuration.
+  login jotti123 thomas
+  api admin/get-tse-konfiguration '{}' "$TOKEN"
+  [[ "$(field tssId)" == uebernahme-tss && "$(field clientId)" == uebernahme-client ]] || fail "The TSE configuration is lost: $BODY"
+  serial="$(sed -nE 's/.*"seriennummer":"([^"]+)".*/\1/p' "$UEBERNAHME_QUELLE/kennzahlen.json")"
+  api admin/get-kassenidentitaet '{}' "$TOKEN"
+  [[ -n "$serial" && "$BODY" == *"$serial"* ]] || fail "The Seriennummer is not $serial: $BODY"
+  api service/get-direktverkauf-historie '{}' "$TOKEN"
+  before="$BODY"
+  sale "$TOKEN"
+  api service/get-direktverkauf-historie '{}' "$TOKEN"
+  [[ "$BODY" != "$before" ]] || fail "The new sale is not in the history."
+  info "Takeover: login, TSE configuration, Seriennummer, address and CA are kept, and a new sale is booked."
+
+  console_open "$exe"
+  console_close
+  stop_jotti "$exe"
+  rm -r "$(cygpath -F 38)/Docker/Docker"
+}
+
 mode_laufzeit() {
   local exe="$1" system dll started had_data=0
   [[ -z "$(service_state)" ]] || fatal "The service jotti exists; laufzeit needs a host without it."
@@ -708,6 +843,10 @@ case "$1" in
   betrieb)
     [[ $# -eq 4 ]] || usage
     mode_betrieb "$2" "$3" "$4"
+    ;;
+  uebernahme)
+    [[ $# -eq 4 ]] || usage
+    mode_uebernahme "$2" "$3" "$4"
     ;;
   laufzeit)
     [[ $# -eq 2 ]] || usage

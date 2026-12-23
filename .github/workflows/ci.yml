@@ -222,7 +222,7 @@ jobs:
           path: dist/jotti.exe
           retention-days: 7
 
-      # The update and the broken update of the smoke mode betrieb.
+      # The update and the broken update of the smoke mode betrieb, the docker.exe of uebernahme.
       - name: Upload the later versions
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -230,13 +230,45 @@ jobs:
           path: |
             dist/jotti-neu.exe
             dist/jotti-kaputt.exe
+            dist/docker.exe
+          retention-days: 1
+
+  # The data of real Docker installations, for the smoke mode uebernahme.
+  uebernahme-quelle:
+    needs: changes
+    if: ${{ (needs.changes.outputs.einzeldatei == 'true') || (needs.changes.outputs.ci == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: windows/einzeldatei/go.mod
+          cache-dependency-path: windows/einzeldatei/go.sum
+
+      - name: Fill and read the installations
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          versions="$(bash scripts/uebernahme-quelle.sh versionen)"
+          for version in $versions; do
+            bash scripts/uebernahme-quelle.sh "$version" "uebernahme/$version"
+          done
+
+      - name: Upload the data
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: uebernahme-quelle
+          path: uebernahme
           retention-days: 1
 
   # Runs jotti.exe on a Windows host: Postgres, migrations, backend and Caddy in one process.
   # Measures size and start times under Defender and fails over a threshold; the measurement
   # is uploaded either way.
   einzeldatei-windows:
-    needs: [changes, einzeldatei-build]
+    needs: [changes, einzeldatei-build, uebernahme-quelle]
     if: ${{ (needs.changes.outputs.einzeldatei == 'true') || (needs.changes.outputs.ci == 'true') }}
     runs-on: windows-2025
     timeout-minutes: 30
@@ -280,6 +312,12 @@ jobs:
         with:
           name: jotti-exe-spaeter
 
+      - name: Download the data of the Docker installations
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: uebernahme-quelle
+          path: uebernahme
+
       # jotti.exe binds 80 and 443 like the Docker proxy; the runner image may hold port 80 through
       # http.sys (IIS). The step names the holder and stops IIS, so the smoke test sees a club PC.
       - name: Free ports 80 and 443
@@ -309,6 +347,15 @@ jobs:
       - name: 'smoke: betrieb'
         shell: bash
         run: bash scripts/einzeldatei-smoke.sh betrieb ./jotti.exe ./jotti-neu.exe ./jotti-kaputt.exe
+
+      - name: 'smoke: uebernahme'
+        shell: bash
+        run: |
+          for folder in uebernahme/*/; do
+            echo "::group::$folder"
+            bash scripts/einzeldatei-smoke.sh uebernahme ./jotti.exe ./docker.exe "$folder"
+            echo '::endgroup::'
+          done
 
       # The runner image ships the Visual C++ runtime, a fresh Windows does not. Processes of the
       # image still use the DLLs, so the uninstall leaves them; a DLL in use can only be renamed.
