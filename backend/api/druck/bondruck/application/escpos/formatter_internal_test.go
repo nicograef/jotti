@@ -4,6 +4,9 @@ import (
 	"strings"
 	"testing"
 	"unicode/utf8"
+
+	"github.com/makiuchi-d/gozxing/qrcode/decoder"
+	"github.com/makiuchi-d/gozxing/qrcode/encoder"
 )
 
 func TestTruncate_KeepsShortStringUnchanged(t *testing.T) {
@@ -65,21 +68,15 @@ func TestPrintable_ErsetztZeichenOhneCP437(t *testing.T) {
 	}
 }
 
-func TestQRVersionForLengthM_KnownCapacities(t *testing.T) {
-	cases := []struct {
-		payloadLen  int
-		wantVersion int
-	}{
-		{1, 1},    // V1: 16 Datencodewörter fassen 14 Bytes
-		{14, 1},   // V1: genau 14 Bytes
-		{15, 2},   // V2 ab 15 Bytes
-		{504, 17}, // V17: 507 Datencodewörter fassen genau 504 Bytes
-		{505, 18}, // V18 ab 505 Bytes
-	}
-	for _, tc := range cases {
-		got := qrVersionForLengthM(tc.payloadLen)
-		if got != tc.wantVersion {
-			t.Errorf("qrVersionForLengthM(%d) = %d, want %d", tc.payloadLen, got, tc.wantVersion)
+func TestQRVersionForLengthM_WieEncoder(t *testing.T) {
+	for payloadLen := 1; payloadLen <= 600; payloadLen++ {
+		// A lowercase letter forces byte mode.
+		code, err := encoder.Encoder_encode(strings.Repeat("a", payloadLen), decoder.ErrorCorrectionLevel_M, nil)
+		if err != nil {
+			t.Fatalf("Encoder bei %d Byte: %v", payloadLen, err)
+		}
+		if got, want := qrVersionForLengthM(payloadLen), code.GetVersion().GetVersionNumber(); got != want {
+			t.Errorf("qrVersionForLengthM(%d) = %d, der Encoder wählt %d", payloadLen, got, want)
 		}
 	}
 }

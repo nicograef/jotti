@@ -281,7 +281,8 @@ GESAMT: 14,00 EUR
 Zahlungsart: bar
 
 Steueraufteilung:
-  A (19 %): Netto 11,76 EUR, Steuer 2,24 EUR, Brutto 14,00 EUR
+  A (19 %): Brutto 14,00 EUR
+    Netto 11,76 EUR, Steuer 2,24 EUR
 
 TSE-Daten:
   TSE-Transaktion: 1003

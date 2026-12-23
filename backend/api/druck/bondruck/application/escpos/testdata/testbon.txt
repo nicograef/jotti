@@ -1,0 +1,13 @@
+FH                  T E S T B O N
+
+                  Station: Getränke
+                 02.07.2026 01:30:00
+
+         Drucker und Netzwerk funktionieren.
+                  Umlaute: äöü ÄÖÜ ß
+
+
+
+
+
+   [Schnitt]

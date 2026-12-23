@@ -310,11 +310,11 @@ func writeSteuermatrix(buf *bytes.Buffer, steuermatrix []steuer.Aufteilung) {
 	for _, zeile := range steuermatrix {
 		fmt.Fprintf(
 			buf,
-			"  %s: Netto %s EUR, Steuer %s EUR, Brutto %s EUR\n",
+			"  %s: Brutto %s EUR\n    Netto %s EUR, Steuer %s EUR\n",
 			steuerMatrixLabel(zeile.Satz),
+			formatCents(zeile.Brutto),
 			formatCents(zeile.Netto),
 			formatCents(zeile.Steuer),
-			formatCents(zeile.Brutto),
 		)
 	}
 }
@@ -324,12 +324,10 @@ func writeTSEAbschnitt(buf *bytes.Buffer, tse TSEAbschnitt) {
 	buf.WriteString("TSE-Daten:\n")
 	fmt.Fprintf(buf, "  TSE-Transaktion: %d\n", tse.TransaktionNr)
 	fmt.Fprintf(buf, "  Signaturzaehler: %d\n", tse.Signaturzaehler)
-	fmt.Fprintf(buf, "  TSE-Seriennummer: %s\n", tse.TSESeriennummer)
+	writeUmbrochen(buf, "  TSE-Seriennummer: "+tse.TSESeriennummer)
 	fmt.Fprintf(buf, "  TSE-Start: %s\n", tse.ZeitpunktBeginn.In(zeit.Berlin).Format("02.01.2006 15:04:05"))
 	fmt.Fprintf(buf, "  TSE-Ende: %s\n", tse.ZeitpunktEnde.In(zeit.Berlin).Format("02.01.2006 15:04:05"))
-	buf.WriteString(toCP437("  Signatur: "))
-	buf.WriteString(wrapCP437(tse.Signatur, lineWidth-2))
-	buf.WriteByte('\n')
+	writeUmbrochen(buf, "  Signatur: "+tse.Signatur)
 	if tse.Nachsigniert {
 		writeLine(buf, fmt.Sprintf("  Nachsigniert am %s", tse.ZeitpunktEnde.In(zeit.Berlin).Format("02.01.2006 15:04:05")))
 		writeLine(buf, "  (TSE war bei der Erfassung nicht erreichbar)")
@@ -451,6 +449,20 @@ func writeLine(buf *bytes.Buffer, s string) {
 // wrapCP437 wraps after the transliteration, which can lengthen a line ("…" → "...").
 func wrapCP437(s string, width int) string {
 	return encodeCP437(wrapLine(printable(s), width))
+}
+
+// writeUmbrochen breaks after lineWidth columns, inside words too: the TSE serial number and the
+// signature have no spaces. Further lines are indented by two spaces.
+func writeUmbrochen(buf *bytes.Buffer, s string) {
+	const einzug = "  "
+	zeile := []rune(printable(s))
+	for len(zeile) > lineWidth {
+		buf.WriteString(encodeCP437(string(zeile[:lineWidth])))
+		buf.WriteByte('\n')
+		zeile = append([]rune(einzug), zeile[lineWidth:]...)
+	}
+	buf.WriteString(encodeCP437(string(zeile)))
+	buf.WriteByte('\n')
 }
 
 // encodeCP437 expects the output of printable, plus the line breaks of wrapLine.
