@@ -99,6 +99,17 @@ export function aufrundenVorschlaege(gesamtCents: number): [number, number] {
   return [einEuro, fuenfEuro]
 }
 
+/**
+ * Up to three round amounts strictly above `betragCents`: the next multiples of 10, 20, 50 and 100 Euro,
+ * smallest first. Examples: 800 → [1000, 2000, 5000]; 5350 → [6000, 10000].
+ */
+export function scheinVorschlaege(betragCents: number): number[] {
+  const runde = [1000, 2000, 5000, 10000].map(
+    (schein) => (Math.floor(betragCents / schein) + 1) * schein,
+  )
+  return [...new Set(runde)].sort((a, b) => a - b).slice(0, 3)
+}
+
 // Ein Positionskommentar landet getrimmt an Eingabe- und Belegzeile seiner
 // Variante; ein leerer fehlt, damit der Request dem ohne Kommentar gleicht.
 export function toBestellungData(

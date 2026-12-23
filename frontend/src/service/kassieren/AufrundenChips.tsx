@@ -1,8 +1,9 @@
 import { EuroInput } from '@/components/common/EuroInput'
 import { Label } from '@/components/ui/label'
-import { cn, formatCents, formatEuro, parseCents } from '@/lib/utils'
+import { formatCents, formatEuro, parseCents } from '@/lib/utils'
 
 import { aufrundenVorschlaege } from '../drawerUtils'
+import { Chip } from './Chip'
 
 interface AufrundenChipsProps {
   gesamtCents: number
@@ -11,15 +12,6 @@ interface AufrundenChipsProps {
   onZielbetragEuroChange: (euro: string) => void
   andererAktiv: boolean
   onAndererAktivChange: (aktiv: boolean) => void
-}
-
-function chipKlassen(aktiv: boolean): string {
-  return cn(
-    'inline-flex min-h-11 items-center justify-center rounded-full border px-4 text-sm font-medium tabular-nums transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50',
-    aktiv
-      ? 'border-primary bg-primary text-primary-foreground'
-      : 'border-border bg-background text-foreground hover:bg-muted',
-  )
 }
 
 // Der Zielbetrag-State liegt beim Aufrufer, damit dessen warLeer-Reset ihn
@@ -50,40 +42,28 @@ export function AufrundenChips(props: AufrundenChipsProps) {
     <div className="flex flex-col gap-2">
       <div role="group" aria-label="Aufrunden fürs Trinkgeld">
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            aria-pressed={genauAktiv}
-            className={chipKlassen(genauAktiv)}
-            onClick={waehleGenau}
-          >
+          <Chip aktiv={genauAktiv} onClick={waehleGenau}>
             {formatEuro(props.gesamtCents)} genau
-          </button>
-          {[ersterVorschlag, zweiterVorschlag].map((cents) => {
-            const aktiv = !props.andererAktiv && zielCents === cents
-            return (
-              <button
-                key={cents}
-                type="button"
-                aria-pressed={aktiv}
-                className={chipKlassen(aktiv)}
-                onClick={() => {
-                  waehleVorschlag(cents)
-                }}
-              >
-                {formatEuro(cents)}
-              </button>
-            )
-          })}
-          <button
-            type="button"
-            aria-pressed={props.andererAktiv}
-            className={chipKlassen(props.andererAktiv)}
+          </Chip>
+          {[ersterVorschlag, zweiterVorschlag].map((cents) => (
+            <Chip
+              key={cents}
+              aktiv={!props.andererAktiv && zielCents === cents}
+              onClick={() => {
+                waehleVorschlag(cents)
+              }}
+            >
+              {formatEuro(cents)}
+            </Chip>
+          ))}
+          <Chip
+            aktiv={props.andererAktiv}
             onClick={() => {
               props.onAndererAktivChange(true)
             }}
           >
             Anderer …
-          </button>
+          </Chip>
         </div>
       </div>
       {props.andererAktiv && (

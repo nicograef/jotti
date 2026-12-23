@@ -9,13 +9,13 @@ import type { VorgangsZustand } from '@/hooks/use-vorgang'
 import type { BackendError } from '@/lib/Backend'
 import { getActionErrorMessage } from '@/lib/errorMessages'
 import type { Produkt } from '@/lib/produktSchemas'
-import { parseCents } from '@/lib/utils'
+import { formatEuro } from '@/lib/utils'
 
 import { AbschlussContainer } from '../AbschlussContainer'
 import { AbschlussHeader } from '../AbschlussHeader'
 import { AbschlussLeer } from '../AbschlussLeer'
+import { AufklappZeile } from '../AufklappZeile'
 import { KommentarField } from '../CommentField'
-import { calculateZahlungsbetraege } from '../drawerUtils'
 import { pfandBackend } from '../pfand/hooks'
 import { PfandAbschnitt } from '../pfand/PfandAbschnitt'
 import {
@@ -48,6 +48,8 @@ interface KassierAbschlussProps {
   // Liegt im Vorgang der Seite, damit ein Retry nach dem Aushängen denselben Inhalt trägt.
   kommentar: string
   setKommentar: (kommentar: string) => void
+  // Ohne die Option steht das Kommentarfeld offen: Der Abholbon des Direktverkaufs druckt es.
+  kommentarAufTipp?: boolean
   kassieren: (eingabe: KassierEingabe) => Promise<void>
   // Zustand des Kauf-Vorgangs; der Pfand-Vorgang trägt seinen eigenen.
   zustand: VorgangsZustand
@@ -179,18 +181,139 @@ function useKassierAktionen({
   }
 }
 
+// Steht außerhalb des Scrollbereichs, damit der Betrag bei jeder Beleglänge sichtbar bleibt.
+function Zahlbetrag({ label, cents }: { label: string; cents: number }) {
+  return (
+    <div className="mx-auto flex w-full max-w-sm items-baseline justify-between gap-3 px-4 pb-3">
+      <div className="text-[15px] font-semibold">{label}</div>
+      <div className="text-[32px] leading-none font-bold tabular-nums">
+        {formatEuro(cents)}
+      </div>
+    </div>
+  )
+}
+
+// Ein vorhandener Kommentar steht offen; einmal geöffnet, bleibt das Feld auch leer stehen.
+function KommentarAufTipp(props: {
+  value: string
+  onChange: (kommentar: string) => void
+}) {
+  const [getippt, setGetippt] = useState(false)
+
+  if (!getippt && props.value === '') {
+    return (
+      <AufklappZeile
+        label="Kommentar"
+        onOeffnen={() => {
+          setGetippt(true)
+        }}
+      />
+    )
+  }
+
+  return (
+    <KommentarField
+      value={props.value}
+      autoFocus={getippt}
+      onChange={(text) => {
+        setGetippt(true)
+        props.onChange(text)
+      }}
+    />
+  )
+}
+
+// Scrollender Teil des Blatts: Bargeld, Beleg, Pfand und Kommentar.
+function KassierInhalt({
+  props,
+  pfand,
+  eingaben,
+  zuZahlenCents,
+  mitAbschluss,
+  gesperrt,
+}: {
+  props: KassierAbschlussProps
+  pfand: PfandAuswahl
+  eingaben: ReturnType<typeof useBarzahlungEingaben>
+  zuZahlenCents: number
+  mitAbschluss: boolean
+  gesperrt: boolean
+}) {
+  const noPositionenSelected = props.receiptItems.length === 0
+  const pfandAngebot = props.pfandProdukte.length > 0
+  const mitPfand = pfand.summeCents > 0
+  // Mit Pfand ist nur die positive Differenz bar zu kassieren.
+  const barzahlung = !mitPfand || zuZahlenCents > 0
+
+  return (
+    <DrawerBody className="mx-auto w-full max-w-sm">
+      {noPositionenSelected && !pfandAngebot && (
+        <AbschlussLeer>{props.leerHinweis}</AbschlussLeer>
+      )}
+      {!noPositionenSelected && (
+        <>
+          {barzahlung && (
+            <BarzahlungFelder
+              gesamtCents={zuZahlenCents}
+              erhaltenEuro={eingaben.erhaltenEuro}
+              onErhaltenEuroChange={eingaben.setErhaltenEuro}
+              zielbetragEuro={eingaben.zielbetragEuro}
+              onZielbetragEuroChange={eingaben.setZielbetragEuro}
+              andererAktiv={eingaben.andererAktiv}
+              onAndererAktivChange={eingaben.setAndererAktiv}
+            />
+          )}
+          <Receipt
+            positionen={props.receiptItems}
+            kommentarBearbeiten={props.kommentarBearbeiten}
+          />
+        </>
+      )}
+      {pfandAngebot && (
+        <PfandAbschnitt
+          // Eine neue Zusammenstellung startet zugeklappt.
+          key={String(noPositionenSelected)}
+          pfandProdukte={props.pfandProdukte}
+          steuerung={pfand.steuerung}
+          summeCents={pfand.summeCents}
+          disabled={gesperrt}
+          immerOffen={noPositionenSelected}
+        />
+      )}
+      {!noPositionenSelected && mitPfand && (
+        <PfandVerrechnung
+          kaufsummeCents={props.totalCents}
+          pfandCents={pfand.summeCents}
+        />
+      )}
+      {mitAbschluss && (
+        <div className="px-4 pt-3">
+          {props.kommentarAufTipp ? (
+            <KommentarAufTipp
+              value={props.kommentar}
+              onChange={props.setKommentar}
+            />
+          ) : (
+            <KommentarField
+              value={props.kommentar}
+              onChange={props.setKommentar}
+            />
+          )}
+        </div>
+      )}
+    </DrawerBody>
+  )
+}
+
 // Gemeinsamer Abschluss von Zahlung und Direktverkauf: Barzahlung mit Rückgeld
 // und Trinkgeld, Pfand verrechnet oder allein ausgezahlt.
 export function KassierAbschluss(props: KassierAbschlussProps) {
   const eingaben = useBarzahlungEingaben()
 
   const noPositionenSelected = props.receiptItems.length === 0
-  const pfandAngebot = props.pfandProdukte.length > 0
   const pfand = pfandAuswahl(props.pfandProdukte, props.pfandVorgang)
   const mitPfand = pfand.summeCents > 0
-  // Mit Pfand ist nur die positive Differenz bar zu kassieren.
   const zuZahlenCents = props.totalCents - pfand.summeCents
-  const barzahlung = !mitPfand || zuZahlenCents > 0
 
   // In der dauerhaften Spalte überlebt der Eingabe-State sonst einen
   // Auswahl-Reset; eine neue Zusammenstellung startet mit leeren Eingaben.
@@ -202,12 +325,6 @@ export function KassierAbschluss(props: KassierAbschlussProps) {
     }
     warLeerRef.current = noPositionenSelected
   }, [noPositionenSelected, zuruecksetzen])
-
-  const { rueckgeldCents, trinkgeldCents } = calculateZahlungsbetraege(
-    zuZahlenCents,
-    parseCents(eingaben.erhaltenEuro),
-    parseCents(eingaben.zielbetragEuro),
-  )
 
   const { gesperrt, nurPfand, nichtsZuTun } = kassierSperre({
     leer: noPositionenSelected,
@@ -222,59 +339,32 @@ export function KassierAbschluss(props: KassierAbschlussProps) {
     eingabenZuruecksetzen: zuruecksetzen,
   })
 
-  const kommentarFeld = (
-    <div className="px-4 pt-3">
-      <KommentarField value={props.kommentar} onChange={props.setKommentar} />
-    </div>
-  )
+  // Im Blatt stehen Betrag und Kommentar schon vor dem ersten Pfand: Sonst verschiebt
+  // der erste Tipp die Zeile, und der zweite trifft den Kommentar statt des Plus.
+  const mitAbschluss =
+    !noPositionenSelected || mitPfand || props.variant === 'sheet'
 
   return (
     <AbschlussContainer variant={props.variant} pending={loading}>
       <AbschlussHeader variant={props.variant} {...props.kopf} />
-      <DrawerBody className="mx-auto w-full max-w-sm">
-        {noPositionenSelected ? (
-          !pfandAngebot && <AbschlussLeer>{props.leerHinweis}</AbschlussLeer>
-        ) : (
-          <Receipt
-            positionen={props.receiptItems}
-            totalPrice={props.totalCents}
-            kommentarBearbeiten={props.kommentarBearbeiten}
-          />
-        )}
-        {pfandAngebot && (
-          <PfandAbschnitt
-            pfandProdukte={props.pfandProdukte}
-            steuerung={pfand.steuerung}
-            summeCents={pfand.summeCents}
-            disabled={loading || gesperrt}
-          />
-        )}
-        {!noPositionenSelected && (
-          <>
-            {mitPfand && (
-              <PfandVerrechnung
-                kaufsummeCents={props.totalCents}
-                pfandCents={pfand.summeCents}
-              />
-            )}
-            {barzahlung && (
-              <BarzahlungFelder
-                gesamtCents={zuZahlenCents}
-                erhaltenEuro={eingaben.erhaltenEuro}
-                onErhaltenEuroChange={eingaben.setErhaltenEuro}
-                zielbetragEuro={eingaben.zielbetragEuro}
-                onZielbetragEuroChange={eingaben.setZielbetragEuro}
-                andererAktiv={eingaben.andererAktiv}
-                onAndererAktivChange={eingaben.setAndererAktiv}
-                rueckgeldCents={rueckgeldCents}
-                trinkgeldCents={trinkgeldCents}
-              />
-            )}
-            {kommentarFeld}
-          </>
-        )}
-        {nurPfand && kommentarFeld}
-      </DrawerBody>
+      {mitAbschluss && (
+        <Zahlbetrag
+          label={
+            noPositionenSelected || zuZahlenCents < 0
+              ? 'Auszahlen'
+              : 'Zu kassieren'
+          }
+          cents={Math.abs(zuZahlenCents)}
+        />
+      )}
+      <KassierInhalt
+        props={props}
+        pfand={pfand}
+        eingaben={eingaben}
+        zuZahlenCents={zuZahlenCents}
+        mitAbschluss={mitAbschluss}
+        gesperrt={loading || gesperrt}
+      />
       <DrawerFooter className="mx-auto w-full max-w-sm">
         {props.variant === 'spalte' && props.spaltenFuss}
         <VersuchsMeldung fehler={fehler} hinweis={props.hinweis} />

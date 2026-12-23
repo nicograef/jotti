@@ -140,7 +140,9 @@ describe('ZahlungAbschluss (Spalte)', () => {
       fake,
     )
 
-    expect(screen.getByText('Pfand zurück')).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Pfand zurücknehmen' }),
+    ).toBeInTheDocument()
     expect(screen.queryByText(/Positionen auswählen/)).not.toBeInTheDocument()
     await user.click(
       screen.getByRole('button', { name: 'Variante hinzufügen' }),
@@ -148,6 +150,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
     await user.click(
       screen.getByRole('button', { name: 'Variante hinzufügen' }),
     )
+    await user.click(screen.getByRole('button', { name: 'Kommentar' }))
     await user.type(screen.getByPlaceholderText(/Kommentar/), 'Zwei Gläser')
     await user.click(screen.getByRole('button', { name: 'Pfand auszahlen' }))
 
@@ -183,6 +186,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
       fake,
     )
 
+    await user.click(screen.getByRole('button', { name: 'Pfand zurücknehmen' }))
     await user.click(
       screen.getByRole('button', { name: 'Variante hinzufügen' }),
     )
@@ -194,7 +198,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
       verrechnung.getByText('Pfand zurück').nextElementSibling,
     ).toHaveTextContent('-2,00')
     expect(
-      verrechnung.getByText('Zu zahlen').nextElementSibling,
+      screen.getByText('Zu kassieren').nextElementSibling,
     ).toHaveTextContent('5,00')
 
     await user.type(screen.getByLabelText('Erhalten'), '10,00')
@@ -217,6 +221,35 @@ describe('ZahlungAbschluss (Spalte)', () => {
         },
       ])
     })
+  })
+
+  it('klappt Pfand erst auf Tipp auf und lässt es nach dem letzten Minus offen', async () => {
+    const user = userEvent.setup()
+    renderWithBackend(
+      <ZahlungAbschlussHarness
+        variant="spalte"
+        hinweis={null}
+        pfandProdukte={[pfandProdukt]}
+        tisch={tisch}
+        positionenToPay={[{ ...position, menge: 2 }]}
+        totalCents={700}
+        restNachZahlungCents={200}
+        zahlungKassiert={vi.fn<() => void>()}
+        pfandAusgezahlt={vi.fn<() => void>()}
+      />,
+      backend(),
+    )
+    expect(
+      screen.queryByRole('button', { name: 'Variante hinzufügen' }),
+    ).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Pfand zurücknehmen' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Variante hinzufügen' }),
+    )
+    await user.click(screen.getByRole('button', { name: 'Variante entfernen' }))
+    expect(
+      screen.queryByRole('button', { name: 'Variante hinzufügen' }),
+    ).toBeInTheDocument()
   })
 
   // Zahlung und Rückgabe können gebucht sein. Der Knopf wiederholt genau sie, auch
@@ -245,6 +278,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
       fake,
     )
 
+    await user.click(screen.getByRole('button', { name: 'Pfand zurücknehmen' }))
     await user.click(
       screen.getByRole('button', { name: 'Variante hinzufügen' }),
     )
@@ -309,6 +343,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
     const entfernen = () =>
       user.click(screen.getByRole('button', { name: 'Variante entfernen' }))
 
+    await user.click(screen.getByRole('button', { name: 'Pfand zurücknehmen' }))
     await hinzufuegen()
     await kassieren(1)
     await hinzufuegen()
@@ -402,7 +437,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
     expect(screen.getByText('2,00 €')).toBeInTheDocument()
   })
 
-  it('rechnet Rückgeld ohne Zielbetrag und Trinkgeld mit Aufrunden-Chip', async () => {
+  it('öffnet Trinkgeld erst auf Tipp und rechnet es ins Rückgeld', async () => {
     const user = userEvent.setup()
     renderSpalte()
 
@@ -412,6 +447,11 @@ describe('ZahlungAbschluss (Spalte)', () => {
       '3,00',
     )
 
+    expect(
+      screen.queryByRole('button', { name: /genau/ }),
+    ).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Trinkgeld' }))
+
     // Aufrunden-Chip auf 8,00 € (Gesamt 7,00 €): Trinkgeld = Zielbetrag − Gesamt.
     await user.click(screen.getByRole('button', { name: /8,00/ }))
     expect(screen.getByText('Trinkgeld').nextElementSibling).toHaveTextContent(
@@ -420,6 +460,19 @@ describe('ZahlungAbschluss (Spalte)', () => {
     expect(screen.getByText('Rückgeld').nextElementSibling).toHaveTextContent(
       '2,00',
     )
+  })
+
+  it('öffnet den Kommentar am Tisch erst auf Tipp', async () => {
+    const user = userEvent.setup()
+    renderSpalte()
+
+    expect(screen.queryByPlaceholderText(/Kommentar/)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Kommentar' }))
+
+    const feld = screen.getByPlaceholderText(/Kommentar/)
+    expect(feld).toHaveFocus()
+    await user.type(feld, 'x{Backspace}')
+    expect(feld).toBeInTheDocument()
   })
 
   it('kassiert mit genau einem Backend-Call und der erwarteten Nutzlast', async () => {
@@ -459,6 +512,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
     }
 
     await kassieren(1)
+    await user.click(screen.getByRole('button', { name: 'Kommentar' }))
     await user.type(screen.getByPlaceholderText(/Kommentar/), 'Rest später')
     await kassieren(2)
 

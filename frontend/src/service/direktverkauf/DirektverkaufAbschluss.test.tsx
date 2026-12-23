@@ -199,6 +199,7 @@ describe('DirektverkaufAbschluss (Spalte)', () => {
       fake,
     )
 
+    await user.click(screen.getByRole('button', { name: 'Pfand zurücknehmen' }))
     for (let i = 0; i < 4; i++) {
       await user.click(
         screen.getByRole('button', { name: 'Variante hinzufügen' }),

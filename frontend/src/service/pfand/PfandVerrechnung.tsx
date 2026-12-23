@@ -5,10 +5,8 @@ interface PfandVerrechnungProps {
   pfandCents: number
 }
 
-// Netto-Zeile eines verrechneten Abschlusses: Ab einer Differenz von null
-// zahlt die Kasse den Betrag aus.
+// Erklärt den großen Betrag oben im Blatt, der das Pfand schon abzieht.
 export function PfandVerrechnung(props: PfandVerrechnungProps) {
-  const differenzCents = props.kaufsummeCents - props.pfandCents
   return (
     <dl
       aria-label="Verrechnung"
@@ -21,12 +19,6 @@ export function PfandVerrechnung(props: PfandVerrechnungProps) {
       <div className="flex items-baseline justify-between gap-3">
         <dt>Pfand zurück</dt>
         <dd>{formatEuro(-props.pfandCents)}</dd>
-      </div>
-      <div className="flex items-baseline justify-between gap-3 pt-1 text-[15px] font-semibold">
-        <dt>{differenzCents > 0 ? 'Zu zahlen' : 'Auszahlen'}</dt>
-        <dd className="text-xl font-bold">
-          {formatEuro(Math.abs(differenzCents))}
-        </dd>
       </div>
     </dl>
   )

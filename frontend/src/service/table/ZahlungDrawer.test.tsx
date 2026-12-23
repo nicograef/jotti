@@ -116,6 +116,7 @@ describe('ZahlungDrawer', () => {
     expect(scrollContainers[0]).toBe(body)
 
     expect(body).toContainElement(screen.getByText(/Bratwurst/))
+    expect(body).not.toContainElement(screen.getByText('Zu kassieren'))
     const submit = screen.getByRole('button', { name: 'Kassieren' })
     const abbrechen = screen.getByRole('button', { name: 'Abbrechen' })
     expect(body).not.toContainElement(submit)
@@ -159,7 +160,7 @@ describe('ZahlungDrawer', () => {
     expect(zahlungKassiert).toHaveBeenCalled()
   })
 
-  it('zeigt den Tischnamen als Überschrift, das Erhalten-Feld und die Aufrunden-Chips', async () => {
+  it('zeigt den Tischnamen als Überschrift, den Betrag und das Erhalten-Feld', async () => {
     const user = userEvent.setup()
     renderDrawer()
 
@@ -170,13 +171,9 @@ describe('ZahlungDrawer', () => {
     ).toBeInTheDocument()
 
     expect(screen.getByLabelText('Erhalten')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /genau/ })).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: 'Anderer …' }),
-    ).toBeInTheDocument()
-    expect(
-      screen.queryByLabelText('Zahlbetrag inkl. Trinkgeld'),
-    ).not.toBeInTheDocument()
+      screen.getByText('Zu kassieren').nextElementSibling,
+    ).toHaveTextContent('3,50')
   })
 
   it('zeigt den Fehler über dem Knopf bis zum nächsten Versuch', async () => {

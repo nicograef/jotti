@@ -7,6 +7,7 @@ import {
   aufrundenVorschlaege,
   calculateTotalPrice,
   calculateZahlungsbetraege,
+  scheinVorschlaege,
   selectPositionen,
   toBestellungData,
 } from './drawerUtils'
@@ -125,6 +126,15 @@ describe('aufrundenVorschlaege', () => {
 
   it('ersetzt den Doppelgänger, wenn 1-€- und 5-€-Vorschlag zusammenfallen', () => {
     expect(aufrundenVorschlaege(450)).toEqual([500, 1000])
+  })
+})
+
+describe('scheinVorschlaege', () => {
+  it('schlägt runde Beträge über der Summe vor', () => {
+    expect(scheinVorschlaege(800)).toEqual([1000, 2000, 5000])
+    expect(scheinVorschlaege(1500)).toEqual([2000, 5000, 10000])
+    expect(scheinVorschlaege(1000)).toEqual([2000, 5000, 10000])
+    expect(scheinVorschlaege(5350)).toEqual([6000, 10000])
   })
 })
 

@@ -41,6 +41,7 @@ export function ZahlungAbschluss(props: ZahlungAbschlussProps) {
       totalCents={props.totalCents}
       kommentar={props.vorgang.kommentar}
       setKommentar={props.vorgang.setKommentar}
+      kommentarAufTipp
       kassieren={({ kommentar, ...eingabe }) =>
         props.vorgang.absenden(
           { positionen: toPositionRefs(props.positionenToPay), ...eingabe },

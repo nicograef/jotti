@@ -61,8 +61,9 @@ test.describe('Drawer-Sticky-Footer bei langer Positionsliste', () => {
 
     // Trinkgeld und Erhalten eintragen: Die zusätzlichen Rückgeld-/
     // Trinkgeld-Zeilen samt Hinweistext verlängern den Drawer-Inhalt weiter.
-    // Der freie Zielbetrag steckt hinter dem „Anderer …"-Aufrunden-Chip.
+    // Der freie Zielbetrag steckt hinter „Trinkgeld" und dem Chip „Anderer …".
     const zahlungsDrawer = page.getByRole('dialog')
+    await zahlungsDrawer.getByRole('button', { name: 'Trinkgeld' }).click()
     await zahlungsDrawer.getByRole('button', { name: 'Anderer …' }).click()
     await zahlungsDrawer.getByLabel('Zahlbetrag inkl. Trinkgeld').fill('55,00')
     await zahlungsDrawer.getByLabel('Erhalten').fill('60,00')
@@ -74,7 +75,14 @@ test.describe('Drawer-Sticky-Footer bei langer Positionsliste', () => {
       zahlungsDrawer.getByText('Rückgeld', { exact: true }),
     ).toBeVisible()
 
-    // Der Kassieren-Button bleibt im Viewport und die Zahlung gelingt.
+    // Betrag und Kassieren-Button bleiben auch am Ende der Liste im Bild.
+    await zahlungsDrawer
+      .getByRole('button', { name: 'Kommentar' })
+      .scrollIntoViewIfNeeded()
+    await expect(zahlungsDrawer.getByText('Zu kassieren')).toBeInViewport()
+    await expect(
+      zahlungsDrawer.getByText('52,00 €', { exact: true }),
+    ).toBeInViewport()
     const kassieren = zahlungsDrawer.getByRole('button', { name: 'Kassieren' })
     await expect(kassieren).toBeInViewport()
     await kassieren.click()
