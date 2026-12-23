@@ -129,3 +129,20 @@ Eure Daten sind dabei nicht verloren. Es gibt zwei datenerhaltende Wege zurück:
 2. Habt ihr noch die **`.env` aus der alten Installation**, kopiert ihr sie nach
    `C:\ProgramData\jotti\.env` und startet `jotti-start.exe` erneut. Dann verwendet
    jotti wieder den ursprünglichen Schlüssel.
+
+## Admin-Passwort vergessen
+
+Gibt es noch einen anderen Admin, setzt er das Passwort im Admin-Bereich unter
+„Helfer & Zugänge" zurück. Kommt kein Admin mehr hinein, erzeugt ihr auf dem
+Kassenrechner ein neues Einmalpasswort. jotti muss dazu laufen:
+
+1. **`jotti-passwort.cmd`** im jotti-Ordner doppelklicken.
+2. Den Benutzernamen eingeben. Gibt es nur einen aktiven Admin, reicht Enter.
+3. Das Fenster zeigt Benutzername und Einmalpasswort. Auf der Anmeldeseite „Neues
+   Passwort festlegen" wählen und beides eingeben.
+
+Das alte Passwort gilt danach nicht mehr, und alle Geräte dieses Admins sind
+abgemeldet. Bestellungen, Zahlungen und Einstellungen bleiben unverändert.
+
+Auf einem [eigenen Server](self-hosting.md#admin-passwort-vergessen) hilft ein
+`make`-Befehl.

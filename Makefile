@@ -13,7 +13,7 @@ CLASS_developer := init hooks up up-attached down restart logs status \
 	check-database check-windows check-govulncheck check-audit check-vuln check-integration check check-all verify \
 	website-dev website-build website-screenshots help
 CLASS_production := prod-init prod-up prod-update prod-down prod-logs prod-backup prod-restore \
-	prod-backup-verify prod-harden prod-release \
+	prod-backup-verify prod-admin-zuruecksetzen prod-harden prod-release \
 	rocks-up rocks-down rocks-logs rocks-reset-and-seed rocks-backup
 
 .PHONY: $(CLASS_developer) $(CLASS_production)
@@ -201,6 +201,9 @@ prod-restore: ## Datenbank aus Backup wiederherstellen (destruktiv, mit Bestäti
 
 prod-backup-verify: ## Backup probeweise in Wegwerf-Postgres einspielen (prüft Wiederherstellbarkeit)
 	./scripts/prod-backup-verify.sh
+
+prod-admin-zuruecksetzen: ## Ausgesperrtem Admin ein neues Einmalpasswort geben (BENUTZER=<name> bei mehreren Admins)
+	docker compose -f docker-compose.prod.yml exec -T backend jotti admin-zuruecksetzen "$(BENUTZER)"
 
 prod-harden: ## Optionale Server-Härtung (ufw, unattended-upgrades, SSH nur per Schlüssel) — opt-in, idempotent
 	./scripts/prod-harden.sh

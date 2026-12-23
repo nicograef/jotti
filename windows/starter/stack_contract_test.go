@@ -36,8 +36,9 @@ func TestStackIdentitaetPasstZuComposeUndSkripten(t *testing.T) {
 	}
 
 	scripts := map[string][]string{
-		"jotti-repair.cmd":  {"docker exec " + postgresContainer + " psql -U " + core.PostgresUser + " ", "ALTER USER " + core.PostgresUser + " "},
-		"jotti-restore.cmd": {"docker exec " + postgresContainer + " ", backupDir + "/jotti-*.sql", "psql -U " + core.PostgresUser + " "},
+		"jotti-passwort.cmd": {"docker exec " + backendContainer + " jotti admin-zuruecksetzen "},
+		"jotti-repair.cmd":   {"docker exec " + postgresContainer + " psql -U " + core.PostgresUser + " ", "ALTER USER " + core.PostgresUser + " "},
+		"jotti-restore.cmd":  {"docker exec " + postgresContainer + " ", backupDir + "/jotti-*.sql", "psql -U " + core.PostgresUser + " "},
 	}
 	for name, wants := range scripts {
 		t.Run(name, func(t *testing.T) {

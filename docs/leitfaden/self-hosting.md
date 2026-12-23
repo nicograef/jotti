@@ -114,3 +114,18 @@ Die Druckstationen richtet ihr ein wie unter
 `make prod-init` gibt beim ersten Start einen einmaligen, 6-stelligen
 Anmelde-Code aus. Damit meldet ihr euch an wie unter
 [Installation und Start](installation.md#erster-login) beschrieben.
+
+## Admin-Passwort vergessen
+
+Kommt kein Admin mehr hinein, erzeugt ihr auf dem Server ein neues Einmalpasswort:
+
+```bash
+make prod-admin-zuruecksetzen
+```
+
+Bei mehreren aktiven Admins nennt die Meldung ihre Namen. Wiederholt den Befehl dann
+mit einem davon, etwa `make prod-admin-zuruecksetzen BENUTZER=anna`.
+
+Der Befehl zeigt Benutzername und Einmalpasswort an. Wählt damit auf der Anmeldeseite
+„Neues Passwort festlegen". Das alte Passwort gilt nicht mehr, und alle Geräte dieses
+Admins sind abgemeldet.
