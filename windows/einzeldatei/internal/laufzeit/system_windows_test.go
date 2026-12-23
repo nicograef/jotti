@@ -1,6 +1,7 @@
 package laufzeit
 
 import (
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -8,13 +9,22 @@ import (
 	"testing"
 )
 
-// explorer.exe trägt seine Signatur von Microsoft in der Datei; git.exe signiert ein anderer Herausgeber.
+// Als gültiges Muster dient das Paket selbst aus dem Package Cache des Windows-Runners.
+// explorer.exe ist von Microsoft, aber auf "Microsoft Windows" signiert, git.exe von einem anderen Herausgeber.
 func TestSperren(t *testing.T) {
+	pakete, err := filepath.Glob(filepath.Join(os.Getenv("ProgramData"), "Package Cache", "*", paketName))
+	if err != nil || len(pakete) == 0 {
+		t.Fatalf("kein %s im Package Cache: %v", paketName, err)
+	}
+	paket, err := os.ReadFile(pakete[0])
+	if err != nil {
+		t.Fatal(err)
+	}
 	explorer, err := os.ReadFile(filepath.Join(os.Getenv("SystemRoot"), "explorer.exe"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	veraendert := append([]byte(nil), explorer...)
+	veraendert := append([]byte(nil), paket...)
 	veraendert[len(veraendert)/2] ^= 0xff
 	gitPfad, err := exec.LookPath("git")
 	if err != nil {
@@ -38,7 +48,8 @@ func TestSperren(t *testing.T) {
 		inhalt []byte
 		fehler string // leer: die Datei wird angenommen
 	}{
-		{"microsoft", explorer, ""},
+		{"paket", paket, ""},
+		{"anderer Name von Microsoft", explorer, "statt von"},
 		{"veraendert", veraendert, " "},
 		{"unsigniert", unsigniert, " "},
 		{"fremder Herausgeber", git, "statt von"},
@@ -55,7 +66,7 @@ func TestSperren(t *testing.T) {
 					freigeben()
 					t.Fatal("sperren nimmt die Datei an")
 				}
-				if !strings.Contains(err.Error(), tc.fehler) {
+				if !errors.Is(err, errSignatur) || !strings.Contains(err.Error(), tc.fehler) {
 					t.Fatalf("Fehler = %v, want %q", err, tc.fehler)
 				}
 				return

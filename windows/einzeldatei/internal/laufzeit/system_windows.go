@@ -3,6 +3,7 @@ package laufzeit
 import (
 	"context"
 	"crypto/x509"
+	"crypto/x509/pkix"
 	"errors"
 	"fmt"
 	"os/exec"
@@ -12,6 +13,7 @@ import (
 	"golang.org/x/sys/windows"
 )
 
+// herausgeber steht im Zertifikat des Pakets als Organisation (O) und als Name (CN).
 const herausgeber = "Microsoft Corporation"
 
 var (
@@ -46,7 +48,7 @@ func sperren(path string) (freigeben func(), err error) {
 	}
 	if err := pruefeSignatur(name, datei); err != nil {
 		_ = windows.CloseHandle(datei)
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", errSignatur, err)
 	}
 	return func() { _ = windows.CloseHandle(datei) }, nil
 }
@@ -75,40 +77,40 @@ func pruefeSignatur(name *uint16, datei windows.Handle) error {
 	if err != nil {
 		return err
 	}
-	organisation, err := unterzeichner(data.StateData)
+	subject, err := unterzeichner(data.StateData)
 	if err != nil {
 		return err
 	}
-	if !slices.Equal(organisation, []string{herausgeber}) {
-		return fmt.Errorf("unterzeichnet von %q statt von %q", organisation, herausgeber)
+	if subject.CommonName != herausgeber || !slices.Equal(subject.Organization, []string{herausgeber}) {
+		return fmt.Errorf("unterzeichnet von %q statt von %q", subject.String(), herausgeber)
 	}
 	return nil
 }
 
-// unterzeichner liest die Organisation aus dem Zertifikat, das WinVerifyTrust geprüft hat.
-func unterzeichner(state windows.Handle) ([]string, error) {
+// unterzeichner liest den Inhaber aus dem Zertifikat, das WinVerifyTrust geprüft hat.
+func unterzeichner(state windows.Handle) (pkix.Name, error) {
 	prov, _, _ := procProvDataFromStateData.Call(uintptr(state))
 	if prov == 0 {
-		return nil, errKeinUnterzeichner
+		return pkix.Name{}, errKeinUnterzeichner
 	}
 	signer, _, _ := procGetProvSignerFromChain.Call(prov, 0, 0, 0)
 	if signer == 0 {
-		return nil, errKeinUnterzeichner
+		return pkix.Name{}, errKeinUnterzeichner
 	}
 	r, _, _ := procGetProvCertFromChain.Call(signer, 0)
 	if r == 0 {
-		return nil, errKeinUnterzeichner
+		return pkix.Name{}, errKeinUnterzeichner
 	}
 	// Der Speicher gehört wintrust.dll und lebt bis WTD_STATEACTION_CLOSE.
 	provCert := *(**cryptProviderCert)(unsafe.Pointer(&r))
 	if provCert.cert == nil {
-		return nil, errKeinUnterzeichner
+		return pkix.Name{}, errKeinUnterzeichner
 	}
 	cert, err := x509.ParseCertificate(unsafe.Slice(provCert.cert.EncodedCert, provCert.cert.Length))
 	if err != nil {
-		return nil, err
+		return pkix.Name{}, err
 	}
-	return cert.Subject.Organization, nil
+	return cert.Subject, nil
 }
 
 func ausfuehren(ctx context.Context, path string, args ...string) (int, error) {

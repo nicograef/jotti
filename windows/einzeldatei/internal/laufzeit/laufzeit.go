@@ -19,8 +19,9 @@ const (
 	paketURL      = "https://aka.ms/vc14/vc_redist.x64.exe"
 	lizenzURL     = "https://aka.ms/VCRedistLicense"
 	paketMaxBytes = 200 << 20
-	// downloadTimeout lässt die rund 19 MB auch über ein langsames Handynetz zu.
-	downloadTimeout = 15 * time.Minute
+	// downloadTimeout gilt je Versuch und lässt die rund 19 MB auch mit 0,5 Mbit/s zu.
+	downloadTimeout  = 5 * time.Minute
+	downloadVersuche = 3
 )
 
 // Exit-Codes von Windows Installer, mit denen die Laufzeit trotzdem bereitsteht.
@@ -29,6 +30,9 @@ const (
 	codeNeuereVersion = 1638
 	codeNeustart      = 3010
 )
+
+// errSignatur trennt eine abgelehnte Signatur von einer Datei, die sich nicht öffnen lässt.
+var errSignatur = errors.New("signatur abgelehnt")
 
 // laufzeitDLLs braucht Postgres samt ICU; fehlt eine, startet initdb nicht.
 var laufzeitDLLs = []string{"vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll"}
@@ -45,7 +49,8 @@ type Installer struct {
 
 	system32 func() (string, error)
 	url      string
-	// sperren prüft die Signatur und hält die Datei bis zum Aufruf von freigeben unveränderlich offen.
+	pause    time.Duration // zwischen zwei Download-Versuchen
+	// sperren prüft die Signatur (Fehler: errSignatur) und hält die Datei bis zum Aufruf von freigeben unveränderlich offen.
 	sperren    func(path string) (freigeben func(), err error)
 	ausfuehren func(ctx context.Context, path string, args ...string) (code int, err error)
 }
@@ -54,7 +59,7 @@ type Installer struct {
 func New(neben, arbeit string, out io.Writer, bestaetigen func(ctx context.Context) bool) Installer {
 	return Installer{
 		Neben: neben, Arbeit: arbeit, Out: out, Bestaetigen: bestaetigen,
-		system32: system32, url: paketURL, sperren: sperren, ausfuehren: ausfuehren,
+		system32: system32, url: paketURL, pause: 5 * time.Second, sperren: sperren, ausfuehren: ausfuehren,
 	}
 }
 
@@ -72,19 +77,6 @@ func (i Installer) Sicherstellen(ctx context.Context) error {
 	if da {
 		return nil
 	}
-	if err := i.installieren(ctx, system); err != nil {
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		return fmt.Errorf("%w\n"+
-			"  So geht es weiter: jotti.exe erneut starten, sobald dieser Rechner Internet hat.\n"+
-			"  Oder an einem anderen Rechner herunterladen: %s\n"+
-			"  Die Datei %s per USB-Stick neben jotti.exe legen und jotti.exe erneut starten", err, paketURL, paketName)
-	}
-	return nil
-}
-
-func (i Installer) installieren(ctx context.Context, system string) error {
 	daneben := filepath.Join(i.Neben, paketName)
 	liegtDaneben, err := dateiVorhanden(daneben)
 	if err != nil {
@@ -94,6 +86,28 @@ func (i Installer) installieren(ctx context.Context, system string) error {
 	if liegtDaneben {
 		quelle = daneben
 	}
+	err = i.installieren(ctx, system, quelle, liegtDaneben)
+	switch {
+	case err == nil:
+		return nil
+	case ctx.Err() != nil:
+		return ctx.Err()
+	case liegtDaneben:
+		// Der nächste Start nähme sonst wieder dieselbe Datei.
+		return fmt.Errorf("%w\n"+
+			"  So geht es weiter: Diese Datei loeschen und jotti.exe mit Internet erneut starten:\n"+
+			"  %s\n"+
+			"  Ohne Internet: Die Datei durch einen frischen Download von einem anderen Rechner ersetzen,\n"+
+			"  etwa per USB-Stick: %s", err, daneben, paketURL)
+	default:
+		return fmt.Errorf("%w\n"+
+			"  So geht es weiter: jotti.exe erneut starten, sobald dieser Rechner Internet hat.\n"+
+			"  Oder an einem anderen Rechner herunterladen: %s\n"+
+			"  Die Datei %s per USB-Stick neben jotti.exe legen und jotti.exe erneut starten", err, paketURL, paketName)
+	}
+}
+
+func (i Installer) installieren(ctx context.Context, system, quelle string, liegtDaneben bool) error {
 	i.sage("Auf diesem Rechner fehlt die Visual-C++-Laufzeit von Microsoft.")
 	i.sage("Die Datenbank von jotti braucht sie; jotti installiert sie jetzt.")
 	i.sage("  Herausgeber: Microsoft Corporation")
@@ -113,11 +127,11 @@ func (i Installer) installieren(ctx context.Context, system string) error {
 	}
 	// Auch die Datei neben jotti.exe wird kopiert: Ihr Ordner kann jedem Benutzer offenstehen.
 	paket := filepath.Join(i.Arbeit, paketName)
+	var err error
 	if liegtDaneben {
-		err = kopieren(daneben, paket)
+		err = kopieren(quelle, paket)
 	} else {
-		i.sage("Visual-C++-Laufzeit wird heruntergeladen ...")
-		err = i.laden(ctx, paket)
+		err = i.herunterladen(ctx, paket)
 	}
 	if err != nil {
 		return err
@@ -129,6 +143,9 @@ func (i Installer) installieren(ctx context.Context, system string) error {
 // die geprüften Bytes laufen.
 func (i Installer) starten(ctx context.Context, paket, quelle, system string) error {
 	freigeben, err := i.sperren(paket)
+	if err != nil && !errors.Is(err, errSignatur) {
+		return fmt.Errorf("%s laesst sich nicht oeffnen: %w", paket, err)
+	}
 	if err != nil {
 		return fmt.Errorf("%s ist nicht gueltig von Microsoft signiert und wird nicht gestartet: %w", quelle, err)
 	}
@@ -158,6 +175,25 @@ func (i Installer) starten(ctx context.Context, paket, quelle, system string) er
 	return nil
 }
 
+func (i Installer) herunterladen(ctx context.Context, ziel string) error {
+	i.sage("Visual-C++-Laufzeit wird heruntergeladen (rund 19 MB, bei langsamem Internet einige Minuten) ...")
+	for versuch := 1; ; versuch++ {
+		err := i.laden(ctx, ziel)
+		if err == nil {
+			return nil
+		}
+		if versuch == downloadVersuche {
+			return fmt.Errorf("download fehlgeschlagen: %w", err)
+		}
+		i.sage(fmt.Sprintf("Versuch %d von %d fehlgeschlagen (%v), neuer Versuch ...", versuch, downloadVersuche, err))
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(i.pause):
+		}
+	}
+}
+
 func (i Installer) laden(ctx context.Context, ziel string) error {
 	ctx, cancel := context.WithTimeout(ctx, downloadTimeout)
 	defer cancel()
@@ -167,16 +203,13 @@ func (i Installer) laden(ctx context.Context, ziel string) error {
 	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return fmt.Errorf("download fehlgeschlagen: %w", err)
+		return err
 	}
 	defer resp.Body.Close() //nolint:errcheck // nur gelesen
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("download fehlgeschlagen: %s antwortet mit Status %d", i.url, resp.StatusCode)
+		return fmt.Errorf("%s antwortet mit Status %d", i.url, resp.StatusCode)
 	}
-	if err := schreiben(ziel, io.LimitReader(resp.Body, paketMaxBytes)); err != nil {
-		return fmt.Errorf("download fehlgeschlagen: %w", err)
-	}
-	return nil
+	return schreiben(ziel, io.LimitReader(resp.Body, paketMaxBytes))
 }
 
 func (i Installer) sage(zeile string) {
@@ -193,7 +226,7 @@ func kopieren(quelle, ziel string) error {
 }
 
 func schreiben(ziel string, r io.Reader) error {
-	out, err := os.OpenFile(ziel, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0o600)
+	out, err := os.OpenFile(ziel, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
 	if err != nil {
 		return err
 	}

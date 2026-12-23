@@ -14,16 +14,17 @@ import (
 )
 
 type fall struct {
-	name        string
-	vorhanden   bool // Laufzeit liegt schon in System32
-	daneben     bool // Paket liegt neben jotti.exe
-	offline     bool
-	signaturErr error
-	code        int
-	installiert bool   // das Paket legt die DLLs an
-	wantPaket   string // Inhalt des gestarteten Pakets, leer: kein Start
-	wantFehler  string
-	wantAusgabe string
+	name         string
+	vorhanden    bool // Laufzeit liegt schon in System32
+	daneben      bool // Paket liegt neben jotti.exe
+	offline      bool
+	fehlversuche int // so oft antwortet der Download mit 503
+	sperrErr     error
+	code         int
+	installiert  bool   // das Paket legt die DLLs an
+	wantPaket    string // Inhalt des gestarteten Pakets, leer: kein Start
+	wantFehler   string
+	wantAusgabe  string
 }
 
 func TestLaufzeit(t *testing.T) {
@@ -31,11 +32,16 @@ func TestLaufzeit(t *testing.T) {
 		{name: "vorhanden", vorhanden: true},
 		{name: "datei_daneben", daneben: true, installiert: true, wantPaket: "vom Stick", wantAusgabe: "Quelle: "},
 		{name: "download", installiert: true, wantPaket: "aus dem Netz", wantAusgabe: "https://aka.ms/VCRedistLicense"},
-		{name: "signatur_falsch", signaturErr: errors.New("signatur kaputt"), wantFehler: "signatur kaputt"},
+		{name: "signatur_falsch", sperrErr: errSignatur, wantFehler: "nicht gueltig von Microsoft signiert"},
 		{name: "neuere_version", code: 1638, installiert: true, wantPaket: "aus dem Netz"},
 		{name: "neustart", code: 3010, installiert: true, wantPaket: "aus dem Netz", wantAusgabe: "Neustart"},
 		{name: "kein_internet", offline: true, wantFehler: "download fehlgeschlagen"},
 		{name: "installer_scheitert", code: 1603, installiert: true, wantPaket: "aus dem Netz", wantFehler: "Code 1603"},
+		{name: "dritter_versuch", fehlversuche: 2, installiert: true, wantPaket: "aus dem Netz", wantAusgabe: "rund 19 MB"},
+		{name: "drei_fehlversuche", fehlversuche: 3, wantFehler: "Status 503"},
+		{name: "datei_gesperrt", sperrErr: errors.New("in Benutzung"), wantFehler: "laesst sich nicht oeffnen: in Benutzung"},
+		{name: "daneben_signatur_falsch", daneben: true, sperrErr: errSignatur, wantFehler: "nicht gueltig von Microsoft signiert"},
+		{name: "daneben_dlls_fehlen", daneben: true, wantPaket: "vom Stick", wantFehler: "fehlt aber weiter"},
 		{name: "dlls_fehlen_danach", wantPaket: "aus dem Netz", wantFehler: "fehlt aber weiter"},
 	}
 	for _, tc := range cases {
@@ -45,6 +51,7 @@ func TestLaufzeit(t *testing.T) {
 			err := r.Sicherstellen(context.Background())
 
 			pruefeFehler(t, err, tc.wantFehler)
+			pruefeAusweg(t, err, filepath.Join(r.Neben, "VC_redist.x64.exe"), tc.daneben)
 			if r.paket != tc.wantPaket {
 				t.Errorf("gestartetes Paket = %q, want %q", r.paket, tc.wantPaket)
 			}
@@ -73,7 +80,13 @@ type rechner struct {
 func neuerRechner(t *testing.T, tc fall) *rechner {
 	t.Helper()
 	system, neben := t.TempDir(), t.TempDir()
+	anfragen := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		anfragen++
+		if anfragen <= tc.fehlversuche {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
 		_, _ = w.Write([]byte("aus dem Netz"))
 	}))
 	t.Cleanup(server.Close)
@@ -99,9 +112,10 @@ func neuerRechner(t *testing.T, tc fall) *rechner {
 	})
 	r.system32 = func() (string, error) { return system, nil }
 	r.url = server.URL
+	r.pause = 0
 	r.sperren = func(string) (func(), error) {
-		r.gesperrt = tc.signaturErr == nil
-		return func() { r.gesperrt = false }, tc.signaturErr
+		r.gesperrt = tc.sperrErr == nil
+		return func() { r.gesperrt = false }, tc.sperrErr
 	}
 	r.ausfuehren = func(_ context.Context, path string, args ...string) (int, error) {
 		if !r.gesperrt {
@@ -163,6 +177,19 @@ func pruefeFehler(t *testing.T, err error, want string) {
 		if !strings.Contains(err.Error(), teil) {
 			t.Errorf("Fehler ohne %q: %v", teil, err)
 		}
+	}
+}
+
+// pruefeAusweg verlangt nach einem Fehler mit der Datei neben jotti.exe, sie zu löschen: Der
+// nächste Start nähme sonst wieder dieselbe Datei.
+func pruefeAusweg(t *testing.T, err error, datei string, daneben bool) {
+	t.Helper()
+	if err == nil {
+		return
+	}
+	loeschen := strings.Contains(err.Error(), "loeschen") && strings.Contains(err.Error(), datei)
+	if loeschen != daneben {
+		t.Errorf("Hinweis, %s zu loeschen = %v, want %v: %v", datei, loeschen, daneben, err)
 	}
 }
 
