@@ -131,7 +131,7 @@ const lastVersionFile = "last-version"
 
 func resolveStateDir(fallback string) (string, error) {
 	dir := core.StateDir(runtime.GOOS, os.Getenv("PROGRAMDATA"), fallback)
-	if err := host.PrepareStateDir(dir, "jotti-start.exe"); err != nil {
+	if err := host.PrepareStateDir(dir, "jotti-start.exe", ""); err != nil {
 		return "", err
 	}
 	return dir, nil

@@ -36,20 +36,25 @@ var (
 // PrepareStateDir legt %PROGRAMDATA%\jotti an und sperrt es fuer andere lokale
 // Benutzer: die geerbte ProgramData-ACL gaebe jedem Benutzer Lesezugriff auf .env
 // und Backups. Ein vorgefundener Ordner wird nur mit unbedenklichem Besitzer uebernommen.
-// programm ist die Datei, die eine Fehlermeldung zum erneuten Start nennt.
-func PrepareStateDir(dir, programm string) error {
-	interactive, process, err := stateDirUsers()
-	if err != nil {
-		return errors.New(core.DiagnoseZustandsverzeichnisRechte(dir, err, programm))
+// programm ist die Datei, die eine Fehlermeldung zum erneuten Start nennt. dienstSID ist das
+// Dienstkonto der Einzeldatei; leer gilt der angemeldete Benutzer.
+func PrepareStateDir(dir, programm, dienstSID string) error {
+	account, owners := dienstSID, []string{dienstSID}
+	if dienstSID == "" {
+		interactive, process, err := stateDirUsers()
+		if err != nil {
+			return errors.New(core.DiagnoseZustandsverzeichnisRechte(dir, err, programm))
+		}
+		account, owners = interactive, []string{interactive, process}
 	}
-	err = prepareProtectedDir(dir, core.StateDirSDDL(interactive), []string{interactive, process})
+	err := prepareProtectedDir(dir, core.StateDirSDDL(account), owners)
 	var foreign *foreignDirError
 	switch {
 	case errors.As(err, &foreign) && foreign.owner == "":
 		return errors.New(core.DiagnoseZustandsverzeichnisFremd(dir, foreign.Error(), programm))
 	case errors.As(err, &foreign):
 		return errors.New(core.DiagnoseZustandsverzeichnisFremd(dir,
-			"gehoert "+accountName(foreign.owner)+" statt SYSTEM, den Administratoren oder dem angemeldeten Benutzer", programm))
+			"gehoert "+accountName(foreign.owner)+" statt SYSTEM, den Administratoren oder "+accountName(account), programm))
 	case err != nil:
 		return errors.New(core.DiagnoseZustandsverzeichnisRechte(dir, err, programm))
 	}
@@ -58,21 +63,38 @@ func PrepareStateDir(dir, programm string) error {
 
 // PreparePrivateDir legt einen Unterordner des Zustandsverzeichnisses mit eigener,
 // nicht erbender DACL an (core.PrivateDirSDDL). Ein vorgefundener Ordner muss SYSTEM,
-// den Administratoren oder dem Prozessbenutzer gehoeren: Hat der angemeldete Benutzer
-// ihn angelegt, koennte er darin Konfiguration fuer den Postmaster hinterlegt haben.
-func PreparePrivateDir(dir string) error {
-	process, err := processUserSID()
-	if err != nil {
-		return fmt.Errorf("ermitteln des Prozessbenutzers: %w", err)
+// den Administratoren oder dem Dienstkonto dienstSID gehoeren, leer dem Prozessbenutzer:
+// Hat der angemeldete Benutzer ihn angelegt, koennte er darin Konfiguration fuer den
+// Postmaster hinterlegt haben.
+func PreparePrivateDir(dir, dienstSID string) error {
+	account := dienstSID
+	if account == "" {
+		process, err := processUserSID()
+		if err != nil {
+			return fmt.Errorf("ermitteln des Prozessbenutzers: %w", err)
+		}
+		account = process
 	}
-	err = prepareProtectedDir(dir, core.PrivateDirSDDL(process), []string{process})
+	return prepareAccountDir(dir, core.PrivateDirSDDL(account), account)
+}
+
+// PrepareProgramDir legt den Programmordner einer Version an, den das Dienstkonto nur liest.
+func PrepareProgramDir(dir, dienstSID string) error {
+	if err := os.MkdirAll(filepath.Dir(dir), 0o750); err != nil {
+		return err
+	}
+	return prepareAccountDir(dir, core.ProgramDirSDDL(dienstSID), dienstSID)
+}
+
+func prepareAccountDir(dir, sddl, account string) error {
+	err := prepareProtectedDir(dir, sddl, []string{account})
 	var foreign *foreignDirError
 	switch {
 	case errors.As(err, &foreign) && foreign.owner == "":
 		return fmt.Errorf("%s %s", dir, foreign.Error())
 	case errors.As(err, &foreign):
 		return fmt.Errorf("%s gehoert %s statt SYSTEM, den Administratoren oder %s", dir,
-			accountName(foreign.owner), accountName(process))
+			accountName(foreign.owner), accountName(account))
 	case err != nil:
 		return fmt.Errorf("setzen der Zugriffsrechte fuer %s: %w", dir, err)
 	}
@@ -109,6 +131,9 @@ func prepareProtectedDir(dir, sddl string, owners []string) error {
 		if err := createDirWithSD(dir, sd); err != nil {
 			return fmt.Errorf("anlegen: %w", err)
 		}
+		// Je nach Gruppenrichtlinie gehoert ein neuer Ordner dem Administrator persoenlich statt
+		// der Gruppe; der naechste Start wiese ihn dann ab. Der Dienst darf das nicht und bleibt Besitzer.
+		_ = setOwnerAdministrators(dir)
 	case err != nil:
 		return err
 	case !info.IsDir():
@@ -282,6 +307,23 @@ func setProtectedDACL(dir string, sd uintptr) error {
 		daclSecurityInformation|protectedDaclSecurityInformation, 0, 0, dacl, 0)
 	if r != 0 {
 		return fmt.Errorf("setzen der Zugriffsrechte: %w", syscall.Errno(r))
+	}
+	return nil
+}
+
+func setOwnerAdministrators(dir string) error {
+	sid, err := syscall.StringToSid(core.SIDAdministrators)
+	if err != nil {
+		return err
+	}
+	p, err := syscall.UTF16PtrFromString(dir)
+	if err != nil {
+		return err
+	}
+	r, _, _ := procSetNamedSecurityInfoW.Call(uintptr(unsafe.Pointer(p)), seFileObject, ownerSecurityInformation,
+		uintptr(unsafe.Pointer(sid)), 0, 0, 0)
+	if r != 0 {
+		return syscall.Errno(r)
 	}
 	return nil
 }

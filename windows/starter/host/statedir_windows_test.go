@@ -10,6 +10,8 @@ import (
 	"syscall"
 	"testing"
 	"unsafe"
+
+	"github.com/nicograef/jotti/windows/starter/core"
 )
 
 const (
@@ -77,7 +79,7 @@ func TestPrepareStateDirACL(t *testing.T) {
 
 			// Zweimal wie bei jedem weiteren Start des Starters.
 			for range 2 {
-				if err := PrepareStateDir(dir, "jotti-start.exe"); err != nil {
+				if err := PrepareStateDir(dir, "jotti-start.exe", ""); err != nil {
 					t.Fatalf("PrepareStateDir: %v", err)
 				}
 			}
@@ -134,14 +136,14 @@ func TestPreparePrivateDirACL(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			state := filepath.Join(programDataTempDir(t), "jotti")
-			if err := PrepareStateDir(state, "jotti-start.exe"); err != nil {
+			if err := PrepareStateDir(state, "jotti-start.exe", ""); err != nil {
 				t.Fatalf("PrepareStateDir: %v", err)
 			}
 			dir := filepath.Join(state, "pgdata")
 			tt.setup(t, dir)
 
 			for range 2 {
-				if err := PreparePrivateDir(dir); err != nil {
+				if err := PreparePrivateDir(dir, ""); err != nil {
 					t.Fatalf("PreparePrivateDir: %v", err)
 				}
 			}
@@ -167,8 +169,56 @@ var prepareFuncs = []struct {
 	name    string
 	prepare func(dir string) error
 }{
-	{"PrepareStateDir", func(dir string) error { return PrepareStateDir(dir, "jotti-start.exe") }},
-	{"PreparePrivateDir", PreparePrivateDir},
+	{"PrepareStateDir", func(dir string) error { return PrepareStateDir(dir, "jotti-start.exe", "") }},
+	{"PreparePrivateDir", func(dir string) error { return PreparePrivateDir(dir, "") }},
+	{"PrepareStateDir mit Dienstkonto", func(dir string) error { return PrepareStateDir(dir, "jotti.exe", testDienstSID) }},
+	{"PreparePrivateDir mit Dienstkonto", func(dir string) error { return PreparePrivateDir(dir, testDienstSID) }},
+}
+
+// testDienstSID gehoert zu keinem registrierten Dienst; Windows nimmt sie trotzdem in eine DACL auf.
+var testDienstSID = core.ServiceSID("jotti-acl-test")
+
+// TestPrepareDirDienstkonto prueft die Ordner der Einzeldatei: Das Dienstkonto steht an der
+// Stelle der Benutzer, und neue Ordner gehoeren den Administratoren.
+func TestPrepareDirDienstkonto(t *testing.T) {
+	const maskReadExecute = 0x1200a9
+	system := ace{aceTypeAllowed, aceFlagsDirInherit, maskFullAccess, "S-1-5-18"}
+	admins := ace{aceTypeAllowed, aceFlagsDirInherit, maskFullAccess, "S-1-5-32-544"}
+	tests := []struct {
+		name    string
+		prepare func(dir string) error
+		want    []ace
+	}{
+		{"Zustandsverzeichnis", func(dir string) error { return PrepareStateDir(dir, "jotti.exe", testDienstSID) },
+			[]ace{system, admins, {aceTypeAllowed, aceFlagsDirInherit, maskModify, testDienstSID}}},
+		{"privater Ordner", func(dir string) error { return PreparePrivateDir(dir, testDienstSID) },
+			[]ace{system, admins, {aceTypeAllowed, aceFlagsDirInherit, maskFullAccess, testDienstSID}}},
+		{"Programmordner", func(dir string) error { return PrepareProgramDir(dir, testDienstSID) },
+			[]ace{system, admins, {aceTypeAllowed, aceFlagsDirInherit, maskReadExecute, sidUsers},
+				{aceTypeAllowed, aceFlagsDirInherit, maskReadExecute, testDienstSID}}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := filepath.Join(programDataTempDir(t), "jotti")
+			for range 2 {
+				if err := tt.prepare(dir); err != nil {
+					t.Fatal(err)
+				}
+			}
+			protected, got := readDACL(t, dir)
+			if !protected {
+				t.Error("DACL erbt noch vom uebergeordneten Ordner")
+			}
+			assertACEs(t, dir, got, tt.want)
+			owner, err := ownerSID(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if owner != core.SIDAdministrators {
+				t.Errorf("Besitzer = %s, want %s", owner, core.SIDAdministrators)
+			}
+		})
+	}
 }
 
 func TestPrepareDirRefusesForeignOwner(t *testing.T) {
