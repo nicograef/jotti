@@ -26,13 +26,6 @@ type Tisch struct {
 	UpdatedAt time.Time
 }
 
-type AktiverTischMitFavorit struct {
-	ID         int
-	Name       string
-	SaldoCents int
-	IstFavorit bool
-}
-
 // ErrOffenerSaldo refuses deactivating or deleting a Tisch whose open saldo would become unreachable.
 var ErrOffenerSaldo = errors.New("tisch has open saldo")
 

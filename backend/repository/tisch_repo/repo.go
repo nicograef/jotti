@@ -62,28 +62,6 @@ func (r Repository) GetTischSaldiOffeneSitzung(ctx context.Context) (map[int]int
 	return result, nil
 }
 
-func (r Repository) GetAktiveTischeMitFavoriten(ctx context.Context, userID int, kassensitzungNr int) ([]tisch.AktiverTischMitFavorit, error) {
-	rows, err := r.q.GetAktiveTischeMitFavoriten(ctx, dbgen.GetAktiveTischeMitFavoritenParams{
-		UserID:          userID,
-		KassensitzungNr: kassensitzungNr,
-	})
-	if err != nil {
-		return nil, db.Error(err)
-	}
-
-	tische := make([]tisch.AktiverTischMitFavorit, 0, len(rows))
-	for _, row := range rows {
-		tische = append(tische, tisch.AktiverTischMitFavorit{
-			ID:         row.ID,
-			Name:       row.Name,
-			SaldoCents: row.SaldoCents,
-			IstFavorit: row.IstFavorit,
-		})
-	}
-
-	return tische, nil
-}
-
 func (r Repository) CreateTisch(ctx context.Context, t tisch.Tisch) (int, error) {
 	return createTisch(ctx, r.q, t)
 }
@@ -133,8 +111,7 @@ func (r Repository) UpdateTisch(ctx context.Context, t tisch.Tisch) error {
 
 // AendereStatus persists t's new status under the Tisch row lock. With saldoSchutz it refuses an open
 // saldo with tisch.ErrOffenerSaldo; a booking raising the saldo waits for this lock, so none slips past
-// the check. A deleted Tisch loses its Favoriten in the same transaction: it leaves the Tischauswahl,
-// so they could no longer be removed.
+// the check.
 func (r Repository) AendereStatus(ctx context.Context, t tisch.Tisch, saldoSchutz bool) error {
 	return db.WithTx(ctx, r.db, func(qtx *dbgen.Queries) error {
 		if _, err := qtx.GetTischStatusForUpdate(ctx, t.ID); err != nil {
@@ -147,11 +124,6 @@ func (r Repository) AendereStatus(ctx context.Context, t tisch.Tisch, saldoSchut
 			}
 			if hatSaldo {
 				return tisch.ErrOffenerSaldo
-			}
-		}
-		if t.Status == tisch.DeletedStatus {
-			if err := qtx.RemoveFavoritenByTisch(ctx, t.ID); err != nil {
-				return db.Error(err)
 			}
 		}
 		result, err := qtx.UpdateTisch(ctx, updateTischParams(t))

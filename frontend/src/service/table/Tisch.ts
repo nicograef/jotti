@@ -36,15 +36,13 @@ export const TischHistorieEintragSchema = z.discriminatedUnion('art', [
 ])
 export type TischHistorieEintrag = z.infer<typeof TischHistorieEintragSchema>
 
-export const AktiverTischMitFavoritSchema = z.object({
+export const AktiverTischSchema = z.object({
   id: TischIdSchema,
   name: z.string(),
   saldoCents: z.number().int(),
-  istFavorit: z.boolean(),
+  anzahlEigeneOffen: z.number().int(),
 })
-export type AktiverTischMitFavorit = z.infer<
-  typeof AktiverTischMitFavoritSchema
->
+export type AktiverTisch = z.infer<typeof AktiverTischSchema>
 
 // anzahlRuecknahmen/ruecknahmenCents sind die dieser Servicekraft zugeordneten
 // Warenrücknahmen (zurückgenommen von einer Zahlung, die sie kassiert hat — egal, wer

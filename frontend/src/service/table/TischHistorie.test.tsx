@@ -118,10 +118,10 @@ function umbuchung(overrides: Partial<Umbuchung> = {}): Umbuchung {
 // The rebooking drawer loads its target tables itself.
 function backend(): FakeBackend {
   return new FakeBackend()
-    .respond('service/get-aktive-tische-mit-favoriten', {
+    .respond('service/get-aktive-tische', {
       tische: [
-        { id: 1, name: 'Stammtisch', saldoCents: 0, istFavorit: false },
-        { id: 2, name: 'Nebentisch', saldoCents: 0, istFavorit: false },
+        { id: 1, name: 'Stammtisch', saldoCents: 0, anzahlEigeneOffen: 0 },
+        { id: 2, name: 'Nebentisch', saldoCents: 0, anzahlEigeneOffen: 0 },
       ],
     })
     .respond('serviceleitung/stornierung-erteilen', {})

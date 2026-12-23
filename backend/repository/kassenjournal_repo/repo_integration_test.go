@@ -273,82 +273,60 @@ func TestWriteEvent_TischSession(t *testing.T) {
 	}
 }
 
-// The session must match ReadTischSession byte for byte; a Tisch without events gets a null session,
-// and deleted or unknown Tische get no row.
-func TestReadFavoritenTischStates(t *testing.T) {
+// An inactive or deleted Tisch and the Saldo of an earlier Kassensitzung must not show up.
+func TestReadAktiveTischStates(t *testing.T) {
 	userID, ksNr, repo, teardown := setup(t)
 	defer teardown(t)
+	ctx := context.Background()
 
-	tischA, err := createTisch(repo.db, "Tisch A")
-	if err != nil {
-		t.Fatalf("Failed to create tisch A: %v", err)
+	ids := map[string]int{}
+	for _, name := range []string{"Tisch A", "Tisch B", "Tisch Aus", "Tisch Weg"} {
+		id, err := createTisch(repo.db, name)
+		if err != nil {
+			t.Fatalf("Failed to create %s: %v", name, err)
+		}
+		ids[name] = id
 	}
-	tischB, err := createTisch(repo.db, "Tisch B")
-	if err != nil {
-		t.Fatalf("Failed to create tisch B: %v", err)
-	}
-
-	// Tisch A bekommt eine Bestellung -> Session-Projektion entsteht; Tisch B bleibt leer.
-	subjectA := kasse.TischSessionSubject(ksNr, tischA)
+	subjectA := kasse.TischSessionSubject(ksNr, ids["Tisch A"])
 	data := validBestellungData("b0000000-0000-0000-0000-000000000001", "p0000000-0000-0000-0000-000000000001", 350, 2)
 	e := newTestEvent(userID, "bestellung-aufgenommen:v1", subjectA, 1, data)
-	if _, err := repo.WriteEvent(context.Background(), e, kasse.StreamTypeTischSession, ksNr); err != nil {
+	if _, err := repo.WriteEvent(ctx, e, kasse.StreamTypeTischSession, ksNr); err != nil {
 		t.Fatalf("Failed to write bestellung: %v", err)
 	}
+	for name, status := range map[string]string{"Tisch Aus": "inactive", "Tisch Weg": "deleted"} {
+		if _, err := repo.db.Exec("UPDATE tische SET status = $1 WHERE id = $2", status, ids[name]); err != nil {
+			t.Fatalf("Failed to set %s to %s: %v", name, status, err)
+		}
+	}
 
-	// Gelöschter Tisch darf nicht auftauchen (WHERE status != 'deleted').
-	tischDeleted, err := createTisch(repo.db, "Tisch Deleted")
+	sessionA, err := repo.ReadTischSession(ctx, subjectA)
 	if err != nil {
-		t.Fatalf("Failed to create tisch deleted: %v", err)
+		t.Fatalf("ReadTischSession: %v", err)
 	}
-	if _, err := repo.db.Exec("UPDATE tische SET status = 'deleted' WHERE id = $1", tischDeleted); err != nil {
-		t.Fatalf("Failed to soft-delete tisch: %v", err)
+	tests := []struct {
+		name            string
+		kassensitzungNr int
+		want            []AktiverTischState
+	}{
+		{"laufende Kassensitzung", ksNr, []AktiverTischState{
+			{TischID: ids["Tisch A"], Name: "Tisch A", SaldoCents: 700, UnbezahltePositionen: sessionA.UnbezahltePositionen},
+			{TischID: ids["Tisch B"], Name: "Tisch B", UnbezahltePositionen: []kasse.Position{}},
+		}},
+		{"nächste Kassensitzung", ksNr + 1, []AktiverTischState{
+			{TischID: ids["Tisch A"], Name: "Tisch A", UnbezahltePositionen: []kasse.Position{}},
+			{TischID: ids["Tisch B"], Name: "Tisch B", UnbezahltePositionen: []kasse.Position{}},
+		}},
 	}
-
-	states, err := repo.ReadFavoritenTischStates(context.Background(), []int{tischA, tischB, tischDeleted, 999999}, ksNr)
-	if err != nil {
-		t.Fatalf("ReadFavoritenTischStates: %v", err)
-	}
-	if len(states) != 2 {
-		t.Errorf("expected 2 states (A, B), got %d", len(states))
-	}
-
-	// Tisch A: Name + Session byte-identisch zu ReadTischSession.
-	wantSessionA, err := repo.ReadTischSession(context.Background(), subjectA)
-	if err != nil {
-		t.Fatalf("ReadTischSession A: %v", err)
-	}
-	gotA, ok := states[tischA]
-	if !ok {
-		t.Fatalf("expected tisch A in states")
-	}
-	if gotA.Name != "Tisch A" {
-		t.Errorf("expected name 'Tisch A', got %q", gotA.Name)
-	}
-	if !reflect.DeepEqual(gotA.Session, wantSessionA) {
-		t.Errorf("session A mismatch:\n batch  = %+v\n single = %+v", gotA.Session, wantSessionA)
-	}
-	if gotA.Session.SaldoCents != 700 {
-		t.Errorf("expected saldo 700 for tisch A, got %d", gotA.Session.SaldoCents)
-	}
-
-	// Tisch B: Name + Null-Session (wie ReadTischSession ohne Projektion).
-	gotB, ok := states[tischB]
-	if !ok {
-		t.Fatalf("expected tisch B in states")
-	}
-	if gotB.Name != "Tisch B" {
-		t.Errorf("expected name 'Tisch B', got %q", gotB.Name)
-	}
-	if !reflect.DeepEqual(gotB.Session, kasse.TischSession{}) {
-		t.Errorf("expected zero-value session for tisch B, got %+v", gotB.Session)
-	}
-
-	if _, ok := states[tischDeleted]; ok {
-		t.Errorf("deleted tisch must not appear in states")
-	}
-	if _, ok := states[999999]; ok {
-		t.Errorf("unknown tisch must not appear in states")
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := repo.ReadAktiveTischStates(ctx, tt.kassensitzungNr)
+			if err != nil {
+				t.Fatalf("ReadAktiveTischStates: %v", err)
+			}
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("got %+v, want %+v", got, tt.want)
+			}
+		})
 	}
 }
 

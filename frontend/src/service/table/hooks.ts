@@ -4,7 +4,7 @@ import { BackendSingleton } from '@/lib/Backend'
 import { SERVICE_ABFRAGE, type ServiceQueryResult } from '@/lib/queryClient'
 
 import type {
-  AktiverTischMitFavorit,
+  AktiverTisch,
   EigeneUebersicht,
   TischHistorieEintrag,
   TischSession,
@@ -55,37 +55,8 @@ export function useTischState(
   return { state, isPending, isLoadingError, refetch }
 }
 
-export const AKTIVE_TISCHE_MIT_FAVORITEN_KEY = 'aktive-tische-mit-favoriten'
-
-// Numerisch, damit „Tisch 2" vor „Tisch 10" steht; modulweit für eine stabile select-Referenz.
-function sortiereNachName(
-  tische: AktiverTischMitFavorit[],
-): AktiverTischMitFavorit[] {
-  return [...tische].sort((a, b) =>
-    a.name.localeCompare(b.name, 'de', { numeric: true }),
-  )
-}
-
-export function useAktiveTischeMitFavoriten(): ServiceQueryResult<
-  AktiverTischMitFavorit[]
-> & { tische: AktiverTischMitFavorit[] } {
-  const {
-    data: tische = [],
-    isPending,
-    isLoadingError,
-    refetch,
-  } = useQuery({
-    queryKey: [AKTIVE_TISCHE_MIT_FAVORITEN_KEY],
-    queryFn: () => tischBackend.getAktiveTischeMitFavoriten(),
-    meta: SERVICE_ABFRAGE,
-    select: sortiereNachName,
-  })
-  return { tische, isPending, isLoadingError, refetch }
-}
-
-export const MEINE_TISCHE_STATE_KEY = 'meine-tische-state'
-export function useMeineTischeState(): ServiceQueryResult<TischSession[]> & {
-  tische: TischSession[]
+export function useAktiveTische(): ServiceQueryResult<AktiverTisch[]> & {
+  tische: AktiverTisch[]
 } {
   const {
     data: tische = [],
@@ -93,8 +64,8 @@ export function useMeineTischeState(): ServiceQueryResult<TischSession[]> & {
     isLoadingError,
     refetch,
   } = useQuery({
-    queryKey: [MEINE_TISCHE_STATE_KEY],
-    queryFn: () => tischBackend.getMeineTischeState(),
+    queryKey: ['aktive-tische'],
+    queryFn: () => tischBackend.getAktiveTische(),
     meta: SERVICE_ABFRAGE,
   })
   return { tische, isPending, isLoadingError, refetch }

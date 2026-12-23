@@ -93,15 +93,6 @@ func TestSeedRun_ErstlaufUndGuard(t *testing.T) {
 		}
 	}
 
-	// Tisch-Favoriten sind angelegt.
-	var favoriten int
-	if err := db.QueryRow("SELECT COUNT(*) FROM tisch_favoriten").Scan(&favoriten); err != nil {
-		t.Fatalf("Favoriten zählen: %v", err)
-	}
-	if favoriten == 0 {
-		t.Error("keine Tisch-Favoriten nach dem Seeding")
-	}
-
 	// Produkte und Varianten tragen ihre Reihenfolge (= ID). Auf DEFAULT 0
 	// wäre das Verschieben in Demo, Staging und der e2e-Suite wirkungslos.
 	var produkteOhneReihenfolge, variantenOhneReihenfolge int

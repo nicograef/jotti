@@ -1,6 +1,6 @@
-import { ChevronRight, Lamp, Search, TableIcon } from 'lucide-react'
-import { useCallback, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Lamp, Search } from 'lucide-react'
+import { useState } from 'react'
+import { Link } from 'react-router'
 
 import { EmptyState } from '@/components/common/EmptyState'
 import { LadefehlerAlert } from '@/components/common/LadefehlerAlert'
@@ -8,36 +8,28 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useErstAufbau } from '@/hooks/use-erst-aufbau'
-import { formatEuro } from '@/lib/utils'
+import { AuthSingleton } from '@/lib/Auth'
 
 import { EigeneUebersichtKarten } from './EigeneUebersicht'
-import {
-  useAktiveTischeMitFavoriten,
-  useEigeneUebersicht,
-  useMeineTischeState,
-} from './hooks'
-import { MeinTischCard } from './MeinTischCard'
-import type { AktiverTischMitFavorit, TischSession } from './Tisch'
-import { TischAuswahlDrawer } from './TischAuswahlDrawer'
+import { useAktiveTische, useEigeneUebersicht } from './hooks'
+import type { AktiverTisch } from './Tisch'
+import { TischKachel } from './TischKachel'
 
-const fussleisteFreiraum = 'pb-[calc(6rem+env(safe-area-inset-bottom,0px))]'
+const SUCHE_AB_TISCHEN = 21
+
+// Spätere Kacheln erscheinen gemeinsam, sonst wartet die Helferin auf Tisch 50.
+const MAX_EINTRITT_INDEX = 6
+
+const raster = 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4'
 
 export function TableSelectionPage() {
-  const [drawerOpen, setDrawerOpen] = useState(false)
   const [suche, setSuche] = useState('')
   const {
     tische,
     isPending: tischeLoading,
     isLoadingError: tischeError,
     refetch: reloadTische,
-  } = useMeineTischeState()
-  // Die Suche greift über alle aktiven Tische, nicht nur die favorisierten — so
-  // ist auch ein nicht markierter Tisch erreichbar.
-  const {
-    tische: alleTische,
-    isLoadingError: alleTischeError,
-    refetch: reloadAlleTische,
-  } = useAktiveTischeMitFavoriten()
+  } = useAktiveTische()
   const {
     uebersicht,
     isPending: uebersichtLoading,
@@ -45,233 +37,150 @@ export function TableSelectionPage() {
     refetch: reloadUebersicht,
   } = useEigeneUebersicht()
 
-  // Nur die beiden Queries, die den Seiteninhalt tragen; die Suche meldet ihren
-  // Ladefehler im eigenen Block, statt die geladenen Tische zu verdecken.
-  const ladefehler = tischeError || uebersichtError
-  const reload = useCallback(() => {
+  const reload = () => {
     void reloadTische()
     void reloadUebersicht()
-  }, [reloadTische, reloadUebersicht])
+  }
 
-  const sucheGetrimmt = suche.trim()
-  // Ohne geladene Tischliste kann die Suche nichts treffen; statt eines leeren
-  // Treffer-Ergebnisses zeigt der Suchblock dann den Ladefehler.
-  const sucheAktiv = !alleTischeError && sucheGetrimmt.length > 0
+  const erstAufbau = useErstAufbau(tische.length > 0)
 
-  const offeneTische = tische.filter(
-    (state) => state.unbezahltePositionen.length > 0,
-  )
-  const erledigteTische = tische.filter(
-    (state) => state.unbezahltePositionen.length === 0,
+  const mitSuche = tische.length >= SUCHE_AB_TISCHEN
+  const suchbegriff = mitSuche ? suche.trim() : ''
+  const treffer = tische.filter((tisch) =>
+    tisch.name.toLowerCase().includes(suchbegriff.toLowerCase()),
   )
 
-  const suchTreffer = useMemo(() => {
-    if (!sucheAktiv) return []
-    const q = sucheGetrimmt.toLowerCase()
-    return alleTische.filter((t) => t.name.toLowerCase().includes(q))
-  }, [alleTische, sucheAktiv, sucheGetrimmt])
-
-  const erstAufbau = useErstAufbau(
-    !tischeLoading && !sucheAktiv && tische.length > 0,
-  )
-
-  const tischListe = tischeLoading ? (
-    <TischListSkeleton />
-  ) : tische.length === 0 ? (
-    <EmptyState
-      icon={Lamp}
-      title="Keine Tische markiert"
-      description="Du hast noch keine Tische markiert. Wähle Tische aus, um sie hier zu sehen. Für den Direktverkauf an der Theke wechselst du den Arbeitsmodus im Benutzermenü oben rechts."
-      action={
-        <Button
-          variant="outline"
-          onClick={() => {
-            setDrawerOpen(true)
-          }}
-        >
-          Tische auswählen
-        </Button>
-      }
-    />
-  ) : (
-    <div className="space-y-6">
-      {offeneTische.length > 0 && (
-        <TischGruppe
-          titel="Noch offen"
-          tische={offeneTische}
-          eintrittAb={erstAufbau ? 0 : null}
-        />
-      )}
-      {erledigteTische.length > 0 && (
-        <TischGruppe
-          titel="Erledigt"
-          tische={erledigteTische}
-          eintrittAb={erstAufbau ? offeneTische.length : null}
-        />
-      )}
-    </div>
-  )
-
-  // Bei Ladefehler statt des Suchfelds der Hinweis: ein stilles Suchfeld ohne
-  // Trefferliste sähe aus wie „kein Tisch passt".
-  const suchblock = alleTischeError ? (
-    <LadefehlerAlert
-      className="mb-4"
-      titel="Tischsuche konnte nicht geladen werden"
-      onErneutVersuchen={() => {
-        void reloadAlleTische()
-      }}
-    />
-  ) : (
-    alleTische.length > 0 && (
-      <div className="relative mb-4">
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          className="h-11 pl-9"
-          placeholder="Tisch suchen — Name oder Nummer"
-          value={suche}
-          onChange={(e) => {
-            setSuche(e.target.value)
-          }}
-        />
-      </div>
-    )
-  )
-
-  // Expliziter Fehlerzustand statt der Leer-Defaults (0,00 €) — sonst sieht der
-  // eigene Dienst bei Netzabbruch wie ein Tag ohne Bestellung aus. Die Fußleiste
-  // bleibt stehen, damit der Alle-Tische-Drawer erreichbar ist.
-  const inhalt = ladefehler ? (
-    <LadefehlerAlert
-      titel="Tischübersicht konnte nicht geladen werden"
-      onErneutVersuchen={reload}
-    />
-  ) : (
-    <>
-      <EigeneUebersichtKarten
-        uebersicht={uebersicht}
-        loading={uebersichtLoading}
+  if (tischeError) {
+    return (
+      <LadefehlerAlert
+        titel="Tische konnten nicht geladen werden"
+        onErneutVersuchen={reload}
       />
+    )
+  }
 
-      {suchblock}
-
-      {sucheAktiv ? (
-        suchTreffer.length === 0 ? (
-          <div className="py-8 text-center text-muted-foreground">
-            <p>Kein aktiver Tisch passt zu „{sucheGetrimmt}“.</p>
-          </div>
-        ) : (
-          <SuchTrefferListe treffer={suchTreffer} />
-        )
+  return (
+    <>
+      {uebersichtError ? (
+        <LadefehlerAlert
+          className="my-4"
+          titel="Deine Übersicht konnte nicht geladen werden"
+          onErneutVersuchen={reload}
+        />
       ) : (
-        tischListe
+        <EigeneUebersichtKarten
+          uebersicht={uebersicht}
+          loading={uebersichtLoading}
+        />
+      )}
+
+      {mitSuche && (
+        <div className="relative mb-4">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            className="h-11 pl-9"
+            placeholder="Tisch suchen — Name oder Nummer"
+            value={suche}
+            onChange={(e) => {
+              setSuche(e.target.value)
+            }}
+          />
+        </div>
+      )}
+
+      {tischeLoading ? (
+        <TischRasterSkeleton />
+      ) : tische.length === 0 ? (
+        <KeineTische />
+      ) : treffer.length === 0 ? (
+        <p className="py-8 text-center text-muted-foreground">
+          Kein aktiver Tisch passt zu „{suchbegriff}“.
+        </p>
+      ) : (
+        <TischRaster tische={treffer} animiert={erstAufbau} />
       )}
     </>
   )
+}
 
+function KeineTische() {
+  const { isAdmin } = AuthSingleton
   return (
-    <div className={fussleisteFreiraum}>
-      {inhalt}
-
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
-        <div className="mx-auto w-full max-w-md">
-          <Button
-            variant="outline"
-            className="h-12 w-full"
-            onClick={() => {
-              setDrawerOpen(true)
-            }}
-          >
-            <TableIcon />
-            Alle Tische
+    <EmptyState
+      icon={Lamp}
+      title="Es gibt noch keine Tische."
+      description={
+        isAdmin
+          ? 'Lege Tische an, um Bestellungen aufzunehmen.'
+          : 'Bitte beim Admin melden.'
+      }
+      action={
+        isAdmin && (
+          <Button asChild variant="outline" className="h-11">
+            <Link to="/admin/tische">Tische anlegen</Link>
           </Button>
-        </div>
-      </div>
-
-      <TischAuswahlDrawer open={drawerOpen} onOpenChange={setDrawerOpen} />
-    </div>
+        )
+      }
+    />
   )
 }
 
-function SuchTrefferListe({ treffer }: { treffer: AktiverTischMitFavorit[] }) {
-  const navigate = useNavigate()
-  return (
-    <div className="flex flex-col gap-2">
-      {treffer.map((tisch) => (
-        <button
+function TischRaster({
+  tische,
+  animiert,
+}: {
+  tische: AktiverTisch[]
+  animiert: boolean
+}) {
+  const eigene = tische.filter((tisch) => tisch.anzahlEigeneOffen > 0)
+  const weitere = tische.filter((tisch) => tisch.anzahlEigeneOffen === 0)
+
+  const kacheln = (gruppe: AktiverTisch[], start: number) => (
+    <div className={raster}>
+      {gruppe.map((tisch, index) => (
+        <TischKachel
           key={tisch.id}
-          type="button"
-          onClick={() => {
-            void navigate(`/service/tische/${tisch.id.toString()}`)
-          }}
-          className="flex w-full items-center gap-3 rounded-xl bg-card p-4 text-left ring-1 ring-foreground/10 transition-colors hover:bg-accent/50"
-        >
-          <div className="min-w-0 flex-1">
-            <div className="text-base font-semibold">{tisch.name}</div>
-            {tisch.istFavorit && (
-              <div className="text-[13px] text-muted-foreground">
-                Meine Tische
-              </div>
-            )}
-          </div>
-          <span
-            className={
-              tisch.saldoCents < 0
-                ? 'text-sm font-medium text-destructive'
-                : 'text-sm text-muted-foreground'
-            }
-          >
-            {formatEuro(tisch.saldoCents)}
-          </span>
-          <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
-        </button>
+          tisch={tisch}
+          eintrittIndex={
+            animiert ? Math.min(start + index, MAX_EINTRITT_INDEX) : undefined
+          }
+        />
       ))}
     </div>
   )
-}
 
-function TischGruppe({
-  titel,
-  tische,
-  eintrittAb,
-}: {
-  titel: string
-  tische: TischSession[]
-  // Start-Index der Eintritts-Staffelung; `null` = kein animierter Eintritt.
-  eintrittAb: number | null
-}) {
+  if (eigene.length === 0) return kacheln(weitere, 0)
+
   return (
-    <section className="space-y-3">
-      <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        {titel} · {tische.length}
-      </h2>
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">
-        {tische.map((state, index) => (
-          <MeinTischCard
-            key={state.tischId}
-            state={state}
-            eintrittIndex={eintrittAb === null ? undefined : eintrittAb + index}
-          />
-        ))}
-      </div>
-    </section>
+    <div className="space-y-6">
+      <section className="space-y-3">
+        <Gruppentitel>Deine offenen Tische</Gruppentitel>
+        {kacheln(eigene, 0)}
+      </section>
+      {weitere.length > 0 && (
+        <section className="space-y-3">
+          <Gruppentitel>Weitere Tische</Gruppentitel>
+          {kacheln(weitere, eigene.length)}
+        </section>
+      )}
+    </div>
   )
 }
 
-function TischListSkeleton() {
+function Gruppentitel({ children }: { children: string }) {
   return (
-    <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">
-      {Array.from({ length: 4 }).map((_, index) => (
-        <div
+    <h2 className="text-sm font-medium text-muted-foreground">{children}</h2>
+  )
+}
+
+function TischRasterSkeleton() {
+  return (
+    <div className={raster}>
+      {Array.from({ length: 8 }).map((_, index) => (
+        <Skeleton
           key={`skeleton-${index.toString()}`}
-          className="rounded-xl p-4 ring-1 ring-foreground/10"
-        >
-          <div className="mb-3 flex justify-between">
-            <Skeleton className="h-5 w-24" />
-            <Skeleton className="h-5 w-16" />
-          </div>
-          <Skeleton className="h-4 w-20" />
-        </div>
+          className="h-20 rounded-xl"
+        />
       ))}
     </div>
   )

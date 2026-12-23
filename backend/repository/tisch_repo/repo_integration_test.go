@@ -25,16 +25,8 @@ import (
 func setup(t *testing.T) (Repository, func(t *testing.T)) {
 	db := dbtest.Open(t.Context())
 
-	// tisch_favoriten trägt einen Fremdschlüssel auf tische und muss deshalb
-	// zuerst geleert werden.
 	clean := func() error {
-		if _, err := db.Exec("DELETE FROM tisch_favoriten"); err != nil {
-			return err
-		}
-		if _, err := db.Exec("DELETE FROM tische"); err != nil {
-			return err
-		}
-		_, err := db.Exec("DELETE FROM users WHERE username LIKE 'favorit-tester-%'")
+		_, err := db.Exec("DELETE FROM tische")
 		return err
 	}
 
@@ -51,23 +43,6 @@ func setup(t *testing.T) (Repository, func(t *testing.T)) {
 	}
 }
 
-// setupFavoritenUser names the user after the test so tests do not collide on the unique index.
-func setupFavoritenUser(t *testing.T, repo Repository) int {
-	t.Helper()
-
-	now := time.Now().UTC()
-	var userID int
-	err := repo.db.QueryRow(
-		`INSERT INTO users (name, username, role, status, created_at, updated_at)
-		 VALUES ('Favorit Tester', $1, 'service', 'active', $2, $2) RETURNING id`,
-		"favorit-tester-"+t.Name(), now,
-	).Scan(&userID)
-	if err != nil {
-		t.Fatalf("Failed to create user: %v", err)
-	}
-	return userID
-}
-
 // tischStatus liest den Status direkt aus der Tabelle — GetTisch filtert
 // 'deleted' weg und taugt deshalb nicht, um ein Soft-Delete nachzuweisen.
 func tischStatus(t *testing.T, repo Repository, tischID int) string {
@@ -78,74 +53,6 @@ func tischStatus(t *testing.T, repo Repository, tischID int) string {
 		t.Fatalf("Failed to read tisch status: %v", err)
 	}
 	return status
-}
-
-func markiereFavorit(t *testing.T, repo Repository, userID, tischID int) {
-	t.Helper()
-
-	_, err := repo.db.Exec(
-		"INSERT INTO tisch_favoriten (user_id, tisch_id, created_at) VALUES ($1, $2, NOW())",
-		userID, tischID,
-	)
-	if err != nil {
-		t.Fatalf("Failed to mark favorit: %v", err)
-	}
-}
-
-func favoritenVonUser(t *testing.T, repo Repository, userID int) []int {
-	t.Helper()
-
-	rows, err := repo.db.Query("SELECT tisch_id FROM tisch_favoriten WHERE user_id = $1 ORDER BY tisch_id", userID)
-	if err != nil {
-		t.Fatalf("Failed to read favoriten: %v", err)
-	}
-	defer rows.Close() //nolint:errcheck // Lesefehler deckt rows.Err() ab
-
-	var ids []int
-	for rows.Next() {
-		var id int
-		if err := rows.Scan(&id); err != nil {
-			t.Fatalf("Failed to scan favorit: %v", err)
-		}
-		ids = append(ids, id)
-	}
-	if err := rows.Err(); err != nil {
-		t.Fatalf("Failed to iterate favoriten: %v", err)
-	}
-	return ids
-}
-
-// Ein gelöschter Tisch verschwindet aus der Tischauswahl; seine Markierungen
-// müssen mit ihm gehen, sonst hängen sie unabwählbar in der Tischübersicht der
-// betroffenen Servicekräfte. Markierungen anderer Tische bleiben unberührt.
-func TestAendereStatusDB_LoeschenEntferntFavoriten(t *testing.T) {
-	repo, teardown := setup(t)
-	defer teardown(t)
-
-	ctx := context.Background()
-	now := time.Now().UTC()
-	geloeschtID, _ := repo.CreateTisch(ctx, tisch.Tisch{Name: "Favorit Loeschen", Status: tisch.ActiveStatus, CreatedAt: now, UpdatedAt: now})
-	bleibtID, _ := repo.CreateTisch(ctx, tisch.Tisch{Name: "Favorit Bleibt", Status: tisch.ActiveStatus, CreatedAt: now, UpdatedAt: now})
-
-	userID := setupFavoritenUser(t, repo)
-	markiereFavorit(t, repo, userID, geloeschtID)
-	markiereFavorit(t, repo, userID, bleibtID)
-
-	err := repo.AendereStatus(ctx, tisch.Tisch{
-		ID: geloeschtID, Name: "Favorit Loeschen", Status: tisch.DeletedStatus, CreatedAt: now, UpdatedAt: now,
-	}, true)
-	if err != nil {
-		t.Fatalf("expected no error, got %v", err)
-	}
-
-	if status := tischStatus(t, repo, geloeschtID); status != string(tisch.DeletedStatus) {
-		t.Errorf("expected status deleted, got %q", status)
-	}
-
-	favoriten := favoritenVonUser(t, repo, userID)
-	if len(favoriten) != 1 || favoriten[0] != bleibtID {
-		t.Errorf("expected only tisch %d to stay marked, got %v", bleibtID, favoriten)
-	}
 }
 
 func TestCreateTische_AllesOderNichts(t *testing.T) {
@@ -230,24 +137,6 @@ func TestGetAlleTischNamenDB_EnthaeltGeloeschteTische(t *testing.T) {
 	}
 	if namen[geloeschtID] != "Stehtisch Bar" {
 		t.Errorf("name of deleted tisch = %q, want Stehtisch Bar", namen[geloeschtID])
-	}
-}
-
-func TestGetAktiveTischeMitFavoritenDB(t *testing.T) {
-	repo, teardown := setup(t)
-	defer teardown(t)
-
-	ctx := context.Background()
-	now := time.Now().UTC()
-	_, _ = repo.CreateTisch(ctx, tisch.Tisch{Name: "GetAll Test 1", Status: tisch.ActiveStatus, CreatedAt: now, UpdatedAt: now})
-	_, _ = repo.CreateTisch(ctx, tisch.Tisch{Name: "GetAll Test 2", Status: tisch.InactiveStatus, CreatedAt: now, UpdatedAt: now})
-
-	tables, err := repo.GetAktiveTischeMitFavoriten(ctx, 0, 0)
-	if err != nil {
-		t.Fatalf("expected no error, got %v", err)
-	}
-	if len(tables) != 1 {
-		t.Errorf("expected exactly 1 active table, got %d", len(tables))
 	}
 }
 
@@ -420,6 +309,9 @@ func TestAendereStatusDB_OffenerSaldo(t *testing.T) {
 	}
 	if err := repo.AendereStatus(ctx, deaktiviert(tischOhneSaldo, "Tisch ohne Saldo"), true); err != nil {
 		t.Fatalf("expected tisch %d without saldo to deactivate, got %v", tischOhneSaldo, err)
+	}
+	if status := tischStatus(t, repo, tischOhneSaldo); status != string(tisch.InactiveStatus) {
+		t.Errorf("expected status inactive, got %q", status)
 	}
 
 	if _, err := db.Exec("UPDATE kassensitzungen SET status = 'abgeschlossen' WHERE z_nr = $1", zNr); err != nil {

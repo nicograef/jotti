@@ -43,9 +43,18 @@ const OG_OUT = join(repoRoot, 'website', 'src', 'assets', 'og-startseite.png')
 const mode = process.argv[2] ?? 'all'
 
 // Wartet auf Fonts und einen Repaint nach dem Theme-Wechsel und nimmt den Fokus
-// vom aktiven Element, damit kein Fokus-Ring in die Aufnahme gebrannt wird.
+// vom aktiven Element, damit kein Fokus-Ring in die Aufnahme gebrannt wird. Der
+// gestaffelte Eintritt der Kacheln läuft vorher aus; Endlosanimationen bleiben.
 async function settle(page) {
   await page.evaluate(() => document.fonts.ready)
+  await page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+        .map((a) => a.finished),
+    ).then(() => undefined),
+  )
   await page.evaluate(() => document.activeElement?.blur?.())
   await page.waitForTimeout(450)
 }
@@ -75,6 +84,15 @@ const tabletLandscape = {
   deviceScaleFactor: 2,
 }
 
+// Im Drehbuch hat „maria" nichts Eigenes offen; die Tischübersicht soll es zeigen.
+async function nimmEigeneBestellungenAuf(page) {
+  await oeffneTisch(page, 'Tisch 3')
+  await bestellePosition(page, 'Bratwurst', 'Normal', 2)
+  await bestellePosition(page, 'Pommes', 'Groß')
+  await oeffneTisch(page, 'Tisch 5')
+  await bestellePosition(page, 'Flammkuchen', 'Classic')
+}
+
 async function captureApp() {
   mkdirSync(SHOT_OUT, { recursive: true })
   const browser = await chromium.launch()
@@ -90,9 +108,9 @@ async function captureApp() {
     })
     const phonePage = await login(phone, zugangsdaten.service)
 
+    await nimmEigeneBestellungenAuf(phonePage)
     await phonePage.goto('/service/tische')
-    await phonePage.getByText('Meine Tische').first().waitFor()
-    await phonePage.getByText('Noch offen', { exact: false }).first().waitFor()
+    await phonePage.getByText('Deine offenen Tische').waitFor()
     await captureLightDark(phonePage, 'tischuebersicht')
 
     // Lokaler Warenkorb, noch nicht abgeschickt.

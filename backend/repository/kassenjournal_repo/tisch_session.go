@@ -42,79 +42,30 @@ func (r Repository) ReadTischSession(ctx context.Context, subject string) (kasse
 	return getTischSession(ctx, r.q, subject)
 }
 
-type TischNameUndSession struct {
-	Name    string
-	Session kasse.TischSession
+// AktiverTischState carries the Saldo and the unpaid positions of one Kassensitzung; both are empty without a session.
+type AktiverTischState struct {
+	TischID              int
+	Name                 string
+	SaldoCents           int
+	UnbezahltePositionen []kasse.Position
 }
 
-// ReadFavoritenTischStates liefert Name und projizierte Session je Tisch-ID in einer
-// Query. Ein Favorit ohne Session erhält eine Null-TischSession; eine gelöschte oder
-// unbekannte Tisch-ID fehlt in der Map.
-func (r Repository) ReadFavoritenTischStates(ctx context.Context, tischIDs []int, kassensitzungNr int) (map[int]TischNameUndSession, error) {
-	if len(tischIDs) == 0 {
-		return make(map[int]TischNameUndSession), nil
-	}
-
-	const query = `SELECT t.id, t.name,
-			ts.subject, ts.kassensitzung_nr, ts.saldo_cents,
-			ts.unbezahlte_positionen, ts.gesamt_zahlungen_cents,
-			ts.erste_bestellung_logtime, ts.last_event_id, ts.last_event_version
-		FROM tische t
-		LEFT JOIN tisch_sessions ts ON ts.tisch_id = t.id AND ts.kassensitzung_nr = $2
-		WHERE t.id = ANY($1) AND t.status != 'deleted'`
-
-	rows, err := r.db.QueryContext(ctx, query, db.Int4Array(tischIDs), kassensitzungNr)
+func (r Repository) ReadAktiveTischStates(ctx context.Context, kassensitzungNr int) ([]AktiverTischState, error) {
+	rows, err := r.q.GetAktiveTischStates(ctx, kassensitzungNr)
 	if err != nil {
 		return nil, db.Error(err)
 	}
-	defer rows.Close() //nolint:errcheck // expliziter Close mit Fehlerprüfung unten
 
-	result := make(map[int]TischNameUndSession, len(tischIDs))
-	for rows.Next() {
-		var (
-			id               int
-			name             string
-			subject          sql.NullString
-			sessionKsNr      sql.NullInt64
-			saldoCents       sql.NullInt64
-			unbezahlt        []byte
-			gesamtZahlungen  sql.NullInt64
-			ersteBestellung  sql.NullTime
-			lastEventID      sql.NullInt64
-			lastEventVersion sql.NullInt64
-		)
-		if err := rows.Scan(&id, &name, &subject, &sessionKsNr, &saldoCents, &unbezahlt, &gesamtZahlungen, &ersteBestellung, &lastEventID, &lastEventVersion); err != nil {
-			return nil, db.Error(err)
+	states := make([]AktiverTischState, 0, len(rows))
+	for _, row := range rows {
+		state := AktiverTischState{TischID: row.ID, Name: row.Name, SaldoCents: row.SaldoCents}
+		if err := json.Unmarshal(row.UnbezahltePositionen, &state.UnbezahltePositionen); err != nil {
+			return nil, fmt.Errorf("unmarshal unbezahlte positionen: %w", err)
 		}
-
-		var session kasse.TischSession
-		if subject.Valid {
-			session, err = toTischSession(dbgen.TischSession{
-				Subject:                subject.String,
-				TischID:                id,
-				KassensitzungNr:        int(sessionKsNr.Int64),
-				SaldoCents:             int(saldoCents.Int64),
-				UnbezahltePositionen:   unbezahlt,
-				GesamtZahlungenCents:   int(gesamtZahlungen.Int64),
-				ErsteBestellungLogtime: ersteBestellung,
-				LastEventID:            int(lastEventID.Int64),
-				LastEventVersion:       int(lastEventVersion.Int64),
-			})
-			if err != nil {
-				return nil, err
-			}
-		}
-
-		result[id] = TischNameUndSession{Name: name, Session: session}
-	}
-	if err := rows.Close(); err != nil {
-		return nil, db.Error(err)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, db.Error(err)
+		states = append(states, state)
 	}
 
-	return result, nil
+	return states, nil
 }
 
 // getTischSession returns a zero-value TischSession when no entry exists; q is the

@@ -15,8 +15,6 @@ var ErrDatabase = db.ErrDatabase
 
 var ErrInvalidTischData = errors.New("invalid tisch data")
 
-var ErrTischNotActive = errors.New("tisch not active")
-
 // ErrTischSaldoOffen is returned when a tisch cannot be deactivated or deleted
 // because it carries an open balance in the currently open Kassensitzung.
 var ErrTischSaldoOffen = errors.New("tisch has open saldo")

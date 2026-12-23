@@ -13,7 +13,7 @@ export function ServiceLayout() {
   // Seiten mit fester Abschluss-Spalte füllen ab lg genau den Platz unter Kopf
   // und Bannern; der Knopf in der Spalte bleibt so immer im Bild.
   const festeHoehe = onTableDetail !== null || onDirektverkauf !== null
-  const titel = onDirektverkauf ? 'Direktverkauf' : 'Meine Tische'
+  const titel = onDirektverkauf ? 'Direktverkauf' : 'Tische'
 
   return (
     <div
@@ -30,7 +30,7 @@ export function ServiceLayout() {
               className="flex items-center gap-1 text-sm font-medium"
             >
               <ChevronLeft className="h-4 w-4" />
-              Meine Tische
+              Tische
             </Link>
           ) : (
             <span className="text-sm font-bold">{titel}</span>

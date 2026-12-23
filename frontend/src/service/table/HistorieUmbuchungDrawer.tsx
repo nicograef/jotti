@@ -30,7 +30,7 @@ import { PositionAuswahlListe } from '../PositionAuswahlListe'
 import { mitVersuchsSchluessel } from '../versuchsSchluessel'
 import { AlleAuswaehlenButton } from './AlleAuswaehlenButton'
 import type { Bestellung } from './Bestellung'
-import { tischBackend, useAktiveTischeMitFavoriten } from './hooks'
+import { tischBackend, useAktiveTische } from './hooks'
 import { QuelleDrawerHeader } from './QuelleDrawerHeader'
 import type { Tisch } from './Tisch'
 import type { Umbuchung } from './Umbuchung'
@@ -58,7 +58,7 @@ export function HistorieUmbuchungDrawer({
     isPending: tischeLoading,
     isLoadingError: tischeError,
     refetch: reloadTische,
-  } = useAktiveTischeMitFavoriten()
+  } = useAktiveTische()
 
   const umbuchbareMengen = useMemo(() => toMengen(positionen), [positionen])
   const auswahl = useMengen<string>(
@@ -70,7 +70,10 @@ export function HistorieUmbuchungDrawer({
   useOffenerVorgang(kommentar.trim() !== '')
 
   const zielTische = useMemo(
-    () => tische.filter((candidate) => candidate.id !== tisch.id),
+    () =>
+      tische
+        .filter((candidate) => candidate.id !== tisch.id)
+        .sort((a, b) => a.name.localeCompare(b.name, 'de', { numeric: true })),
     [tisch.id, tische],
   )
 

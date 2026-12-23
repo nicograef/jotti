@@ -15,7 +15,6 @@ import (
 	tischgeschaeftHTTP "github.com/nicograef/jotti/backend/api/kasse/tischgeschaeft/http"
 	reportingHTTP "github.com/nicograef/jotti/backend/api/reporting/http"
 	produktHTTP "github.com/nicograef/jotti/backend/api/stammdaten/produkt/http"
-	tischHTTP "github.com/nicograef/jotti/backend/api/stammdaten/tisch/http"
 )
 
 func NewServiceApi(deps Deps) (http.Handler, []string) {
@@ -39,10 +38,6 @@ func NewServiceApi(deps Deps) (http.Handler, []string) {
 	}}
 	r.HandleFunc("/beleg-drucken", bc.KassenbelegDruckenHandler())
 
-	stc := tischHTTP.CommandHandler{Command: deps.tischCommand()}
-	r.HandleFunc("/favorit-hinzufuegen", stc.FavoritHinzufuegenHandler())
-	r.HandleFunc("/favorit-entfernen", stc.FavoritEntfernenHandler())
-
 	dc := direktverkaufHTTP.CommandHandler{Command: deps.direktverkaufCommand()}
 	r.HandleFunc("/direktverkauf-taetigen", dc.DirektverkaufTaetigenHandler())
 
@@ -64,13 +59,11 @@ func NewServiceApi(deps Deps) (http.Handler, []string) {
 	tq := tischgeschaeftHTTP.QueryHandler{Query: tischgeschaeftApp.Query{
 		TischRepo:           deps.TischRepo,
 		EventRepo:           deps.KassenjournalRepo,
-		FavoritRepo:         deps.FavoritRepo,
 		KassensitzungenRepo: deps.KassensitzungenRepo,
 	}}
 	r.HandleFunc("/get-tisch-historie", tq.GetTischHistorieHandler())
 	r.HandleFunc("/get-tisch-state", tq.GetTischStateHandler())
-	r.HandleFunc("/get-aktive-tische-mit-favoriten", tq.GetAktiveTischeMitFavoritenHandler())
-	r.HandleFunc("/get-meine-tische-state", tq.GetMeineTischeStateHandler())
+	r.HandleFunc("/get-aktive-tische", tq.GetAktiveTischeHandler())
 
 	rq := reportingHTTP.QueryHandler{Query: deps.reportingQuery()}
 	r.HandleFunc("/get-eigene-uebersicht", rq.GetEigeneUebersichtHandler())

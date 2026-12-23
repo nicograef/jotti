@@ -35,55 +35,6 @@ func (q *Queries) CreateTisch(ctx context.Context, arg CreateTischParams) (int, 
 	return id, err
 }
 
-const getAktiveTischeMitFavoriten = `-- name: GetAktiveTischeMitFavoriten :many
-SELECT t.id, t.name, COALESCE(tss.saldo_cents, 0)::integer AS saldo_cents, (f.user_id IS NOT NULL)::boolean AS ist_favorit
-FROM tische t
-LEFT JOIN tisch_sessions tss ON tss.tisch_id = t.id AND tss.kassensitzung_nr = $2
-LEFT JOIN tisch_favoriten f ON f.tisch_id = t.id AND f.user_id = $1
-WHERE t.status = 'active'
-ORDER BY t.id ASC
-`
-
-type GetAktiveTischeMitFavoritenParams struct {
-	UserID          int
-	KassensitzungNr int
-}
-
-type GetAktiveTischeMitFavoritenRow struct {
-	ID         int
-	Name       string
-	SaldoCents int
-	IstFavorit bool
-}
-
-func (q *Queries) GetAktiveTischeMitFavoriten(ctx context.Context, arg GetAktiveTischeMitFavoritenParams) ([]GetAktiveTischeMitFavoritenRow, error) {
-	rows, err := q.db.QueryContext(ctx, getAktiveTischeMitFavoriten, arg.UserID, arg.KassensitzungNr)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []GetAktiveTischeMitFavoritenRow{}
-	for rows.Next() {
-		var i GetAktiveTischeMitFavoritenRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.Name,
-			&i.SaldoCents,
-			&i.IstFavorit,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const getAlleTischNamen = `-- name: GetAlleTischNamen :many
 SELECT id, name FROM tische ORDER BY id ASC
 `

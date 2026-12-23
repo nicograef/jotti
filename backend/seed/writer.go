@@ -217,16 +217,6 @@ func writeStammdaten(ctx context.Context, qtx *dbgen.Queries, s szenario, jetzt 
 		}
 	}
 
-	for _, f := range s.Favoriten {
-		err := qtx.AddFavorit(ctx, dbgen.AddFavoritParams{
-			UserID:  f.UserID,
-			TischID: f.TischID,
-		})
-		if err != nil {
-			return fmt.Errorf("favorit (benutzer %d, tisch %d) einfügen: %w", f.UserID, f.TischID, err)
-		}
-	}
-
 	err := qtx.UpsertBetreiber(ctx, dbgen.UpsertBetreiberParams{
 		Vereinsname:  s.Betreiber.Vereinsname,
 		Strasse:      s.Betreiber.Strasse,

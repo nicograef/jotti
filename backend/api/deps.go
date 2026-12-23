@@ -15,7 +15,6 @@ import (
 	"github.com/nicograef/jotti/backend/repository/betreiber_repo"
 	"github.com/nicograef/jotti/backend/repository/druckauftrag_repo"
 	"github.com/nicograef/jotti/backend/repository/druckstation_repo"
-	"github.com/nicograef/jotti/backend/repository/favorit_repo"
 	"github.com/nicograef/jotti/backend/repository/kassenjournal_repo"
 	"github.com/nicograef/jotti/backend/repository/kassensitzungen_repo"
 	"github.com/nicograef/jotti/backend/repository/produkt_repo"
@@ -35,7 +34,6 @@ type Deps struct {
 	KassensitzungenRepo kassensitzungen_repo.Repository
 	BetreiberRepo       betreiber_repo.Repository
 	TSERepo             tse_repo.Repository
-	FavoritRepo         favorit_repo.Repository
 	ReportingRepo       reporting_repo.Repository
 	DruckstationRepo    druckstation_repo.Repository
 	DruckauftragRepo    druckauftrag_repo.Repository
@@ -53,7 +51,6 @@ func NewDeps(cfg config.Config, db *sql.DB) Deps {
 		KassensitzungenRepo: kassensitzungen_repo.NewRepository(db),
 		BetreiberRepo:       betreiber_repo.NewRepository(db),
 		TSERepo:             tse_repo.NewRepository(db),
-		FavoritRepo:         favorit_repo.NewRepository(db),
 		ReportingRepo:       reporting_repo.NewRepository(db),
 		DruckstationRepo:    druckstation_repo.NewRepository(db),
 		DruckauftragRepo:    druckauftrag_repo.NewRepository(db),
@@ -74,7 +71,7 @@ func (d Deps) produktQuery() produktApp.Query {
 }
 
 func (d Deps) tischCommand() tischApp.Command {
-	return tischApp.Command{TischRepo: d.TischRepo, FavoritRepo: d.FavoritRepo}
+	return tischApp.Command{TischRepo: d.TischRepo}
 }
 
 func (d Deps) reportingQuery() reportingApp.Query {

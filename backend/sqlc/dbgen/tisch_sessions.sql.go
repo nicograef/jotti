@@ -20,6 +20,51 @@ func (q *Queries) DeleteAllTischSession(ctx context.Context) error {
 	return err
 }
 
+const getAktiveTischStates = `-- name: GetAktiveTischStates :many
+SELECT t.id, t.name,
+    COALESCE(ts.saldo_cents, 0)::integer AS saldo_cents,
+    COALESCE(ts.unbezahlte_positionen, '[]')::jsonb AS unbezahlte_positionen
+FROM tische t
+LEFT JOIN tisch_sessions ts ON ts.tisch_id = t.id AND ts.kassensitzung_nr = $1
+WHERE t.status = 'active'
+ORDER BY t.id ASC
+`
+
+type GetAktiveTischStatesRow struct {
+	ID                   int
+	Name                 string
+	SaldoCents           int
+	UnbezahltePositionen json.RawMessage
+}
+
+func (q *Queries) GetAktiveTischStates(ctx context.Context, kassensitzungNr int) ([]GetAktiveTischStatesRow, error) {
+	rows, err := q.db.QueryContext(ctx, getAktiveTischStates, kassensitzungNr)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []GetAktiveTischStatesRow{}
+	for rows.Next() {
+		var i GetAktiveTischStatesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.SaldoCents,
+			&i.UnbezahltePositionen,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getTischSession = `-- name: GetTischSession :one
 SELECT subject, tisch_id, kassensitzung_nr, saldo_cents, unbezahlte_positionen, gesamt_zahlungen_cents, erste_bestellung_logtime, last_event_id, last_event_version, updated_at
 FROM tisch_sessions WHERE subject = $1

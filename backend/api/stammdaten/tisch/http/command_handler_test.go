@@ -40,11 +40,10 @@ func TestCommandHandler_Abweisungen(t *testing.T) {
 		{"deaktivieren: unbekannter Tisch", (*CommandHandler).TischDeaktivierenHandler, nil, `{"id":999}`, "tisch_not_found"},
 		{"deaktivieren: Saldo offen", (*CommandHandler).TischDeaktivierenHandler, nil, `{"id":1}`, "tisch_saldo_offen"},
 		{"löschen: Saldo offen", (*CommandHandler).TischLoeschenHandler, nil, `{"id":1}`, "tisch_saldo_offen"},
-		{"favorit: ungültige Tisch-ID", (*CommandHandler).FavoritHinzufuegenHandler, nil, `{"tischId":0}`, "validation_error"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			command := application.Command{TischRepo: newTischRepo(tt.repoErr), FavoritRepo: repotest.NewFavoritRepo(nil, nil)}
+			command := application.Command{TischRepo: newTischRepo(tt.repoErr)}
 			handler := tt.handler(&CommandHandler{Command: command})
 			req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(tt.body))
 			rec := httptest.NewRecorder()

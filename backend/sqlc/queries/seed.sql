@@ -17,7 +17,6 @@ TRUNCATE TABLE
     kassenjournal,
     tisch_sessions,
     kassensitzungen,
-    tisch_favoriten,
     produkt_varianten,
     produkte,
     tische,

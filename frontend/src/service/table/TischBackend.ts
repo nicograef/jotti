@@ -13,8 +13,8 @@ import {
   StornierungErteilenSchema,
 } from './Stornierung'
 import {
-  type AktiverTischMitFavorit,
-  AktiverTischMitFavoritSchema,
+  type AktiverTisch,
+  AktiverTischSchema,
   type EigeneUebersicht,
   EigeneUebersichtSchema,
   type TischHistorieEintrag,
@@ -99,32 +99,11 @@ export class TischBackend {
     )
   }
 
-  public async favoritHinzufuegen(tischId: number): Promise<void> {
-    const body = z.object({ tischId: TischIdSchema }).parse({ tischId })
-    await this.backend.post('service/favorit-hinzufuegen', body)
-  }
-
-  public async favoritEntfernen(tischId: number): Promise<void> {
-    const body = z.object({ tischId: TischIdSchema }).parse({ tischId })
-    await this.backend.post('service/favorit-entfernen', body)
-  }
-
-  public async getAktiveTischeMitFavoriten(): Promise<
-    AktiverTischMitFavorit[]
-  > {
+  public async getAktiveTische(): Promise<AktiverTisch[]> {
     const { tische } = await this.backend.post(
-      'service/get-aktive-tische-mit-favoriten',
+      'service/get-aktive-tische',
       {},
-      z.object({ tische: z.array(AktiverTischMitFavoritSchema) }),
-    )
-    return tische
-  }
-
-  public async getMeineTischeState(): Promise<TischSession[]> {
-    const { tische } = await this.backend.post(
-      'service/get-meine-tische-state',
-      {},
-      z.object({ tische: z.array(TischSessionSchema) }),
+      z.object({ tische: z.array(AktiverTischSchema) }),
     )
     return tische
   }

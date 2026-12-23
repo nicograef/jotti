@@ -17,48 +17,8 @@ type tischRepo interface {
 	AendereStatus(ctx context.Context, t tisch.Tisch, saldoSchutz bool) error
 }
 
-type favoritRepo interface {
-	Add(ctx context.Context, userID, tischID int) error
-	Remove(ctx context.Context, userID, tischID int) error
-}
-
 type Command struct {
-	TischRepo   tischRepo
-	FavoritRepo favoritRepo
-}
-
-func (c Command) FavoritHinzufuegen(ctx context.Context, userID, tischID int) error {
-	log := logging.FromContext(ctx)
-
-	t, err := c.TischRepo.GetTisch(ctx, tischID)
-	if err != nil {
-		return fromRepositoryError(err, log, tischID)
-	}
-
-	if t.Status != tisch.ActiveStatus {
-		log.Warn("Tisch is not active", "tisch_id", tischID, "status", string(t.Status))
-		return ErrTischNotActive
-	}
-
-	if err := c.FavoritRepo.Add(ctx, userID, tischID); err != nil {
-		log.Error("Failed to add favorit", "error", err, "user_id", userID, "tisch_id", tischID)
-		return ErrDatabase
-	}
-
-	log.Info("Favorit added", "user_id", userID, "tisch_id", tischID)
-	return nil
-}
-
-func (c Command) FavoritEntfernen(ctx context.Context, userID, tischID int) error {
-	log := logging.FromContext(ctx)
-
-	if err := c.FavoritRepo.Remove(ctx, userID, tischID); err != nil {
-		log.Error("Failed to remove favorit", "error", err, "user_id", userID, "tisch_id", tischID)
-		return ErrDatabase
-	}
-
-	log.Info("Favorit removed", "user_id", userID, "tisch_id", tischID)
-	return nil
+	TischRepo tischRepo
 }
 
 func (c Command) TischErstellen(ctx context.Context, name string) (int, error) {

@@ -17,13 +17,12 @@ import (
 	"github.com/nicograef/jotti/backend/repository/repotest"
 )
 
-// newQuery runs the real Query over Tisch 1, a Favorit of user 7. bestellen has user 7 order one
+// newQuery runs the real Query over Tisch 1. bestellen has user 7 order one
 // Bratwurst through the real Command and projects the Tisch session like the repository does.
 func newQuery(t *testing.T, bestellen bool) application.Query {
 	t.Helper()
 	ctx := context.Background()
 	journal := repotest.NewKassenjournalRepo(nil, nil)
-	journal.SetTischName(1, "Tisch 1")
 	if bestellen {
 		positionen := []enrichment.PositionInput{{ProduktID: 1, VarianteID: 1, Menge: 2}}
 		if err := newCommand(journal).BestellungAufnehmen(ctx, 7, "Test User", "6f9619ff-8b86-d011-b42d-00cf4fc964ff", 1, positionen, ""); err != nil {
@@ -45,7 +44,6 @@ func newQuery(t *testing.T, bestellen bool) application.Query {
 	return application.Query{
 		TischRepo:           repotest.NewTischRepo([]tisch.Tisch{{ID: 1, Name: "Tisch 1", Status: tisch.ActiveStatus}}, nil),
 		EventRepo:           journal,
-		FavoritRepo:         repotest.NewFavoritRepo(map[int][]int{7: {1}}, nil),
 		KassensitzungenRepo: repotest.NewKassensitzungenRepo(&kasse.Kassensitzung{ZNr: 1, Status: kasse.KassensitzungOffen, CreatedAt: time.Now().UTC()}, nil),
 	}
 }
@@ -127,30 +125,6 @@ func TestPositionResponsesIncludeSteuersatz(t *testing.T) {
 		}
 		if resp.Historie[0].Positionen[0].Steuersatz == "" {
 			t.Error("expected steuersatz in historie[0].positionen[0] to be present")
-		}
-	})
-
-	t.Run("get-meine-tische-state", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodPost, "/get-meine-tische-state", nil)
-		req = req.WithContext(context.WithValue(req.Context(), middleware.UserIDKey, 7))
-		rec := httptest.NewRecorder()
-
-		handler.GetMeineTischeStateHandler().ServeHTTP(rec, req)
-
-		if rec.Code != http.StatusOK {
-			t.Fatalf("expected status 200, got %d", rec.Code)
-		}
-
-		var resp getMeineTischeStateResponse
-		if err := json.NewDecoder(rec.Body).Decode(&resp); err != nil {
-			t.Fatalf("expected valid response body, got %v", err)
-		}
-
-		if len(resp.Tische) == 0 || len(resp.Tische[0].UnbezahltePositionen) == 0 {
-			t.Fatal("expected at least one tisch with unbezahltePositionen")
-		}
-		if resp.Tische[0].UnbezahltePositionen[0].Steuersatz == "" {
-			t.Error("expected steuersatz in tische[0].unbezahltePositionen[0] to be present")
 		}
 	})
 }

@@ -15,8 +15,7 @@ import (
 
 func newTestCommand(tables []tisch.Tisch) Command {
 	return Command{
-		TischRepo:   repotest.NewTischRepo(tables, nil),
-		FavoritRepo: repotest.NewFavoritRepo(nil, nil),
+		TischRepo: repotest.NewTischRepo(tables, nil),
 	}
 }
 
@@ -206,7 +205,7 @@ func TestTischDeaktivieren_SaldoOffen(t *testing.T) {
 
 func TestTischLoeschen_OhneSaldo(t *testing.T) {
 	repo := repotest.NewTischRepo([]tisch.Tisch{{ID: 1, Name: "Tisch 1", Status: tisch.ActiveStatus, UpdatedAt: time.Now().UTC()}}, nil)
-	command := Command{TischRepo: repo, FavoritRepo: repotest.NewFavoritRepo(nil, nil)}
+	command := Command{TischRepo: repo}
 
 	err := command.TischLoeschen(context.Background(), 1)
 	if err != nil {
@@ -222,61 +221,10 @@ func TestTischLoeschen_OhneSaldo(t *testing.T) {
 	}
 }
 
-// Ein gelöschter Tisch verschwindet aus der Tischauswahl; seine Markierungen
-// müssen mit ihm gehen, sonst hängen sie unabwählbar in der Tischübersicht der
-// betroffenen Servicekräfte. Markierungen anderer Tische bleiben unberührt.
-func TestTischLoeschen_EntferntFavoriten(t *testing.T) {
-	repo := repotest.NewTischRepo([]tisch.Tisch{{ID: 1, Name: "Tisch 1", Status: tisch.ActiveStatus, UpdatedAt: time.Now().UTC()}}, nil)
-	favoriten := repotest.NewFavoritRepo(map[int][]int{5: {1, 2}, 6: {1}}, nil)
-	repo.SetFavoritenCleanup(favoriten.RemoveByTisch)
-	command := Command{TischRepo: repo, FavoritRepo: favoriten}
-
-	if err := command.TischLoeschen(context.Background(), 1); err != nil {
-		t.Fatalf("expected no error, got %v", err)
-	}
-
-	fuenf, err := favoriten.GetByUser(context.Background(), 5)
-	if err != nil {
-		t.Fatalf("expected no error retrieving favoriten, got %v", err)
-	}
-	if len(fuenf) != 1 || fuenf[0] != 2 {
-		t.Errorf("expected only tisch 2 to remain for user 5, got %v", fuenf)
-	}
-
-	sechs, err := favoriten.GetByUser(context.Background(), 6)
-	if err != nil {
-		t.Fatalf("expected no error retrieving favoriten, got %v", err)
-	}
-	if len(sechs) != 0 {
-		t.Errorf("expected no favoriten for user 6, got %v", sechs)
-	}
-}
-
-// Deaktivieren ist kein Löschen: der Tisch kommt wieder, die Markierung bleibt.
-func TestTischDeaktivieren_BehaeltFavoriten(t *testing.T) {
-	repo := repotest.NewTischRepo([]tisch.Tisch{{ID: 1, Name: "Tisch 1", Status: tisch.ActiveStatus, UpdatedAt: time.Now().UTC()}}, nil)
-	favoriten := repotest.NewFavoritRepo(map[int][]int{5: {1}}, nil)
-	repo.SetFavoritenCleanup(favoriten.RemoveByTisch)
-	command := Command{TischRepo: repo, FavoritRepo: favoriten}
-
-	if err := command.TischDeaktivieren(context.Background(), 1); err != nil {
-		t.Fatalf("expected no error, got %v", err)
-	}
-
-	fuenf, err := favoriten.GetByUser(context.Background(), 5)
-	if err != nil {
-		t.Fatalf("expected no error retrieving favoriten, got %v", err)
-	}
-	if len(fuenf) != 1 || fuenf[0] != 1 {
-		t.Errorf("expected tisch 1 to stay marked for user 5, got %v", fuenf)
-	}
-}
-
 func TestTischLoeschen_SaldoOffen(t *testing.T) {
 	repo := repotest.NewTischRepo([]tisch.Tisch{{ID: 1, Name: "Tisch 1", Status: tisch.ActiveStatus, UpdatedAt: time.Now().UTC()}}, nil)
 	repo.SetOffenerSaldo(1, 9850)
-	favoriten := repotest.NewFavoritRepo(map[int][]int{5: {1}}, nil)
-	command := Command{TischRepo: repo, FavoritRepo: favoriten}
+	command := Command{TischRepo: repo}
 
 	err := command.TischLoeschen(context.Background(), 1)
 	if !errors.Is(err, ErrTischSaldoOffen) {
@@ -289,14 +237,6 @@ func TestTischLoeschen_SaldoOffen(t *testing.T) {
 	}
 	if tbl.Status != tisch.ActiveStatus {
 		t.Errorf("tisch must not be deleted when it has an open saldo, got status %v", tbl.Status)
-	}
-
-	fuenf, err := favoriten.GetByUser(context.Background(), 5)
-	if err != nil {
-		t.Fatalf("expected no error retrieving favoriten, got %v", err)
-	}
-	if len(fuenf) != 1 {
-		t.Errorf("favoriten must stay untouched when the saldo guard rejects the delete, got %v", fuenf)
 	}
 }
 

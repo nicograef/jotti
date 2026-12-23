@@ -6,7 +6,6 @@ import (
 
 	z "github.com/Oudwins/zog"
 	"github.com/nicograef/jotti/backend/api/helper"
-	"github.com/nicograef/jotti/backend/api/middleware"
 	"github.com/nicograef/jotti/backend/api/stammdaten/tisch/application"
 	tischDom "github.com/nicograef/jotti/backend/domain/tisch"
 )
@@ -18,8 +17,6 @@ type command interface {
 	TischAktivieren(ctx context.Context, id int) error
 	TischDeaktivieren(ctx context.Context, id int) error
 	TischLoeschen(ctx context.Context, id int) error
-	FavoritHinzufuegen(ctx context.Context, userID, tischID int) error
-	FavoritEntfernen(ctx context.Context, userID, tischID int) error
 }
 
 type CommandHandler struct {
@@ -96,63 +93,6 @@ func (h *CommandHandler) TischAktualisierenHandler() http.HandlerFunc {
 				{Err: application.ErrTischAlreadyExists, Code: "tisch_already_exists"},
 				{Err: application.ErrInvalidTischData, Code: "invalid_tisch_data"},
 			})
-			return
-		}
-
-		helper.SendEmptyResponse(w)
-	}
-}
-
-type favoritRequest struct {
-	TischID int `json:"tischId"`
-}
-
-var favoritSchema = z.Struct(z.Shape{
-	"TischID": tischDom.TischIDSchema.Required(),
-})
-
-func (h *CommandHandler) FavoritHinzufuegenHandler() http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		body := favoritRequest{}
-		if !helper.ReadAndValidateBody(w, r, &body, favoritSchema) {
-			return
-		}
-
-		userID, _, ok := middleware.UserFromContext(r.Context())
-		if !ok {
-			helper.SendServerError(w)
-			return
-		}
-
-		err := h.Command.FavoritHinzufuegen(r.Context(), userID, body.TischID)
-		if err != nil {
-			helper.MapError(w, err, []helper.ErrorCode{
-				{Err: application.ErrTischNotFound, Code: "tisch_not_found"},
-				{Err: application.ErrTischNotActive, Code: "tisch_not_active"},
-			})
-			return
-		}
-
-		helper.SendEmptyResponse(w)
-	}
-}
-
-func (h *CommandHandler) FavoritEntfernenHandler() http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		body := favoritRequest{}
-		if !helper.ReadAndValidateBody(w, r, &body, favoritSchema) {
-			return
-		}
-
-		userID, _, ok := middleware.UserFromContext(r.Context())
-		if !ok {
-			helper.SendServerError(w)
-			return
-		}
-
-		err := h.Command.FavoritEntfernen(r.Context(), userID, body.TischID)
-		if err != nil {
-			helper.SendServerError(w)
 			return
 		}
 

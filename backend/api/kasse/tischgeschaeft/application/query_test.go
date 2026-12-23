@@ -1,14 +1,12 @@
 package application
 
 import (
-	"bytes"
 	"context"
-	"strings"
+	"slices"
 	"testing"
 
 	"github.com/nicograef/jotti/backend/domain/kasse"
 	"github.com/nicograef/jotti/backend/domain/tisch"
-	"github.com/nicograef/jotti/backend/internal/logging"
 	"github.com/nicograef/jotti/backend/repository/repotest"
 )
 
@@ -82,122 +80,43 @@ func TestGetTischState_NoState(t *testing.T) {
 	}
 }
 
-// GetMeineTischeState liest Name + Session der Favoriten über einen Batch (kein N+1)
-// und liefert die Views in Favoriten-Reihenfolge; ein Favorit ohne Session erhält
-// eine Null-Session.
-func TestGetMeineTischeState_BatchInFavoriteOrder(t *testing.T) {
-	positions := []kasse.Position{
-		{PositionID: "p1", ProduktName: "Cola", VarianteName: "0,5l", EinzelpreisCents: 350, Menge: 2, BestellerUserID: 5, BestellerName: "Anna"},
+func TestGetAktiveTische(t *testing.T) {
+	position := func(id string, bestellerUserID int) kasse.Position {
+		return kasse.Position{PositionID: id, EinzelpreisCents: 350, Menge: 1, BestellerUserID: bestellerUserID}
 	}
 	eventMock := repotest.NewKassenjournalRepo(nil, nil)
-	sitzungMock := repotest.NewKassensitzungenRepo(&kasse.Kassensitzung{ZNr: 1, Status: kasse.KassensitzungOffen}, nil)
-	eventMock.SetTischName(7, "Tisch 7")
-	eventMock.SetTischName(3, "Tisch 3")
-	// Nur Tisch 7 hat eine Session; Tisch 3 bleibt session-los.
-	eventMock.SetTischSession(kasse.TischSessionSubject(1, 7), kasse.TischSession{
-		SaldoCents:           700,
-		UnbezahltePositionen: positions,
+	for id, name := range map[int]string{1: "Tisch 10", 2: "Tisch 2", 3: "Zelt A1", 4: "Tisch 12", 5: "Tisch 3", 6: "Ährenbar"} {
+		eventMock.SetTischName(id, name)
+	}
+	eventMock.SetTischSession(kasse.TischSessionSubject(1, 4), kasse.TischSession{
+		SaldoCents: 1050, UnbezahltePositionen: []kasse.Position{position("p1", 7), position("p2", 7), position("p3", 8)},
 	})
-
+	eventMock.SetTischSession(kasse.TischSessionSubject(1, 5), kasse.TischSession{
+		SaldoCents: 350, UnbezahltePositionen: []kasse.Position{position("p4", 7)},
+	})
+	eventMock.SetTischSession(kasse.TischSessionSubject(1, 1), kasse.TischSession{
+		SaldoCents: 700, UnbezahltePositionen: []kasse.Position{position("p5", 8), position("p6", 8)},
+	})
 	query := Query{
 		TischRepo:           repotest.NewTischRepo(nil, nil),
 		EventRepo:           eventMock,
-		FavoritRepo:         repotest.NewFavoritRepo(map[int][]int{99: {7, 3}}, nil),
-		KassensitzungenRepo: sitzungMock,
+		KassensitzungenRepo: repotest.NewKassensitzungenRepo(&kasse.Kassensitzung{ZNr: 1, Status: kasse.KassensitzungOffen}, nil),
 	}
 
-	views, err := query.GetMeineTischeState(context.Background(), 99)
+	got, err := query.GetAktiveTische(context.Background(), 7)
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
-	if len(views) != 2 {
-		t.Fatalf("expected 2 views, got %d", len(views))
+	want := []AktiverTisch{
+		{ID: 5, Name: "Tisch 3", SaldoCents: 350, AnzahlEigeneOffen: 1},
+		{ID: 4, Name: "Tisch 12", SaldoCents: 1050, AnzahlEigeneOffen: 2},
+		{ID: 6, Name: "Ährenbar"},
+		{ID: 2, Name: "Tisch 2"},
+		{ID: 1, Name: "Tisch 10", SaldoCents: 700},
+		{ID: 3, Name: "Zelt A1"},
 	}
-
-	// Reihenfolge folgt der Favoritenliste [7, 3].
-	if views[0].TischID != 7 || views[0].TischName != "Tisch 7" {
-		t.Errorf("expected first view tisch 7 'Tisch 7', got %d %q", views[0].TischID, views[0].TischName)
-	}
-	if views[0].Subject != kasse.TischSessionSubject(1, 7) {
-		t.Errorf("unexpected subject %q", views[0].Subject)
-	}
-	if views[0].SaldoCents != 700 || len(views[0].UnbezahltePositionen) != 1 {
-		t.Errorf("expected session data for tisch 7, got saldo %d / %d positionen", views[0].SaldoCents, len(views[0].UnbezahltePositionen))
-	}
-
-	// Session-loser Favorit -> Null-Session.
-	if views[1].TischID != 3 || views[1].TischName != "Tisch 3" {
-		t.Errorf("expected second view tisch 3 'Tisch 3', got %d %q", views[1].TischID, views[1].TischName)
-	}
-	if views[1].SaldoCents != 0 || views[1].UnbezahltePositionen != nil {
-		t.Errorf("expected zero-value session for tisch 3, got saldo %d / %v", views[1].SaldoCents, views[1].UnbezahltePositionen)
-	}
-}
-
-// Ein Favorit, dessen Tisch gelöscht oder unbekannt ist, wird übersprungen; die
-// übrigen Favoriten werden normal geliefert. Ein Abbruch nähme der Servicekraft
-// wegen eines einzigen gelöschten Tisches ihre gesamte Tischübersicht.
-func TestGetMeineTischeState_SkipsUnresolvableFavorit(t *testing.T) {
-	var logbuf bytes.Buffer
-	ctx := logging.WithContext(context.Background(), logging.New(&logbuf))
-
-	eventMock := repotest.NewKassenjournalRepo(nil, nil)
-	sitzungMock := repotest.NewKassensitzungenRepo(&kasse.Kassensitzung{ZNr: 1, Status: kasse.KassensitzungOffen}, nil)
-	// Tisch 42 fehlt im Batch (gelöscht); 7 und 3 sind auflösbar.
-	eventMock.SetTischName(7, "Tisch 7")
-	eventMock.SetTischName(3, "Tisch 3")
-
-	query := Query{
-		TischRepo:           repotest.NewTischRepo(nil, nil),
-		EventRepo:           eventMock,
-		FavoritRepo:         repotest.NewFavoritRepo(map[int][]int{99: {7, 42, 3}}, nil),
-		KassensitzungenRepo: sitzungMock,
-	}
-
-	views, err := query.GetMeineTischeState(ctx, 99)
-	if err != nil {
-		t.Fatalf("expected no error, got %v", err)
-	}
-	if len(views) != 2 {
-		t.Fatalf("expected 2 views, got %d", len(views))
-	}
-	if views[0].TischID != 7 || views[1].TischID != 3 {
-		t.Errorf("expected tische 7 and 3, got %d and %d", views[0].TischID, views[1].TischID)
-	}
-
-	var warnLines []string
-	for line := range strings.SplitSeq(strings.TrimSpace(logbuf.String()), "\n") {
-		if strings.Contains(line, `"level":"WARN"`) && strings.Contains(line, "Skipped favorit") {
-			warnLines = append(warnLines, line)
-		}
-	}
-	if len(warnLines) != 1 {
-		t.Fatalf("expected exactly 1 warn line, got %d: %s", len(warnLines), logbuf.String())
-	}
-	if !strings.Contains(warnLines[0], `"tisch_id":42`) || !strings.Contains(warnLines[0], `"user_id":99`) {
-		t.Errorf("warn line must name tisch and user, got %s", warnLines[0])
-	}
-}
-
-// Sind alle Favoriten verwaist, ist das Ergebnis eine leere Liste — kein Fehler.
-func TestGetMeineTischeState_AllFavoritenUnresolvable(t *testing.T) {
-	eventMock := repotest.NewKassenjournalRepo(nil, nil)
-	sitzungMock := repotest.NewKassensitzungenRepo(&kasse.Kassensitzung{ZNr: 1, Status: kasse.KassensitzungOffen}, nil)
-	// Kein SetTischName -> beide Tische sind dem Batch unbekannt.
-
-	query := Query{
-		TischRepo:           repotest.NewTischRepo(nil, nil),
-		EventRepo:           eventMock,
-		FavoritRepo:         repotest.NewFavoritRepo(map[int][]int{1: {42, 43}}, nil),
-		KassensitzungenRepo: sitzungMock,
-	}
-
-	views, err := query.GetMeineTischeState(context.Background(), 1)
-	if err != nil {
-		t.Fatalf("expected no error, got %v", err)
-	}
-	if len(views) != 0 {
-		t.Errorf("expected 0 views, got %d", len(views))
+	if !slices.Equal(got, want) {
+		t.Errorf("GetAktiveTische:\n got  %+v\n want %+v", got, want)
 	}
 }
 

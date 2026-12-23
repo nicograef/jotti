@@ -3,6 +3,8 @@ package repotest
 import (
 	"context"
 	"encoding/json"
+	"maps"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -212,7 +214,7 @@ func (m *KassenjournalRepo) SetTischSession(subject string, state kasse.TischSes
 	m.tischSessions[subject] = state
 }
 
-// A tisch id without a registered name counts as deleted/unknown in ReadFavoritenTischStates.
+// SetTischName registers an active Tisch for ReadAktiveTischStates.
 func (m *KassenjournalRepo) SetTischName(tischID int, name string) {
 	if m.tischNames == nil {
 		m.tischNames = make(map[int]string)
@@ -220,25 +222,21 @@ func (m *KassenjournalRepo) SetTischName(tischID int, name string) {
 	m.tischNames[tischID] = name
 }
 
-func (m *KassenjournalRepo) ReadFavoritenTischStates(_ context.Context, tischIDs []int, kassensitzungNr int) (map[int]kassenjournal_repo.TischNameUndSession, error) {
+func (m *KassenjournalRepo) ReadAktiveTischStates(_ context.Context, kassensitzungNr int) ([]kassenjournal_repo.AktiverTischState, error) {
 	if m.err != nil {
 		return nil, m.err
 	}
-	result := make(map[int]kassenjournal_repo.TischNameUndSession, len(tischIDs))
-	for _, tischID := range tischIDs {
-		name, ok := m.tischNames[tischID]
-		if !ok {
-			continue
-		}
-		var session kasse.TischSession
-		if m.tischSessions != nil {
-			if s, ok := m.tischSessions[kasse.TischSessionSubject(kassensitzungNr, tischID)]; ok {
-				session = s
-			}
-		}
-		result[tischID] = kassenjournal_repo.TischNameUndSession{Name: name, Session: session}
+	states := make([]kassenjournal_repo.AktiverTischState, 0, len(m.tischNames))
+	for _, tischID := range slices.Sorted(maps.Keys(m.tischNames)) {
+		session := m.tischSessions[kasse.TischSessionSubject(kassensitzungNr, tischID)]
+		states = append(states, kassenjournal_repo.AktiverTischState{
+			TischID:              tischID,
+			Name:                 m.tischNames[tischID],
+			SaldoCents:           session.SaldoCents,
+			UnbezahltePositionen: session.UnbezahltePositionen,
+		})
 	}
-	return result, nil
+	return states, nil
 }
 
 func (m *KassenjournalRepo) GetKassenbestand(_ context.Context, _ int) (kasse.Kassenbestand, error) {

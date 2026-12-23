@@ -67,11 +67,6 @@ type produkt struct {
 	Varianten  []variante
 }
 
-type favorit struct {
-	UserID  int
-	TischID int
-}
-
 // druckstationKonfig ist die Drucker-Konfiguration einer Station im Drehbuch.
 // Der Bonmodus bleibt nur für die Kassenbeleg-Station leer (DB-Constraint).
 type druckstationKonfig struct {
@@ -245,7 +240,6 @@ type szenario struct {
 	Benutzer       []benutzer
 	Tische         []tisch
 	Produkte       []produkt
-	Favoriten      []favorit
 	Betreiber      betreiber.Betreiber
 	Druckstationen []druckstationKonfig
 	Zusatzdrucker  []zusatzdruckerKonfig
@@ -489,16 +483,6 @@ func demoSzenario() szenario {
 			{ID: 23, Name: "Pfand", Kategorie: produktDomain.GetraenkKategorie, Steuersatz: steuer.RegelSteuersatz, Pfand: true, Status: produktDomain.ActiveStatus, Varianten: []variante{
 				{ID: 55, Name: "Glas", PreisCents: 200, Status: produktDomain.ActiveStatus},
 			}},
-		},
-		Favoriten: []favorit{
-			{UserID: maria, TischID: 1}, {UserID: maria, TischID: 2}, {UserID: maria, TischID: 3},
-			{UserID: maria, TischID: 4}, {UserID: maria, TischID: 5},
-			{UserID: lisa, TischID: 7}, {UserID: lisa, TischID: 8}, {UserID: lisa, TischID: 9},
-			{UserID: lisa, TischID: 10},
-			{UserID: jan, TischID: 2}, {UserID: jan, TischID: 16}, {UserID: jan, TischID: 17},
-			{UserID: markus, TischID: 11}, {UserID: markus, TischID: 12}, {UserID: markus, TischID: 13},
-			{UserID: anna, TischID: 18}, {UserID: anna, TischID: 19}, {UserID: anna, TischID: 20},
-			{UserID: felix, TischID: 5},
 		},
 		Betreiber: betreiber.Betreiber{
 			Vereinsname:  "TSV Musterstadt e.V.",

@@ -16,8 +16,7 @@ import (
 type query interface {
 	GetTischHistorie(ctx context.Context, tischID int) ([]kasse.HistorieEintrag, error)
 	GetTischState(ctx context.Context, tischID int, userID int) (application.TischStateView, error)
-	GetAktiveTischeMitFavoriten(ctx context.Context, userID int) ([]tisch.AktiverTischMitFavorit, error)
-	GetMeineTischeState(ctx context.Context, userID int) ([]application.TischStateView, error)
+	GetAktiveTische(ctx context.Context, userID int) ([]application.AktiverTisch, error)
 }
 
 type QueryHandler struct {
@@ -314,18 +313,18 @@ func (h *QueryHandler) GetTischStateHandler() http.HandlerFunc {
 	}
 }
 
-type aktiverTischMitFavorit struct {
-	ID         int    `json:"id"`
-	Name       string `json:"name"`
-	SaldoCents int    `json:"saldoCents"`
-	IstFavorit bool   `json:"istFavorit"`
+type aktiverTisch struct {
+	ID                int    `json:"id"`
+	Name              string `json:"name"`
+	SaldoCents        int    `json:"saldoCents"`
+	AnzahlEigeneOffen int    `json:"anzahlEigeneOffen"`
 }
 
-type getAktiveTischeMitFavoritenResponse struct {
-	Tische []aktiverTischMitFavorit `json:"tische"`
+type getAktiveTischeResponse struct {
+	Tische []aktiverTisch `json:"tische"`
 }
 
-func (h *QueryHandler) GetAktiveTischeMitFavoritenHandler() http.HandlerFunc {
+func (h *QueryHandler) GetAktiveTischeHandler() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		userID, _, ok := middleware.UserFromContext(r.Context())
 		if !ok {
@@ -333,49 +332,17 @@ func (h *QueryHandler) GetAktiveTischeMitFavoritenHandler() http.HandlerFunc {
 			return
 		}
 
-		tische, err := h.Query.GetAktiveTischeMitFavoriten(r.Context(), userID)
+		tische, err := h.Query.GetAktiveTische(r.Context(), userID)
 		if err != nil {
 			helper.SendServerError(w)
 			return
 		}
 
-		dtos := make([]aktiverTischMitFavorit, len(tische))
-		for i, aktiv := range tische {
-			dtos[i] = aktiverTischMitFavorit{
-				ID:         aktiv.ID,
-				Name:       aktiv.Name,
-				SaldoCents: aktiv.SaldoCents,
-				IstFavorit: aktiv.IstFavorit,
-			}
+		dtos := make([]aktiverTisch, len(tische))
+		for i, t := range tische {
+			dtos[i] = aktiverTisch(t)
 		}
 
-		helper.SendResponse(w, getAktiveTischeMitFavoritenResponse{Tische: dtos})
-	}
-}
-
-type getMeineTischeStateResponse struct {
-	Tische []tischState `json:"tische"`
-}
-
-func (h *QueryHandler) GetMeineTischeStateHandler() http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		userID, _, ok := middleware.UserFromContext(r.Context())
-		if !ok {
-			helper.SendServerError(w)
-			return
-		}
-
-		tische, err := h.Query.GetMeineTischeState(r.Context(), userID)
-		if err != nil {
-			helper.SendServerError(w)
-			return
-		}
-
-		dtos := make([]tischState, len(tische))
-		for i, state := range tische {
-			dtos[i] = toTischState(state)
-		}
-
-		helper.SendResponse(w, getMeineTischeStateResponse{Tische: dtos})
+		helper.SendResponse(w, getAktiveTischeResponse{Tische: dtos})
 	}
 }

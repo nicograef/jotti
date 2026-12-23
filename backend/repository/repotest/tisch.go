@@ -27,16 +27,7 @@ type TischRepo struct {
 	// offeneSaldi enthält die offenen Saldi (tischID → saldoCents) der offenen
 	// Kassensitzung — für die saldoCents-Projektion und den Schutz-Guard.
 	offeneSaldi map[int]int
-	// favoritenCleanup ist der Anteil an AendereStatus, den das echte Repository
-	// beim Löschen in derselben Transaktion wie den Statuswechsel ausführt.
-	favoritenCleanup func(ctx context.Context, tischID int) error
-	err              error
-}
-
-// SetFavoritenCleanup sets the cleanup AendereStatus runs on delete; if it fails, the status change
-// is skipped, mirroring the real transaction's rollback.
-func (m *TischRepo) SetFavoritenCleanup(cleanup func(ctx context.Context, tischID int) error) {
-	m.favoritenCleanup = cleanup
+	err         error
 }
 
 // SetOffenerSaldo markiert einen Tisch mit einem offenen Saldo in der offenen
@@ -103,8 +94,7 @@ func (m *TischRepo) UpdateTisch(ctx context.Context, t tisch.Tisch) error {
 	return m.err
 }
 
-// AendereStatus mirrors the real transaction: an open saldo refuses the change under saldoSchutz, and a
-// failing Favoriten cleanup of a deleted Tisch skips it.
+// AendereStatus mirrors the real transaction: an open saldo refuses the change under saldoSchutz.
 func (m *TischRepo) AendereStatus(ctx context.Context, t tisch.Tisch, saldoSchutz bool) error {
 	if m.err != nil {
 		return m.err
@@ -112,17 +102,8 @@ func (m *TischRepo) AendereStatus(ctx context.Context, t tisch.Tisch, saldoSchut
 	if saldoSchutz && m.offeneSaldi[t.ID] > 0 {
 		return tisch.ErrOffenerSaldo
 	}
-	if t.Status == tisch.DeletedStatus && m.favoritenCleanup != nil {
-		if err := m.favoritenCleanup(ctx, t.ID); err != nil {
-			return err
-		}
-	}
 	m.tische[t.ID] = t
 	return nil
-}
-
-func (m *TischRepo) GetAktiveTischeMitFavoriten(_ context.Context, _ int, _ int) ([]tisch.AktiverTischMitFavorit, error) {
-	return nil, m.err
 }
 
 // GetAlleTischNamen mirrors the query: every Tisch's name, deleted ones included.

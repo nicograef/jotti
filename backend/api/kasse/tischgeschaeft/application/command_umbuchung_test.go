@@ -38,10 +38,6 @@ func (m *umbuchungTischRepoMock) GetAlleTische(_ context.Context) ([]tisch.Tisch
 	return nil, nil
 }
 
-func (m *umbuchungTischRepoMock) GetAktiveTischeMitFavoriten(_ context.Context, _, _ int) ([]tisch.AktiverTischMitFavorit, error) {
-	return nil, nil
-}
-
 func TestBestellungUmbuchen_HappyPath(t *testing.T) {
 	ctx := context.Background()
 	quellTisch := tisch.Tisch{ID: 1, Name: "Tisch Quelle", Status: tisch.ActiveStatus}

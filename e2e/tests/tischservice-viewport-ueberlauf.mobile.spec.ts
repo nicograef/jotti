@@ -53,11 +53,11 @@ test.describe('Kein horizontaler Überlauf der Servicekraft-Screens bei 390px', 
     await expect(page.getByRole('button', { name: /Bestellung/ })).toBeVisible()
     await erwarteKeinenHorizontalenUeberlauf(page, 'Historie')
 
-    // Tischauswahl: die Karten-Grids (Noch offen / Erledigt) am schmalen
-    // Viewport. Der zuvor bestellte Tisch erscheint hier als eigene Karte.
+    // Tischauswahl: das Kachelraster am schmalen Viewport. Der zuvor bestellte
+    // Tisch steht vorn.
     await page.goto('/service/tische')
     await expect(
-      page.getByRole('button', { name: 'Alle Tische' }),
+      page.getByRole('button', { name: /^Tisch 3, .*von dir$/ }),
     ).toBeVisible()
     await erwarteKeinenHorizontalenUeberlauf(page, 'Tischauswahl')
   })

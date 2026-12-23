@@ -33,8 +33,6 @@ export async function oeffneHistorienDetail(
   return drawer
 }
 
-// Über die Hauptsuche, die alle aktiven Tische erfasst — unabhängig davon, ob
-// der Tisch schon in „Meine Tische" steht.
 export async function oeffneTisch(page: Page, tisch: string): Promise<void> {
   await page.goto('/service/tische')
   await tippeTisch(page, tisch)
@@ -42,11 +40,9 @@ export async function oeffneTisch(page: Page, tisch: string): Promise<void> {
 }
 
 // Auf der schon geladenen Tischauswahl, ohne die Seite neu zu laden.
+// Der Kachelname endet nach dem Tischnamen oder geht mit „, 10,00 € offen" weiter.
 export async function tippeTisch(page: Page, tisch: string): Promise<void> {
-  await page.getByPlaceholder('Tisch suchen').fill(tisch)
-  await page
-    .getByRole('button', { name: new RegExp(`^${tisch}\\b.*€`) })
-    .click()
+  await page.getByRole('button', { name: new RegExp(`^${tisch}(,|$)`) }).click()
 }
 
 // Nur die aktive Kategorie steht im DOM; Essen ist per Default aktiv. Die Chips
@@ -182,34 +178,20 @@ async function bestaetigeZahlung(page: Page): Promise<void> {
   await expect(page.getByText('Zahlung erfolgreich.').first()).toBeVisible()
 }
 
-// Alle Tische mit Saldo ungleich 0,00 € aus dem „Alle Tische"-Drawer. Name und
-// Saldo stehen als eigene <span>-Kinder ohne Trennzeichen (z. B. „Tisch 10,00 €"
-// für „Tisch 1" mit Saldo „0,00 €") — deshalb je ein eigener <span> statt des
-// zusammengesetzten Button-Textes.
+// Namen aller Tische mit offenem Betrag, gelesen aus den Kacheln.
 async function offeneTischNamen(page: Page): Promise<string[]> {
   await page.goto('/service/tische')
-  await page.getByRole('button', { name: 'Alle Tische' }).click()
-  const drawer = page.getByRole('dialog', { name: 'Alle Tische' })
-  const zeilenLocator = drawer.getByRole('button', {
-    name: /^.+\d,\d{2}\s*€$/,
+  const kacheln = page.getByRole('main').getByRole('button')
+  // Die Kacheln stehen nach dem Fetch auf einmal im DOM. Ohne dieses Warten
+  // liefert evaluateAll() [] und kein Tisch würde abgerechnet.
+  await expect(kacheln.first()).toBeVisible()
+  const labels = await kacheln.evaluateAll((elemente) =>
+    elemente.map((element) => element.getAttribute('aria-label') ?? ''),
+  )
+  return labels.flatMap((label) => {
+    const treffer = /^(.+), -?[\d.]+,\d{2}\s*€ offen/.exec(label)
+    return treffer?.[1] === undefined ? [] : [treffer[1]]
   })
-  // Der Drawer zeigt bis zum Ende des Fetch eine leere Liste; danach stehen
-  // alle Zeilen auf einmal im DOM. Ohne dieses Warten liefert .all() [] und
-  // kein Tisch würde abgerechnet.
-  await expect(zeilenLocator.first()).toBeVisible()
-  const zeilen = await zeilenLocator.all()
-  const namen: string[] = []
-  for (const zeile of zeilen) {
-    const spans = zeile.locator('span')
-    const name = (await spans.nth(0).textContent())?.trim() ?? ''
-    const saldo = (await spans.nth(1).textContent())?.trim() ?? ''
-    if (name && !/^0,00\s*€$/.test(saldo)) {
-      namen.push(name)
-    }
-  }
-  await page.keyboard.press('Escape')
-  await expect(drawer).toBeHidden()
-  return namen
 }
 
 // Klappt die Gruppe „Von anderen" auf (Positionen fremder Servicekräfte, per

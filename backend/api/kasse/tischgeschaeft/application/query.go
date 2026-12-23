@@ -1,13 +1,17 @@
 package application
 
 import (
+	"cmp"
 	"context"
+	"slices"
 
 	"github.com/nicograef/jotti/backend/domain/event"
 	"github.com/nicograef/jotti/backend/domain/kasse"
 	"github.com/nicograef/jotti/backend/domain/tisch"
 	"github.com/nicograef/jotti/backend/internal/logging"
 	"github.com/nicograef/jotti/backend/repository/kassenjournal_repo"
+	"golang.org/x/text/collate"
+	"golang.org/x/text/language"
 )
 
 // TischStateView is the Tisch as the requesting Servicekraft sees it: Eigene and AnzahlEigeneOffen
@@ -15,10 +19,17 @@ import (
 type TischStateView struct {
 	TischID              int
 	TischName            string
-	Subject              string
 	SaldoCents           int
 	UnbezahltePositionen []UnbezahltePosition
 	AnzahlEigeneOffen    int
+}
+
+// AktiverTisch is a tile of the Tischübersicht; AnzahlEigeneOffen counts as in TischStateView.
+type AktiverTisch struct {
+	ID                int
+	Name              string
+	SaldoCents        int
+	AnzahlEigeneOffen int
 }
 
 type UnbezahltePosition struct {
@@ -36,23 +47,17 @@ func unbezahltePositionenFuer(state kasse.TischSession, userID int) []Unbezahlte
 
 type tischQueryRepo interface {
 	GetTisch(ctx context.Context, id int) (tisch.Tisch, error)
-	GetAktiveTischeMitFavoriten(ctx context.Context, userID int, kassensitzungNr int) ([]tisch.AktiverTischMitFavorit, error)
 }
 
 type eventQueryRepo interface {
 	ReadTischSession(ctx context.Context, subject string) (kasse.TischSession, error)
-	ReadFavoritenTischStates(ctx context.Context, tischIDs []int, kassensitzungNr int) (map[int]kassenjournal_repo.TischNameUndSession, error)
+	ReadAktiveTischStates(ctx context.Context, kassensitzungNr int) ([]kassenjournal_repo.AktiverTischState, error)
 	ReadEventsBySubject(ctx context.Context, subject string) ([]event.Event, error)
-}
-
-type favoritRepo interface {
-	GetByUser(ctx context.Context, userID int) ([]int, error)
 }
 
 type Query struct {
 	TischRepo           tischQueryRepo
 	EventRepo           eventQueryRepo
-	FavoritRepo         favoritRepo
 	KassensitzungenRepo kassensitzungenRepo
 }
 
@@ -93,14 +98,14 @@ func (q Query) GetTischState(ctx context.Context, tischID int, userID int) (Tisc
 	return TischStateView{
 		TischID:              gefunden.ID,
 		TischName:            gefunden.Name,
-		Subject:              subject,
 		SaldoCents:           state.SaldoCents,
 		UnbezahltePositionen: unbezahltePositionenFuer(state, userID),
 		AnzahlEigeneOffen:    kasse.AnzahlEigeneOffenePositionen(state, userID),
 	}, nil
 }
 
-func (q Query) GetAktiveTischeMitFavoriten(ctx context.Context, userID int) ([]tisch.AktiverTischMitFavorit, error) {
+// GetAktiveTische lists the Tische with own open positions first, both groups by name.
+func (q Query) GetAktiveTische(ctx context.Context, userID int) ([]AktiverTisch, error) {
 	log := logging.FromContext(ctx)
 
 	kassensitzungNr, err := q.aktiveKassensitzungNr(ctx)
@@ -109,66 +114,40 @@ func (q Query) GetAktiveTischeMitFavoriten(ctx context.Context, userID int) ([]t
 		return nil, ErrDatabase
 	}
 
-	tische, err := q.TischRepo.GetAktiveTischeMitFavoriten(ctx, userID, kassensitzungNr)
+	states, err := q.EventRepo.ReadAktiveTischStates(ctx, kassensitzungNr)
 	if err != nil {
-		log.Error("Failed to retrieve active tische mit favoriten", "error", err, "user_id", userID)
+		log.Error("Failed to read aktive tisch states", "error", err, "user_id", userID)
 		return nil, ErrDatabase
 	}
 
-	log.Info("Retrieved active tische mit favoriten", "user_id", userID, "count", len(tische))
+	tische := make([]AktiverTisch, 0, len(states))
+	for _, state := range states {
+		session := kasse.TischSession{UnbezahltePositionen: state.UnbezahltePositionen}
+		tische = append(tische, AktiverTisch{
+			ID:                state.TischID,
+			Name:              state.Name,
+			SaldoCents:        state.SaldoCents,
+			AnzahlEigeneOffen: kasse.AnzahlEigeneOffenePositionen(session, userID),
+		})
+	}
+	sortiereAktiveTische(tische)
+
+	log.Info("Retrieved aktive tische", "user_id", userID, "count", len(tische))
 	return tische, nil
 }
 
-func (q Query) GetMeineTischeState(ctx context.Context, userID int) ([]TischStateView, error) {
-	log := logging.FromContext(ctx)
-
-	favoritIDs, err := q.FavoritRepo.GetByUser(ctx, userID)
-	if err != nil {
-		log.Error("Failed to retrieve favorit IDs", "error", err, "user_id", userID)
-		return nil, ErrDatabase
-	}
-
-	if len(favoritIDs) == 0 {
-		log.Debug("No favoriten for user", "user_id", userID)
-		return []TischStateView{}, nil
-	}
-
-	kassensitzungNr, err := q.aktiveKassensitzungNr(ctx)
-	if err != nil {
-		log.Error("Failed to get aktive kassensitzung", "error", err, "user_id", userID)
-		return nil, ErrDatabase
-	}
-
-	// Ein Batch statt N+1: Name + projizierte Session aller Favoriten in einer Query.
-	states, err := q.EventRepo.ReadFavoritenTischStates(ctx, favoritIDs, kassensitzungNr)
-	if err != nil {
-		log.Error("Failed to batch-read favoriten tisch states", "error", err, "user_id", userID)
-		return nil, ErrDatabase
-	}
-
-	views := make([]TischStateView, 0, len(favoritIDs))
-	for _, tischID := range favoritIDs {
-		entry, ok := states[tischID]
-		if !ok {
-			// Kein Tisch (gelöscht/unbekannt): verwaisten Favoriten überspringen. Ein Abbruch nähme
-			// der Servicekraft wegen eines einzigen gelöschten Tisches die gesamte Tischübersicht.
-			log.Warn("Skipped favorit with unresolvable tisch", "tisch_id", tischID, "user_id", userID)
-			continue
+// sortiereAktiveTische compares names in German with numbers by value: "Tisch 2" precedes "Tisch 10".
+func sortiereAktiveTische(tische []AktiverTisch) {
+	namen := collate.New(language.German, collate.Numeric)
+	rang := func(t AktiverTisch) int {
+		if t.AnzahlEigeneOffen > 0 {
+			return 0
 		}
-
-		state := entry.Session
-		views = append(views, TischStateView{
-			TischID:              tischID,
-			TischName:            entry.Name,
-			Subject:              kasse.TischSessionSubject(kassensitzungNr, tischID),
-			SaldoCents:           state.SaldoCents,
-			UnbezahltePositionen: unbezahltePositionenFuer(state, userID),
-			AnzahlEigeneOffen:    kasse.AnzahlEigeneOffenePositionen(state, userID),
-		})
+		return 1
 	}
-
-	log.Info("Retrieved meine tische state", "user_id", userID, "count", len(views))
-	return views, nil
+	slices.SortFunc(tische, func(a, b AktiverTisch) int {
+		return cmp.Or(cmp.Compare(rang(a), rang(b)), namen.CompareString(a.Name, b.Name), cmp.Compare(a.ID, b.ID))
+	})
 }
 
 func (q Query) GetTischHistorie(ctx context.Context, tischID int) ([]kasse.HistorieEintrag, error) {
