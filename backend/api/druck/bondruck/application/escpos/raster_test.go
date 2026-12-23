@@ -98,6 +98,14 @@ func alleBons() map[string][]byte {
 	bratwurst := kasse.Position{ProduktName: "Bratwurst", VarianteName: "Normal", Menge: 2, Kommentar: "bitte ohne Zwiebeln und ohne Kümmel, dafür mit extra viel Senf"}
 	pommes := kasse.Position{ProduktName: "Pommes", VarianteName: "Groß", Menge: 1}
 
+	// The two Bons of one order that the landing page shows (website/src/components/Bon.astro).
+	festabend := time.Date(2026, 7, 4, 16, 12, 0, 0, time.UTC)
+	kueche := []kasse.Position{
+		{ProduktName: "Bratwurst", VarianteName: "Normal", Menge: 2},
+		{ProduktName: "Pommes", VarianteName: "Groß", Menge: 2},
+	}
+	theke := []kasse.Position{{ProduktName: "Hugo", VarianteName: "0,2l", Menge: 2}}
+
 	const langerTisch = "Biertischgarnitur 12"
 	// 100 characters; the last word alone is wider than the paper.
 	langerArtikel := kasse.Position{
@@ -107,6 +115,8 @@ func alleBons() map[string][]byte {
 	}
 
 	return map[string][]byte{
+		"website-kueche":             escpos.FormatSammelBon(kueche, "Tisch 1", "maria", festabend, ""),
+		"website-theke":              escpos.FormatSammelBon(theke, "Tisch 1", "maria", festabend, ""),
 		"sammelbon-lange-namen":      escpos.FormatSammelBon([]kasse.Position{langerArtikel, pommes}, langerTisch, "maria", sommernacht, ""),
 		"positionsbon-lange-namen":   escpos.FormatPositionBon(langerArtikel, langerTisch, "maria", sommernacht, ""),
 		"testbon-langer-name":        escpos.FormatTestbon("Kuchen und Torten im Zelt neben dem Haupteingang", sommernacht),
