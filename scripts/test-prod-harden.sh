@@ -66,8 +66,16 @@ sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openssh-server ss
 sudo systemctl start ssh
 
 info "1. No sudo user with a key: the script must abort ..."
+# The runner image may bring such a user of its own.
+for user in $(getent group sudo | cut -d: -f4 | tr ',' ' '); do
+  keys="$(getent passwd "$user" | cut -d: -f6)/.ssh/authorized_keys"
+  if sudo test -e "$keys"; then
+    info "Setting aside $keys."
+    sudo mv "$keys" "$keys.aside"
+  fi
+done
 before="$(host_state)"
-if out="$(harden 2>&1)"; then fatal "prod-harden.sh ran without a sudo user holding an SSH key."; fi
+if out="$(harden 2>&1)"; then fatal "prod-harden.sh ran without a sudo user holding an SSH key: $out"; fi
 grep -q 'Es wurde nichts geändert' <<<"$out" || fatal "prod-harden.sh failed for another reason: $out"
 [[ "$(host_state)" == "$before" ]] || fatal "prod-harden.sh aborted but changed the host."
 
