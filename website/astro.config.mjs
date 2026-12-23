@@ -40,7 +40,7 @@ export default defineConfig({
         ThemeProvider: './src/components/ThemeProvider.astro',
         SocialIcons: './src/components/DocsLinks.astro',
       },
-      logo: { src: './src/assets/jotti-symbol.png', alt: '' },
+      logo: { src: './src/assets/jotti-symbol-klein.png', alt: '' },
       // Ohne den Eintrag verarbeitet Starlight nur Markdown unter src/content/docs.
       markdown: { processedDirs: ['../docs/'] },
       // Explizit, weil Starlights Default auf ein fehlendes /favicon.svg zeigt.

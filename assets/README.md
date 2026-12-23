@@ -5,6 +5,7 @@ Dieses Verzeichnis hält die Master aller Marken-Assets. Davon abgeleitete Laufz
 - `frontend/public/icons/`
 - `website/public/icons/`
 - `website/src/assets/jotti-symbol.png`
+- `website/src/assets/jotti-symbol-klein.png`, 80 px hoch, für die Kopfzeile der Anleitung
 
 Bei einer Änderung am Logo oder an den Icons werden zuerst die Master hier aktualisiert.
 Danach werden die benötigten Größen in die Kopien übernommen.
