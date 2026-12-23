@@ -293,10 +293,6 @@ linters:
         linters: [gocognit]
       - path: ^windows/einzeldatei/main\.go$
         linters: [contextcheck, cyclop, funlen, gocognit]
-      - path: ^windows/relay/main\.go$
-        linters: [errchkjson, gocognit]
-      - path: ^windows/relay/main_test\.go$
-        linters: [gocognit]
       - path: ^windows/starter/main\.go$
         linters: [gocognit]
 
