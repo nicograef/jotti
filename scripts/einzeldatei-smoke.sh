@@ -8,6 +8,8 @@
 #   bash scripts/einzeldatei-smoke.sh betrieb <old.exe> <new.exe> <broken.exe>
 #   bash scripts/einzeldatei-smoke.sh uebernahme <jotti.exe> <docker.exe> <folder>
 #   bash scripts/einzeldatei-smoke.sh laufzeit <jotti.exe>
+#   bash scripts/einzeldatei-smoke.sh einrichten <jotti.exe>
+#   bash scripts/einzeldatei-smoke.sh link
 #   bash scripts/einzeldatei-smoke.sh auswerten <tsv>
 #
 # Every mode drives the console of the file through a pipe on stdin. "Serving" means that
@@ -40,6 +42,10 @@
 #   laufzeit   requires a host without the service and the Visual C++ runtime, then sets jotti up
 #              and answers the file's prompt: it downloads Microsoft's package, checks its
 #              signature and installs it. Data of an earlier run must survive.
+#   einrichten sets jotti up and closes the console once health answers and the status page shows a
+#              one-time code. Agrees to Microsoft's licence where the Visual C++ runtime is missing.
+#   link       prints the setup link of the status page, which carries the one-time code: for a
+#              variable only, never for a log.
 #   auswerten  prints the values of <tsv> and fails when one is missing or over its threshold:
 #              groesse_bytes 120000000, erststart_s 60, folgestart_s 15,
 #              defender_echtzeitschutz not true, defender_funde over 0,
@@ -64,7 +70,7 @@ STATUS_PAGE=http://127.0.0.1:8484/
 MENU='Enter allein schliesst nur dieses Fenster'
 
 usage() {
-  fatal "Usage: $0 messung <jotti.exe> <tsv> | lan <jotti.exe> | dienst <jotti.exe> | betrieb <old.exe> <new.exe> <broken.exe> | uebernahme <jotti.exe> <docker.exe> <folder> | laufzeit <jotti.exe> | auswerten <tsv>"
+  fatal "Usage: $0 messung <jotti.exe> <tsv> | lan <jotti.exe> | dienst <jotti.exe> | betrieb <old.exe> <new.exe> <broken.exe> | uebernahme <jotti.exe> <docker.exe> <folder> | laufzeit <jotti.exe> | einrichten <jotti.exe> | link | auswerten <tsv>"
 }
 
 # now_s prints the wall clock in seconds with milliseconds.
@@ -483,6 +489,11 @@ refused() {
   console_close 1 'Enter schliesst dieses Fenster'
 }
 
+# status_code prints the one-time code on the status page; nothing without one.
+status_code() {
+  curl -fsS --max-time 20 "$STATUS_PAGE" | sed -nE 's/.*class="code">([0-9]{6})<.*/\1/p'
+}
+
 # setup_fresh EXE — sets jotti up on an empty data folder and gives the admin $PASSWORD.
 setup_fresh() {
   local code
@@ -490,7 +501,7 @@ setup_fresh() {
   console_expect 'jotti wird eingerichtet'
   wait_served "$(now_s)"
   console_close
-  code="$(curl -fsS --max-time 20 "$STATUS_PAGE" | sed -nE 's/.*class="code">([0-9]{6})<.*/\1/p')"
+  code="$(status_code)"
   [[ -n "$code" ]] || fail "The status page shows no one-time code."
   set_password "$code" "$PASSWORD"
 }
@@ -903,6 +914,32 @@ mode_laufzeit() {
   stop_jotti "$exe"
 }
 
+mode_einrichten() {
+  local started agreed=0
+  started="$(now_s)"
+  console_open "$1"
+  console_expect 'jotti wird eingerichtet'
+  until healthy; do
+    if ((agreed == 0)) && grep -q 'Enter stimmt den Lizenzbedingungen zu' "$WORK/console.log"; then
+      console_say ''
+      agreed=1
+    fi
+    kill -0 "$CONSOLE_PID" 2>/dev/null || fail "The console ended before jotti served."
+    ! expired "$started" "$TIMEOUT" || fail "jotti did not serve within ${TIMEOUT}s."
+    sleep 0.5
+  done
+  console_close
+  [[ -n "$(status_code)" ]] || fail "The status page shows no one-time code."
+  info "jotti is set up after $(since_s "$started")s."
+}
+
+mode_link() {
+  local link
+  link="$(curl -fsS --max-time 20 "$STATUS_PAGE" | sed -nE 's/.*href="(https:[^"]*\/set-password#[^"]*)".*/\1/p' | head -n1)"
+  [[ -n "$link" ]] || fatal "The status page shows no setup link."
+  printf '%s\n' "${link//&amp;/&}"
+}
+
 mode_auswerten() {
   local tsv="$1"
   [[ -f "$tsv" ]] || fatal "$tsv not found."
@@ -950,6 +987,14 @@ case "$1" in
   laufzeit)
     [[ $# -eq 2 ]] || usage
     mode_laufzeit "$2"
+    ;;
+  einrichten)
+    [[ $# -eq 2 ]] || usage
+    mode_einrichten "$2"
+    ;;
+  link)
+    [[ $# -eq 1 ]] || usage
+    mode_link
     ;;
   auswerten)
     [[ $# -eq 2 ]] || usage

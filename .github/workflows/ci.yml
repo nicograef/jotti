@@ -419,6 +419,79 @@ jobs:
         shell: bash
         run: bash scripts/einzeldatei-smoke.sh auswerten messung.tsv
 
+  # Walks a club's way through the app of a freshly set up jotti.exe. Windows 11 on Arm is the only
+  # client Windows GitHub hosts; it emulates the x64 file.
+  einzeldatei-e2e:
+    needs: [changes, einzeldatei-build]
+    if: ${{ (needs.changes.outputs.einzeldatei == 'true') || (needs.changes.outputs.ci == 'true') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    env:
+      # No run registers with auth.jotti.rocks or spends Let's Encrypt limits.
+      ACMEDNS_BASE_URL: http://127.0.0.1:9
+      EINZELDATEI_TIMEOUT: 400
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: e2e/package.json
+          run_install: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      - name: Install Playwright
+        run: pnpm --dir e2e install --frozen-lockfile && pnpm --dir e2e exec playwright install chromium
+
+      # The spec checks the export with it; built here, the check itself takes seconds.
+      - name: Build the DSFinV-K checker
+        run: go -C backend build -o "$RUNNER_TEMP/jotti-backend" .
+
+      - name: Download jotti.exe
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: jotti-exe
+
+      # The runner image may hold port 80 through IIS.
+      - name: Free port 80
+        shell: pwsh
+        run: |
+          foreach ($name in 'W3SVC', 'WAS') {
+            if (Get-Service -Name $name -ErrorAction SilentlyContinue) { Stop-Service -Name $name -Force }
+          }
+
+      - name: 'smoke: einrichten'
+        run: bash scripts/einzeldatei-smoke.sh einrichten ./jotti.exe
+
+      # The link carries the one-time code, so it only ever lives in this variable.
+      - name: Run the spec
+        run: |
+          E2E_EINRICHTUNGSLINK="$(bash scripts/einzeldatei-smoke.sh link)"
+          export E2E_EINRICHTUNGSLINK
+          pnpm --dir e2e test:einzeldatei
+
+      - name: Upload the failure
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: einzeldatei-e2e-${{ matrix.os }}
+          path: e2e/test-results/
+          retention-days: 7
+
   frontend-ci:
     needs: changes
     if: ${{ (needs.changes.outputs.frontend == 'true') || (needs.changes.outputs.ci == 'true') }}
