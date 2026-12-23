@@ -131,7 +131,8 @@ jobs:
       - name: Build the resolver image
         run: docker build resolver
 
-  # The starter's _windows.go code calls Win32 security APIs; only a Windows host runs it.
+  # The _windows.go code of the starter and of jotti.exe's laufzeit package calls Win32 security APIs;
+  # only a Windows host runs it.
   windows-native:
     needs: changes
     if: ${{ (needs.changes.outputs.windows == 'true') || (needs.changes.outputs.ci == 'true') }}
@@ -154,6 +155,11 @@ jobs:
 
       - name: Test
         run: go test -count=1 -shuffle=on ./...
+
+      # Checks Authenticode signatures of real files, which only Windows can.
+      - name: Test the signature check of jotti.exe
+        working-directory: ./windows/einzeldatei
+        run: go test -count=1 -shuffle=on ./internal/laufzeit/
 
   einzeldatei-ci:
     needs: changes
@@ -246,8 +252,12 @@ jobs:
           if ($pref.ExclusionProcess) { "removing exclusions: $($pref.ExclusionProcess -join ', ')"; Remove-MpPreference -ExclusionProcess $pref.ExclusionProcess }
           Set-MpPreference -DisableRealtimeMonitoring $false -DisableBehaviorMonitoring $false -DisableIOAVProtection $false `
             -DisableScriptScanning $false -DisableArchiveScanning $false -DisableBlockAtFirstSeen $false
-          Update-MpSignature
-          Get-MpComputerStatus | Format-List AMServiceEnabled, AntivirusEnabled, RealTimeProtectionEnabled, IoavProtectionEnabled, AntivirusSignatureVersion
+          # Microsoft's update service refuses some calls; `auswerten` fails on signatures over 7 days old.
+          foreach ($versuch in 1..3) {
+            try { Update-MpSignature -ErrorAction Stop; break }
+            catch { "signature update $versuch failed: $_"; if ($versuch -lt 3) { Start-Sleep -Seconds 20 } }
+          }
+          Get-MpComputerStatus | Format-List AMServiceEnabled, AntivirusEnabled, RealTimeProtectionEnabled, IoavProtectionEnabled, AntivirusSignatureVersion, AntivirusSignatureAge
 
       - name: Download jotti.exe
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -268,13 +278,28 @@ jobs:
           }
 
       # messung needs the fresh runner, so it runs before start.
-      - name: Measure size, first and later start of jotti.exe
+      - name: 'smoke: messung'
         shell: bash
         run: bash scripts/einzeldatei-smoke.sh messung ./jotti.exe messung.tsv
 
-      - name: Start, serve and stop jotti.exe
+      - name: 'smoke: start'
         shell: bash
         run: bash scripts/einzeldatei-smoke.sh start ./jotti.exe
+
+      # The runner image ships the Visual C++ runtime, a fresh Windows does not. The step uninstalls
+      # it, so the next one runs what a club sees.
+      - name: Remove the Visual C++ runtime
+        shell: pwsh
+        run: |
+          Get-ChildItem "$env:ProgramData\Package Cache\*\VC_redist.x64.exe" | ForEach-Object {
+            $p = Start-Process -FilePath $_.FullName -ArgumentList '/uninstall', '/quiet', '/norestart' -Wait -PassThru
+            "$($_.FullName) $($_.VersionInfo.ProductVersion): exit $($p.ExitCode)"
+          }
+          Get-ChildItem "$env:SystemRoot\System32\*" -Include vcruntime140.dll, vcruntime140_1.dll, msvcp140.dll | Format-List FullName, VersionInfo
+
+      - name: 'smoke: laufzeit'
+        shell: bash
+        run: bash scripts/einzeldatei-smoke.sh laufzeit ./jotti.exe
 
       # Lists every detection since the Defender step but counts only those on jotti.exe and the
       # folders it writes; the step lifted the drive exclusions, so other runner files may hit too.
@@ -294,7 +319,7 @@ jobs:
           })
           "detections on jotti: $($funde.Count) of $($alle.Count)"
           $tsv = Join-Path $env:GITHUB_WORKSPACE 'messung.tsv'
-          [IO.File]::AppendAllText($tsv, "defender_echtzeitschutz`t$($on.ToString().ToLower())`ndefender_funde`t$($funde.Count)`n")
+          [IO.File]::AppendAllText($tsv, "defender_echtzeitschutz`t$($on.ToString().ToLower())`ndefender_funde`t$($funde.Count)`ndefender_signatur_alter_tage`t$($status.AntivirusSignatureAge)`n")
 
       - name: Upload the measurement
         if: ${{ always() }}

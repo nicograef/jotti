@@ -4,6 +4,7 @@
 # Usage:
 #   bash scripts/einzeldatei-smoke.sh start <jotti.exe>
 #   bash scripts/einzeldatei-smoke.sh messung <jotti.exe> <tsv>
+#   bash scripts/einzeldatei-smoke.sh laufzeit <jotti.exe>
 #   bash scripts/einzeldatei-smoke.sh auswerten <tsv>
 #
 # Modes:
@@ -14,9 +15,12 @@
 #   messung    requires a host jotti never ran on, appends groesse_bytes to <tsv>, then runs
 #              `start` twice and appends erststart_s and folgestart_s (process start until health
 #              and app answer) after each run, one "<key>\t<value>" line each.
+#   laufzeit   requires a host without the Visual C++ runtime, then runs `start` and answers the
+#              file's prompt: it downloads Microsoft's package, checks its signature and installs it.
 #   auswerten  prints the values of <tsv> and fails when one is missing or over its threshold:
 #              groesse_bytes 120000000, erststart_s 60, folgestart_s 15,
-#              defender_echtzeitschutz not true, defender_funde over 0.
+#              defender_echtzeitschutz not true, defender_funde over 0,
+#              defender_signatur_alter_tage over 7.
 #              Over the size threshold, trim the Postgres selection first; never compress.
 #
 # Environment:
@@ -32,7 +36,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TIMEOUT="${EINZELDATEI_TIMEOUT:-180}"
 
 usage() {
-  fatal "Usage: $0 start <jotti.exe> | messung <jotti.exe> <tsv> | auswerten <tsv>"
+  fatal "Usage: $0 start <jotti.exe> | messung <jotti.exe> <tsv> | laufzeit <jotti.exe> | auswerten <tsv>"
 }
 
 # now_s prints the wall clock in seconds with milliseconds.
@@ -56,13 +60,18 @@ app_serves() {
     && curl -kfsS --max-time 5 https://127.0.0.1/ 2>/dev/null | grep -q '<title>jotti</title>'
 }
 
-# start_exe EXE LOG RELEASE — runs EXE with stdin fed by one Enter during the start, which EXE
-# must ignore, and one more as soon as the file RELEASE exists; sets EXE_PID to the pipeline's
-# last process.
+# start_exe EXE LOG RELEASE [PROMPT] — runs EXE with stdin fed by one Enter during the start, which
+# EXE must ignore, one when LOG shows PROMPT, and one more as soon as the file RELEASE exists;
+# sets EXE_PID to the pipeline's last process.
 start_exe() {
-  local exe="$1" log="$2" release="$3"
+  local exe="$1" log="$2" release="$3" prompt="${4:-}"
+  # shellcheck disable=SC2094 # the feeder reads what EXE has written to the log so far
   (
     echo
+    if [[ -n "$prompt" ]]; then
+      until grep -q "$prompt" "$log" || [[ -e "$release" ]]; do sleep 1; done
+      echo
+    fi
     while [[ ! -e "$release" ]]; do sleep 1; done
     echo
   ) | "$exe" >"$log" 2>&1 &
@@ -91,10 +100,11 @@ keep_waiting() {
   sleep 0.5
 }
 
-# run_once EXE — one start-serve-stop cycle as described for `start`; sets SERVED_S to the
+# run_once EXE [PROMPT] — one start-serve-stop cycle as described for `start`, with PROMPT answered
+# by Enter; sets SERVED_S to the
 # seconds from process start until health and app answered.
 run_once() {
-  local exe="$1" work log release started status=0
+  local exe="$1" prompt="${2:-}" work log release started status=0
   [[ -f "$exe" ]] || fatal "$exe not found."
   work="$(mktemp -d)"
   log="$work/jotti.log"
@@ -102,7 +112,8 @@ run_once() {
 
   info "Starting $exe ..."
   started="$(now_s)"
-  start_exe "$exe" "$log" "$release"
+  : >"$log"
+  start_exe "$exe" "$log" "$release" "$prompt"
 
   until app_serves; do
     keep_waiting "$exe" "$log" "$release" "$started" 'served health and app'
@@ -147,6 +158,19 @@ mode_messung() {
   info "First start ${erststart}s, later start ${SERVED_S}s."
 }
 
+mode_laufzeit() {
+  local exe="$1" system dll
+  # Folder ID 37 is System32.
+  system="$(cygpath -F 37)"
+  for dll in vcruntime140.dll vcruntime140_1.dll msvcp140.dll; do
+    [[ ! -e "$system/$dll" ]] || fatal "$system/$dll exists; laufzeit needs a host without the Visual C++ runtime."
+  done
+  run_once "$exe" 'Enter stimmt den Lizenzbedingungen zu'
+  for dll in vcruntime140.dll vcruntime140_1.dll msvcp140.dll; do
+    [[ -e "$system/$dll" ]] || fatal "$system/$dll is missing after the installation."
+  done
+}
+
 mode_auswerten() {
   local tsv="$1"
   [[ -f "$tsv" ]] || fatal "$tsv not found."
@@ -163,6 +187,7 @@ mode_auswerten() {
       over("erststart_s", 60)
       over("folgestart_s", 15)
       over("defender_funde", 0)
+      over("defender_signatur_alter_tage", 7)
       if (v["defender_echtzeitschutz"] != "true") fail("defender_echtzeitschutz is \"" v["defender_echtzeitschutz"] "\", not true")
       exit bad
     }' "$tsv"
@@ -177,6 +202,10 @@ case "$1" in
   messung)
     [[ $# -eq 3 ]] || usage
     mode_messung "$2" "$3"
+    ;;
+  laufzeit)
+    [[ $# -eq 2 ]] || usage
+    mode_laufzeit "$2"
     ;;
   auswerten)
     [[ $# -eq 2 ]] || usage
