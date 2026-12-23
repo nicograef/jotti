@@ -33,7 +33,8 @@
 #              Over the size threshold, trim the Postgres selection first; never compress.
 #
 # Environment:
-#   EINZELDATEI_TIMEOUT   seconds to wait for jotti to serve and for each console text, default 180
+#   EINZELDATEI_TIMEOUT   seconds to wait for jotti to serve, for each console text, for the console
+#                         to exit and for each PowerShell query, default 120
 set -euo pipefail
 # mawk follows LC_NUMERIC: under de_DE it reads 60.5 as 60 and compares 9.4 as a string.
 export LC_ALL=C
@@ -42,7 +43,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/lib.sh
 . "$SCRIPT_DIR/lib.sh"
 
-TIMEOUT="${EINZELDATEI_TIMEOUT:-180}"
+TIMEOUT="${EINZELDATEI_TIMEOUT:-120}"
 API=https://127.0.0.1/api
 STATUS_PAGE=http://127.0.0.1:8484/
 MENU='Enter allein schliesst nur dieses Fenster'
@@ -105,7 +106,7 @@ fail() {
   sc.exe query jotti >&2 || true
   icacls "$(cygpath -w "$(data_dir)/logs")" >&2 || true
   # shellcheck disable=SC2016 # PowerShell variables
-  powershell -NoProfile -Command '
+  timeout "$TIMEOUT" powershell -NoProfile -Command '
     Get-WinEvent -FilterHashtable @{ LogName = "System", "Application"; Level = 1, 2, 3; StartTime = (Get-Date).AddMinutes(-15) } -MaxEvents 15 |
       Format-List TimeCreated, ProviderName, Id, Message' >&2 || true
   exit 1
@@ -118,7 +119,8 @@ console_open() {
   CONSOLE_LINE=0
   : >"$WORK/input"
   : >"$WORK/console.log"
-  (
+  # No pipeline: wait on a pipeline's last process also waits for the feeder.
+  "$1" < <(
     sent=0
     while [[ ! -e "$WORK/end" ]]; do
       while IFS= read -r line; do
@@ -127,7 +129,7 @@ console_open() {
       done < <(tail -n "+$((sent + 1))" "$WORK/input")
       sleep 0.2
     done
-  ) | "$1" >"$WORK/console.log" 2>&1 &
+  ) >"$WORK/console.log" 2>&1 &
   CONSOLE_PID=$!
 }
 
@@ -150,9 +152,14 @@ console_expect() {
 
 # console_close — waits for the menu, sends Enter and requires exit 0.
 console_close() {
-  local status=0
+  local status=0 started
   console_expect "$MENU"
   console_say ''
+  started="$(now_s)"
+  while kill -0 "$CONSOLE_PID" 2>/dev/null; do
+    ! expired "$started" "$TIMEOUT" || fail "The console did not exit within ${TIMEOUT}s after Enter."
+    sleep 0.3
+  done
   wait "$CONSOLE_PID" || status=$?
   touch "$WORK/end"
   [[ "$status" -eq 0 ]] || fail "The console exited with $status after Enter."
@@ -285,10 +292,10 @@ no_secret_logged() {
     fail "$2 is in a log file."
   fi
   # shellcheck disable=SC2016 # PowerShell variables
-  SECRET="$1" powershell -NoProfile -Command '
+  SECRET="$1" timeout "$TIMEOUT" powershell -NoProfile -Command '
     $e = Get-WinEvent -FilterHashtable @{ LogName = "Application", "System"; StartTime = (Get-Date).AddHours(-1) } -ErrorAction SilentlyContinue
     if ($e | Where-Object { $_.ToXml().Contains($env:SECRET) }) { exit 1 }' \
-    || fail "$2 is in the Windows event log."
+    || fail "$2 is in the Windows event log, or the log was not readable within ${TIMEOUT}s."
 }
 
 mode_dienst() {
