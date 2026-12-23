@@ -164,7 +164,10 @@ func mengenNachBonID(lines tabellendaten) map[string]map[artikel]int {
 			out[bonID] = map[artikel]int{}
 		}
 		a := artikel{text: lines.wert(zeile, "ARTIKELTEXT"), preis: lines.wert(zeile, "STK_BR")}
-		out[bonID][a] += tausendstel(lines.wert(zeile, "MENGE"))
+		// The structure checks own the number format; an unreadable MENGE counts as none.
+		if menge, err := festkomma(lines.wert(zeile, "MENGE"), 3); err == nil {
+			out[bonID][a] += menge
+		}
 	}
 	return out
 }
@@ -386,14 +389,21 @@ func istNegativerBetrag(feld string) bool {
 	return strings.HasPrefix(strings.TrimSpace(feld), "-")
 }
 
-// tausendstel reads a MENGE with up to three decimals; the structure checks own the number format.
-func tausendstel(feld string) int {
+// festkomma reads a decimal-comma number as an integer in units of 10^-stellen, so 4,05 with
+// two digits is 405. Digits beyond stellen must be zero.
+func festkomma(feld string, stellen int) (int, error) {
 	ganz, bruch, _ := strings.Cut(feld, ",")
-	n, err := strconv.Atoi(ganz + (bruch + "000")[:3])
-	if err != nil {
-		return 0
+	if ueberzaehlig := len(bruch) - stellen; ueberzaehlig > 0 {
+		if strings.Trim(bruch[stellen:], "0") != "" {
+			return 0, fmt.Errorf("%q hat mehr als %d Nachkommastellen", feld, stellen)
+		}
+		bruch = bruch[:stellen]
 	}
-	return n
+	n, err := strconv.Atoi(ganz + bruch + strings.Repeat("0", stellen-len(bruch)))
+	if err != nil {
+		return 0, fmt.Errorf("%q ist keine Dezimalzahl", feld)
+	}
+	return n, nil
 }
 
 func istNumerisch(feld string) bool {
