@@ -49,7 +49,7 @@ Kein Rest hält v1.0.0 auf. Meldet ein Verein einen Fehler, behebt ihn die näch
 
 | Rest                                                      | Umgang                                                                                                    |
 | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Amtliches Urteil „konform"                                | gibt es vorab nicht; eine zweite Meinung holt der [externe Prüfer](plan-externer-pruefer.md)                                   |
+| Amtliches Urteil „konform"                                | gibt es vorab nicht; eine zweite Meinung holt der [externe Prüfer](plan-externer-pruefer.md)              |
 | Steuerliche Richtigkeit: Steuersatz und Geschäftsvorfall  | Referenztests nach den amtlichen Beispielen; im Zweifel ein Steuerberater                                 |
 | LIVE-TSS und ihre Zertifikatskette                        | API und URL sind dieselben wie in TEST                                                                    |
 | Echtes Papier: Schnitt, Vorschub, Druckbild               | Emulatoren mit mehreren Geräteprofilen (Phase 13) und Abgleich mit der Herstellerdoku                     |
