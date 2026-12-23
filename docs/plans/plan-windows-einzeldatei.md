@@ -163,11 +163,11 @@ Offen, die Empfehlung gilt bis zu Nicos Einspruch:
 
 ### Acceptance criteria
 
-- [ ] Alle Fälle der Laufzeit-Installation bestehen: `cd windows/einzeldatei && go test -count=1 -run '^TestLaufzeit$' -v ./internal/laufzeit/ | grep -cE -- '--- PASS: TestLaufzeit/(vorhanden|datei_daneben|download|signatur_falsch|neuere_version|neustart|kein_internet) ' | grep -x 7`
-- [ ] Der Bau liefert keine Laufzeit-DLL mit: `make build-einzeldatei-windows VERSION=v0.0.1-ci && ! unzip -l windows/einzeldatei/assets/files/postgres.zip | grep -iE 'bin/(vcruntime140|vcruntime140_1|msvcp140)\.dll'`
-- [ ] Die Importprüfung besteht und nennt eine fehlende DLL: `d="$(mktemp -d)" && unzip -q windows/einzeldatei/assets/files/postgres.zip -d "$d" && bash scripts/einzeldatei-assets.sh pruefe-importe "$d" && find "$d/bin" -iname libpq.dll -delete && ! bash scripts/einzeldatei-assets.sh pruefe-importe "$d" 2>"$d/fehler" && grep -qi libpq.dll "$d/fehler"`
-- [ ] Shell-Skripte und Workflows bestehen ihre Prüfungen: `make check-scripts check-ci check-einzeldatei`
-- [ ] Runner grün mit `messung`, und die Messung nennt das Alter der Signaturen: `d="$(mktemp -d)" && gh run download "$id" -n einzeldatei-messung -D "$d" && grep -P '^defender_signatur_alter_tage\t[0-7]\r?$' "$d/messung.tsv"`
+- [x] Alle Fälle der Laufzeit-Installation bestehen: `cd windows/einzeldatei && go test -count=1 -run '^TestLaufzeit$' -v ./internal/laufzeit/ | grep -cE -- '--- PASS: TestLaufzeit/(vorhanden|datei_daneben|download|signatur_falsch|neuere_version|neustart|kein_internet) ' | grep -x 7`
+- [x] Der Bau liefert keine Laufzeit-DLL mit: `make build-einzeldatei-windows VERSION=v0.0.1-ci && ! unzip -l windows/einzeldatei/assets/files/postgres.zip | grep -iE 'bin/(vcruntime140|vcruntime140_1|msvcp140)\.dll'`
+- [x] Die Importprüfung besteht und nennt eine fehlende DLL: `d="$(mktemp -d)" && unzip -q windows/einzeldatei/assets/files/postgres.zip -d "$d" && bash scripts/einzeldatei-assets.sh pruefe-importe "$d" && find "$d/bin" -iname libpq.dll -delete && ! bash scripts/einzeldatei-assets.sh pruefe-importe "$d" 2>"$d/fehler" && grep -qi libpq.dll "$d/fehler"`
+- [x] Shell-Skripte und Workflows bestehen ihre Prüfungen: `make check-scripts check-ci check-einzeldatei`
+- [x] Runner grün mit `messung`, und die Messung nennt das Alter der Signaturen: `d="$(mktemp -d)" && gh run download "$id" -n einzeldatei-messung -D "$d" && grep -P '^defender_signatur_alter_tage\t[0-7]\r?$' "$d/messung.tsv"`
 
 ## Phase 7: LAN-Modus als importierbares Paket
 
