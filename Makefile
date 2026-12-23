@@ -348,15 +348,17 @@ crm: ## Privates Vereinsregister in .crm/ prüfen, docs/feldfeedback.md daraus e
 # govulncheck is a tool of backend/go.mod; the vuln-scan jobs of ci.yml run these targets.
 # GOWORK=off scans each module at its own go.mod versions, as its Docker image builds it:
 # the workspace would raise them to the highest any module requires. GOTOOLCHAIN pins the
-# stdlib to the go directive; a newer local Go would hide its advisories.
-GOVULNCHECK := GOWORK=off GOTOOLCHAIN=go$(shell awk '$$1 == "go" { print $$2; exit }' backend/go.mod) go -C backend tool govulncheck
+# stdlib to the go directive; a newer local Go would hide its advisories. The tool is resolved first: with GOOS=windows Go would build it for Windows.
+GOVULNENV := GOWORK=off GOTOOLCHAIN=go$(shell awk '$$1 == "go" { print $$2; exit }' backend/go.mod)
 GO_MODULES := backend resolver reverse-proxy windows/relay windows/starter windows/einzeldatei
 AUDIT_PROJECTS := frontend website
 
 check-govulncheck: ## Go-Module auf erreichbare Schwachstellen prüfen (govulncheck, braucht Netz)
-	@failed=0; for module in $(GO_MODULES); do \
-		echo "→ $$module"; \
-		$(GOVULNCHECK) -C "$(CURDIR)/$$module" ./... || failed=1; \
+	@tool=$$($(GOVULNENV) go -C backend tool -n govulncheck) || exit 1; \
+	failed=0; for module in $(GO_MODULES); do \
+		target=; case $$module in windows/*) target="GOOS=windows GOARCH=amd64";; esac; \
+		echo "→ $$module $$target"; \
+		env $(GOVULNENV) $$target "$$tool" -C "$(CURDIR)/$$module" ./... || failed=1; \
 	done; exit $$failed
 
 check-audit: ## Produktions-Abhängigkeiten per pnpm audit prüfen, rot ab high (braucht Netz)
