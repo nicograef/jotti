@@ -37,6 +37,25 @@ export class BackendError extends Error {
 
 export class ResponseBodyError extends Error {}
 
+/** No usable answer: `keine-verbindung` for a failed fetch, `keine-antwort` for the time limit; the latter may be booked. */
+export class VerbindungsFehler extends Error {
+  public readonly art: 'keine-verbindung' | 'keine-antwort'
+
+  constructor(art: VerbindungsFehler['art'], options?: ErrorOptions) {
+    super(`VerbindungsFehler: ${art}`, options)
+    this.art = art
+  }
+}
+
+const ZEITLIMIT_MS = 10_000
+
+// Admin calls such as the TSE setup and the export may take longer.
+function hatZeitlimit(endpoint: string): boolean {
+  return (
+    endpoint.startsWith('service/') || endpoint.startsWith('serviceleitung/')
+  )
+}
+
 // TokenGetter abstracts token retrieval so Backend can be unit-tested with a test double.
 interface TokenGetter {
   getToken(): string | null
@@ -106,16 +125,45 @@ export class Backend implements BackendClient {
     this.tokenGetter = tokenGetter
   }
 
-  private async request(endpoint: string, body: unknown): Promise<Response> {
+  // `lesen` runs inside the time limit: a body can hang like the headers.
+  private async request<T>(
+    endpoint: string,
+    body: unknown,
+    lesen: (response: Response) => Promise<T>,
+  ): Promise<T> {
     const token = this.tokenGetter.getToken()
-    return fetch(`${this.baseUrl}/${endpoint}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify(body),
-    })
+    const abbruch = new AbortController()
+    const zeitlimit = hatZeitlimit(endpoint)
+      ? setTimeout(() => {
+          abbruch.abort()
+        }, ZEITLIMIT_MS)
+      : undefined
+
+    try {
+      const response = await fetch(`${this.baseUrl}/${endpoint}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(body),
+        signal: abbruch.signal,
+      })
+      await this.throwIfNotOk(response)
+      return await lesen(response)
+    } catch (error: unknown) {
+      if (error instanceof BackendError) throw error
+      if (abbruch.signal.aborted) {
+        throw new VerbindungsFehler('keine-antwort', { cause: error })
+      }
+      // fetch and the body readers report a lost connection as TypeError.
+      if (error instanceof TypeError) {
+        throw new VerbindungsFehler('keine-verbindung', { cause: error })
+      }
+      throw error
+    } finally {
+      clearTimeout(zeitlimit)
+    }
   }
 
   private async throwIfNotOk(response: Response): Promise<void> {
@@ -159,15 +207,16 @@ export class Backend implements BackendClient {
     body: unknown,
     responseSchema?: z.ZodType<TResponse>,
   ): Promise<TResponse> {
-    const response = await this.request(endpoint, body)
-    await this.throwIfNotOk(response)
-
     if (!responseSchema) {
+      await this.request(endpoint, body, () => Promise.resolve())
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an endpoint without response schema answers no body
       return {} as TResponse
     }
 
-    const { error, data } = responseSchema.safeParse(await response.json())
+    const inhalt = await this.request<unknown>(endpoint, body, (response) =>
+      response.json(),
+    )
+    const { error, data } = responseSchema.safeParse(inhalt)
     if (error) {
       const issues = formatSchemaIssues(error)
       const message = `Response of ${endpoint} is invalid: ${issues}`
@@ -182,12 +231,10 @@ export class Backend implements BackendClient {
     endpoint: string,
     body: unknown,
   ): Promise<DownloadResult> {
-    const response = await this.request(endpoint, body)
-    await this.throwIfNotOk(response)
-
-    const blob = await response.blob()
-    const filename = parseFilename(response.headers.get('Content-Disposition'))
-    return { blob, filename }
+    return this.request(endpoint, body, async (response) => ({
+      blob: await response.blob(),
+      filename: parseFilename(response.headers.get('Content-Disposition')),
+    }))
   }
 }
 

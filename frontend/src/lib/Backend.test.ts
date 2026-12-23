@@ -2,7 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import { AuthSingleton } from './Auth'
-import { Backend, BackendError, ResponseBodyError } from './Backend'
+import {
+  Backend,
+  BackendError,
+  ResponseBodyError,
+  VerbindungsFehler,
+} from './Backend'
 
 const dummyTokenGetter = {
   getToken(): string | null {
@@ -15,6 +20,7 @@ function createClient() {
 }
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
@@ -197,5 +203,63 @@ describe('Backend.post', () => {
     )
 
     await expect(request).rejects.not.toThrow('SECRET')
+  })
+})
+
+// Answers headers at once with `sofortKopf`, then hangs until the client aborts.
+function haengenderFetch(sofortKopf: boolean) {
+  return vi.fn<typeof fetch>((_url, init) => {
+    const abbruch = new Promise<never>((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => {
+        reject(new DOMException('aborted', 'AbortError'))
+      })
+    })
+    if (!sofortKopf) return abbruch
+    const response = new Response(null, { status: 200 })
+    vi.spyOn(response, 'json').mockReturnValue(abbruch)
+    return Promise.resolve(response)
+  })
+}
+
+describe('Backend Zeitlimit', () => {
+  it.each([
+    ['ohne Antwort', false],
+    ['bei hängendem Inhalt', true],
+  ])(
+    'bricht nur Service-Aufrufe nach 10 s ab (%s)',
+    async (_fall, sofortKopf) => {
+      vi.useFakeTimers()
+      vi.stubGlobal('fetch', haengenderFetch(sofortKopf))
+      const ausgang = new Map<string, unknown>()
+      for (const endpoint of ['service/a', 'serviceleitung/b', 'admin/c']) {
+        createClient()
+          .post(endpoint, {}, z.object({}))
+          .catch((error: unknown) => ausgang.set(endpoint, error))
+      }
+
+      await vi.advanceTimersByTimeAsync(9_999)
+      expect(ausgang.size).toBe(0)
+
+      await vi.advanceTimersByTimeAsync(1)
+      expect([...ausgang.keys()]).toEqual(['service/a', 'serviceleitung/b'])
+      for (const fehler of ausgang.values()) {
+        expect(fehler).toBeInstanceOf(VerbindungsFehler)
+        expect(fehler).toMatchObject({ art: 'keine-antwort' })
+      }
+
+      await vi.advanceTimersByTimeAsync(600_000)
+      expect(ausgang.has('admin/c')).toBe(false)
+    },
+  )
+
+  it('meldet einen gescheiterten fetch als keine Verbindung', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockRejectedValue(new TypeError('Failed to fetch')),
+    )
+
+    await expect(createClient().post('admin/foo', {})).rejects.toMatchObject({
+      art: 'keine-verbindung',
+    })
   })
 })

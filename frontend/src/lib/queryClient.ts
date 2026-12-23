@@ -5,7 +5,7 @@ import {
 } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
-import { BackendError, ResponseBodyError } from './Backend'
+import { BackendError, ResponseBodyError, VerbindungsFehler } from './Backend'
 import { appendReferenz } from './errorMessages'
 
 // Lade- und Fehlerzustand, den jeder Query-Hook neben seinen Daten zurückgibt.
@@ -28,7 +28,8 @@ export const OHNE_FEHLER_TOAST = { ohneFehlerToast: true }
 
 // Wiederholt nur, was beim nächsten Versuch anders ausgehen kann: Netzfehler
 // und Serverfehler ab 500. Ein 4xx (Validierung, Berechtigung, Konflikt) und
-// ein ResponseBodyError stehen schon beim ersten Versuch fest.
+// ein ResponseBodyError stehen schon beim ersten Versuch fest. Nach dem
+// Zeitlimit hat die Helferin schon 10 s gewartet, zwei weitere wären zu viel.
 function sollWiederholen(
   bisherigeWiederholungen: number,
   error: unknown,
@@ -45,8 +46,10 @@ function sollWiederholen(
     return false
   }
 
-  // Alles Übrige kam ohne lesbare Antwort zurück — ein abgebrochener fetch
-  // wirft einen nackten TypeError. Im Vereins-WLAN ist das meist vorübergehend.
+  if (error instanceof VerbindungsFehler) {
+    return error.art === 'keine-verbindung'
+  }
+
   return true
 }
 

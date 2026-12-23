@@ -1,7 +1,7 @@
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { BackendError, ResponseBodyError } from './Backend'
+import { BackendError, ResponseBodyError, VerbindungsFehler } from './Backend'
 import { createQueryClient } from './queryClient'
 
 vi.mock('sonner', () => ({
@@ -48,9 +48,14 @@ describe('createQueryClient Wiederholungen', () => {
     )
   })
 
-  // Ein abgebrochener fetch wirft einen nackten TypeError.
   it('wiederholt einen Netzfehler zweimal', async () => {
-    expect(await zaehleVersuche(new TypeError('Failed to fetch'))).toBe(3)
+    expect(
+      await zaehleVersuche(new VerbindungsFehler('keine-verbindung')),
+    ).toBe(3)
+  })
+
+  it('wiederholt nach dem Zeitlimit nicht', async () => {
+    expect(await zaehleVersuche(new VerbindungsFehler('keine-antwort'))).toBe(1)
   })
 
   it('wiederholt einen Serverfehler ab Status 500 zweimal', async () => {
