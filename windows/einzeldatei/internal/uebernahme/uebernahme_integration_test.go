@@ -207,5 +207,5 @@ func pruefsummen(t *testing.T) string {
 		args = append(args, "--mount", "type=volume,source="+volume+",target=/v/"+volume+",readonly")
 	}
 	return docker(t, append(args, ersatzImage, "-c",
-		"cd /v && { find . -type f -exec sha256sum {} + ; find . -printf '%p %T@ %m %u\\n'; } | sort | sha256sum")...)
+		"cd /v && { find . -type f -exec sha256sum {} + ; find . -mindepth 1 -printf '%p %T@ %m %u\\n'; } | sort | sha256sum")...)
 }
