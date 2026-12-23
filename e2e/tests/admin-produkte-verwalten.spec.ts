@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 import { anmelden } from '../support/anmelden'
 import { resetAndSeed } from '../support/seed'
 
-// Deckt den Verwaltungspfad für Produkte samt Varianten ab: Anlegen,
+// Deckt den Verwaltungspfad für Produkte samt Varianten ab: Anlegen samt Preis,
 // Bearbeiten, eine Variante deaktivieren und wieder aktivieren, sowie das
 // Umsortieren von Produkten und Varianten. Die Seite „Produkte & Preise"
 // listet Produkte je Kategorie mit Varianten als Chips (Name, Preis,
@@ -56,7 +56,8 @@ test.describe('Admin verwaltet Produkte und Varianten', () => {
 
     await page.getByRole('button', { name: 'Neues Produkt' }).click()
     const newProductDialog = page.getByRole('dialog')
-    await newProductDialog.getByLabel('Name').fill('Eistee')
+    await newProductDialog.getByLabel('Name', { exact: true }).fill('Eistee')
+    await newProductDialog.getByLabel('Preis').fill('2,20')
     await newProductDialog
       .getByRole('button', { name: 'Produkt anlegen' })
       .click()
@@ -64,13 +65,18 @@ test.describe('Admin verwaltet Produkte und Varianten', () => {
       page.getByText('Produkt "Eistee" wurde angelegt.'),
     ).toBeVisible()
 
-    // Die Produktzeile über den Namen und ihren Bearbeiten-Button auflösen und
-    // eine Variante anlegen (der gestrichelte „Variante"-Button je Zeile).
+    // Die Produktzeile über den Namen und ihren Bearbeiten-Button auflösen.
     const produktItem = page
       .locator('div')
       .filter({ has: page.getByRole('button', { name: 'Produkt bearbeiten' }) })
       .filter({ hasText: 'Eistee' })
       .last()
+    // Der eine Dialog hat Produkt und Preis angelegt.
+    await expect(
+      produktItem.getByRole('button', { name: 'Variante „Normal" bearbeiten' }),
+    ).toContainText('2,20')
+
+    // Eine weitere Größe über den gestrichelten „Variante"-Button der Zeile.
     await produktItem
       .getByRole('button', { name: 'Variante', exact: true })
       .click()
