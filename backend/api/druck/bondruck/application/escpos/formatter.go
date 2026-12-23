@@ -299,7 +299,7 @@ func writeBelegPositionen(buf *bytes.Buffer, positionen []kasse.Position) {
 		buf.WriteString(wrapCP437(artikel, lineWidth))
 		buf.WriteByte('\n')
 		kennzeichen := steuerKennzeichenAusSatz(steuer.Steuersatz(pos.Steuersatz))
-		fmt.Fprintf(buf, "  %s x %d = %s EUR (%s)\n", formatCents(pos.EinzelpreisCents), pos.Menge, formatCents(pos.EinzelpreisCents*pos.Menge), kennzeichen)
+		writeMitEinzug(buf, "  ", fmt.Sprintf("%s x %d = %s EUR (%s)", formatCents(pos.EinzelpreisCents), pos.Menge, formatCents(pos.EinzelpreisCents*pos.Menge), kennzeichen))
 	}
 }
 
@@ -319,7 +319,7 @@ func writeSteuermatrix(buf *bytes.Buffer, steuermatrix []steuer.Aufteilung) {
 	buf.WriteByte('\n')
 	buf.WriteString("Steueraufteilung:\n")
 	for _, zeile := range steuermatrix {
-		fmt.Fprintf(buf, "  %s: Brutto %s EUR\n", steuerMatrixLabel(zeile.Satz), formatCents(zeile.Brutto))
+		writeMitEinzug(buf, "  ", fmt.Sprintf("%s: Brutto %s EUR", steuerMatrixLabel(zeile.Satz), formatCents(zeile.Brutto)))
 		writeMitEinzug(buf, "    ", fmt.Sprintf("Netto %s EUR, Steuer %s EUR", formatCents(zeile.Netto), formatCents(zeile.Steuer)))
 	}
 }

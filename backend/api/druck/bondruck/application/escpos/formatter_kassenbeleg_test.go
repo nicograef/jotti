@@ -115,3 +115,22 @@ func TestKassenbeleg_Pflichtangaben(t *testing.T) {
 		}
 	}
 }
+
+// The largest amounts jotti can book, on every line that carries one.
+func TestKassenbeleg_GrosseBetraegePassenAufsPapier(t *testing.T) {
+	for _, vorzeichen := range []int{1, -1} {
+		beleg := kassenbeleg()
+		for i := range beleg.Positionen {
+			beleg.Positionen[i].Menge = 999
+			beleg.Positionen[i].EinzelpreisCents = vorzeichen * 999_999_99
+		}
+		beleg.GesamtbetragCents = vorzeichen * 999_999_999_99
+		for i := range beleg.Steuermatrix {
+			zeile := &beleg.Steuermatrix[i]
+			zeile.Brutto, zeile.Netto, zeile.Steuer = vorzeichen*999_999_999_99, vorzeichen*999_999_999_99, vorzeichen*999_999_999_99
+		}
+		if _, err := escpostest.Lies(escpos.FormatKassenbeleg(beleg)); err != nil {
+			t.Errorf("Vorzeichen %d: %v", vorzeichen, err)
+		}
+	}
+}
