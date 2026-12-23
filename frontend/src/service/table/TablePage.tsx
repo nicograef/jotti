@@ -21,7 +21,7 @@ import { PfandrueckgabenAbschnitt } from '../pfand/PfandrueckgabenAbschnitt'
 import { useAktiveProdukte } from '../product/hooks'
 import { dockFreiraum, ServiceDock } from '../ServiceDock'
 import { BestellungTab } from './BestellungTab'
-import { useTischHistorie, useTischState } from './hooks'
+import { AKTIVE_TISCHE_KEY, useTischHistorie, useTischState } from './hooks'
 import type { UnbezahltePosition } from './Tisch'
 import { TischHistorie } from './TischHistorie'
 import { ZahlungTab } from './ZahlungTab'
@@ -161,7 +161,17 @@ function TischSeite({ tischId }: { tischId: number }) {
     })
   }, [reloadState, reloadHistorie, queryClient])
 
-  const { zeigeErfolg, pop } = useErfolgsPop(reload)
+  const { zeigeErfolg: zeigePop, pop } = useErfolgsPop(reload)
+
+  // Die Tischübersicht ist hier nicht eingehängt, ihre Abfrage ruht. Ohne `all`
+  // lüde sie erst beim Zurückgehen und verschöbe die Kacheln unter dem Finger.
+  const zeigeErfolg = (nachricht: string) => {
+    void queryClient.invalidateQueries({
+      queryKey: [AKTIVE_TISCHE_KEY],
+      refetchType: 'all',
+    })
+    zeigePop(nachricht)
+  }
 
   // Korb, Auswahl, Kommentar und Vorgangs-Schlüssel liegen hier, damit sie das
   // Aus- und Wiedereinhängen der Radix-Tab-Inhalte überstehen; ein Tab-Wechsel

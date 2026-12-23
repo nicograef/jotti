@@ -55,6 +55,7 @@ export function useTischState(
   return { state, isPending, isLoadingError, refetch }
 }
 
+export const AKTIVE_TISCHE_KEY = 'aktive-tische'
 export function useAktiveTische(): ServiceQueryResult<AktiverTisch[]> & {
   tische: AktiverTisch[]
 } {
@@ -64,7 +65,7 @@ export function useAktiveTische(): ServiceQueryResult<AktiverTisch[]> & {
     isLoadingError,
     refetch,
   } = useQuery({
-    queryKey: ['aktive-tische'],
+    queryKey: [AKTIVE_TISCHE_KEY],
     queryFn: () => tischBackend.getAktiveTische(),
     meta: SERVICE_ABFRAGE,
   })
