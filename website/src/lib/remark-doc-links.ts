@@ -66,7 +66,7 @@ function wandleHinweise(node: MdastNode, sourcePath: string): void {
   const marke = /^\[!([^\]]*)\]\s*/.exec(text.value)
   if (!marke) return
 
-  const art = hinweisArten.get(marke[1] ?? '')
+  const art = hinweisArten.get((marke[1] ?? '').toUpperCase())
   if (art === undefined) {
     throw new Error(
       `docs/${sourcePath}: unbekannter Hinweis ${marke[0].trim()}`,
