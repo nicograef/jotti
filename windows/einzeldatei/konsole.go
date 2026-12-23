@@ -443,16 +443,27 @@ func backupLiegt(paths layout.Paths) bool {
 	return err == nil && update != nil && update.Nach == paths.Version && update.Dump != ""
 }
 
+// zettelOffen meldet, dass der Dienst Update, Einspielen oder Übernahme noch nicht abgeschlossen hat.
+// Eine unlesbare Datei zählt mit: Windows verweigert sie, während der Dienst sie löscht.
+func zettelOffen(paths layout.Paths) bool {
+	update, errUpdate := sicherung.LiesUpdate(paths)
+	auftrag, errAuftrag := sicherung.LiesAuftrag(paths)
+	zettel, errZettel := uebernahme.LiesZettel(paths)
+	return update != nil || auftrag != nil || zettel != nil || errors.Join(errUpdate, errAuftrag, errZettel) != nil
+}
+
 func warteAufKasse(ctx context.Context, paths layout.Paths) error {
 	ctx, cancel := context.WithTimeout(ctx, startTimeout)
 	defer cancel()
 	gesund := make(chan struct{})
 	go func() {
 		for ctx.Err() == nil {
-			if service.WaitHealthy(ctx, paths.Caddy) == nil {
+			// Erst ohne Merkzettel ist der Start abgeschlossen: Ein Halt davor führte zum vorigen Stand zurück.
+			if service.WaitHealthy(ctx, paths.Caddy) == nil && !zettelOffen(paths) {
 				close(gesund)
 				return
 			}
+			time.Sleep(200 * time.Millisecond)
 		}
 	}()
 	var updateFrist <-chan time.Time
