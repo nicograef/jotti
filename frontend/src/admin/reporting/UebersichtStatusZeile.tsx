@@ -60,7 +60,7 @@ function StatusZelle({
           asChild
           size="sm"
           variant="destructive"
-          className="h-7 shrink-0 px-2.5 text-xs"
+          className="h-7 shrink-0 bg-destructive/5 px-2.5 text-xs"
         >
           <NavLink to={behebenHref}>Beheben</NavLink>
         </Button>
@@ -93,7 +93,7 @@ export function UebersichtStatusZeile({
   druckText: string
 }) {
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+    <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
       <StatusZelle
         icon={CheckCircle2}
         titel={kasseTitel}

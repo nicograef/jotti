@@ -37,7 +37,7 @@ export function TischItem(props: TischItemProps) {
       }}
       className={cn(
         'flex cursor-pointer flex-col gap-2 rounded-lg border p-3 text-left transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-        !isActive && 'bg-muted/50 opacity-75',
+        !isActive && 'bg-muted/50 text-muted-foreground',
       )}
     >
       <span className="font-semibold">{props.tisch.name}</span>

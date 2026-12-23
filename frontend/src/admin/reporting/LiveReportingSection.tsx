@@ -134,8 +134,8 @@ export function LiveReportingSection({
 
       {statusZeile}
 
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
-        <div className="relative flex flex-col gap-1.5 overflow-hidden rounded-xl bg-card p-5 shadow-xs ring-1 ring-foreground/10 col-span-2 lg:col-span-1">
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
+        <div className="relative flex flex-col gap-1.5 overflow-hidden rounded-xl bg-card p-5 shadow-xs ring-1 ring-foreground/10 col-span-2 xl:col-span-1">
           <span
             aria-hidden
             className="absolute inset-x-0 top-0 h-0.5 bg-[image:var(--spectral)] opacity-60"

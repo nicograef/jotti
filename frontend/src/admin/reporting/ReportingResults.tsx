@@ -130,7 +130,7 @@ export function ReportingResults({
       </div>
 
       <div
-        className={`grid grid-cols-2 gap-3 ${mitPfand ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}
+        className={`grid grid-cols-2 gap-3 ${mitPfand ? 'xl:grid-cols-3 2xl:grid-cols-5' : 'xl:grid-cols-4'}`}
       >
         <Kennzahl
           label="Kassierter Umsatz"

@@ -109,7 +109,7 @@ export function KassenberichtePage() {
           </EmptyHeader>
         </Empty>
       ) : (
-        <div className="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
+        <div className="mt-4 grid grid-cols-1 gap-5 xl:grid-cols-[280px_minmax(0,1fr)]">
           <div className="print:hidden">
             <SitzungsListe
               sitzungen={kassensitzungen}
