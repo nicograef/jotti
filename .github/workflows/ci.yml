@@ -278,24 +278,25 @@ jobs:
             if (Get-Service -Name $name -ErrorAction SilentlyContinue) { Stop-Service -Name $name -Force; "stopped $name" }
           }
 
-      # messung needs the fresh runner, so it runs before start.
+      # messung needs the fresh runner and leaves the service running for lan and dienst.
       - name: 'smoke: messung'
         shell: bash
         run: bash scripts/einzeldatei-smoke.sh messung ./jotti.exe messung.tsv
-
-      - name: 'smoke: start'
-        shell: bash
-        run: bash scripts/einzeldatei-smoke.sh start ./jotti.exe
 
       - name: 'smoke: lan'
         shell: bash
         run: bash scripts/einzeldatei-smoke.sh lan ./jotti.exe
 
+      - name: 'smoke: dienst'
+        shell: bash
+        run: bash scripts/einzeldatei-smoke.sh dienst ./jotti.exe
+
       # The runner image ships the Visual C++ runtime, a fresh Windows does not. Processes of the
       # image still use the DLLs, so the uninstall leaves them; a DLL in use can only be renamed.
-      - name: Remove the Visual C++ runtime
+      - name: Remove the service and the Visual C++ runtime
         shell: pwsh
         run: |
+          sc.exe delete jotti
           Get-ChildItem "$env:ProgramData\Package Cache\*\VC_redist.x64.exe" | ForEach-Object {
             $p = Start-Process -FilePath $_.FullName -ArgumentList '/uninstall', '/quiet', '/norestart' -Wait -PassThru
             "$($_.FullName): exit $($p.ExitCode)"

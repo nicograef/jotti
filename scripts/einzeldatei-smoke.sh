@@ -2,25 +2,30 @@
 # einzeldatei-smoke.sh — smoke test and measurement of jotti.exe on a Windows host (Git Bash)
 #
 # Usage:
-#   bash scripts/einzeldatei-smoke.sh start <jotti.exe>
 #   bash scripts/einzeldatei-smoke.sh messung <jotti.exe> <tsv>
 #   bash scripts/einzeldatei-smoke.sh lan <jotti.exe>
+#   bash scripts/einzeldatei-smoke.sh dienst <jotti.exe>
 #   bash scripts/einzeldatei-smoke.sh laufzeit <jotti.exe>
 #   bash scripts/einzeldatei-smoke.sh auswerten <tsv>
 #
+# Every mode drives the console of the file through a pipe on stdin. "Serving" means that
+# https://127.0.0.1/api/health answers 200 and https://127.0.0.1/ serves the app (-k: internal CA).
+#
 # Modes:
-#   start      starts the file with a pipe on stdin, waits until https://127.0.0.1/api/health
-#              answers 200, https://127.0.0.1/ serves the app's index.html (both -k: internal CA)
-#              and the file prompts for Enter, then sends Enter and requires exit 0 with no
-#              postgres.exe left. An Enter sent during the start must not end the file.
-#   messung    requires a host jotti never ran on, appends groesse_bytes to <tsv>, then runs
-#              `start` twice and appends erststart_s and folgestart_s (process start until health
-#              and app answer) after each run, one "<key>\t<value>" line each.
-#   lan        runs `start` without a reachable acme-dns and checks what the network sees: the
-#              status page and the backend answer on loopback only, health answers on the LAN IP
-#              with a certificate of the internal CA, and the firewall rule exists.
-#   laufzeit   requires a host without the Visual C++ runtime, then runs `start` and answers the
-#              file's prompt: it downloads Microsoft's package, checks its signature and installs it.
+#   messung    requires a host jotti never ran on, appends groesse_bytes to <tsv>, sets jotti up,
+#              stops the service, starts it again from the menu and appends erststart_s and
+#              folgestart_s (process start until serving), one "<key>\t<value>" line each. An Enter
+#              sent during the setup must not close the console. Leaves the service running.
+#   lan        checks what the network sees: the status page and the backend answer on loopback
+#              only, health answers on the LAN IP with a certificate of the internal CA, and the
+#              firewall rule exists. Set ACMEDNS_BASE_URL=http://127.0.0.1:9 when jotti is set up,
+#              so the status page names the LAN IP.
+#   dienst     requires a running service whose admin has no password yet. Checks the one-time code
+#              on the status page, a sale, the password reset in the menu, the restart of a killed
+#              Postgres, the service configuration, that no secret reached a log, and the stop.
+#   laufzeit   requires a host without the service and the Visual C++ runtime, then sets jotti up
+#              and answers the file's prompt: it downloads Microsoft's package, checks its
+#              signature and installs it. Data of an earlier run must survive.
 #   auswerten  prints the values of <tsv> and fails when one is missing or over its threshold:
 #              groesse_bytes 120000000, erststart_s 60, folgestart_s 15,
 #              defender_echtzeitschutz not true, defender_funde over 0,
@@ -28,7 +33,7 @@
 #              Over the size threshold, trim the Postgres selection first; never compress.
 #
 # Environment:
-#   EINZELDATEI_TIMEOUT   seconds to wait for health, app and the Enter prompt, default 180
+#   EINZELDATEI_TIMEOUT   seconds to wait for jotti to serve and for each console text, default 180
 set -euo pipefail
 # mawk follows LC_NUMERIC: under de_DE it reads 60.5 as 60 and compares 9.4 as a string.
 export LC_ALL=C
@@ -38,9 +43,12 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$SCRIPT_DIR/lib.sh"
 
 TIMEOUT="${EINZELDATEI_TIMEOUT:-180}"
+API=https://127.0.0.1/api
+STATUS_PAGE=http://127.0.0.1:8484/
+MENU='Enter allein schliesst nur dieses Fenster'
 
 usage() {
-  fatal "Usage: $0 start <jotti.exe> | messung <jotti.exe> <tsv> | lan <jotti.exe> | laufzeit <jotti.exe> | auswerten <tsv>"
+  fatal "Usage: $0 messung <jotti.exe> <tsv> | lan <jotti.exe> | dienst <jotti.exe> | laufzeit <jotti.exe> | auswerten <tsv>"
 }
 
 # now_s prints the wall clock in seconds with milliseconds.
@@ -53,162 +61,305 @@ since_s() {
   awk -v s="$1" -v n="$(now_s)" 'BEGIN { printf "%.1f", n - s }'
 }
 
+# expired START SECONDS succeeds once SECONDS have passed since START.
+expired() {
+  awk -v s="$1" -v n="$(now_s)" -v t="$2" 'BEGIN { exit !(n - s >= t) }'
+}
+
+# data_dir prints %PROGRAMDATA%\jotti (folder ID 35) as a Git Bash path.
+data_dir() {
+  printf '%s/jotti\n' "$(cygpath -F 35)"
+}
+
 # postgres_running succeeds while any postgres.exe process exists.
 postgres_running() {
   tasklist //FI "IMAGENAME eq postgres.exe" //NH 2>/dev/null | grep -qi 'postgres.exe'
 }
 
+healthy() {
+  curl -kfsS -o /dev/null --max-time 5 "$API/health" 2>/dev/null
+}
+
 # app_serves succeeds once health answers 200 and / serves the app's index.html.
 app_serves() {
-  curl -kfsS -o /dev/null --max-time 5 https://127.0.0.1/api/health 2>/dev/null \
-    && curl -kfsS --max-time 5 https://127.0.0.1/ 2>/dev/null | grep -q '<title>jotti</title>'
+  healthy && curl -kfsS --max-time 5 https://127.0.0.1/ 2>/dev/null | grep -q '<title>jotti</title>'
 }
 
-# start_exe EXE LOG RELEASE [PROMPT] — runs EXE with stdin fed by one Enter during the start, which
-# EXE must ignore, one when LOG shows PROMPT, and one more as soon as the file RELEASE exists;
-# sets EXE_PID to the pipeline's last process.
-start_exe() {
-  local exe="$1" log="$2" release="$3" prompt="${4:-}"
-  # shellcheck disable=SC2094 # the feeder reads what EXE has written to the log so far
+# service_state prints RUNNING, STOPPED or another state; nothing without the service.
+service_state() {
+  sc.exe query jotti 2>/dev/null | awk '/STATE/ { sub(/\r$/, ""); print $4 }' || true
+}
+
+# fail MESSAGE — ends with the logs of the console and the service, one-time passwords masked.
+fail() {
+  local file
+  error "$1"
+  if [[ -n "${WORK:-}" ]]; then
+    touch "$WORK/end"
+  fi
+  for file in "${WORK:-/nonexistent}/console.log" "$(data_dir)"/logs/*.log; do
+    [[ -f "$file" ]] || continue
+    printf -- '--- %s\n' "$file" >&2
+    tail -n 60 "$file" | sed -E 's/(Einmalpasswort: *)[0-9]+/\1[redacted]/' >&2
+  done
+  exit 1
+}
+
+# console_open EXE — starts EXE with stdin fed from the lines console_say writes.
+console_open() {
+  [[ -f "$1" ]] || fatal "$1 not found."
+  WORK="$(mktemp -d)"
+  CONSOLE_LINE=0
+  : >"$WORK/input"
+  : >"$WORK/console.log"
   (
-    echo
-    if [[ -n "$prompt" ]]; then
-      until grep -q "$prompt" "$log" || [[ -e "$release" ]]; do sleep 1; done
-      echo
-    fi
-    while [[ ! -e "$release" ]]; do sleep 1; done
-    echo
-  ) | "$exe" >"$log" 2>&1 &
-  EXE_PID=$!
+    sent=0
+    while [[ ! -e "$WORK/end" ]]; do
+      while IFS= read -r line; do
+        printf '%s\n' "$line"
+        sent=$((sent + 1))
+      done < <(tail -n "+$((sent + 1))" "$WORK/input")
+      sleep 0.2
+    done
+  ) | "$1" >"$WORK/console.log" 2>&1 &
+  CONSOLE_PID=$!
 }
 
-# give_up LOG RELEASE MESSAGE — ends a file that did not get ready and fails with its log.
-give_up() {
-  local log="$1" release="$2" message="$3"
-  # A file stuck before its Enter prompt would never read the release.
-  touch "$release"
-  kill "$EXE_PID" 2>/dev/null || true
-  wait "$EXE_PID" || true
-  cat "$log" >&2
-  fatal "$message"
+console_say() {
+  sleep 0.3 # the file prints its prompt just before it reads
+  printf '%s\n' "$1" >>"$WORK/input"
 }
 
-# keep_waiting EXE LOG RELEASE STARTED WHAT — sleeps half a second; gives up when EXE ended or
-# TIMEOUT passed since STARTED before it WHAT.
-keep_waiting() {
-  local exe="$1" log="$2" release="$3" started="$4" what="$5"
-  kill -0 "$EXE_PID" 2>/dev/null || give_up "$log" "$release" "$exe ended before it $what."
-  if awk -v s="$started" -v n="$(now_s)" -v t="$TIMEOUT" 'BEGIN { exit !(n - s >= t) }'; then
-    give_up "$log" "$release" "$exe had not $what after ${TIMEOUT}s."
-  fi
-  sleep 0.5
-}
-
-# run_once EXE [PROMPT] [CHECK] — one start-serve-stop cycle as described for `start`, with PROMPT
-# answered by Enter and the function CHECK called while jotti serves; sets SERVED_S to the seconds
-# from process start until health and app answered.
-run_once() {
-  local exe="$1" prompt="${2:-}" check="${3:-}" work log release started status=0
-  [[ -f "$exe" ]] || fatal "$exe not found."
-  work="$(mktemp -d)"
-  log="$work/jotti.log"
-  release="$work/enter"
-
-  info "Starting $exe ..."
+# console_expect TEXT — waits for a line with TEXT after the last expected one.
+console_expect() {
+  local started line
   started="$(now_s)"
-  : >"$log"
-  start_exe "$exe" "$log" "$release" "$prompt"
+  until line="$(tail -n "+$((CONSOLE_LINE + 1))" "$WORK/console.log" | grep -n -m1 -- "$1")"; do
+    kill -0 "$CONSOLE_PID" 2>/dev/null || fail "The console ended before it said \"$1\"."
+    ! expired "$started" "$TIMEOUT" || fail "The console did not say \"$1\" within ${TIMEOUT}s."
+    sleep 0.3
+  done
+  CONSOLE_LINE=$((CONSOLE_LINE + ${line%%:*}))
+}
 
+# console_close — waits for the menu, sends Enter and requires exit 0.
+console_close() {
+  local status=0
+  console_expect "$MENU"
+  console_say ''
+  wait "$CONSOLE_PID" || status=$?
+  touch "$WORK/end"
+  [[ "$status" -eq 0 ]] || fail "The console exited with $status after Enter."
+}
+
+# wait_served STARTED — waits until jotti serves; sets SERVED_S to the seconds since STARTED.
+wait_served() {
   until app_serves; do
-    keep_waiting "$exe" "$log" "$release" "$started" 'served health and app'
+    kill -0 "$CONSOLE_PID" 2>/dev/null || fail "The console ended before jotti served."
+    ! expired "$1" "$TIMEOUT" || fail "jotti did not serve within ${TIMEOUT}s."
+    sleep 0.5
   done
-  SERVED_S="$(since_s "$started")"
+  SERVED_S="$(since_s "$1")"
   info "Health and app answer after ${SERVED_S}s."
-  until grep -q 'Enter beendet jotti' "$log"; do
-    keep_waiting "$exe" "$log" "$release" "$started" 'prompted for Enter'
-  done
-  sleep 3
-  if ! kill -0 "$EXE_PID" 2>/dev/null; then
-    cat "$log" >&2
-    fatal "$exe ended on the Enter sent during its start."
-  fi
+}
 
-  if [[ -n "$check" ]] && ! "$check"; then
-    give_up "$log" "$release" "$check failed."
-  fi
-
-  touch "$release"
-  wait "$EXE_PID" || status=$?
-  cat "$log" >&2
-  [[ "$status" -eq 0 ]] || fatal "$exe exited with $status after Enter."
-  if postgres_running; then
-    fatal "postgres.exe still runs after $exe ended."
-  fi
-  info "$exe ended cleanly; no postgres.exe left."
+# stop_jotti EXE — menu item 1 of a running jotti; no postgres.exe may be left.
+stop_jotti() {
+  console_open "$1"
+  console_expect 'jotti beenden'
+  console_expect "$MENU"
+  console_say 1
+  console_expect 'jotti ist beendet'
+  console_close
+  [[ "$(service_state)" == STOPPED ]] || fail "The service is $(service_state) after menu item 1."
+  ! postgres_running || fail "postgres.exe still runs after menu item 1."
+  info "Menu item 1 stopped the service; no postgres.exe left."
 }
 
 mode_messung() {
-  local exe="$1" tsv="$2" dir erststart
+  local exe="$1" tsv="$2" dir started erststart
   [[ -f "$exe" ]] || fatal "$exe not found."
-  # Folder IDs 35 and 38 are %PROGRAMDATA% and %ProgramFiles%; an earlier run there would turn
-  # the first start into a later one.
-  for dir in "$(cygpath -F 35)/jotti" "$(cygpath -F 38)/jotti"; do
+  # Folder ID 38 is %ProgramFiles%; an earlier run would turn the first start into a later one.
+  for dir in "$(data_dir)" "$(cygpath -F 38)/jotti"; do
     [[ ! -e "$dir" ]] || fatal "$dir exists; messung needs a host jotti never ran on."
   done
 
   # Each value lands as soon as it is known, so a failing later run keeps the earlier ones.
   printf 'groesse_bytes\t%s\n' "$(wc -c <"$exe" | tr -d '[:space:]')" >>"$tsv"
-  run_once "$exe"
+  info "Setting jotti up ..."
+  started="$(now_s)"
+  console_open "$exe"
+  console_expect 'jotti wird eingerichtet'
+  console_say ''
+  wait_served "$started"
   erststart="$SERVED_S"
   printf 'erststart_s\t%s\n' "$erststart" >>"$tsv"
-  run_once "$exe"
+  console_close
+  cat "$WORK/console.log" >&2
+
+  stop_jotti "$exe"
+  started="$(now_s)"
+  console_open "$exe"
+  console_expect 'jotti starten'
+  console_expect "$MENU"
+  console_say 1
+  wait_served "$started"
   printf 'folgestart_s\t%s\n' "$SERVED_S" >>"$tsv"
+  console_close
   info "First start ${erststart}s, later start ${SERVED_S}s."
 }
 
-# check_lan — the checks of `lan` against a serving jotti.exe.
-check_lan() {
+mode_lan() {
   local page ip root code port
-  page="$(curl -fsS --max-time 20 http://127.0.0.1:8484/)" || { error "No status page on 127.0.0.1:8484."; return 1; }
+  healthy || fail "lan needs a running jotti."
+  page="$(curl -fsS --max-time 20 "$STATUS_PAGE")" || fail "No status page on 127.0.0.1:8484."
   ip="$(grep -oE 'https://([0-9]{1,3}\.){3}[0-9]{1,3}' <<<"$page" | head -n1)" || true
   ip="${ip#https://}"
-  [[ -n "$ip" && "$ip" != 127.* ]] || { error "The status page names no LAN address."; return 1; }
+  [[ -n "$ip" && "$ip" != 127.* ]] || fail "The status page names no LAN address."
   info "LAN IP $ip."
 
-  # Folder ID 35 is %PROGRAMDATA%. schannel checks revocation, which the internal CA does not offer.
-  root="$(cygpath -F 35)/jotti/caddy/pki/authorities/local/root.crt"
+  # schannel checks revocation, which the internal CA does not offer.
+  root="$(data_dir)/caddy/pki/authorities/local/root.crt"
   code="$(curl -sS --ssl-no-revoke --cacert "$root" -o /dev/null -w '%{http_code}' --max-time 10 "https://$ip/api/health")" || true
-  [[ "$code" == 200 ]] || { error "https://$ip/api/health answers $code under the internal CA."; return 1; }
+  [[ "$code" == 200 ]] || fail "https://$ip/api/health answers $code under the internal CA."
 
   for port in 8484 13000; do
     if curl -sS -o /dev/null --max-time 5 "http://$ip:$port/" 2>/dev/null; then
-      error "Port $port answers on $ip."
-      return 1
+      fail "Port $port answers on $ip."
     fi
   done
-  curl -fsS -o /dev/null --max-time 5 http://127.0.0.1:13000/health \
-    || { error "The backend does not answer on 127.0.0.1:13000."; return 1; }
+  curl -fsS -o /dev/null --max-time 5 http://127.0.0.1:13000/health || fail "The backend does not answer on 127.0.0.1:13000."
+  code="$(curl -sS -H 'Host: boese.example' -o /dev/null -w '%{http_code}' --max-time 5 "$STATUS_PAGE")" || true
+  [[ "$code" == 403 ]] || fail "The status page answers a foreign host with $code."
 
-  netsh advfirewall firewall show rule name=jotti-einzeldatei \
-    || { error "The firewall rule jotti-einzeldatei is missing."; return 1; }
+  netsh advfirewall firewall show rule name=jotti-einzeldatei || fail "The firewall rule jotti-einzeldatei is missing."
 }
 
-mode_lan() {
-  export ACMEDNS_BASE_URL=http://127.0.0.1:9
-  run_once "$1" '' check_lan
+# api PATH JSON [TOKEN] — POSTs and requires 200; the response lands in $BODY.
+api() {
+  local response status
+  response="$(curl -ksS -w '\n%{http_code}' --max-time 15 -X POST -H 'Content-Type: application/json' \
+    ${3:+-H "Authorization: Bearer $3"} -d "$2" "$API/$1")" || fail "$1: no answer."
+  status="${response##*$'\n'}"
+  BODY="${response%$'\n'*}"
+  [[ "$status" == 200 ]] || fail "$1: expected 200, got $status: $BODY"
+}
+
+# field NAME prints a scalar top-level field of $BODY.
+field() {
+  sed -nE "s/.*\"$1\"[[:space:]]*:[[:space:]]*\"?([^,}\"]*).*/\1/p" <<<"$BODY" | head -n1
+}
+
+# set_password CODE PASSWORD — redeems a one-time code of the admin and logs in; sets TOKEN.
+set_password() {
+  api auth/set-password "$(printf '{"username":"admin","password":"%s","onetimePassword":"%s"}' "$2" "$1")"
+  api auth/login "$(printf '{"username":"admin","password":"%s"}' "$2")"
+  TOKEN="$(field token)"
+  [[ -n "$TOKEN" ]] || fail "login: no token in the response."
+}
+
+# sale TOKEN — one Direktverkauf, as step_sale of ops-smoke.sh.
+sale() {
+  local produkt variante verkauf
+  api admin/update-betreiber '{"vereinsname":"Smoke-Verein","strasse":"Testweg 1","plz":"12345","ort":"Teststadt"}' "$1"
+  api admin/kassensitzung-eroeffnen '{"bezeichnung":"smoke","betragCents":0}' "$1"
+  api admin/create-produkt '{"name":"Smoke-Produkt","kategorie":"sonstiges","steuersatz":"regel"}' "$1"
+  produkt="$(field id)"
+  api admin/create-variante "$(printf '{"produktId":%s,"name":"Standard","preisCents":250}' "$produkt")" "$1"
+  variante="$(field id)"
+  verkauf="$(printf '%04x%04x-%04x-4%03x-8%03x-%04x%04x%04x' "$RANDOM" "$RANDOM" "$RANDOM" $((RANDOM % 4096)) $((RANDOM % 4096)) "$RANDOM" "$RANDOM" "$RANDOM")"
+  api service/direktverkauf-taetigen "$(printf '{"verkaufId":"%s","positionen":[{"produktId":%s,"varianteId":%s,"menge":1}],"kommentar":"smoke"}' \
+    "$verkauf" "$produkt" "$variante")" "$1"
+}
+
+# no_secret_logged SECRET WHAT — requires that SECRET is in no log file and no Windows event.
+no_secret_logged() {
+  if grep -rqF -- "$1" "$(data_dir)/logs"; then
+    fail "$2 is in a log file."
+  fi
+  # shellcheck disable=SC2016 # PowerShell variables
+  SECRET="$1" powershell -NoProfile -Command '
+    $e = Get-WinEvent -FilterHashtable @{ LogName = "Application", "System"; StartTime = (Get-Date).AddHours(-1) } -ErrorAction SilentlyContinue
+    if ($e | Where-Object { $_.ToXml().Contains($env:SECRET) }) { exit 1 }' \
+    || fail "$2 is in the Windows event log."
+}
+
+mode_dienst() {
+  local exe="$1" code password second page binary started
+  password="Smoke-$RANDOM-$RANDOM!"
+  [[ "$(service_state)" == RUNNING ]] || fail "The service is not running without a console: $(service_state)"
+  healthy || fail "jotti does not answer without a console."
+
+  page="$(curl -fsS --max-time 20 "$STATUS_PAGE")"
+  code="$(sed -nE 's/.*class="code">([0-9]{6})<.*/\1/p' <<<"$page")"
+  [[ -n "$code" ]] || fail "The status page shows no one-time code."
+  grep -q "/set-password#benutzer=admin&amp;code=$code\"" <<<"$page" || fail "The setup link does not carry the code."
+  set_password "$code" "$password"
+  page="$(curl -fsS --max-time 20 "$STATUS_PAGE")"
+  ! grep -qE "$code|class=\"code\"" <<<"$page" || fail "The status page still shows a code after the password was set."
+  no_secret_logged "$code" "The one-time code"
+  no_secret_logged "$(read_env POSTGRES_PASSWORD "$(data_dir)/.env")" "The database password"
+  info "One-time code redeemed; no secret in a log."
+
+  sale "$TOKEN"
+  info "Direktverkauf booked."
+
+  console_open "$exe"
+  console_expect "$MENU"
+  console_say 2
+  console_expect 'Einmalpasswort: [0-9]'
+  second="$(sed -nE 's/^Einmalpasswort: ([0-9]{6}).*/\1/p' "$WORK/console.log")"
+  console_close
+  page="$(curl -fsS --max-time 20 "$STATUS_PAGE")"
+  ! grep -q 'class="code"' <<<"$page" || fail "The status page shows a code that no longer counts."
+  set_password "$second" "$password-2"
+  no_secret_logged "$second" "The reset one-time code"
+  info "Menu item 2 reset the admin."
+
+  taskkill //F //IM postgres.exe >/dev/null
+  started="$(now_s)"
+  sleep 1
+  until healthy && postgres_running; do
+    ! expired "$started" 30 || fail "health is not back 30s after Postgres was killed."
+    sleep 0.5
+  done
+  info "health is back $(since_s "$started")s after Postgres was killed."
+
+  binary="$(sc.exe qc jotti | tr -d '\r' | sed -nE 's/.*BINARY_PATH_NAME *: "?([^"]*\.exe).*/\1/p')"
+  [[ -n "$binary" ]] || fail "The service names no program."
+  netsh advfirewall firewall show rule name=jotti-einzeldatei verbose | grep -iqF -- "$binary" \
+    || fail "The firewall rule does not name $binary."
+  sc.exe qpreshutdowninfo jotti | grep -qw 180000 || fail "The preshutdown timeout is not 180000 ms."
+  info "Firewall rule and service name $binary."
+
+  stop_jotti "$exe"
 }
 
 mode_laufzeit() {
-  local exe="$1" system dll
+  local exe="$1" system dll started had_data=0
+  [[ -z "$(service_state)" ]] || fatal "The service jotti exists; laufzeit needs a host without it."
   # Folder ID 37 is System32.
   system="$(cygpath -F 37)"
   for dll in vcruntime140.dll vcruntime140_1.dll msvcp140.dll; do
     [[ ! -e "$system/$dll" ]] || fatal "$system/$dll exists; laufzeit needs a host without the Visual C++ runtime."
   done
-  run_once "$exe" 'Enter stimmt den Lizenzbedingungen zu'
+  [[ ! -e "$(data_dir)/pgdata" ]] || had_data=1
+
+  started="$(now_s)"
+  console_open "$exe"
+  console_expect 'Enter stimmt den Lizenzbedingungen zu'
+  console_say ''
+  wait_served "$started"
+  console_close
+  cat "$WORK/console.log" >&2
   for dll in vcruntime140.dll vcruntime140_1.dll msvcp140.dll; do
-    [[ -e "$system/$dll" ]] || fatal "$system/$dll is missing after the installation."
+    [[ -e "$system/$dll" ]] || fail "$system/$dll is missing after the installation."
   done
+  # An admin with a password proves the old database; a fresh one would show a code.
+  if [[ "$had_data" -eq 1 ]] && curl -fsS --max-time 20 "$STATUS_PAGE" | grep -q 'class="code"'; then
+    fail "The setup did not keep the existing data."
+  fi
+  stop_jotti "$exe"
 }
 
 mode_auswerten() {
@@ -235,17 +386,17 @@ mode_auswerten() {
 
 [[ $# -ge 1 ]] || usage
 case "$1" in
-  start)
-    [[ $# -eq 2 ]] || usage
-    run_once "$2"
-    ;;
   messung)
     [[ $# -eq 3 ]] || usage
     mode_messung "$2" "$3"
     ;;
   lan)
     [[ $# -eq 2 ]] || usage
-    mode_lan "$2"
+    mode_lan
+    ;;
+  dienst)
+    [[ $# -eq 2 ]] || usage
+    mode_dienst "$2"
     ;;
   laufzeit)
     [[ $# -eq 2 ]] || usage
