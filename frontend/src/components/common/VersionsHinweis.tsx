@@ -5,7 +5,7 @@ import { Seite } from '@/lib/reload'
 /**
  * Versions-Handshake notice, shown only in `wartet` or `gebremst` (docs/handbuch.md §6.8); non-modal because Radix'
  * `AlertDialog` always traps focus while the notice waits for the running Vorgang. It sits in the flow above the layout,
- * since a fixed bar would cover controls (ServiceDock, Tischauswahl footer, fixed headers).
+ * since a fixed bar would cover controls (ServiceDock, fixed headers).
  */
 export function VersionsHinweis() {
   const versionsZustand = useVersionsGuard()
