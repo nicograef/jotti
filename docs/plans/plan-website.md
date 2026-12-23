@@ -286,8 +286,8 @@ Neun Abschnitte unter dem Hero, mit den vorhandenen Ankern und im vorhandenen St
   - „Das macht ihr", je mit Link in den Leitfaden. Einmal: TSE-Vertrag schließen, Kasse innerhalb eines Monats melden, Verfahrensdokumentation ausfüllen. An jedem Festtag: Belege anbieten, Export sichern und 10 Jahre aufbewahren.
   - Der Hinweis bleibt: Eine geprüfte Konformität wird nicht zugesichert, verantwortlich ist der Verein.
 - **`faq`** verliert „Was kostet jotti?" und „Für welche Vereine ist jotti gedacht?", weil die Abschnitte es sagen. Zwei Fragen kommen dazu:
-  - „Was, wenn das Internet ausfällt?" Ihr verkauft weiter, jotti signiert später nach. Lädt die gewohnte Adresse nicht, nehmt ihr die zweite Adresse auf der Status-Seite.
-  - „Was, wenn jotti nicht mehr weiterentwickelt wird?" Programm und Daten liegen auf eurem Rechner und laufen weiter. Es fehlen dann neue Versionen und die Adresse ohne Browserwarnung.
+  - „Was, wenn das Internet ausfällt?" Ihr verkauft weiter, jotti signiert später nach. Lädt die gewohnte Adresse nicht, nehmt ihr die zweite Adresse auf der Status-Seite. Die Browserwarnung bestätigt ihr einmal.
+  - „Was, wenn jotti nicht mehr weiterentwickelt wird?" Das Programm läuft auf eurem Rechner weiter, eure Daten bleiben dort. Es fehlen dann neue Versionen und die Adresse ohne Browserwarnung.
 - **`download`** behält die Karte. Den Inhalt liefert `Herunterladen.astro` (unten).
 - **`autor`** (`Autor.astro`, neu) steht als Letztes vor der Fußzeile: klein, ohne Karte, ohne Verlauf, ohne große Überschrift.
   - Ein rundes Bild mit 72 px, daneben ein kurzer Text und der Link auf `https://nicograef.de`:
