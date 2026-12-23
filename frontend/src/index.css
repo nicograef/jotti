@@ -371,7 +371,7 @@
 }
 
 [data-slot='drawer-footer'] {
-  animation: tippsperre 500ms !important;
+  animation: tippsperre var(--tippsperre-dauer, 500ms) !important;
 }
 
 /* Barrierefreiheit: reduzierte Bewegung nullt alle Animationen und Transitions

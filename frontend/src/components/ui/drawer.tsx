@@ -45,6 +45,29 @@ function DrawerOverlay({
   )
 }
 
+// Die Sperre des Fußes ist die Animation `tippsperre` (index.css). Ein Tipp, den sie
+// schluckt, landet auf dem Blatt und startet sie neu, sonst buchte der dritte oder vierte.
+function verlaengereTippsperre({
+  currentTarget,
+  clientX,
+  clientY,
+}: React.PointerEvent<HTMLElement>) {
+  const fuss = currentTarget.querySelector('[data-slot="drawer-footer"]')
+  if (fuss === null) return
+  const { left, right, top, bottom } = fuss.getBoundingClientRect()
+  if (clientX < left || clientX > right || clientY < top || clientY > bottom) {
+    return
+  }
+  for (const animation of fuss.getAnimations?.() ?? []) {
+    if (
+      animation instanceof CSSAnimation &&
+      animation.animationName === 'tippsperre'
+    ) {
+      animation.currentTime = 0
+    }
+  }
+}
+
 function DrawerContent({
   className,
   children,
@@ -52,6 +75,7 @@ function DrawerContent({
   onEscapeKeyDown,
   onInteractOutside,
   onOpenAutoFocus,
+  onPointerDown,
   ...props
 }: React.ComponentProps<typeof DrawerPrimitive.Content> & {
   // Laufender Submit: Escape und Backdrop-Tap schließen den Drawer nicht,
@@ -78,6 +102,10 @@ function DrawerContent({
             event.currentTarget.focus({ preventScroll: true })
           }
           onOpenAutoFocus?.(event)
+        }}
+        onPointerDown={(event) => {
+          verlaengereTippsperre(event)
+          onPointerDown?.(event)
         }}
         onEscapeKeyDown={(event) => {
           if (pendingRef.current) event.preventDefault()

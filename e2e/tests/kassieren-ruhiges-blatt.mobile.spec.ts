@@ -291,3 +291,76 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await expect(page.getByText('Zahlung erfolgreich.').first()).toBeVisible()
   })
 }
+
+test('Die Sperre im Zahlblatt endet nach 900 ms', async ({ page, request }) => {
+  const zugangsdaten = await resetAndSeed(request)
+  await anmelden(page, zugangsdaten.service)
+  await oeffneTisch(page, 'Tisch 13')
+  await bestellePosition(page, 'Bratwurst', 'Normal', 2)
+  await page.getByRole('tab', { name: 'Kassieren' }).click()
+  await page.getByRole('button', { name: /^Alles kassieren/ }).click()
+
+  // Die angehaltene Animation macht die Probe unabhängig von der Rechnerlast.
+  const getroffen = await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Kassieren' })
+    .evaluate((knopf: HTMLElement) => {
+      const sperre = knopf
+        .closest('[data-slot="drawer-footer"]')
+        ?.getAnimations()
+        .at(0)
+      sperre?.pause()
+      return [890, 910].map((ms) => {
+        if (sperre) sperre.currentTime = ms
+        return getComputedStyle(knopf).pointerEvents
+      })
+    })
+  expect(getroffen).toEqual(['none', 'auto'])
+})
+
+for (const { fall, stueck, oeffner } of [
+  { fall: '„Alles kassieren"', stueck: 0, oeffner: /^Alles kassieren/ },
+  { fall: 'einer Teilzahlung', stueck: 1, oeffner: /Kassieren.*3,50/ },
+]) {
+  test(`Fünf schnelle Tipps bei ${fall} buchen nichts`, async ({
+    page,
+    request,
+  }) => {
+    const zugangsdaten = await resetAndSeed(request)
+    await anmelden(page, zugangsdaten.service)
+    await oeffneTisch(page, 'Tisch 13')
+    await bestellePosition(page, 'Bratwurst', 'Normal', 2)
+    await page.setViewportSize({ width: 360, height: 640 })
+    await page.getByRole('tab', { name: 'Kassieren' }).click()
+    await tippeAufFestenPunkt(
+      page,
+      page.getByRole('button', { name: 'Produkt hinzufügen' }),
+      stueck,
+    )
+    let buchungen = 0
+    page.on('request', (anfrage) => {
+      if (anfrage.url().endsWith('/zahlung-kassieren')) buchungen++
+    })
+
+    const box = await page.getByRole('button', { name: oeffner }).boundingBox()
+    expect(box).not.toBeNull()
+    const { x, y, width, height } = box ?? { x: 0, y: 0, width: 0, height: 0 }
+    for (let tipp = 0; tipp < 5; tipp++) {
+      await page.mouse.click(x + width / 2, y + height / 2, { delay: 50 })
+      await page.evaluate(
+        () =>
+          new Promise((resolve) => {
+            setTimeout(resolve, 250)
+          }),
+      )
+    }
+    expect(buchungen).toBe(0)
+
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Kassieren' })
+      .click()
+    await expect(page.getByText('Zahlung erfolgreich.').first()).toBeVisible()
+    expect(buchungen).toBe(1)
+  })
+}

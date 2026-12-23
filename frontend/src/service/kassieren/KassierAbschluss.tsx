@@ -9,7 +9,7 @@ import type { VorgangsZustand } from '@/hooks/use-vorgang'
 import type { BackendError } from '@/lib/Backend'
 import { getActionErrorMessage } from '@/lib/errorMessages'
 import type { Produkt } from '@/lib/produktSchemas'
-import { formatEuro } from '@/lib/utils'
+import { cn, formatEuro } from '@/lib/utils'
 
 import { AbschlussContainer } from '../AbschlussContainer'
 import { AbschlussFehler } from '../AbschlussFehler'
@@ -437,9 +437,11 @@ export function KassierAbschluss(props: KassierAbschlussProps) {
         gesperrt={loading || gesperrt}
       />
       <DrawerFooter
-        className={
-          props.variant === 'sheet' ? BLATT_FUSS : 'mx-auto w-full max-w-sm'
-        }
+        className={cn(
+          // Hier geht es um Bargeld: Auch ein langsamer Doppeltipp bucht nicht.
+          '[--tippsperre-dauer:900ms]',
+          props.variant === 'sheet' ? BLATT_FUSS : 'mx-auto w-full max-w-sm',
+        )}
       >
         {props.variant === 'spalte' && props.spaltenFuss}
         <AbschlussFehler text={fehler} />
