@@ -105,6 +105,7 @@ Risiken:
 - fiskaly erlaubt fünf aktive TEST-TSS. Die TSS des Wizard-Laufs trägt keine Metadaten. Stirbt dort der Runner, ist die PIN verloren und ein Platz bis zu 14 Tage belegt; danach räumt fiskaly auf.
 - Echte TAR-Dateien von fiskaly hat noch niemand im Projekt gelesen. Aufbau nach `BSI-TR-03153-1.pdf` Kap. 5.2, gegen den ersten Lauf prüfen.
 - Gemeinsame Engstellen mit `plan-windows-einzeldatei`: `.github/workflows/ci.yml`, `release.yml`, `Makefile`, `scripts/lib.sh`, `scripts/areas`, `e2e/package.json`, `windows/einzeldatei/go.mod`. Je Welle gehört jede Datei einer Spur.
+- Mit `plan-ui-ux` Phase 2 teilt sich der Live-Lauf `tse_live_suite_integration_test.go`: Sie ändert den Aufruf von `KasseAbschliessen()`. Wer später landet, passt ihn an.
 
 ## Phase 1: Prüfer kennt Feldlängen und läuft als Befehl
 

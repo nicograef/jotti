@@ -64,20 +64,17 @@ Entschieden:
 - **Kein Löschen beim Abmelden.** Der gespeicherte Vorgang trägt die Benutzer-ID und verfällt nach 12 Stunden. Ein anderer Helfer sieht ihn nie.
 - **Der Code in der Adresse steht im Fragment.** `/set-password#benutzer=…&code=…` erreicht keinen Server und kein Log.
 
-Offen, die Empfehlung gilt bis zu Nicos Einspruch:
-
-1. **Sterne an Tischen (Phase 9).** Empfehlung: entfernen. Alle aktiven Tische stehen in einem Raster, eigene offene zuerst.
-   Bei Einspruch bleiben Sterne und „Alle Tische"; Phase 9 zeigt dann nur eigene offene Tische von selbst an.
-2. **Kommentar an Tisch-Zahlungen (Phase 10).** Empfehlung: Feld entfernen. Das Event-Feld bleibt optional, alte Kommentare bleiben in der Historie sichtbar.
-   Im Direktverkauf bleibt das Feld, weil der Abholbon den Kommentar druckt.
-3. **Dauer einer Anmeldung (Phase 4).** Empfehlung: 24 statt 12 Stunden. Ein verlorenes Handy sperrt weiter der Passwort-Reset.
-4. **`GetEigeneUebersicht` im Barrierestatus.** Empfehlung: Nullen hinnehmen. Phase 8 erklärt den Zustand auf dem Bildschirm und streicht den Backlog-Punkt.
+- **Keine Sterne mehr (Phase 9).** Alle aktiven Tische stehen in einem Raster, eigene offene zuerst.
+- **Kommentar an Tisch-Zahlungen (Phase 10).** Das Feld bleibt, eingeklappt hinter der Schaltfläche „Kommentar". Im Direktverkauf ist es offen, weil der Abholbon den Kommentar druckt.
+- **Eine Anmeldung hält 24 statt 12 Stunden (Phase 4).** Ein verlorenes Handy sperrt weiter der Passwort-Reset.
+- **`GetEigeneUebersicht` im Barrierestatus zeigt Nullen.** Phase 8 erklärt den Zustand auf dem Bildschirm und streicht den Backlog-Punkt.
 
 Risiken:
 
 - Specs wählen über sichtbaren Text. Parallele Arbeit an `e2e/support/servicekraft.ts` kollidiert mit `plan-qa-automatisierung` Phase 9.
   Phase 11 entfernt `zeigeAlleAn()`; wer später landet, passt die andere Spec an.
-- `plan-qa-automatisierung` Phase 7 klickt durch den TSE-Assistenten. Phase 15 behält dessen Beschriftungen.
+- `plan-qa-automatisierung` Phase 7 klickt durch den TSE-Assistenten und eröffnet danach die Kasse. Phase 15 behält die Beschriftungen des Assistenten, Phase 17 benennt „Kassensitzung eröffnen" um.
+  Wer später landet, passt `e2e/live/tse-einrichtung.spec.ts` an und lässt `make test-tse-wizard` laufen.
 - `docs/leitfaden/installation.md` und `veranstaltungstag.md` ändert auch `plan-windows-einzeldatei` Phase 13. Sie läuft nach v0.20.0 und damit danach.
 
 ## Phase 1: Abschluss nur mit Zählung
@@ -406,7 +403,7 @@ Das Blatt zeigt von oben nach unten:
 
 - `drawerUtils.ts — scheinVorschlaege(betragCents)` (neu) rundet auf das nächste Vielfache von 10, 20, 50 und 100 € über dem Betrag.
   Doppelte entfallen, die kleinsten drei bleiben: 8,00 → 10, 20, 50; 15,00 → 20, 50, 100; 53,50 → 60, 100. Mit Trinkgeld zählt der Zielbetrag.
-- Das Kommentarfeld entfällt bei Tisch-Zahlung und Pfandauszahlung am Tisch; die Anfrage trägt einen leeren Kommentar. Im Direktverkauf bleibt es.
+- Bei Tisch-Zahlung und Pfandauszahlung am Tisch steht das Kommentarfeld hinter der Schaltfläche „Kommentar". Ein Tipp öffnet es; ohne Tipp ist der Kommentar leer. Im Direktverkauf ist es offen.
 - Der Knopf heißt weiter „Kassieren". `bestaetigeZahlung()` in den Specs hängt daran.
 - `tischservice-lange-bestellung.mobile.spec.ts` öffnet das Trinkgeld über die neue Schaltfläche und prüft, dass „Zu kassieren" und der Knopf im Bild bleiben.
 
@@ -415,7 +412,7 @@ Das Blatt zeigt von oben nach unten:
 - [ ] Vorschläge stimmen für 8,00, 15,00, 10,00 und 53,50 €: `pnpm --dir frontend exec vitest run src/service/drawerUtils.test.ts --reporter=verbose | grep '✓.*schlägt runde Beträge über der Summe vor'`
 - [ ] Ein Tipp auf einen Schein zeigt das Rückgeld ohne Tastatur: `pnpm --dir frontend exec vitest run src/service/kassieren/ScheinChips.test.tsx`
 - [ ] Trinkgeld ist zu, bis jemand es öffnet, und ändert dann das Rückgeld: `pnpm --dir frontend exec vitest run src/service/table/ZahlungAbschluss.test.tsx --reporter=verbose | grep '✓.*öffnet Trinkgeld erst auf Tipp'`
-- [ ] Die Tisch-Zahlung hat kein Kommentarfeld, der Direktverkauf schon: `pnpm --dir frontend exec vitest run src/service/table/ZahlungAbschluss.test.tsx --reporter=verbose | grep '✓.*bietet am Tisch kein Kommentarfeld an'`
+- [ ] Die Tisch-Zahlung zeigt das Kommentarfeld erst auf Tipp, der Direktverkauf sofort: `pnpm --dir frontend exec vitest run src/service/table/ZahlungAbschluss.test.tsx --reporter=verbose | grep '✓.*öffnet den Kommentar am Tisch erst auf Tipp'`
 - [ ] Betrag und Knopf bleiben am Handy sichtbar: `grep -q 'Zu kassieren' e2e/tests/tischservice-lange-bestellung.mobile.spec.ts && E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test tischservice-lange-bestellung tischservice-teilzahlung direktverkauf-storno pfandrueckgabe`
 
 ## Phase 11: Alles kassieren mit einem Tipp

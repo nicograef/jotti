@@ -69,11 +69,12 @@ Offen, die Empfehlung gilt bis zu Nicos Einspruch:
 3. **demo.jotti.rocks.** Empfehlung: nicht verlinken. Der Server ist laut `docs/jotti-rocks-infra.md` die Testumgebung des Autors.
 4. **Ausrollen.** `make rocks-up` läuft auf dem Server und gehört Nico oder der Sitzung mit Zugang. Empfehlung:
    - nach Phase 2, damit die falschen Aussagen verschwinden;
+   - direkt nach v0.20.0, damit der Leitfaden zu dieser Version passt;
    - nicht mehr, sobald `plan-windows-einzeldatei` Phase 13 auf `main` steht. Leitfaden und Startseite beschreiben dann `jotti.exe`, die es noch nicht zu laden gibt;
    - wieder direkt nach dem Tag v1.0.0. `plan-release-v1.0.0` Phase 3 braucht dafür einen Schritt und dieses Kriterium:
      `curl -fsS https://jotti.rocks/ | grep -q 'releases/latest/download/jotti.exe'`
 
-Nur Nico kann den Eintrag „Website ‚Für Vereine'" im Register `.crm/` auf „jotti starten" ändern; `docs/feldfeedback.md` entsteht daraus.
+Der Eintrag „Website ‚Für Vereine'" heißt danach „jotti starten": Die Phase ändert ihn im Register `.crm/`, `make crm` schreibt `docs/feldfeedback.md` neu.
 
 Risiken:
 
@@ -238,7 +239,7 @@ Leitfaden, nach `docs/leitfaden/bilder/`. Admin-Bilder als Aufnahme des Inhaltsb
   - `betriebsarten.md`: `modus-wechseln.png`
   - `umzug.md`: je Schritt ein Bild aus dem Umzugslauf der VM, abgelegt als `umzug-1.png` und folgende
   - Die Bilder der VM liefern `make windows-vm-test EXE=<Pfad>` und derselbe Aufruf mit `UMZUG=v0.20.0`; sie kommen unter diesen Namen nach `docs/leitfaden/bilder/`.
-    Die Datei stammt aus dem Probelauf von `release.yml`.
+    Die Datei stammt aus dem Probelauf von `release.yml`, Artefakt `jotti-exe-release`.
   - `plan-windows-einzeldatei` Phase 17 legt die Bilder nach `dist/windows-vm/`. Fehlt dort das Bild eines Umzugsschritts, ergänzt diese Phase `scripts/windows-vm.sh`.
 - **Hinweiskästen.** Die Zitate mit Emoji werden GitHub-Hinweise: ⚠️ `[!WARNING]`, ⛔ `[!CAUTION]`, 💡 `[!TIP]`, alle übrigen `[!NOTE]`.
   `remarkDocLinks()` macht daraus Starlights `caution`, `danger`, `tip` und `note` (Knoten `containerDirective`). Ein unbekannter Typ bricht den Bau ab.

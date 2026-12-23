@@ -16,7 +16,7 @@ Bis zur Schwelle von 120 MB bleiben knapp 7 MB.
 
 Phasennummern sind feste Kennungen, keine Reihenfolge. Es gilt `Depends on`:
 
-15, 7, 9 und 18 parallel → 8 → 10 → 11 → 12 → 16 → 17 → v0.20.0 → 14 → 13
+15, 7, 9 und 18 parallel → 8 → 10 → 11 → 12 → 16 → 17 → 14 → 13. v0.20.0 erscheint nach Etappe 1 der Roadmap, spätestens vor 14.
 
 9 und 18 kommen auch den Docker-Vereinen zugute und stecken in v0.20.0.
 
@@ -121,8 +121,8 @@ Entschieden:
 
 Offen, die Empfehlung gilt bis zu Nicos Einspruch:
 
-1. **Laufzeit-DLLs von Microsoft.** Weitergeben darf sie nur, wer Visual Studio lizenziert nutzt; die kostenlose Community-Ausgabe genügt.
-   Empfehlung: Nico liest den Abschnitt „Distributable Code" einmal und stimmt zu. Updates der DLLs liefert dann jotti, nicht Windows Update.
+1. **Laufzeit-DLLs von Microsoft.** Entschieden: Sie liegen in `jotti.exe`. Weitergeben darf sie nur, wer Visual Studio lizenziert nutzt; die kostenlose Community-Ausgabe genügt.
+   Nico nimmt ihre Lizenz vor v1.0.0 an. Updates der DLLs liefert jotti, nicht Windows Update.
 2. **Doppeldruck.** `GetOffeneDruckauftraege` sperrt nicht. Läuft nach dem Umstieg noch `jotti-relay.exe`, druckt jeder Bon doppelt.
    Die Konsole warnt; Leitfaden und Übernahme sagen es ausdrücklich.
 3. **Übernahme.** Windows-Runner fahren keine Linux-Container.
@@ -383,7 +383,7 @@ Prüfung:
 ### Context
 
 - `windows/starter/core — ShouldBackup()`, `DumpsToDelete()`, `IsDowngrade()`, `IsNewerVersion()`.
-- `windows/starter/host/update.go — NotifyIfUpdateAvailable()` — Text nennt das ZIP.
+- `windows/starter/host/update.go — NotifyIfUpdateAvailable()` — der Text kommt aus `core.UpdateHinweis()` (`plan-release-v1.0.0` Phase 1): für 0.x das ZIP, ab 1.0 der Umzug.
 - `windows/einzeldatei/internal/service`, `internal/postgres — Cluster` aus Phase 10.
 
 ### What to build
@@ -414,6 +414,7 @@ Prüfung:
   Das ersetzt den Abschnitt „Daten nach dem Fest sichern" der Kurzanleitung.
 - Menü `4` Entfernen löscht Dienst, Firewall-Regel und Programmordner, nie das Datenverzeichnis, und sagt das ausdrücklich.
 - Der Update-Hinweis erscheint nach dem Start, nennt `jotti.exe` und den Link zur Datei; aktualisiert wird nie selbst.
+  `NotifyIfUpdateAvailable()` bekommt den Text vom Aufrufer. Der Starter behält `core.UpdateHinweis()`; die Funktion entfällt mit ihm in Phase 14.
 - `einzeldatei-build` baut zusätzlich `VERSION=v0.0.2-ci` und `v0.0.3-ci` mit einer absichtlich scheiternden Migration, nur für den Test.
   `scripts/einzeldatei-smoke.sh betrieb <alt.exe> <neu.exe> <kaputt.exe>` prüft auf dem Runner:
   - Installation der alten Version und eine Buchung.
@@ -471,7 +472,7 @@ Prüfung:
 - `windows/einzeldatei/internal/uebernahme/uebernahme_integration_test.go` (`//go:build integration`), Test `TestUebernahme_DemoSzenario`:
   - spielt `seed.Run()` in die Datenbank `jotti` ein, dumpt per `docker exec`, spielt nach `jotti_ziel` ein;
   - erwartet einen leeren Abgleich und dieselbe Seriennummer.
-- Neuer CI-Job `uebernahme-quelle` (ubuntu) ruft `scripts/uebernahme-quelle.sh <Version>` auf, als Matrix für v0.19.1 und die neueste 0.x-Version.
+- Neuer CI-Job `uebernahme-quelle` (ubuntu) ruft `scripts/uebernahme-quelle.sh <Version>` auf, als Matrix für v0.19.1 und die neueste 0.x-Version. Solange v0.20.0 fehlt, läuft nur v0.19.1.
   Das Skript lädt das ZIP der Version, startet dessen Compose-Datei mit den veröffentlichten Images, spielt den Seed ein und exportiert Dump, Kennzahlen, `install.json`, Caddy-Daten und `.env` als Artefakt.
 - `scripts/einzeldatei-smoke.sh uebernahme <exe> <ordner>` legt sie auf dem Windows-Runner ab, setzt die Marke `uebernahme` und startet den Dienst.
   Der Modus prüft Abgleich, Seriennummer und eine neue Buchung.
@@ -498,7 +499,8 @@ Prüfung:
 
 ### What to build
 
-- Job `einzeldatei` (ubuntu) baut `jotti.exe` mit pnpm und Node, auch im Probelauf, und lädt sie als Artefakt hoch.
+- Job `einzeldatei` (ubuntu) baut `jotti.exe` mit pnpm und Node, auch im Probelauf, und lädt sie als Artefakt `jotti-exe-release` hoch.
+  Der Name `jotti-exe` ist vergeben: `release.yml` ruft `ci.yml` auf, und dort liegt unter ihm die Datei mit `v0.0.1-ci`.
 - Job `einzeldatei-pruefen` (windows-2025) lässt `messung`, `dienst` und `betrieb` gegen genau diese Datei laufen.
   Er listet entpackte EXE und DLL ohne gültige Signatur in der Job-Summary; Smart App Control kann auch sie sperren.
 - Erst danach hängt der Job `release` `jotti.exe`, `jotti-relay.exe` und je eine `.sha256` an.
@@ -512,9 +514,9 @@ Prüfung:
 
 ## Phase 17: Playwright gegen die Datei und Windows 11 in der VM
 
-**Depends on**: 11, 12, `plan-qa-automatisierung` Phase 1 (Befehl `dsfinvk-pruefen`)
+**Depends on**: 11, 12, `plan-qa-automatisierung` Phase 1 (Befehl `dsfinvk-pruefen`), `plan-ui-ux` Phase 17 (die Spec folgt den fertigen Dialogen)
 
-**Files**: `e2e/einzeldatei/`, `e2e/playwright.config.ts`, `e2e/package.json`, `scripts/windows-vm.sh`, `Makefile`, `.github/workflows/ci.yml`
+**Files**: `e2e/einzeldatei/`, `e2e/playwright.einzeldatei.config.ts` (neu), `e2e/tsconfig.json`, `e2e/package.json`, `scripts/windows-vm.sh`, `Makefile`, `.github/workflows/ci.yml`
 
 ### Context
 
@@ -524,11 +526,12 @@ Prüfung:
 
 ### What to build
 
-- Eigenes Playwright-Projekt `einzeldatei` mit `ignoreHTTPSErrors`, das nur `e2e/einzeldatei/` ausführt und ohne Test-API auskommt.
+- Eigene Konfiguration `e2e/playwright.einzeldatei.config.ts` (neu) mit `testDir: './einzeldatei'` und `ignoreHTTPSErrors`, ohne Test-API.
+  Ein Projekt in `playwright.config.ts` liefe bei `make test-e2e` und im CI-Job `e2e` mit; dort fehlt der Einrichtungslink.
   Eine Spec geht den Weg eines Vereins:
   - Einrichtungslink öffnen, Passwort setzen, Vereinsdaten eintragen, Produkt, Tisch und Helfer anlegen, Kasse öffnen;
   - als Helfer in Handygröße bestellen, geteilt kassieren und stornieren;
-  - als Admin die Kasse abschließen und den DSFinV-K-Export laden, den `jotti dsfinvk-pruefen` ohne Befund liest.
+  - als Admin die Kasse abschließen und den DSFinV-K-Export laden. `go run . dsfinvk-pruefen -ohne-tse <Datei>` aus `backend/` meldet nichts; die Testkasse hat keine TSE.
 - Ein eigener Job `einzeldatei-e2e` lädt dieselbe `jotti.exe` auf einen frischen Runner, richtet sie mit `scripts/einzeldatei-smoke.sh einrichten <exe>` ein und führt die Spec aus.
   Nach `dienst` ginge das nicht: Dort ist das Admin-Passwort gesetzt und eine Kassensitzung offen.
   Der Job läuft als Matrix auf `windows-2025` und `windows-11-arm`, ohne Zeitschwellen. `einrichten` ist neu und endet, sobald `/api/health` antwortet und die Status-Seite den Code zeigt.
@@ -543,7 +546,8 @@ Prüfung:
 - Die UAC-Abfrage bestätigt das Skript selbst, über die Tastatur von QEMU: `sendkey alt-j` am Monitor `/run/shm/monitor.sock` im Container. `screendump` am selben Monitor liefert die Bilder.
   `dockurr/windows` richtet Windows mit abgeschalteter UAC ein. Das Skript setzt `EnableLUA` auf 1 und startet die VM neu, bevor es etwas prüft.
 - Über SSH ist kein Benutzer angemeldet, und `jotti.exe` bricht dort ab. Das Skript startet sie als geplante Aufgabe in der Desktop-Sitzung.
-- `make windows-vm-test EXE=<Pfad> UMZUG=<Version>` richtet vorher Docker Desktop und das ZIP der Version ein, bucht einen Verkauf und prüft die Übernahme.
+- `make windows-vm-test EXE=<Pfad> UMZUG=<Version>` richtet vorher Docker Desktop und das ZIP der Version ein, bucht einen Verkauf, schließt die Kasse ab und prüft die Übernahme.
+  Ab v0.20.0 verlangt `/admin/kasse-abschliessen` auch `sollBestandCents`; v0.19.1 weist das Feld ab.
   Es läuft zweimal: einmal mit laufendem Stack, einmal nach `jotti-stop.cmd`. Dafür braucht die VM verschachtelte Virtualisierung.
 - Die VM nutzt die 90-Tage-Testversion `11e` auf Deutsch, nicht das voreingestellte Windows 11 Pro. Sie lauscht nur auf `127.0.0.1`.
 - `dockurr/windows` (MIT) ist als Entwicklungswerkzeug freigegeben; das Image ist per Digest gepinnt.
@@ -553,7 +557,7 @@ Prüfung:
 - [ ] Suite und Skripte bestehen ihre Gates: `make check-e2e check-scripts check-ci`
 - [ ] Die Spec besteht auf beiden Runnern, `id` wie bei „Runner grün": `gh run view "$id" --json jobs -q '.jobs[] | select(.name | startswith("einzeldatei-e2e")) | .conclusion' | grep -cx success | grep -x 2`
 - [ ] Der volle Weg läuft auf Windows 11 ohne Visual-C++-Laufzeit: `make windows-vm-test EXE=windows/einzeldatei/jotti.exe`
-- [ ] Die Übernahme aus der neuesten 0.x-Version läuft auf Windows 11: `make windows-vm-test EXE=windows/einzeldatei/jotti.exe UMZUG=v0.19.1`
+- [ ] Die Übernahme aus der neuesten 0.x-Version läuft auf Windows 11: `make windows-vm-test EXE=windows/einzeldatei/jotti.exe UMZUG="$(gh release view --json tagName -q .tagName)"`
 
 ## Phase 14: Docker-ZIP entfernen
 
