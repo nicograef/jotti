@@ -1,6 +1,6 @@
 # Nutzungsbedingungen — jotti
 
-**Stand: 4. November 2026**
+**Stand: 23. Dezember 2026**
 
 Diese Nutzungsbedingungen regeln die kostenlose Nutzung der Software „jotti" durch Organisationen ohne Gewinnerzielungsabsicht (§ 2). Die Nutzungsvereinbarung kommt durch eine einzige E-Mail an den Autor zustande.
 
@@ -10,9 +10,9 @@ Diese Nutzungsbedingungen regeln die kostenlose Nutzung der Software „jotti" d
 
 ## § 1 Gegenstand
 
-(1) Der Autor stellt der Organisation die Software „jotti" — Quellcode, Dokumentation und Konfigurationsdateien, wie unter https://github.com/nicograef/jotti veröffentlicht — unentgeltlich zur Verfügung.
+(1) Der Autor stellt der Organisation die Software „jotti" — Quellcode, ausführbare Programme, Container-Images, Dokumentation und Konfigurationsdateien, wie unter https://github.com/nicograef/jotti veröffentlicht — unentgeltlich zur Verfügung.
 
-(2) Die Software ist ein persönliches Projekt des Autors. Er stellt ausschließlich Quellcode bereit: kein SaaS, keine gehostete Lösung, kein Auftrags-, Dienst- oder Werkvertragsverhältnis.
+(2) Die Software ist ein persönliches Projekt des Autors. Er stellt ausschließlich Software zum Selbstbetrieb bereit: kein SaaS, keine gehostete Lösung, kein Auftrags-, Dienst- oder Werkvertragsverhältnis.
 
 ---
 
@@ -102,7 +102,7 @@ Hallo Herr Gräf,
 
 wir sind [vollständiger Name, Rechtsform und Sitz der Organisation —
 z. B. TSV Musterhausen e.V., Musterhausen] und akzeptieren die
-Nutzungsbedingungen für jotti in der Fassung vom 4. November 2026
+Nutzungsbedingungen für jotti in der Fassung vom 23. Dezember 2026
 (https://github.com/nicograef/jotti/blob/main/TERMS.md).
 
 Ansprechperson: [Vorname Nachname, E-Mail-Adresse]

@@ -128,12 +128,12 @@ license agreement in text form (Textform, § 126b BGB).
    (KassenSichV), Abgabenordnung (§ 146a AO), GoBD, DSFinV-K, or any
    TSE (Technische Sicherheitseinrichtung) requirements.
 
-   The Author provides source code only. The Author does not operate a
-   SaaS product, does not distribute compiled software, does not provide
-   a turnkey solution, and does not guarantee regulatory compliance of any
-   kind. Any organization deploying the Software is solely and exclusively
-   responsible for ensuring compliance with all applicable laws and
-   regulations.
+   The Author provides the Software for self-hosting only, as source code,
+   compiled programs and container images. The Author does not operate a
+   SaaS product, does not provide a turnkey solution, and does not
+   guarantee regulatory compliance of any kind. Any organization deploying
+   the Software is solely and exclusively responsible for ensuring
+   compliance with all applicable laws and regulations.
 
 8. LIMITATION OF LIABILITY
 

@@ -77,7 +77,7 @@ export function buildAnfrageMail(felder: AnfrageFelder): AnfrageMail {
   const zeilen = [
     'Hallo Herr Gräf,',
     '',
-    `wir sind ${verein} und akzeptieren die Nutzungsbedingungen für jotti in der Fassung vom 4. November 2026 (${termsUrl}).`,
+    `wir sind ${verein} und akzeptieren die Nutzungsbedingungen für jotti in der Fassung vom 23. Dezember 2026 (${termsUrl}).`,
     '',
     `Rechtsform: ${felder.art.trim()}`,
     `Sitz: ${felder.sitz.trim()}`,
