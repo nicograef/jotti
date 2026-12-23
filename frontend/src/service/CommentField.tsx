@@ -75,6 +75,7 @@ interface KommentarFieldProps {
   value?: string
   required?: boolean
   invalid?: boolean
+  autoFocus?: boolean
 }
 
 export function KommentarField({
@@ -82,6 +83,7 @@ export function KommentarField({
   value,
   required = false,
   invalid = false,
+  autoFocus = false,
 }: KommentarFieldProps) {
   const [touched, setTouched] = useState(false)
   const letzterWert = useRef('')
@@ -94,6 +96,7 @@ export function KommentarField({
           required ? 'Kommentar (erforderlich)' : 'Kommentar (optional)'
         }
         rows={3}
+        autoFocus={autoFocus}
         value={value}
         onChange={(e) => {
           setTouched(true)
