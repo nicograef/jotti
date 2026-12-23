@@ -157,12 +157,12 @@ Risiken:
 
 ### Acceptance criteria
 
-- [ ] Nach einer Einlage zwischen zwei Versuchen gelingt der Abschluss mit neuer Zählung; Soll nach Differenzen gleicht dem Ist: `TEST_PG_CONTAINER=jotti-pg-uiux TEST_PG_PORT=5462 TEST_PKG='./api/kasse/kassenfuehrung/application/' TEST_RUN='^TestKasseAbschliessen_NeueZaehlungNachGeldbewegung$' make check-integration | grep -- '--- PASS: TestKasseAbschliessen_NeueZaehlungNachGeldbewegung '`
-- [ ] Alle Fälle der Entscheidung stehen in einer Tabelle: verlorene Antwort, korrigierte Zählung, Tischzahlung dazwischen, veralteter Soll: `cd backend && go test -count=1 -run '^TestKasseAbschliessen_Neuzaehlung$' -v ./api/kasse/kassenfuehrung/application/ | grep -- '--- PASS: TestKasseAbschliessen_Neuzaehlung '`
-- [ ] Der Tagesbericht summiert zwei Differenzen: `TEST_PG_CONTAINER=jotti-pg-uiux TEST_PG_PORT=5462 TEST_PKG='./repository/reporting_repo/' TEST_RUN='^TestGetReporting_DifferenzAusMehrerenKassenstuerzen$' make check-integration | grep -- '--- PASS: TestGetReporting_DifferenzAusMehrerenKassenstuerzen '`
-- [ ] Die Oberfläche fordert zur Neuzählung auf und leert das Feld: `pnpm --dir frontend exec vitest run src/admin/kasse/KassensitzungPage.test.tsx --reporter=verbose | grep '✓.*verlangt nach einer Zwischenbuchung eine neue Zählung'`
-- [ ] Gescheiterte Signaturen stehen getrennt in der Meldung: `pnpm --dir frontend exec vitest run src/admin/kasse/KassensitzungPage.test.tsx --reporter=verbose | grep '✓.*nennt abgelehnte Vorgänge getrennt vom Nachsignieren'`
-- [ ] Generierter Code und Event-Verträge sind unverändert gültig: `grep -q 'differenz-soll-ist-gebucht:v1' backend/sqlc/queries/reporting.sql && make check-backend`
+- [x] Nach einer Einlage zwischen zwei Versuchen gelingt der Abschluss mit neuer Zählung; Soll nach Differenzen gleicht dem Ist: `TEST_PG_CONTAINER=jotti-pg-uiux TEST_PG_PORT=5462 TEST_PKG='./api/kasse/kassenfuehrung/application/' TEST_RUN='^TestKasseAbschliessen_NeueZaehlungNachGeldbewegung$' make check-integration | grep -- '--- PASS: TestKasseAbschliessen_NeueZaehlungNachGeldbewegung '`
+- [x] Alle Fälle der Entscheidung stehen in einer Tabelle: verlorene Antwort, korrigierte Zählung, Tischzahlung dazwischen, veralteter Soll: `cd backend && go test -count=1 -run '^TestKasseAbschliessen_Neuzaehlung$' -v ./api/kasse/kassenfuehrung/application/ | grep -- '--- PASS: TestKasseAbschliessen_Neuzaehlung '`
+- [x] Der Tagesbericht summiert zwei Differenzen: `TEST_PG_CONTAINER=jotti-pg-uiux TEST_PG_PORT=5462 TEST_PKG='./repository/reporting_repo/' TEST_RUN='^TestGetReporting_DifferenzAusMehrerenKassenstuerzen$' make check-integration | grep -- '--- PASS: TestGetReporting_DifferenzAusMehrerenKassenstuerzen '`
+- [x] Die Oberfläche fordert zur Neuzählung auf und leert das Feld: `pnpm --dir frontend exec vitest run src/admin/kasse/KassensitzungPage.test.tsx --reporter=verbose | grep '✓.*verlangt nach einer Zwischenbuchung eine neue Zählung'`
+- [x] Gescheiterte Signaturen stehen getrennt in der Meldung: `pnpm --dir frontend exec vitest run src/admin/kasse/KassensitzungPage.test.tsx --reporter=verbose | grep '✓.*nennt abgelehnte Vorgänge getrennt vom Nachsignieren'`
+- [x] Generierter Code und Event-Verträge sind unverändert gültig: `grep -q 'differenz-soll-ist-gebucht:v1' backend/sqlc/queries/reporting.sql && make check-backend`
 
 ## Phase 3: Neue Helfer, Tische und Varianten sind aktiv
 
