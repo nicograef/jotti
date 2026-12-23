@@ -284,10 +284,10 @@ Risiken:
 
 ### Acceptance criteria
 
-- [ ] Korb und Reiter überstehen eine gescheiterte Aktualisierung: `pnpm --dir frontend exec vitest run src/service/table/TablePage.test.tsx --reporter=verbose | grep '✓.*behält Korb und Reiter, wenn eine Aktualisierung scheitert'`
-- [ ] Offline endet das Laden mit Fehler statt Platzhaltern: `pnpm --dir frontend exec vitest run src/lib/queryClient.test.ts --reporter=verbose | grep '✓.*meldet offline einen Fehler statt zu warten'`
-- [ ] Ein Tipp lädt alle gescheiterten Abfragen: `pnpm --dir frontend exec vitest run src/service/VerbindungsBanner.test.tsx --reporter=verbose | grep '✓.*lädt mit einem Tipp alles neu'`
-- [ ] Der Fall steht am echten Stack: `E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test verbindungsabbruch -g 'gescheiterte Aktualisierung'`
+- [x] Korb und Reiter überstehen eine gescheiterte Aktualisierung: `pnpm --dir frontend exec vitest run src/service/table/TablePage.test.tsx --reporter=verbose | grep '✓.*behält Korb und Reiter, wenn eine Aktualisierung scheitert'`
+- [x] Offline endet das Laden mit Fehler statt Platzhaltern: `pnpm --dir frontend exec vitest run src/lib/queryClient.test.ts --reporter=verbose | grep '✓.*meldet offline einen Fehler statt zu warten'`
+- [x] Ein Tipp lädt alle gescheiterten Abfragen: `pnpm --dir frontend exec vitest run src/service/VerbindungsBanner.test.tsx --reporter=verbose | grep '✓.*lädt mit einem Tipp alles neu'`
+- [x] Der Fall steht am echten Stack: `E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test verbindungsabbruch -g 'gescheiterte Aktualisierung'`
 
 ## Phase 7: Ein angefangener Vorgang überlebt
 
