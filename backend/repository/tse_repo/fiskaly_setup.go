@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/nicograef/jotti/backend/domain/tse"
@@ -183,9 +184,15 @@ func (c *FiskalyTSESetupClient) RetrieveTSSStammdaten(ctx context.Context, tssID
 	return tse.NewStammdaten(resp.TSSSerialNumber, resp.SignatureAlgorithm, resp.PublicKey, resp.Certificate, resp.SignatureTimestampFormat), nil
 }
 
+// personalisierungTimeout bounds one attempt of PersonalisiereTSS. fiskaly starts a SMAERS process there
+// and demands at least 30 s.
+const personalisierungTimeout = 60 * time.Second
+
 // PersonalisiereTSS moves the TSS from CREATED to UNINITIALIZED.
 func (c *FiskalyTSESetupClient) PersonalisiereTSS(ctx context.Context, tssID string) error {
-	return c.patchTSSState(ctx, tssID, tse.TSSUninitialized)
+	geduldig := *c.httpClient
+	geduldig.Timeout = personalisierungTimeout
+	return c.patchTSSStateUeber(ctx, &geduldig, tssID, tse.TSSUninitialized)
 }
 
 // InitialisiereTSS moves the TSS to INITIALIZED, ready to sign.
@@ -195,12 +202,16 @@ func (c *FiskalyTSESetupClient) InitialisiereTSS(ctx context.Context, tssID stri
 }
 
 func (c *FiskalyTSESetupClient) patchTSSState(ctx context.Context, tssID string, state tse.TSSZustand) error {
+	return c.patchTSSStateUeber(ctx, c.httpClient, tssID, state)
+}
+
+func (c *FiskalyTSESetupClient) patchTSSStateUeber(ctx context.Context, httpClient *http.Client, tssID string, state tse.TSSZustand) error {
 	tssID = strings.TrimSpace(tssID)
 	if tssID == "" {
 		return fmt.Errorf("tss id is required")
 	}
 	path := fmt.Sprintf("/api/v2/tss/%s", url.PathEscape(tssID))
-	if err := c.doJSONRequest(ctx, http.MethodPatch, path, nil, tssStateRequest{State: string(state)}, mitAuth, nil); err != nil {
+	if err := c.doJSONRequestUeber(ctx, httpClient, http.MethodPatch, path, nil, tssStateRequest{State: string(state)}, mitAuth, nil); err != nil {
 		return mapSetupError(err)
 	}
 	return nil

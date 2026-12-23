@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -204,6 +206,70 @@ func TestFiskalySetupClient_Lebenszyklus(t *testing.T) {
 	assertCall(http.MethodPatch, "/tss/"+erstellt.ID+"/admin", map[string]any{"admin_puk": "puk-xyz", "new_admin_pin": "1234567890"})
 	assertCall(http.MethodPost, "/tss/"+erstellt.ID+"/admin/auth", map[string]any{"admin_pin": "1234567890"})
 	assertCall(http.MethodPut, "/tss/"+erstellt.ID+"/client/client-uuid", map[string]any{"serial_number": "kasse-serial"})
+}
+
+// fristTransport records how long each request may take, per method, path and target state.
+type fristTransport struct {
+	fristen map[string]time.Duration
+}
+
+func (f *fristTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		return nil, err
+	}
+	var zustand struct {
+		State string `json:"state"`
+	}
+	_ = json.Unmarshal(body, &zustand)
+	if deadline, ok := r.Context().Deadline(); ok {
+		f.fristen[strings.TrimSpace(r.Method+" "+r.URL.Path+" "+zustand.State)] = time.Until(deadline).Round(time.Second)
+	}
+	return &http.Response{StatusCode: http.StatusOK, Header: http.Header{}, Request: r, Body: io.NopCloser(strings.NewReader(
+		`{"_id":"tss-1","access_token":"token-1","access_token_expires_in":3600,"admin_puk":"puk-1"}`))}, nil
+}
+
+// TestFiskalySetupClient_FristReichtFuerPersonalisierung uses the production client (nil), since the
+// setup handler builds it that way. fiskaly demands at least 30 s for the step to UNINITIALIZED only.
+func TestFiskalySetupClient_FristReichtFuerPersonalisierung(t *testing.T) {
+	client, err := NewFiskalyTSESetupClient("https://fiskaly.invalid", tse.SetupCredentials{ApiKey: "key", ApiSecret: "secret"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	transport := &fristTransport{fristen: map[string]time.Duration{}}
+	client.httpClient.Transport = transport
+
+	ctx := t.Context()
+	_, createErr := client.CreateTSS(ctx)
+	if err := errors.Join(
+		createErr,
+		client.PersonalisiereTSS(ctx, "tss-1"),
+		client.SetAdminPIN(ctx, "tss-1", "puk-1", "1234567890"),
+		client.AuthentifiziereAdmin(ctx, "tss-1", "1234567890"),
+		client.InitialisiereTSS(ctx, "tss-1"),
+		client.RegistriereClient(ctx, "tss-1", "client-1", "kasse-1"),
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	for anfrage, frist := range transport.fristen {
+		if strings.HasPrefix(anfrage, "PUT /api/v2/tss/") && !strings.Contains(anfrage, "/client/") {
+			delete(transport.fristen, anfrage) // the path holds a random UUID
+			transport.fristen["PUT TSS"] = frist
+		}
+	}
+	want := map[string]time.Duration{
+		"POST /api/v2/auth":                     10 * time.Second,
+		"PUT TSS":                               10 * time.Second,
+		"PATCH /api/v2/tss/tss-1 UNINITIALIZED": 60 * time.Second,
+		"PATCH /api/v2/tss/tss-1/admin":         10 * time.Second,
+		"POST /api/v2/tss/tss-1/admin/auth":     10 * time.Second,
+		"PATCH /api/v2/tss/tss-1 INITIALIZED":   10 * time.Second,
+		"PUT /api/v2/tss/tss-1/client/client-1": 10 * time.Second,
+	}
+	if !maps.Equal(transport.fristen, want) {
+		t.Errorf("Fristen = %v, want %v", transport.fristen, want)
+	}
 }
 
 // TestFiskalySetupClient_ReaktiviereClient pins client reactivation: PATCH state=REGISTERED on the same client path

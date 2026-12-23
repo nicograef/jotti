@@ -120,6 +120,20 @@ func (c *fiskalyClient) doJSONRequest(
 	auth authModus,
 	responseBody any,
 ) error {
+	return c.doJSONRequestUeber(ctx, c.httpClient, method, path, query, requestBody, auth, responseBody)
+}
+
+// doJSONRequestUeber sends through httpClient, whose Timeout bounds each attempt.
+func (c *fiskalyClient) doJSONRequestUeber(
+	ctx context.Context,
+	httpClient *http.Client,
+	method string,
+	path string,
+	query url.Values,
+	requestBody any,
+	auth authModus,
+	responseBody any,
+) error {
 	var payload []byte
 	if requestBody != nil {
 		encoded, err := json.Marshal(requestBody)
@@ -136,7 +150,7 @@ func (c *fiskalyClient) doJSONRequest(
 
 	triedTokenRefresh := false
 	for attempt := 0; attempt <= c.maxRetries; attempt++ {
-		antwort, err := c.sendOnce(ctx, method, requestURL, payload, auth != ohneAuth)
+		antwort, err := c.sendOnce(ctx, httpClient, method, requestURL, payload, auth != ohneAuth)
 		var netz netzFehler
 		if errors.As(err, &netz) {
 			if ctx.Err() != nil {
@@ -196,7 +210,7 @@ func (e netzFehler) Error() string { return e.err.Error() }
 func (e netzFehler) Unwrap() error { return e.err }
 
 // sendOnce performs one HTTP exchange and reads the whole body.
-func (c *fiskalyClient) sendOnce(ctx context.Context, method, requestURL string, payload []byte, withAuth bool) (httpAntwort, error) {
+func (c *fiskalyClient) sendOnce(ctx context.Context, httpClient *http.Client, method, requestURL string, payload []byte, withAuth bool) (httpAntwort, error) {
 	req, err := http.NewRequestWithContext(ctx, method, requestURL, bytes.NewReader(payload))
 	if err != nil {
 		return httpAntwort{}, err
@@ -211,7 +225,7 @@ func (c *fiskalyClient) sendOnce(ctx context.Context, method, requestURL string,
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
 
-	resp, err := c.httpClient.Do(req)
+	resp, err := httpClient.Do(req)
 	if err != nil {
 		return httpAntwort{}, netzFehler{err: err}
 	}
