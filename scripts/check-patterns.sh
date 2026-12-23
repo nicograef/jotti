@@ -33,8 +33,8 @@ forbid() {
 }
 
 # Any other tag drops the file silently from `go test ./...` and golangci-lint. The tag also keeps the
-# setup of the TEST TSS (fiskaly-test, fiskaly_testbetrieb) out of the program.
-INTEGRATION_FILES=('backend/*_integration_test.go' 'backend/cmd/fiskaly-test/*.go' 'backend/repository/tse_repo/fiskaly_testbetrieb*.go')
+# setup of the TEST TSS (fiskaly-test, fiskaly_*testbetrieb) out of the program.
+INTEGRATION_FILES=('backend/*_integration_test.go' 'backend/cmd/fiskaly-test/*.go' 'backend/repository/tse_repo/fiskaly_*testbetrieb*.go')
 forbid "an integration file needs the line //go:build integration" \
   -L '^//go:build integration$' -- "${INTEGRATION_FILES[@]}"
 forbid "only integration files carry a //go:build line in backend/" \
