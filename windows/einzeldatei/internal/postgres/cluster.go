@@ -52,14 +52,20 @@ func (c Cluster) Init(ctx context.Context, user, password string) error {
 	)
 }
 
-// Start startet den Postmaster und wartet, bis er Verbindungen annimmt.
-// Einen verwaisten Postmaster, etwa nach einem abgestürzten Lauf, stoppt Start vorher mit -m fast.
-func (c Cluster) Start(ctx context.Context) error {
-	if c.Running(ctx) {
-		if err := c.Stop(ctx); err != nil {
-			return fmt.Errorf("verwaisten Postmaster stoppen: %w", err)
-		}
+// StopOrphan stoppt einen verwaisten Postmaster, etwa nach einem abgestürzten Lauf.
+// Erst danach ist Port wieder frei, wenn kein fremdes Programm ihn hält.
+func (c Cluster) StopOrphan(ctx context.Context) error {
+	if !c.Running(ctx) {
+		return nil
 	}
+	if err := c.Stop(ctx); err != nil {
+		return fmt.Errorf("verwaisten Postmaster stoppen: %w", err)
+	}
+	return nil
+}
+
+// Start startet den Postmaster und wartet, bis er Verbindungen annimmt.
+func (c Cluster) Start(ctx context.Context) error {
 	opts := "-p " + strconv.Itoa(c.Port) + " -c listen_addresses=127.0.0.1"
 	return c.run(ctx, "pg_ctl", "start", "-D", c.Data, "-w", "-t", "120", "-l", c.logFile(), "-o", opts)
 }

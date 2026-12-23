@@ -29,7 +29,7 @@ import (
 	"github.com/nicograef/jotti/backend/app"
 	"github.com/nicograef/jotti/backend/config"
 	dbpkg "github.com/nicograef/jotti/backend/db"
-	"github.com/nicograef/jotti/reverse-proxy/caddyconf"
+	"github.com/nicograef/jotti/reverse-proxy/lan"
 	"github.com/nicograef/jotti/windows/einzeldatei/assets"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/laufzeit"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/layout"
@@ -47,9 +47,12 @@ var version = "dev"
 const (
 	backendPort  = 13000
 	postgresPort = 15432
+	statusPort   = 8484
 	loopback     = "127.0.0.1"
 	databaseName = "jotti"
 	healthURL    = "https://127.0.0.1/api/health"
+	statusURL    = "http://localhost:8484"
+	firewallRule = "jotti-einzeldatei"
 )
 
 // healthTimeout deckt den Start von Backend und Caddy samt erstem Zertifikat ab.
@@ -127,7 +130,7 @@ func run(ctx context.Context, enter *enterKey) int {
 	}
 	paths := layout.NewPaths(programFiles, dataDir, version)
 
-	if err := host.PrepareStateDir(paths.Data); err != nil {
+	if err := host.PrepareStateDir(paths.Data, "jotti.exe"); err != nil {
 		fmt.Println(err)
 		return 1
 	}
@@ -192,6 +195,12 @@ func run(ctx context.Context, enter *enterKey) int {
 		return 1
 	}
 
+	if msg := host.CheckPorts(ctx, []string{":80", ":443", loopbackAddr(statusPort), loopbackAddr(backendPort)}); msg != "" {
+		fmt.Println(msg)
+		return 1
+	}
+	host.EnsureFirewallRule(ctx, host.FirewallRule{Name: firewallRule, Ports: []int{80, 443}})
+
 	cfg := config.Config{
 		ListenHost:     loopback,
 		Port:           backendPort,
@@ -219,6 +228,14 @@ func run(ctx context.Context, enter *enterKey) int {
 			fmt.Printf("Datenbank konnte nicht angelegt werden: %v\n", err)
 			return 1
 		}
+	}
+	if err := cluster.StopOrphan(bootCtx); err != nil {
+		fmt.Printf("Datenbank startet nicht: %v\n", err)
+		return 1
+	}
+	if msg := host.CheckPorts(bootCtx, []string{loopbackAddr(postgresPort)}); msg != "" {
+		fmt.Println(msg)
+		return 1
 	}
 	if err := cluster.Start(bootCtx); err != nil {
 		fmt.Printf("Datenbank startet nicht: %v\n", err)
@@ -271,15 +288,20 @@ func serve(ctx context.Context, enter *enterKey, cfg config.Config, db *sql.DB, 
 	backendDone := make(chan error, 1)
 	go func() { backendDone <- app.Serve(backendCtx, cfg, db, version) }()
 
-	caddyfile := caddyconf.RenderLAN(caddyconf.LANInput{
-		Upstream:    net.JoinHostPort(loopback, strconv.Itoa(backendPort)),
+	lanOpts := lan.Options{
+		StatePath:   paths.InstallState,
+		StatusAddr:  loopbackAddr(statusPort),
+		LANIP:       lanIP,
+		ACMEDNSURL:  acmeDNSURL(),
+		LEStaging:   leStaging(),
+		Upstream:    loopbackAddr(backendPort),
 		AppRoot:     paths.App,
 		StorageRoot: paths.Caddy,
-	})
+	}
 	proxyCtx, stopProxy := context.WithCancel(context.Background())
 	defer stopProxy()
 	proxyDone := make(chan error, 1)
-	go func() { proxyDone <- proxy.Run(proxyCtx, caddyfile) }()
+	go func() { proxyDone <- lan.Run(proxyCtx, lanOpts, proxy.Run) }()
 
 	code := 0
 	healthCtx, stopHealth := context.WithCancel(ctx)
@@ -297,7 +319,9 @@ func serve(ctx context.Context, enter *enterKey, cfg config.Config, db *sql.DB, 
 			fmt.Printf("Hinweis: Versionsmarker konnte nicht geschrieben werden (%v).\n", err)
 		}
 		pressed := enter.Pressed()
-		fmt.Println("\njotti laeuft: https://127.0.0.1")
+		fmt.Println("\njotti laeuft.")
+		fmt.Println("Status & Zugangsadresse: " + statusURL)
+		fmt.Println("  Dort stehen die Zugangsadresse fuers WLAN und ein QR-Code fuer die Helfer-Handys.")
 		fmt.Println("Enter beendet jotti.")
 		code = waitForEnd(ctx, pressed, backendDone, proxyDone)
 	case err := <-backendDone:
@@ -322,6 +346,31 @@ func serve(ctx context.Context, enter *enterKey, cfg config.Config, db *sql.DB, 
 		code = 1
 	}
 	return code
+}
+
+func loopbackAddr(port int) string {
+	return net.JoinHostPort(loopback, strconv.Itoa(port))
+}
+
+// lanIP liefert die aktuelle LAN-IP; leer heißt unbekannt.
+func lanIP(ctx context.Context) string {
+	ip, err := host.LANIP(ctx)
+	if err != nil {
+		return ""
+	}
+	return ip
+}
+
+func acmeDNSURL() string {
+	if v := strings.TrimSpace(os.Getenv("ACMEDNS_BASE_URL")); v != "" {
+		return v
+	}
+	return lan.DefaultACMEDNSURL
+}
+
+func leStaging() bool {
+	on, err := strconv.ParseBool(strings.TrimSpace(os.Getenv("PROXY_LE_STAGING")))
+	return err == nil && on
 }
 
 // waitForEnd wartet auf Enter oder Strg+C; endet vorher Backend oder Caddy, ist das ein Fehler.

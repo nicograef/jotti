@@ -16,16 +16,17 @@ import (
 
 // Paths sind die Pfade einer Version im Programmordner und im Datenverzeichnis.
 type Paths struct {
-	Program     string // %ProgramFiles%\jotti\<version>
-	PostgresBin string // <Program>\postgres\bin
-	App         string // <Program>\app
-	Laufzeit    string // <Program>\laufzeit, nur während der Installation der Visual-C++-Laufzeit
-	Data        string // core.StateDir(): %PROGRAMDATA%\jotti
-	Env         string // <Data>\.env
-	LastVersion string // <Data>\last-version
-	PGData      string // <Data>\pgdata
-	Caddy       string // <Data>\caddy
-	Logs        string // <Data>\logs
+	Program      string // %ProgramFiles%\jotti\<version>
+	PostgresBin  string // <Program>\postgres\bin
+	App          string // <Program>\app
+	Laufzeit     string // <Program>\laufzeit, nur während der Installation der Visual-C++-Laufzeit
+	Data         string // core.StateDir(): %PROGRAMDATA%\jotti
+	Env          string // <Data>\.env
+	LastVersion  string // <Data>\last-version
+	PGData       string // <Data>\pgdata
+	InstallState string // <Data>\install.json, Zugangsdaten der grünen Adresse
+	Caddy        string // <Data>\caddy
+	Logs         string // <Data>\logs
 }
 
 // Dateinamen im Datenverzeichnis, die auch der Docker-Starter schreibt.
@@ -39,16 +40,17 @@ const (
 func NewPaths(programFiles, data, version string) Paths {
 	program := filepath.Join(programFiles, "jotti", version)
 	return Paths{
-		Program:     program,
-		PostgresBin: filepath.Join(program, "postgres", "bin"),
-		App:         filepath.Join(program, "app"),
-		Laufzeit:    filepath.Join(program, "laufzeit"),
-		Data:        data,
-		Env:         filepath.Join(data, ".env"),
-		LastVersion: filepath.Join(data, lastVersionFile),
-		PGData:      filepath.Join(data, pgdataDir),
-		Caddy:       filepath.Join(data, "caddy"),
-		Logs:        filepath.Join(data, "logs"),
+		Program:      program,
+		PostgresBin:  filepath.Join(program, "postgres", "bin"),
+		App:          filepath.Join(program, "app"),
+		Laufzeit:     filepath.Join(program, "laufzeit"),
+		Data:         data,
+		Env:          filepath.Join(data, ".env"),
+		LastVersion:  filepath.Join(data, lastVersionFile),
+		PGData:       filepath.Join(data, pgdataDir),
+		InstallState: filepath.Join(data, "install.json"),
+		Caddy:        filepath.Join(data, "caddy"),
+		Logs:         filepath.Join(data, "logs"),
 	}
 }
 
