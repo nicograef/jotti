@@ -58,15 +58,15 @@ function tseText({
 
 function druckStatus(
   fehlgeschlagen: FehlgeschlagenerDruckauftrag[],
-  druckerEingerichtet: boolean | undefined,
-): { fehler: boolean; ohneDrucker: boolean; titel: string; text: string } {
+  { druckerEingerichtet, isPending }: ReturnType<typeof useDruckerEingerichtet>,
+): { fehler: boolean; neutral: boolean; titel: string; text: string } {
   if (fehlgeschlagen.length > 0) {
     const { singular, plural } = beschreibeFehlBons(
       fehlgeschlagen.map((auftrag) => auftrag.bonArt),
     )
     return {
       fehler: true,
-      ohneDrucker: false,
+      neutral: false,
       titel: `${formatAnzahl(fehlgeschlagen.length, singular, plural)} nicht gedruckt`,
       text: 'Drucker prüfen',
     }
@@ -74,14 +74,24 @@ function druckStatus(
   if (druckerEingerichtet === false) {
     return {
       fehler: false,
-      ohneDrucker: true,
+      neutral: true,
       titel: 'Kein Drucker eingerichtet',
       text: 'Bons und Belege werden nicht gedruckt',
     }
   }
+  if (druckerEingerichtet === undefined) {
+    return {
+      fehler: false,
+      neutral: true,
+      titel: isPending ? 'Drucker wird geprüft' : 'Druckerstatus unbekannt',
+      text: isPending
+        ? 'Druckeinstellungen werden geladen'
+        : 'Druckeinstellungen nicht geladen',
+    }
+  }
   return {
     fehler: false,
-    ohneDrucker: false,
+    neutral: false,
     titel: 'Drucker bereit',
     text: 'Alle Bons gedruckt',
   }
@@ -99,10 +109,10 @@ export function AdminDashboardPage() {
   const { erststart, isPending: erststartLaedt } = useErststart()
   const { kassenbestand } = useKassenbestand(kassensitzung?.zNr ?? null)
   const { druckauftraege } = useFehlgeschlageneDruckauftraege()
-  const { druckerEingerichtet } = useDruckerEingerichtet()
+  const drucker = useDruckerEingerichtet()
 
   const tse = useTSEAmpel()
-  const druck = druckStatus(druckauftraege, druckerEingerichtet)
+  const druck = druckStatus(druckauftraege, drucker)
 
   // Beide Angaben stammen aus eigenen Queries; fehlt eine, entfällt nur ihr
   // Teil (kein hängendes „seit " ohne Zeit).
@@ -135,7 +145,7 @@ export function AdminDashboardPage() {
             tseFehler={tse.fehler}
             tseText={tseText(tse)}
             druckFehler={druck.fehler}
-            druckNeutral={druck.ohneDrucker}
+            druckNeutral={druck.neutral}
             druckTitel={druck.titel}
             druckText={druck.text}
           />

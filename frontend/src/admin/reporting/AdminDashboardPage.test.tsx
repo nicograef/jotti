@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AktiveKassensitzung } from '@/admin/components/kasse/KasseBackend'
 import type { LiveReportingData } from '@/admin/components/reporting/types'
 import { TSE_TEST_WARNUNG } from '@/admin/components/tse/tseAmpel'
+import { BackendError } from '@/lib/Backend'
 import { FakeBackend } from '@/test/FakeBackend'
 import { renderWithBackend } from '@/test/render'
 
@@ -180,6 +181,32 @@ describe('AdminDashboardPage Status-Zeile', () => {
     ).toBeInTheDocument()
     expect(screen.queryByText('Drucker bereit')).not.toBeInTheDocument()
   })
+
+  it.each([
+    [
+      'gescheiterter',
+      () => {
+        throw new BackendError(400, 'test_fehler')
+      },
+      'Druckerstatus unbekannt',
+    ],
+    [
+      'laufender',
+      () => new Promise<never>(() => undefined),
+      'Drucker wird geprüft',
+    ],
+  ])(
+    'meldet bei %s Druckerabfrage keinen bereiten Drucker',
+    async (_fall, antwort, erwartet) => {
+      renderWithBackend(
+        <AdminDashboardPage />,
+        backend({ druckerIp: '' }).respond('admin/get-druckstationen', antwort),
+      )
+
+      expect(await screen.findByText(erwartet)).toBeInTheDocument()
+      expect(screen.queryByText('Drucker bereit')).not.toBeInTheDocument()
+    },
+  )
 
   it('zeigt im Barrierestatus die Kassenzelle als unterbrochenen Abschluss mit Beheben-Link', async () => {
     const { queryClient } = renderWithBackend(
