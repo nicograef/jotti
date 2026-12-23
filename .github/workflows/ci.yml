@@ -727,3 +727,33 @@ jobs:
             e2e/playwright-report/
             e2e/test-results/
           retention-days: 7
+
+  # A second opinion on the Bons from a third-party simulator; the Go tests in backend-ci and
+  # go-modules-ci are the gate. A release (all: true) therefore ignores its failure.
+  druck-emulator:
+    needs: changes
+    if: ${{ (needs.changes.outputs.backend == 'true') || (needs.changes.outputs.windows == 'true') || (needs.changes.outputs.scripts == 'true') || (needs.changes.outputs.ci == 'true') }}
+    continue-on-error: ${{ inputs.all == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: Print every Bon type into the simulator
+        env:
+          DRUCK_EMULATOR_OUT: ${{ runner.temp }}/bons
+        run: ./scripts/druck-emulator.sh
+
+      - name: Upload the printed Bons
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bons
+          path: ${{ runner.temp }}/bons
+          retention-days: 7
