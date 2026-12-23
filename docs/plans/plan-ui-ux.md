@@ -336,9 +336,9 @@ Risiken:
 
 ### Acceptance criteria
 
-- [ ] Der Endpunkt liefert alle drei Zustände: `cd backend && go test -count=1 -run '^TestGetKassenstatus$' -v ./api/kasse/kassenfuehrung/http/ | grep -- '--- PASS: TestGetKassenstatus '`
-- [ ] Helfer sehen die Bitte, Admins den Link: `pnpm --dir frontend exec vitest run src/service/KassenstatusBanner.test.tsx`
-- [ ] Nach dem Abschluss sieht die Servicekraft das Banner, bevor sie tippt: `grep -q 'Die Kasse ist noch geschlossen' e2e/tests/kassenabschluss.mobile.spec.ts && E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test kassenabschluss`
+- [x] Der Endpunkt liefert alle drei Zustände: `cd backend && go test -count=1 -run '^TestGetKassenstatus$' -v ./api/kasse/kassenfuehrung/http/ | grep -- '--- PASS: TestGetKassenstatus '`
+- [x] Helfer sehen die Bitte, Admins den Link: `pnpm --dir frontend exec vitest run src/service/KassenstatusBanner.test.tsx`
+- [x] Nach dem Abschluss sieht die Servicekraft das Banner, bevor sie tippt: `grep -q 'Die Kasse ist noch geschlossen' e2e/tests/kassenabschluss.mobile.spec.ts && E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test kassenabschluss`
 
 ## Phase 9: Alle Tische auf einen Blick
 
