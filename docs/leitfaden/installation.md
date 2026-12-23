@@ -1,6 +1,6 @@
 ---
 title: Installation und Start
-description: 'Standardweg: einen Windows-Computer im Vereinsheim per Doppelklick zur jotti-Kasse machen und die Handys der Servicekräfte verbinden.'
+description: 'So macht ihr einen Windows-Rechner per Doppelklick zur Kasse und verbindet die Handys eurer Servicekräfte. Schritt für Schritt erklärt.'
 ---
 
 Für fast alle Vereinsfeste ist das der richtige Weg: Ein vorhandener

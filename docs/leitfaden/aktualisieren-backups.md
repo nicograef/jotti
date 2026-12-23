@@ -1,6 +1,6 @@
 ---
 title: Server aktualisieren und Backups
-description: 'Den selbst gehosteten jotti-Server (Experten-Weg) sicher aktualisieren und regelmäßige Datenbank-Backups einrichten. Für den Windows-Standardweg gilt die Seite „Aktualisieren".'
+description: 'So bringt ihr jotti auf dem eigenen Server auf die neueste Version und richtet Backups ein, damit keine Kassendaten verloren gehen.'
 ---
 
 ## Aktualisieren

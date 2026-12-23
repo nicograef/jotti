@@ -1,6 +1,6 @@
 ---
-title: Datenaufbewahrung
-description: 'Kassendaten 10 Jahre sicher aufbewahren: DSFinV-K-Export je Kassensitzung und das Datenbank-Backup als Sicherheitsnetz.'
+title: Kassendaten 10 Jahre aufbewahren
+description: 'So bewahrt ihr eure Kassendaten sicher auf: den Export nach jedem Festtag ablegen und das Backup als Sicherheitsnetz behalten.'
 ---
 
 Alle Kassendaten müssen 10 Jahre vollständig, lesbar und unveränderbar aufbewahrt

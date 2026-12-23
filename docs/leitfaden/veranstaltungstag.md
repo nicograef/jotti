@@ -1,6 +1,6 @@
 ---
-title: Der Veranstaltungstag
-description: 'Der Ablauf am Festtag: Kassensitzung mit Anfangsbestand eröffnen, Wechselgeld als Geldtransit buchen und am Abend Kassensturz und Tagesabschluss (Z-Bon) in einem Schritt erstellen.'
+title: 'Kasse am Festtag: öffnen, zählen, abschließen'
+description: 'So läuft die Kasse am Festtag: morgens den Anfangsbestand eingeben, Wechselgeld buchen, abends zählen und den Tagesabschluss erstellen.'
 ---
 
 Am Veranstaltungstag arbeitet ihr mit einer Kassensitzung. Sie beginnt mit dem

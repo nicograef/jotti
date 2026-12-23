@@ -1,6 +1,6 @@
 ---
 title: Aktualisieren (Standardweg)
-description: 'Die jotti-Kasse auf dem Windows-Rechner auf eine neue Version bringen: drei Schritte, das automatische Neuladen der Geräte danach, Rauchtest, automatisches Backup und der Weg zurück.'
+description: 'So bringt ihr jotti auf dem Windows-Rechner in drei Schritten auf die neueste Version. Eure Daten bleiben erhalten, und es gibt einen Weg zurück.'
 ---
 
 Manchmal meldet der Starter beim Hochfahren „Neue Version verfügbar" mit einem

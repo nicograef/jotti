@@ -1,6 +1,6 @@
 ---
-title: Steuerrecht Gastronomie
-description: 'Umsatzsteuerrecht der Gastronomie ab 2026: Steuersätze für Speisen und Getränke, Ausnahmen, Kombi-Angebote, Belegpflichtangaben und Pfand.'
+title: Umsatzsteuer auf Speisen und Getränke ab 2026
+description: 'Welche Steuersätze ab 2026 für Speisen, Getränke, Kombi-Angebote und Pfand gelten und welche Angaben auf den Beleg gehören.'
 ---
 
 Mit dem Steueränderungsgesetz 2025 (Bundesrat-Zustimmung 19. Dezember 2025) wurde § 12 Abs. 2 Nr. 15 UStG zeitlich unbefristet eingeführt. Seit dem 1. Januar 2026 gilt: Speisen 7 %, Getränke 19 %.

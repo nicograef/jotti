@@ -1,6 +1,6 @@
 ---
 title: TSE einrichten (fiskaly)
-description: 'Die Cloud-TSE von fiskaly Schritt für Schritt anbinden: Konto und API-Key, geführter Assistent, Admin-PUK und Admin-PIN verwahren, von TEST zu LIVE wechseln.'
+description: 'So bindet ihr die gesetzlich vorgeschriebene TSE von fiskaly an: vom Konto über den Assistenten bis zum Wechsel von TEST zu LIVE.'
 ---
 
 Die TSE (Technische Sicherheitseinrichtung) signiert jeden Kassenvorgang fälschungssicher. Das Gesetz schreibt sie zwingend vor. jotti nutzt die Cloud-TSE von fiskaly: Ihr bucht sie als Online-Dienst und gebt jotti die Zugangsschlüssel. Den Rest erledigt ein Assistent in jotti Schritt für Schritt.

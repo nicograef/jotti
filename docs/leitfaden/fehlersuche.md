@@ -1,6 +1,6 @@
 ---
 title: Fehlersuche
-description: 'Wenn die grüne Adresse der lokalen jotti-Kasse auf den Handys nicht lädt: DNS-Rebind-Schutz erkennen, Router-Ausnahme eintragen, Fallback nutzen. Und was bei Internet- oder TSE-Ausfall gilt.'
+description: 'jotti lädt auf den Handys nicht oder das Internet fällt aus? So findet ihr die Ursache und verkauft in der Zwischenzeit weiter.'
 ---
 
 > Dieser Abschnitt hilft, wenn die grüne Adresse der lokalen jotti-Kasse auf den

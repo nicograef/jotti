@@ -1,6 +1,6 @@
 ---
-title: Belege und Steuersätze
-description: 'Belegausgabepflicht beim Vereinsfest und die richtige Zuordnung der Steuersätze (19 %, 7 %, 0 % und Kombi 70/30) zu euren Produkten.'
+title: Belege und Steuersätze beim Vereinsfest
+description: 'Wann ihr einen Beleg ausgeben müsst und welchen Steuersatz eure Produkte bekommen: 19 %, 7 %, 0 % oder die Aufteilung 70/30.'
 ---
 
 - **Belegausgabe:** Ohne bewilligte Befreiung gilt die Belegausgabepflicht

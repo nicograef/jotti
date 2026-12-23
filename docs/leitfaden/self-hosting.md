@@ -1,6 +1,6 @@
 ---
 title: Eigener Server (Ersteinrichtung)
-description: 'Experten-Weg: jotti auf einem eigenen VPS mit Domain und HTTPS betreiben. Voraussetzungen und Ersteinrichtung Schritt für Schritt.'
+description: 'So betreibt ihr jotti auf einem eigenen Server mit Domain und HTTPS: was ihr dafür braucht und wie ihr ihn Schritt für Schritt einrichtet.'
 ---
 
 > Dieser Abschnitt ist nur für den Betrieb über das Internet gedacht und setzt

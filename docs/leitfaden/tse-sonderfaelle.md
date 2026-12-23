@@ -1,6 +1,6 @@
 ---
 title: TSE-Sonderfälle
-description: 'Seltene TSE-Fälle: vorhandene TSS übernehmen, Setup nach Abbruch fortsetzen, PIN per PUK zurücksetzen, Test-Limit und manuelle Konfiguration.'
+description: 'Hilfe, wenn die TSE-Einrichtung hakt: nach einem Abbruch weitermachen, eine vorhandene TSS übernehmen oder die PIN mit der PUK zurücksetzen.'
 ---
 
 Die folgenden Fälle braucht ihr nur, wenn etwas vom Normalfall abweicht.

@@ -1,6 +1,6 @@
 ---
 title: Kasse beim Finanzamt anmelden
-description: 'Jede elektronische Kasse muss dem Finanzamt über ELSTER gemeldet werden. Was ihr braucht und wie ihr vorgeht.'
+description: 'So meldet ihr eure Kasse über ELSTER beim Finanzamt: welche Frist gilt, welche Angaben ihr braucht und wie ihr vorgeht.'
 ---
 
 Jede elektronische Kasse muss dem Finanzamt online gemeldet werden. Das ist eine eigene Pflicht, unabhängig von der TSE.

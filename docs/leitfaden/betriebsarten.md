@@ -1,6 +1,6 @@
 ---
 title: Welcher Modus passt?
-description: 'jotti kennt zwei Arbeitsmodi: Tischservice am Handy und Direktverkauf an der Theke. So findet ihr den passenden Modus und wechselt ihn im Benutzermenü.'
+description: 'Tischservice am Handy oder Direktverkauf an der Theke: So findet ihr den Modus, der zu eurem Fest passt, und wechselt ihn im Benutzermenü.'
 ---
 
 jotti hat zwei gleichwertige Arbeitsmodi. Beide sind personalbedient, ihr
