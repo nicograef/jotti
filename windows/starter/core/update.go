@@ -73,6 +73,25 @@ func comparePrerelease(a, b string) int {
 	})
 }
 
+const (
+	releasesPage = "https://github.com/nicograef/jotti/releases/latest"
+	umzugPage    = "https://jotti.rocks/docs/leitfaden/umzug/"
+)
+
+// UpdateHinweis liefert den Hinweis auf eine neuere Version, sonst "". Ab 1.0 gibt es
+// kein ZIP zum Aktualisieren; der Hinweis nennt dann den Umzug.
+func UpdateHinweis(current, latest string) string {
+	if !IsNewerVersion(current, latest) {
+		return ""
+	}
+	if v, _ := parseSemver(latest); v[0] >= 1 {
+		return "Neue Version " + latest + " verfuegbar.\n" +
+			"  jotti 1.0 laeuft ohne Docker. Eure Daten ziehen mit um. Anleitung: " + umzugPage
+	}
+	return "Neue Version " + latest + " verfuegbar: " + releasesPage + "\n" +
+		"  Zum Aktualisieren: jotti beenden, neues ZIP herunterladen und jotti erneut starten."
+}
+
 // IsDowngrade meldet, ob exeVersion streng aelter als dataVersion ist. Ohne Semver
 // auf einer Seite ("dev", "latest", leer beim Erststart) greift die Sperre nicht —
 // die Reihenfolge ist dann unbekannt. is_older aus scripts/lib.sh kennt keine Vorabversionen.

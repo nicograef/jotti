@@ -349,8 +349,16 @@ func starten(ctx context.Context, paths layout.Paths) error {
 	fmt.Println("jotti laeuft, auch wenn dieses Fenster zu ist.")
 	oeffneStatusSeite(ctx)
 	fmt.Println("SICHERHEIT: jotti niemals ins Internet oeffnen (keine Port-Weiterleitung im Router).")
-	host.NotifyIfUpdateAvailable(ctx, paths.Version, downloadURL, "neue jotti.exe herunterladen und doppelklicken.")
+	host.NotifyIfUpdateAvailable(ctx, paths.Version, updateHinweis)
 	return nil
+}
+
+func updateHinweis(current, latest string) string {
+	if !core.IsNewerVersion(current, latest) {
+		return ""
+	}
+	return fmt.Sprintf("Neue Version %s verfuegbar: %s\n  Zum Aktualisieren: neue jotti.exe herunterladen und doppelklicken.",
+		latest, downloadURL)
 }
 
 func starteDienst(ctx context.Context, paths layout.Paths) error {

@@ -20,18 +20,16 @@ const (
 // NotifyIfUpdateAvailable weist nach einem gesunden Start auf eine neuere Version
 // hin. Jeder Fehler wird still verschluckt — der Check darf den Start nie stoeren.
 // Bewusst nur melden, nie automatisch aktualisieren (kein Auto-Update einer
-// laufenden Kasse). link und anleitung nennen den Weg zur neuen Version.
-func NotifyIfUpdateAvailable(ctx context.Context, version, link, anleitung string) {
+// laufenden Kasse). hinweis liefert den Text, "" ohne neuere Version.
+func NotifyIfUpdateAvailable(ctx context.Context, version string, hinweis func(current, latest string) string) {
 	latest, err := fetchLatestRelease(ctx, version)
 	if err != nil {
 		return
 	}
-	if !core.IsNewerVersion(version, latest) {
-		return
+	if text := hinweis(version, latest); text != "" {
+		fmt.Println()
+		fmt.Println(text)
 	}
-	fmt.Println()
-	fmt.Printf("Neue Version %s verfuegbar: %s\n", latest, link)
-	fmt.Println("  Zum Aktualisieren: " + anleitung)
 }
 
 // fetchLatestRelease holt den tag_name des neuesten Releases. Der User-Agent ist

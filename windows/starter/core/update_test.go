@@ -61,6 +61,32 @@ func TestIsNewerVersion(t *testing.T) {
 	}
 }
 
+func TestUpdateHinweis(t *testing.T) {
+	const umzug = "  jotti 1.0 laeuft ohne Docker. Eure Daten ziehen mit um. Anleitung: https://jotti.rocks/docs/leitfaden/umzug/"
+	const zip = ": https://github.com/nicograef/jotti/releases/latest\n" +
+		"  Zum Aktualisieren: jotti beenden, neues ZIP herunterladen und jotti erneut starten."
+	cases := []struct {
+		name    string
+		current string
+		latest  string
+		want    string
+	}{
+		{"0.x nennt das ZIP", "v0.20.0", "v0.20.1", "Neue Version v0.20.1 verfuegbar" + zip},
+		{"1.0 nennt den Umzug", "v0.20.0", "v1.0.0", "Neue Version v1.0.0 verfuegbar.\n" + umzug},
+		{"spaetere 1.x nennt den Umzug", "v0.20.0", "v1.3.2", "Neue Version v1.3.2 verfuegbar.\n" + umzug},
+		{"gleiche Version schweigt", "v0.20.0", "v0.20.0", ""},
+		{"Dev-Build schweigt", "dev", "v1.0.0", ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := UpdateHinweis(tc.current, tc.latest); got != tc.want {
+				t.Fatalf("UpdateHinweis(%q, %q): got %q, want %q",
+					tc.current, tc.latest, got, tc.want)
+			}
+		})
+	}
+}
+
 func TestParseLatestRelease(t *testing.T) {
 	tag, err := ParseLatestRelease([]byte(`{"tag_name":"v1.4.0","name":"Release 1.4.0"}`))
 	if err != nil {
