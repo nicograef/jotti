@@ -604,9 +604,10 @@ jobs:
               || fatal "The running backend is not $1."
             info "The backend of $1 is healthy."
           }
-          database_state() {
-            docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d jotti -tAc "$1"' sh "$STATE_QUERY"
+          database_query() {
+            docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d jotti -v ON_ERROR_STOP=1 -tAc "$1"' sh "$1"
           }
+          database_state() { database_query "$STATE_QUERY"; }
           EOF
 
       # The seed runs only with JOTTI_ALLOW_SEED and on an empty kassenjournal; it fails
@@ -636,14 +637,18 @@ jobs:
           . "$RUNNER_TEMP/helpers.sh"
           deploy "$CANDIDATE_VERSION"
 
-      # The rollback of a forward-only migration is a backup restore.
+      # The rollback of a forward-only migration is a backup restore. Without a new migration the
+      # update leaves schema version and event count alone, so a marker table proves the restore ran.
       - name: Restore the previous version's dump
         run: |
           . "$RUNNER_TEMP/helpers.sh"
+          database_query "CREATE TABLE restore_marker (id int)"
           echo yes | ./scripts/prod-restore.sh --no-start "$PREVIOUS_DUMP"
           STATE="$(database_state)"
           echo "schema version/events: before the update $PREVIOUS_STATE, after the restore $STATE"
           [ "$STATE" = "$PREVIOUS_STATE" ]
+          MARKER="$(database_query "SELECT to_regclass('public.restore_marker') IS NULL")"
+          [ "$MARKER" = t ] || fatal "The restore left the marker table behind."
 
       - name: Run the previous version on the restored data
         run: |
