@@ -14,13 +14,16 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/nicograef/jotti/backend/domain/tse"
 	"github.com/nicograef/jotti/backend/repository/tse_repo"
 )
 
 const aufruf = `Aufruf:
   fiskaly-test aufraeumen               deaktiviert vergessene TSS älterer Läufe
-  fiskaly-test anlegen <Seriennummer>   legt eine TSS mit Client an, gibt "<TSS-ID> <Client-ID>" aus
+  fiskaly-test anlegen <Seriennummer> [Datei]
+                                        legt eine TSS mit Client an, gibt "<TSS-ID> <Client-ID>" aus;
+                                        schreibt die TSS-ID vorher in die Datei, für den Abbau nach einem Abbruch
   fiskaly-test abbauen <TSS-ID> [PIN]   deaktiviert eine TSS; ohne PIN nur eine selbst angelegte`
 
 // mindestalter spares the TSS of runs still in progress.
@@ -43,9 +46,15 @@ func run(ctx context.Context, args []string) error {
 		befehl = func(client *tse_repo.FiskalyTSESetupClient) error {
 			return client.DeaktiviereAlteTestTSS(ctx, mindestalter)
 		}
-	case len(args) == 2 && args[0] == "anlegen":
+	case (len(args) == 2 || len(args) == 3) && args[0] == "anlegen":
 		befehl = func(client *tse_repo.FiskalyTSESetupClient) error {
-			tss, err := client.LegeTestTSSAn(ctx, args[1])
+			tssID := uuid.NewString()
+			if len(args) == 3 {
+				if err := os.WriteFile(args[2], []byte(tssID+"\n"), 0o600); err != nil { //nolint:gosec // the caller names the file
+					return err
+				}
+			}
+			tss, err := client.LegeTestTSSAn(ctx, tssID, args[1])
 			if err == nil {
 				fmt.Println(tss.ID, tss.ClientID)
 			}

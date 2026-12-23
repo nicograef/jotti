@@ -68,26 +68,29 @@ func (c *FiskalyTSESetupClient) PruefeTestkonto(ctx context.Context) error {
 	return nil
 }
 
-// LegeTestTSSAn creates a marked TSS, brings it to INITIALIZED and registers a client with the serial
-// number. If a step fails, the TSS disables itself, also when ctx was cancelled.
-func (c *FiskalyTSESetupClient) LegeTestTSSAn(ctx context.Context, seriennummer string) (TestTSS, error) {
-	tss := TestTSS{ID: uuid.NewString(), ClientID: uuid.NewString()}
+// LegeTestTSSAn creates a marked TSS under tssID, brings it to INITIALIZED and registers a client with the
+// serial number. If a step fails, the TSS disables itself, also when ctx was cancelled.
+func (c *FiskalyTSESetupClient) LegeTestTSSAn(ctx context.Context, tssID, seriennummer string) (TestTSS, error) {
+	tss := TestTSS{ID: tssID, ClientID: uuid.NewString()}
 	erstellt := testTSSResponse{}
 	body := testTSSRequest{Metadata: map[string]string{testTSSMetadatenSchluessel: testTSSMetadatenWert}}
-	if err := c.doJSONRequest(ctx, http.MethodPut, testTSSPfad(tss.ID), nil, body, mitAuth, &erstellt); err != nil {
-		return TestTSS{}, fmt.Errorf("TEST-TSS anlegen: %w", err)
+	err := c.doJSONRequest(ctx, http.MethodPut, testTSSPfad(tss.ID), nil, body, mitAuth, &erstellt)
+	if err != nil {
+		// fiskaly may have created the TSS although the answer never arrived.
+		err = fmt.Errorf("anlegen: %w", err)
+	} else {
+		err = c.richteTestTSSEin(ctx, tss, strings.TrimSpace(erstellt.AdminPUK), seriennummer)
 	}
-
-	err := c.richteTestTSSEin(ctx, tss, strings.TrimSpace(erstellt.AdminPUK), seriennummer)
 	if err == nil {
 		return tss, nil
 	}
+
 	abbau, cancel := context.WithTimeout(context.WithoutCancel(ctx), testTSSAbbauFrist)
 	defer cancel()
 	if abbauErr := c.fuehreNachDisabled(abbau, tss.ID, strings.TrimSpace(erstellt.AdminPUK), TestTSSPIN); abbauErr != nil {
 		return TestTSS{}, errors.Join(err, fmt.Errorf("TEST-TSS %s bleibt aktiv: %w", tss.ID, abbauErr))
 	}
-	return TestTSS{}, fmt.Errorf("TEST-TSS %s einrichten, sie ist wieder deaktiviert: %w", tss.ID, err)
+	return TestTSS{}, fmt.Errorf("TEST-TSS %s ist nicht aktiv, Einrichtung gescheitert: %w", tss.ID, err)
 }
 
 func (c *FiskalyTSESetupClient) richteTestTSSEin(ctx context.Context, tss TestTSS, puk, seriennummer string) error {
@@ -109,11 +112,14 @@ func (c *FiskalyTSESetupClient) richteTestTSSEin(ctx context.Context, tss TestTS
 	return nil
 }
 
-// DeaktiviereTSS disables the TSS and confirms that it is DISABLED. An empty pin stands for TestTSSPIN
-// and is refused for a TSS without our metadata.
+// DeaktiviereTSS disables the TSS and confirms that it is DISABLED; one that does not exist is done.
+// An empty pin stands for TestTSSPIN and is refused for a TSS without our metadata.
 func (c *FiskalyTSESetupClient) DeaktiviereTSS(ctx context.Context, tssID, pin string) error {
 	if pin == "" {
 		tss, err := c.leseTestTSS(ctx, tssID)
+		if istNichtGefunden(err) {
+			return nil
+		}
 		if err != nil {
 			return err
 		}
@@ -158,30 +164,17 @@ func (c *FiskalyTSESetupClient) DeaktiviereAlteTestTSS(ctx context.Context, mind
 // it goes through UNINITIALIZED with the PUK, which fiskaly shows only in CREATED.
 func (c *FiskalyTSESetupClient) fuehreNachDisabled(ctx context.Context, tssID, puk, pin string) error {
 	tss, err := c.leseTestTSS(ctx, tssID)
+	if istNichtGefunden(err) {
+		return nil
+	}
 	if err != nil {
 		return err
 	}
-	switch tss.zustand() {
-	case tse.TSSDisabled:
+	if tss.zustand() == tse.TSSDisabled {
 		return nil
-	case tse.TSSCreated:
-		if puk == "" {
-			puk = strings.TrimSpace(tss.AdminPUK)
-		}
-		if err := c.PersonalisiereTSS(ctx, tssID); err != nil {
-			return fmt.Errorf("personalisieren: %w", err)
-		}
-	case tse.TSSUninitialized:
-	case tse.TSSInitialized:
-		puk = ""
-	case tse.TSSDeleted, tse.TSSDefective, tse.TSSEvicted:
-		return fmt.Errorf("TSS %s ist im Zustand %q", tssID, tss.State)
 	}
-
-	if puk != "" {
-		if err := c.SetAdminPIN(ctx, tssID, puk, pin); err != nil {
-			return fmt.Errorf("Admin-PIN setzen: %w", err)
-		}
+	if err := c.setzeAbbauPIN(ctx, tssID, tss, puk, pin); err != nil {
+		return err
 	}
 	if err := c.AuthentifiziereAdmin(ctx, tssID, pin); err != nil {
 		return fmt.Errorf("als Admin anmelden: %w", err)
@@ -200,12 +193,42 @@ func (c *FiskalyTSESetupClient) fuehreNachDisabled(ctx context.Context, tssID, p
 	return nil
 }
 
+// setzeAbbauPIN gives a TSS that is not yet INITIALIZED the PIN its teardown logs in with.
+func (c *FiskalyTSESetupClient) setzeAbbauPIN(ctx context.Context, tssID string, tss testTSSResponse, puk, pin string) error {
+	switch tss.zustand() {
+	case tse.TSSInitialized:
+		return nil
+	case tse.TSSCreated:
+		if puk == "" {
+			puk = strings.TrimSpace(tss.AdminPUK)
+		}
+		if err := c.PersonalisiereTSS(ctx, tssID); err != nil {
+			return fmt.Errorf("personalisieren: %w", err)
+		}
+	case tse.TSSUninitialized:
+	case tse.TSSDisabled, tse.TSSDeleted, tse.TSSDefective, tse.TSSEvicted:
+		return fmt.Errorf("TSS %s ist im Zustand %q", tssID, tss.State)
+	}
+	if puk == "" {
+		return nil
+	}
+	if err := c.SetAdminPIN(ctx, tssID, puk, pin); err != nil {
+		return fmt.Errorf("Admin-PIN setzen: %w", err)
+	}
+	return nil
+}
+
 func (c *FiskalyTSESetupClient) leseTestTSS(ctx context.Context, tssID string) (testTSSResponse, error) {
 	resp := testTSSResponse{}
 	if err := c.doJSONRequest(ctx, http.MethodGet, testTSSPfad(tssID), nil, nil, mitAuth, &resp); err != nil {
 		return testTSSResponse{}, fmt.Errorf("TSS %s lesen: %w", tssID, mapSetupError(err))
 	}
 	return resp, nil
+}
+
+func istNichtGefunden(err error) bool {
+	var apiErr apiError
+	return errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound
 }
 
 func testTSSPfad(tssID string) string {

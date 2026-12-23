@@ -18,10 +18,12 @@ on:
 permissions:
   contents: read
 
-# The TEST account allows five active TSS, so runs wait for each other.
+# The TEST account allows five active TSS, so runs wait for each other. Without `queue: max` a third run
+# would cancel the waiting one, which can be a release.
 concurrency:
   group: fiskaly-test
   cancel-in-progress: false
+  queue: max
 
 jobs:
   suite:
@@ -53,8 +55,23 @@ jobs:
           [ -n "$VERSION" ] || { echo "No MIGRATE_VERSION in scripts/setup-dev-tools.sh."; exit 1; }
           go install -tags postgres "github.com/golang-migrate/migrate/v4/cmd/migrate@$VERSION"
 
+      # Shorter than the job, so a hung run leaves time for the step below.
       - name: Sign against fiskaly TEST
+        timeout-minutes: 12
         env:
+          TSE_TSS_FILE: ${{ runner.temp }}/tse-tss-id
           FISKALY_TEST_API_KEY: ${{ secrets.FISKALY_TEST_API_KEY }}
           FISKALY_TEST_API_SECRET: ${{ secrets.FISKALY_TEST_API_SECRET }}
         run: make test-tse-live
+
+      # The script disables its TSS itself; its trap does not survive a kill on cancel or timeout.
+      - name: Disable a TSS left active
+        if: ${{ always() }}
+        env:
+          TSE_TSS_FILE: ${{ runner.temp }}/tse-tss-id
+          FISKALY_TEST_API_KEY: ${{ secrets.FISKALY_TEST_API_KEY }}
+          FISKALY_TEST_API_SECRET: ${{ secrets.FISKALY_TEST_API_SECRET }}
+        run: |
+          [ -s "$TSE_TSS_FILE" ] || exit 0
+          cd backend
+          go run -tags=integration ./cmd/fiskaly-test abbauen "$(cat "$TSE_TSS_FILE")"

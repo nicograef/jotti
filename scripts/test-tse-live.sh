@@ -11,6 +11,7 @@
 #   2. Disables forgotten TSS of earlier runs, then creates one for this run.
 #   3. Runs the live signing tests against it.
 #   4. Disables the TSS again, also after a failure. A TSS still active fails the run.
+# TSE_TSS_FILE holds the TSS ID until the TSS is disabled, so a caller can finish after a kill.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -31,14 +32,18 @@ fi
 export FISKALY_TEST_API_KEY FISKALY_TEST_API_SECRET
 
 WORK_DIR="$(mktemp -d)"
-tss_id=""
+TSE_TSS_FILE="${TSE_TSS_FILE:-$WORK_DIR/tss-id}"
 
 cleanup() {
   local status=$?
   trap - EXIT
-  if [[ -n "$tss_id" ]]; then
+  if [[ -s "$TSE_TSS_FILE" ]]; then
+    local tss_id
+    tss_id="$(<"$TSE_TSS_FILE")"
     info "Disabling TEST TSS $tss_id ..."
-    if ! "$WORK_DIR/fiskaly-test" abbauen "$tss_id"; then
+    if "$WORK_DIR/fiskaly-test" abbauen "$tss_id"; then
+      rm -f "$TSE_TSS_FILE"
+    else
       error "TEST TSS $tss_id is not DISABLED. The next run retries it after two hours."
       status=1
     fi
@@ -60,7 +65,7 @@ start_throwaway_postgres "$TSE_PG_CONTAINER" "$TSE_PG_PORT"
 # The suite's reset keeps this serial number, so the client registered here matches the Kasse.
 seriennummer="$(docker exec "$TSE_PG_CONTAINER" psql -U admin -d jotti -Atc 'SELECT seriennummer FROM kassenidentitaet')"
 info "Creating a TEST TSS ..."
-tss="$("$WORK_DIR/fiskaly-test" anlegen "$seriennummer")"
+tss="$("$WORK_DIR/fiskaly-test" anlegen "$seriennummer" "$TSE_TSS_FILE")"
 read -r tss_id client_id <<<"$tss"
 
 info "Running TSE live tests against TEST TSS $tss_id ..."

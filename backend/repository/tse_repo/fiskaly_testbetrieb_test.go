@@ -3,6 +3,7 @@
 package tse_repo
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -30,6 +31,7 @@ type fakeFiskaly struct {
 	admin           string // TSS with a logged-in admin
 	scheitert       string // path suffix answered with 400
 	schreibzugriffe map[string]bool
+	nachAnlegen     func() // runs after the TSS exists and before the answer
 }
 
 func (f *fakeFiskaly) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -48,6 +50,10 @@ func (f *fakeFiskaly) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeJSON(f.t, w, map[string]any{"_env": "TEST", "data": daten})
 	default:
 		id, rest, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/api/v2/tss/"), "/")
+		if f.tss[id] == nil && r.Method != http.MethodPut {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
 		if !f.bearbeite(r, id, rest) {
 			w.WriteHeader(http.StatusBadRequest)
 			return
@@ -86,6 +92,10 @@ func (f *fakeFiskaly) bearbeite(r *http.Request, id, rest string) bool {
 		return false
 	case r.Method == http.MethodPut && rest == "":
 		f.tss[id] = &fakeTSS{State: "CREATED", Metadata: body.Metadata}
+		if f.nachAnlegen != nil {
+			f.nachAnlegen()
+			<-r.Context().Done()
+		}
 	case rest == "admin":
 		tss.pin = body.NewAdminPIN
 		return body.AdminPUK == fakePUK && tss.State != "CREATED"
@@ -152,7 +162,7 @@ func TestLegeTestTSSAn_ScheitertUndRaeumtAuf(t *testing.T) {
 	fake, client := neuesFakeFiskaly(t, map[string]*fakeTSS{})
 	fake.scheitert = "/client/"
 
-	if _, err := client.LegeTestTSSAn(t.Context(), "kasse-1"); err == nil {
+	if _, err := client.LegeTestTSSAn(t.Context(), "tss-1", "kasse-1"); err == nil {
 		t.Fatal("erwartet einen Fehler")
 	}
 	if len(fake.tss) != 1 {
@@ -165,6 +175,20 @@ func TestLegeTestTSSAn_ScheitertUndRaeumtAuf(t *testing.T) {
 	}
 }
 
+// A cancel while fiskaly creates the TSS loses the answer, not the TSS.
+func TestLegeTestTSSAn_AbbruchBeimAnlegen(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	fake, client := neuesFakeFiskaly(t, map[string]*fakeTSS{})
+	fake.nachAnlegen = cancel
+
+	if _, err := client.LegeTestTSSAn(ctx, "tss-1", "kasse-1"); err == nil {
+		t.Fatal("erwartet einen Fehler")
+	}
+	if got := fake.tss["tss-1"].State; got != "DISABLED" {
+		t.Errorf("TSS = %s, want DISABLED", got)
+	}
+}
+
 func TestDeaktiviereTSS_OhnePINNurEigene(t *testing.T) {
 	fake, client := neuesFakeFiskaly(t, map[string]*fakeTSS{
 		"fremd": {State: "INITIALIZED", pin: "1234567890"},
@@ -174,6 +198,9 @@ func TestDeaktiviereTSS_OhnePINNurEigene(t *testing.T) {
 	}
 	if fake.schreibzugriffe["fremd"] {
 		t.Error("fremde TSS wurde angefasst")
+	}
+	if err := client.DeaktiviereTSS(t.Context(), "nie-angelegt", ""); err != nil {
+		t.Errorf("nicht vorhandene TSS: %v, want nil", err)
 	}
 	if err := client.DeaktiviereTSS(t.Context(), "fremd", "1234567890"); err != nil || fake.tss["fremd"].State != "DISABLED" {
 		t.Errorf("mit PIN: Fehler %v, Zustand %s, want DISABLED", err, fake.tss["fremd"].State)
