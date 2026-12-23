@@ -202,7 +202,7 @@ func noticeText(n notice) (headline, body string) {
 		fallthrough
 	default:
 		return "Vertrauenswürdige Adresse noch nicht verfügbar",
-			"Die einmalige Registrierung oder die LAN-IP fehlt; beide ermittelt jotti nur beim Start. Verbindet den Kassenrechner mit Internet und Vereins-WLAN, dann jotti neu starten. Nutzt bis dahin die Fallback-Adresse."
+			"Die einmalige Registrierung oder die LAN-IP fehlt. Verbindet den Kassenrechner mit Internet und Vereins-WLAN, dann jotti neu starten. Nutzt bis dahin die Fallback-Adresse."
 	}
 }
 
