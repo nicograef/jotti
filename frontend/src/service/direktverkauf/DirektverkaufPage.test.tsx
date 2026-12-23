@@ -27,6 +27,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  sessionStorage.clear()
   signOut()
   vi.clearAllMocks()
   setViewportWidth(1024)
@@ -121,6 +122,32 @@ describe('DirektverkaufPage', () => {
     )
     expect(
       screen.queryByText('Produkte konnten nicht geladen werden'),
+    ).not.toBeInTheDocument()
+  })
+
+  it('stellt Korb und Pfand-Auswahl nach dem Neuladen getrennt wieder her', async () => {
+    signIn({ userId: 1 })
+    const user = userEvent.setup()
+    const erste = renderWithBackend(
+      <DirektverkaufPage />,
+      backend([pfandProdukt], [testProdukt]),
+    )
+    await user.click(
+      await screen.findByRole('button', { name: 'Variante hinzufügen' }),
+    )
+    erste.unmount()
+
+    renderWithBackend(
+      <DirektverkaufPage />,
+      backend([pfandProdukt], [testProdukt]),
+    )
+    await user.click(
+      await screen.findByRole('button', { name: /Kassieren.*3,50/ }),
+    )
+    const blatt = await screen.findByRole('dialog')
+    expect(blatt).toHaveTextContent('Bratwurst')
+    expect(
+      screen.queryByRole('button', { name: 'Variante entfernen' }),
     ).not.toBeInTheDocument()
   })
 

@@ -15,14 +15,16 @@ export interface MengenSteuerung<K extends string | number> {
 
 /**
  * Quantity-selector state keyed by id. `max` caps a key's quantity on `add`; `setAll` bypasses it, so its caller must stay within the cap.
+ * `start` seeds the first render, e.g. with a selection restored after a reload.
  * `setAll` takes a value or an updater; the updater sees the latest state, so rapid taps compose.
  */
 export function useMengen<K extends string | number>(
   max?: (key: K) => number,
+  start?: Record<K, number>,
 ): MengenSteuerung<K> {
   const [mengen, setMengen] = useState<Record<K, number>>(
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an empty record holds no key yet
-    () => ({}) as Record<K, number>,
+    () => start ?? ({} as Record<K, number>),
   )
 
   // Any selected quantity is work that a forced reload would throw away.

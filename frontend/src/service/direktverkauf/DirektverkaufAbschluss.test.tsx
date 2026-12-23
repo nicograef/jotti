@@ -27,8 +27,8 @@ function DirektverkaufAbschlussHarness(
   return (
     <DirektverkaufAbschluss
       {...props}
-      pfandVorgang={useVorgang<number>()}
-      vorgang={useVorgang<number>()}
+      pfandVorgang={useVorgang<number>({ art: 'pfand', tischId: 0 })}
+      vorgang={useVorgang<number>({ art: 'direktverkauf', tischId: 0 })}
     />
   )
 }
@@ -323,8 +323,8 @@ function TabHarness() {
       products={[testProdukt, pommes]}
       pfandProdukte={[]}
       productsLoading={false}
-      vorgang={useVorgang<number>()}
-      pfandVorgang={useVorgang<number>()}
+      vorgang={useVorgang<number>({ art: 'direktverkauf', tischId: 0 })}
+      pfandVorgang={useVorgang<number>({ art: 'pfand', tischId: 0 })}
       onErfolg={vi.fn<(nachricht: string) => void>()}
     />
   )

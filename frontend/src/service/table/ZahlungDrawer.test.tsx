@@ -21,8 +21,8 @@ function ZahlungDrawerHarness(
   return (
     <ZahlungDrawer
       {...props}
-      vorgang={useVorgang<string>()}
-      pfandVorgang={useVorgang<number>()}
+      vorgang={useVorgang<string>({ art: 'zahlung', tischId: 1 })}
+      pfandVorgang={useVorgang<number>({ art: 'pfand', tischId: 1 })}
     />
   )
 }

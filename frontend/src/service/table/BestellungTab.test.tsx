@@ -20,7 +20,12 @@ import type { Tisch } from './Tisch'
 function BestellungHarness(
   props: Omit<ComponentProps<typeof BestellungTab>, 'vorgang'>,
 ) {
-  return <BestellungTab {...props} vorgang={useVorgang<number>()} />
+  return (
+    <BestellungTab
+      {...props}
+      vorgang={useVorgang<number>({ art: 'bestellung', tischId: 1 })}
+    />
+  )
 }
 
 vi.mock('sonner', () => ({

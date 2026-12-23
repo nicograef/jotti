@@ -20,15 +20,24 @@ async function pruefeWasser(page: Page) {
   return page.getByRole('dialog')
 }
 
-// Der Server bucht, seine Antwort erreicht das Handy nie.
-async function verschluckeEineBestellAntwort(page: Page): Promise<void> {
+// Der Server bucht, seine Antwort erreicht das Handy nie. `gebucht` endet, sobald
+// die Buchung auf dem Server steht.
+async function verschluckeEineBestellAntwort(
+  page: Page,
+): Promise<{ gebucht: Promise<void> }> {
+  let melden: () => void
+  const gebucht = new Promise<void>((resolve) => {
+    melden = resolve
+  })
   await page.route(
     '**/api/service/bestellung-aufnehmen',
     async (route) => {
       expect((await route.fetch()).ok()).toBe(true)
+      melden()
     },
     { times: 1 },
   )
+  return { gebucht }
 }
 
 async function erwarteEineBestellung(page: Page): Promise<void> {
@@ -115,5 +124,29 @@ test.describe('Verbindungsabbruch am Tisch', () => {
     await page.getByRole('button', { name: 'Erneut versuchen' }).click()
     await expect(banner).toBeHidden()
     await expect(korb).toContainText('2,00')
+  })
+
+  test('Vorgang übersteht Neuladen: Der Korb kehrt zurück und bucht nicht doppelt', async ({
+    page,
+  }) => {
+    const blatt = await pruefeWasser(page)
+    await blatt.getByPlaceholder('Kommentar (optional)').fill('ohne Glas')
+
+    const { gebucht } = await verschluckeEineBestellAntwort(page)
+    await blatt.getByRole('button', { name: 'Bestellung aufnehmen' }).click()
+    await gebucht
+    await page.reload()
+
+    const pruefen = page.getByRole('button', { name: /Bestellung überprüfen/ })
+    await expect(pruefen).toContainText('2,00')
+    await pruefen.click()
+    await expect(blatt.getByPlaceholder('Kommentar (optional)')).toHaveValue(
+      'ohne Glas',
+    )
+    await blatt.getByRole('button', { name: 'Bestellung aufnehmen' }).click()
+    await erwarteEineBestellung(page)
+    await page.reload()
+    await expect(tischSaldo(page)).toHaveText('2,00 €')
+    await expect(pruefen).toBeDisabled()
   })
 })

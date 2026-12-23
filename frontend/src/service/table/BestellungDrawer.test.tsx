@@ -33,7 +33,12 @@ const tisch: Tisch = { id: 1, name: 'Stammtisch', saldoCents: 0 }
 function BestellungDrawerHarness(
   props: Omit<ComponentProps<typeof BestellungDrawer>, 'vorgang'>,
 ) {
-  return <BestellungDrawer {...props} vorgang={useVorgang<number>()} />
+  return (
+    <BestellungDrawer
+      {...props}
+      vorgang={useVorgang<number>({ art: 'bestellung', tischId: 1 })}
+    />
+  )
 }
 
 // Der Aktionsbutton rendert per Portal in den ServiceDock; deshalb wird der

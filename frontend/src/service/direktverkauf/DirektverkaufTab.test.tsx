@@ -29,8 +29,8 @@ function DirektverkaufTabHarness(
   return (
     <DirektverkaufTab
       {...props}
-      vorgang={useVorgang<number>()}
-      pfandVorgang={useVorgang<number>()}
+      vorgang={useVorgang<number>({ art: 'direktverkauf', tischId: 0 })}
+      pfandVorgang={useVorgang<number>({ art: 'pfand', tischId: 0 })}
     />
   )
 }

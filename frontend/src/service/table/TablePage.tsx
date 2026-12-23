@@ -10,7 +10,7 @@ import { useCountUp } from '@/hooks/use-count-up'
 import { useErfolgsPop } from '@/hooks/use-erfolgs-pop'
 import { useErstAufbau } from '@/hooks/use-erst-aufbau'
 import { useIsMobile } from '@/hooks/use-mobile'
-import { useVorgang } from '@/hooks/use-vorgang'
+import { useVorgang, type Vorgang } from '@/hooks/use-vorgang'
 import { cn, formatEuro } from '@/lib/utils'
 
 import { toMengen } from '../drawerUtils'
@@ -22,6 +22,7 @@ import { dockFreiraum, ServiceDock } from '../ServiceDock'
 import { seitenHoehe } from '../ServiceLayout'
 import { BestellungTab } from './BestellungTab'
 import { useTischHistorie, useTischState } from './hooks'
+import type { UnbezahltePosition } from './Tisch'
 import { TischHistorie } from './TischHistorie'
 import { ZahlungTab } from './ZahlungTab'
 
@@ -81,15 +82,48 @@ function StatusBadgeInhalt({
   )
 }
 
+// `unbezahlt` ist null, solange der Tisch noch nie geladen war.
+function useKassierVorgang(
+  tischId: number,
+  unbezahlt: UnbezahltePosition[] | null,
+): Vorgang<string> {
+  const unbezahlteMengen = toMengen(unbezahlt ?? [])
+  const kassieren = useVorgang<string>(
+    { art: 'zahlung', tischId },
+    (positionId) => unbezahlteMengen[positionId] ?? 0,
+  )
+
+  // Der useMengen-`max` deckelt nur beim `add`, nicht die gespeicherte Auswahl:
+  // schrumpft die unbezahlte Menge einer ausgewählten Position (z. B. Storno-
+  // Refetch beim Schließen des Erfolgs-Pops), wird sie hier im Render abgeglichen.
+  // Vor dem Laden sind die unbezahlten Mengen leer; die Auswahl ginge verloren.
+  const gedeckelteAuswahl =
+    unbezahlt === null
+      ? null
+      : deckeleAuswahl(kassieren.steuerung.mengen, unbezahlteMengen)
+  if (gedeckelteAuswahl) {
+    // Schrumpft sie nach einem Versuch ohne Antwort, ist er wohl gebucht. Der Rest
+    // wäre eine neue Zahlung; ein Tipp auf „Kassieren" darf sie nicht auslösen.
+    kassieren.steuerung.setAll(kassieren.versuchOffen ? {} : gedeckelteAuswahl)
+  }
+  return kassieren
+}
+
+// Der key gibt jedem Tisch eigenen Zustand: Korb, Auswahl und Kommentar kommen
+// aus der Ablage seines Tischs.
 export function TablePage() {
-  const isMobile = useIsMobile()
   const { tischId } = useParams<{ tischId: string }>()
+  return <TischSeite key={tischId} tischId={Number(tischId)} />
+}
+
+function TischSeite({ tischId }: { tischId: number }) {
+  const isMobile = useIsMobile()
   const {
     state,
     isPending: stateLoading,
     isLoadingError: stateError,
     refetch: reloadState,
-  } = useTischState(Number(tischId))
+  } = useTischState(tischId)
   const {
     isPending: produkteLoading,
     isLoadingError: produkteError,
@@ -102,7 +136,7 @@ export function TablePage() {
     isLoadingError: historieError,
     historie,
     refetch: reloadHistorie,
-  } = useTischHistorie(Number(tischId))
+  } = useTischHistorie(tischId)
 
   const animierterSaldo = useCountUp(state.saldoCents)
 
@@ -120,35 +154,12 @@ export function TablePage() {
   // Korb, Auswahl, Kommentar und Vorgangs-Schlüssel liegen hier, damit sie das
   // Aus- und Wiedereinhängen der Radix-Tab-Inhalte überstehen; ein Tab-Wechsel
   // verlöre sie sonst, und ein Retry nach verlorener Antwort buchte doppelt.
-  const bestellung = useVorgang<number>()
-  const unbezahlteMengen = toMengen(state.unbezahltePositionen)
-  const kassieren = useVorgang<string>(
-    (positionId) => unbezahlteMengen[positionId] ?? 0,
+  const bestellung = useVorgang<number>({ art: 'bestellung', tischId })
+  const kassieren = useKassierVorgang(
+    tischId,
+    stateLoading || stateError ? null : state.unbezahltePositionen,
   )
-  const pfandVorgang = useVorgang<number>()
-
-  // Beim Tischwechsel bleibt TablePage gemountet (nur der :tischId-Param ändert
-  // sich), daher wird die gehobene Auswahl pro Tisch zurückgesetzt.
-  const [aktiverTisch, setAktiverTisch] = useState(tischId)
-  if (tischId !== aktiverTisch) {
-    setAktiverTisch(tischId)
-    bestellung.steuerung.reset()
-    kassieren.steuerung.reset()
-    // Ein Pfand-Kommentar steht bei leerer Auswahl; der Reset oben leert ihn nicht.
-    kassieren.setKommentar('')
-    pfandVorgang.steuerung.reset()
-  }
-
-  // Der useMengen-`max` deckelt nur beim `add`, nicht die gespeicherte Auswahl:
-  // schrumpft die unbezahlte Menge einer ausgewählten Position (z. B. Storno-
-  // Refetch beim Schließen des Erfolgs-Pops), wird sie hier im Render abgeglichen.
-  const gedeckelteAuswahl = deckeleAuswahl(
-    kassieren.steuerung.mengen,
-    unbezahlteMengen,
-  )
-  if (gedeckelteAuswahl) {
-    kassieren.steuerung.setAll(gedeckelteAuswahl)
-  }
+  const pfandVorgang = useVorgang<number>({ art: 'pfand', tischId })
 
   // Expliziter Fehlerzustand statt der Leer-Defaults (Saldo 0,00 €) — sonst
   // wirkt der Tisch bei Netzabbruch abgerechnet.

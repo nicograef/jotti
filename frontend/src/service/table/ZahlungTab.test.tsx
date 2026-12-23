@@ -24,13 +24,14 @@ function ZahlungHarness(
     unbezahlteMengen[position.positionId] = position.menge
   })
   const vorgang = useVorgang<string>(
+    { art: 'zahlung', tischId: 1 },
     (positionId) => unbezahlteMengen[positionId] ?? 0,
   )
   return (
     <ZahlungTab
       {...props}
       vorgang={vorgang}
-      pfandVorgang={useVorgang<number>()}
+      pfandVorgang={useVorgang<number>({ art: 'pfand', tischId: 1 })}
     />
   )
 }
@@ -52,6 +53,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  sessionStorage.clear()
   setViewportWidth(1024)
   signOut()
 })

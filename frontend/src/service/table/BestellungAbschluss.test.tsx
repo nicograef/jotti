@@ -33,7 +33,12 @@ afterEach(() => {
 function BestellungAbschlussHarness(
   props: Omit<ComponentProps<typeof BestellungAbschluss>, 'vorgang'>,
 ) {
-  return <BestellungAbschluss {...props} vorgang={useVorgang<number>()} />
+  return (
+    <BestellungAbschluss
+      {...props}
+      vorgang={useVorgang<number>({ art: 'bestellung', tischId: 1 })}
+    />
+  )
 }
 
 const tisch: Tisch = { id: 1, name: 'Stammtisch', saldoCents: 0 }
@@ -168,7 +173,7 @@ function TabHarness() {
       tisch={tisch}
       products={[testProdukt, pommes]}
       productsLoading={false}
-      vorgang={useVorgang<number>()}
+      vorgang={useVorgang<number>({ art: 'bestellung', tischId: 1 })}
       onErfolg={vi.fn<(nachricht: string) => void>()}
     />
   )

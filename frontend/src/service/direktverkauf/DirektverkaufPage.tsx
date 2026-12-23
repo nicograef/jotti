@@ -36,8 +36,8 @@ export function DirektverkaufPage() {
   } = useDirektverkaufHistorie()
   // Korb, verkaufId und Pfand-Vorgang liegen hier, damit sie einen Blick in die
   // Historie überstehen; ein Retry nach verlorener Antwort buchte sonst doppelt.
-  const verkauf = useVorgang<number>()
-  const pfandVorgang = useVorgang<number>()
+  const verkauf = useVorgang<number>({ art: 'direktverkauf', tischId: 0 })
+  const pfandVorgang = useVorgang<number>({ art: 'pfand', tischId: 0 })
 
   const reload = useCallback(() => {
     void reloadHistorie()

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import type { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { BackendError } from '@/lib/Backend'
+import { BackendError, VerbindungsFehler } from '@/lib/Backend'
 import type { Produkt } from '@/lib/produktSchemas'
 import { VorgangsRegisterSingleton } from '@/lib/VorgangsRegister'
 import { at } from '@/test/at'
@@ -92,6 +92,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+  sessionStorage.clear()
   signOut()
   testState.tischId = '1'
 })
@@ -334,7 +335,7 @@ describe('TablePage', () => {
     )
   })
 
-  it('startet die Auswahl bei einem Tischwechsel leer', async () => {
+  it('behält je Tisch den eigenen Korb', async () => {
     getTischState.mockReturnValue(stammtisch)
     getTischHistorie.mockReturnValue([])
     const user = userEvent.setup()
@@ -348,7 +349,7 @@ describe('TablePage', () => {
       screen.getByRole('button', { name: /Bestellung überprüfen/ }),
     ).toHaveTextContent('3,50')
 
-    // Anderer Tisch: nur der :tischId-Param wechselt, TablePage bleibt gemountet.
+    // Anderer Tisch: nur der :tischId-Param wechselt.
     testState.tischId = '2'
     rerender(<TablePage />)
 
@@ -357,6 +358,70 @@ describe('TablePage', () => {
         screen.getByRole('button', { name: /Bestellung überprüfen/ }),
       ).toBeDisabled()
     })
+
+    testState.tischId = '1'
+    rerender(<TablePage />)
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: /Bestellung überprüfen/ }),
+      ).toHaveTextContent('3,50')
+    })
+  })
+
+  // Der Tisch lädt nach dem Neuladen noch: Ohne offene Mengen darf die
+  // wiederhergestellte Auswahl nicht wegfallen.
+  it('stellt die Kassieren-Auswahl nach dem Neuladen wieder her', async () => {
+    getTischState.mockReturnValue({
+      ...stammtisch,
+      unbezahltePositionen: [position(1)],
+    })
+    getTischHistorie.mockReturnValue([])
+    const user = userEvent.setup()
+    const { unmount } = renderPage()
+    await screen.findByText('Stammtisch')
+    await user.click(screen.getByRole('tab', { name: 'Kassieren' }))
+    await user.click(screen.getByRole('button', { name: 'Produkt hinzufügen' }))
+    unmount()
+
+    renderPage()
+    await screen.findByText('Stammtisch')
+    await user.click(screen.getByRole('tab', { name: 'Kassieren' }))
+    expect(screen.getByRole('button', { name: /Kassieren/ })).toHaveTextContent(
+      '3,50',
+    )
+  })
+
+  // Zwei von drei sind bezahlt, die Antwort ging verloren. Gedeckelt auf den Rest
+  // buchte der nächste Tipp das dritte Stück, das niemand bezahlt hat.
+  it('leert die Kassieren-Auswahl, wenn ein Versuch ohne Antwort gebucht ist', async () => {
+    setViewportWidth(1024)
+    getTischState
+      .mockReturnValueOnce({
+        ...stammtisch,
+        unbezahltePositionen: [{ ...position(1), menge: 3 }],
+      })
+      .mockReturnValue({
+        ...stammtisch,
+        unbezahltePositionen: [{ ...position(1), menge: 1 }],
+      })
+    getTischHistorie.mockReturnValue([])
+    const fake = backend().fail(
+      'service/zahlung-kassieren',
+      new VerbindungsFehler('keine-antwort'),
+    )
+    const user = userEvent.setup()
+    const { queryClient } = renderPage(fake)
+    await screen.findByRole('heading', { name: 'Stammtisch', level: 1 })
+    await user.click(screen.getByRole('tab', { name: 'Kassieren' }))
+    await user.click(screen.getByRole('button', { name: 'Produkt hinzufügen' }))
+    await user.click(screen.getByRole('button', { name: 'Produkt hinzufügen' }))
+    await user.click(screen.getByRole('button', { name: 'Kassieren' }))
+    await screen.findByText(/Keine Antwort von der Kasse/)
+
+    await act(() => queryClient.refetchQueries())
+
+    expect(await screen.findByText(/^1 unbezahlt ·/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Kassieren' })).toBeDisabled()
   })
 
   // Die Bestellung ist gebucht, die Antwort geht verloren. Nach einem Tab-Wechsel
@@ -470,7 +535,7 @@ describe('TablePage', () => {
       screen.getByRole('button', { name: 'Pfand auszahlen' }),
     ).toBeInTheDocument()
 
-    // Anderer Tisch: nur der :tischId-Param wechselt, TablePage bleibt gemountet.
+    // Anderer Tisch: nur der :tischId-Param wechselt.
     testState.tischId = '2'
     rerender(<TablePage />)
 
@@ -481,8 +546,7 @@ describe('TablePage', () => {
     ).not.toBeInTheDocument()
   })
 
-  // Tischwechsel: TablePage bleibt gemountet und setzt den Korb nur zurück. Ein
-  // stehen gebliebener Vorgang blockierte den erzwungenen Reload dauerhaft.
+  // Ein stehen gebliebener Vorgang blockierte den erzwungenen Reload dauerhaft.
   it('gibt den Bestell-Korb beim Tischwechsel im Vorgangs-Register frei', async () => {
     getTischState.mockReturnValue(stammtisch)
     getTischHistorie.mockReturnValue([])
@@ -495,7 +559,7 @@ describe('TablePage', () => {
     )
     expect(VorgangsRegisterSingleton.anzahlOffen()).toBe(1)
 
-    // Anderer Tisch: nur der :tischId-Param wechselt, TablePage bleibt gemountet.
+    // Anderer Tisch: nur der :tischId-Param wechselt.
     testState.tischId = '2'
     rerender(<TablePage />)
     expect(VorgangsRegisterSingleton.anzahlOffen()).toBe(0)
