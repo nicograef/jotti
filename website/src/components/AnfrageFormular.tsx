@@ -10,7 +10,7 @@ import {
   hatFehler,
   validateAnfrage,
 } from '../lib/anfrage-mailto'
-import { installationUrl } from '../lib/links'
+import { installationUrl, nutzungsbedingungenUrl } from '../lib/links'
 
 const feldKlassen =
   'w-full rounded-[11px] border border-card-border bg-background px-3.5 text-[15px] text-foreground outline-none transition-colors focus:border-brand focus:ring-[3px] focus:ring-[color:var(--ring)]'
@@ -56,7 +56,7 @@ export default function AnfrageFormular() {
     if (hatFehler(gefunden)) {
       setFehler(gefunden)
       setAnkuendigung(
-        'Der E-Mail-Entwurf konnte nicht geöffnet werden. Bitte fülle die markierten Pflichtfelder aus.',
+        'Der E-Mail-Entwurf konnte nicht geöffnet werden. Bitte füllt die markierten Pflichtfelder aus.',
       )
       const erstesFeld = (['verein', 'sitz', 'name', 'email'] as const).find(
         (key) => gefunden[key],
@@ -106,7 +106,7 @@ export default function AnfrageFormular() {
         ></div>
         <div className="flex flex-col items-center">
           <div
-            className="demo-pop flex h-[88px] w-[88px] items-center justify-center rounded-full text-brand"
+            className="pop-in flex h-[88px] w-[88px] items-center justify-center rounded-full text-brand"
             style={{
               background: 'color-mix(in srgb, var(--primary) 16%, transparent)',
             }}
@@ -117,9 +117,9 @@ export default function AnfrageFormular() {
             E-Mail-Entwurf geöffnet
           </h2>
           <p className="mt-3 max-w-[34em] text-[15.5px] leading-relaxed text-muted">
-            Wir haben einen vorbefüllten E-Mail-Entwurf in deinem Mailprogramm
-            geöffnet. Bitte prüfe ihn und <strong>sende ihn ab</strong> — erst
-            mit dem Absenden ist die Nutzungsvereinbarung geschlossen.
+            Der Entwurf ist geöffnet. Prüft ihn in eurem Mailprogramm und{' '}
+            <strong>sendet ihn ab</strong>. Erst damit ist die
+            Nutzungsvereinbarung geschlossen.
           </p>
           <p className="mt-4 max-w-[34em] text-[14px] leading-relaxed text-muted">
             Es gibt keine Freigabe und keine Zugangsdaten. Mit dem Absenden
@@ -135,8 +135,8 @@ export default function AnfrageFormular() {
           </p>
           <div className="mt-5 w-full text-left">
             <p className="text-[13px] text-muted">
-              Öffnet sich kein Entwurf oder hast du keine Mail-App? Kopiere die
-              Angaben unten und verschicke die E-Mail selbst.
+              Öffnet sich kein Entwurf oder habt ihr kein Mailprogramm? Kopiert
+              die Angaben unten und verschickt die E-Mail selbst.
             </p>
             <dl className="mt-2.5 flex flex-col gap-1 text-[13px]">
               <div className="flex gap-1.5">
@@ -280,7 +280,7 @@ export default function AnfrageFormular() {
 
         <label className="block">
           <span className="mb-1.5 block text-[13px] font-semibold">
-            Ansprechpartner:in
+            Ansprechperson
           </span>
           <input
             name="name"
@@ -367,13 +367,41 @@ export default function AnfrageFormular() {
         </label>
       </div>
 
+      <div className="mt-[22px] text-[15px] leading-relaxed">
+        <p>
+          Mit der E-Mail nehmt ihr die{' '}
+          <a
+            href={nutzungsbedingungenUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-brand hover:underline"
+          >
+            Nutzungsbedingungen
+          </a>{' '}
+          an. Das Wichtigste daraus:
+        </p>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-muted">
+          <li>
+            jotti ist für euren Verein kostenlos, für eure eigenen
+            Veranstaltungen.
+          </li>
+          <li>
+            Ihr betreibt jotti selbst und verantwortet TSE, Meldung und
+            Aufbewahrung.
+          </li>
+          <li>Es gibt keine Gewähr und keinen Anspruch auf Support.</li>
+          <li>Beide Seiten können die Vereinbarung jederzeit beenden.</li>
+        </ul>
+      </div>
+
       <button type="submit" className="btn btn-primary mt-[22px] w-full">
         Vereinbarung abschließen
         <ArrowRight size={17} aria-hidden="true" />
       </button>
       <p className="mt-3.5 text-center text-[12px] leading-[1.5] text-muted">
         Kostenlos für Organisationen ohne Gewinnerzielungsabsicht. Das Formular
-        öffnet nur einen vorbefüllten E-Mail-Entwurf — gesendet wird er von dir.
+        öffnet nur einen vorbefüllten E-Mail-Entwurf — absenden müsst ihr ihn
+        selbst.
       </p>
     </form>
   )

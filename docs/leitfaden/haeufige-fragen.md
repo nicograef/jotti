@@ -70,9 +70,9 @@ Storniert sie nicht: Eine Stornierung erklärt ausgegebene Ware zur Fehlbuchung.
 Storniert nur echte Fehlbuchungen. Bekommen Helfer Essen und Getränke gratis,
 klärt die Erfassung mit eurem Steuerberater.
 
-**Gibt es eine Demo oder ein Testsystem?** Auf der Startseite von jotti.rocks
-könnt ihr eine Demo durchklicken. Zum echten Ausprobieren installiert ihr jotti
-zuhause auf einem anderen Rechner als dem späteren Kassenrechner.
+**Gibt es eine Demo oder ein Testsystem?** Eine Demo zum Durchklicken
+gibt es nicht. Probiert jotti zuhause auf einem anderen Rechner als dem späteren
+Kassenrechner aus.
 
 Die TSE richtet ihr dafür in der kostenlosen TEST-Umgebung von fiskaly ein (siehe
 nächste Frage).

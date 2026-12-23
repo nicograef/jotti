@@ -1,12 +1,12 @@
 ---
-import { Check, ShieldCheck, Server, ArrowRight } from '@lucide/astro'
+import { Check, Printer, ShieldCheck, Server, ArrowRight } from '@lucide/astro'
 
 const leistungen = [
   'Alle Kassenfunktionen',
-  'Unbegrenzt Helfer:innen',
-  'Fiskalische Bausteine',
-  'DSFinV-K-Export',
-  'Self-hosted, deine Daten',
+  'Für Teams bis 30 Helfer',
+  'TSE-Anbindung und Kassenbelege',
+  'Export fürs Finanzamt',
+  'Daten auf eurem eigenen Rechner',
   'Quellcode einsehbar',
   'Keine Werbung, kein Tracking',
 ]
@@ -15,16 +15,23 @@ const fremdkosten = [
   {
     Icon: ShieldCheck,
     accent: 'var(--sp-blue)',
-    titel: 'Cloud-TSE (fiskaly)',
-    preis: 'Preis auf Anfrage',
-    text: 'Gesetzlich vorgeschrieben. Den Vertrag schließt ihr direkt mit fiskaly.',
+    titel: 'TSE von fiskaly',
+    preis: 'rund 13 €/Monat',
+    text: 'Gesetzlich vorgeschrieben, den Vertrag schließt ihr direkt mit fiskaly. Der Betrag ist eine Orientierung: Nettopreis eines Wiederverkäufers je Kasse, Stand 7. September 2026. fiskaly veröffentlicht keinen Preis. Fragt vor dem Vertrag nach Mindestlaufzeit und Mindestabnahme.',
+  },
+  {
+    Icon: Printer,
+    accent: 'var(--sp-teal)',
+    titel: 'Bondrucker',
+    preis: '119–225 €',
+    text: 'Einmalig. Er druckt Kassenbelege und die Bons für Küche und Theke.',
   },
   {
     Icon: Server,
     accent: 'var(--sp-violet)',
-    titel: 'Server (optional)',
+    titel: 'Eigener Server',
     preis: 'ca. 10 €/Monat',
-    text: 'Fürs Vereinsfest reicht ein Windows-Rechner per Doppelklick.',
+    text: 'Nur nötig, wenn ihr keinen Windows-Rechner habt.',
   },
 ]
 ---
@@ -42,8 +49,8 @@ const fremdkosten = [
         Kostenlos. Punkt.
       </h2>
       <p class="mx-auto mt-4 max-w-[34em] text-[1.0625rem] leading-relaxed text-muted">
-        Keine Lizenzgebühr, kein Cloud-Abo für jotti, keine Hardware-Bindung. Von
-        einem Entwickler für Vereine gebaut.
+        Keine Lizenzgebühr und kein Abo für jotti. Bezahlen müsst ihr nur, was
+        ihr für den Betrieb braucht.
       </p>
     </div>
 
@@ -63,10 +70,9 @@ const fremdkosten = [
             style="background: var(--spectral); -webkit-background-clip: text; background-clip: text; color: transparent;"
             >0 €</span
           >
-          <span class="text-[16px] font-medium text-muted">/ für immer</span>
         </div>
         <p class="font-brand mt-[18px] text-[19px] font-semibold">
-          jotti für deinen Verein
+          jotti für euren Verein
         </p>
         <ul class="mt-5 grid gap-x-[18px] gap-y-[11px] sm:grid-cols-2">
           {
@@ -84,19 +90,19 @@ const fremdkosten = [
           }
         </ul>
         <a
-          href="/fuer-vereine"
+          href="/fuer-vereine/"
           class="btn btn-primary mt-[26px] w-full whitespace-normal text-center"
         >
-          Kostenlose Nutzungsvereinbarung anfragen
+          jotti starten
           <ArrowRight size={17} />
         </a>
       </div>
 
       <div class="rounded-[22px] border border-card-border bg-card p-[28px]">
-        <p class="font-brand text-[16px] font-semibold">Was läuft laufend?</p>
+        <p class="font-brand text-[16px] font-semibold">Was kommt dazu?</p>
         <p class="mt-2 mb-[18px] text-[13.5px] leading-[1.5] text-muted">
-          Ehrlich gesagt: jotti ist kostenlos, aber der gesetzeskonforme Betrieb
-          hat kleine Fixkosten — nicht an uns.
+          Diese Kosten zahlt ihr nicht an jotti, sondern an andere
+          Anbieter.
         </p>
         <div class="flex flex-col gap-3.5">
           {
@@ -124,10 +130,6 @@ const fremdkosten = [
             ))
           }
         </div>
-        <p class="mt-[18px] text-[12.5px] leading-[1.5] text-muted">
-          Der Standardweg im Vereinsheim kommt ohne Servermiete aus — der
-          Computer vor Ort genügt.
-        </p>
       </div>
     </div>
   </div>

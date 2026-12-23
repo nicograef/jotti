@@ -5,7 +5,7 @@ import '../styles/landing.css'
 import jottiSymbol from '../assets/jotti-symbol.png'
 // OG-Bild (1200×630) erzeugt e2e/website/screenshots.mjs im Modus „og".
 import ogImage from '../assets/og-startseite.png'
-import { githubUrl, leitfadenUrl } from '../lib/links'
+import { githubUrl, leitfadenUrl, nutzungsbedingungenUrl } from '../lib/links'
 import ThemeToggle from '../components/ThemeToggle.tsx'
 import MobileNav from '../components/MobileNav.tsx'
 
@@ -21,11 +21,8 @@ const ogImageUrl = new URL(ogImage.src, Astro.site).href
 
 const navLinks = [
   { href: '/#features', label: 'Funktionen' },
+  { href: '/#preis', label: 'Kosten' },
   { href: '/#ablauf', label: 'Ablauf' },
-  { href: '/#betriebsarten', label: 'Betriebsarten' },
-  { href: '/#fuerwen', label: 'Für wen' },
-  { href: '/#sicherheit', label: 'Sicherheit' },
-  { href: '/#faq', label: 'FAQ' },
   { href: leitfadenUrl, label: 'Leitfaden' },
 ]
 
@@ -35,10 +32,9 @@ const footerSpalten = [
     titel: 'Produkt',
     links: [
       { href: '/#features', label: 'Funktionen', extern: false },
-      { href: '/#demo', label: 'Live-Demo', extern: false },
       { href: '/#ablauf', label: 'Ablauf', extern: false },
       { href: '/#betriebsarten', label: 'Betriebsarten', extern: false },
-      { href: '/#preis', label: 'Preis', extern: false },
+      { href: '/#preis', label: 'Kosten', extern: false },
       { href: '/#faq', label: 'FAQ', extern: false },
     ],
   },
@@ -56,7 +52,7 @@ const footerSpalten = [
       { href: '/impressum', label: 'Impressum', extern: false },
       { href: '/datenschutz', label: 'Datenschutz', extern: false },
       {
-        href: `${githubUrl}/blob/main/TERMS.md`,
+        href: nutzungsbedingungenUrl,
         label: 'Nutzungsbedingungen',
         extern: true,
       },
@@ -186,7 +182,7 @@ const footerSpalten = [
 
         <ThemeToggle client:load />
 
-        <a href="/fuer-vereine" class="btn btn-sm btn-primary">Für Vereine</a>
+        <a href="/fuer-vereine/" class="btn btn-sm btn-primary">jotti starten</a>
 
         <MobileNav links={navLinks} client:load />
       </div>

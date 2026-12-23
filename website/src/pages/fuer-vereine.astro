@@ -17,13 +17,13 @@ const leistungen = [
   },
   {
     accent: 'var(--sp-teal)',
-    titel: 'Deine Daten, self-hosted',
-    text: 'Läuft auf eurem Rechner oder Server — kein Cloud-Zwang.',
+    titel: 'Eure Daten bei euch',
+    text: 'jotti läuft auf eurem eigenen Rechner oder Server.',
   },
   {
     accent: 'var(--sp-blue)',
-    titel: 'Fiskalische Bausteine inklusive',
-    text: 'TSE-Anbindung, Belegausgabe und DSFinV-K-Export ab Werk.',
+    titel: 'TSE, Belege und Export',
+    text: 'TSE-Anbindung, Kassenbelege und der Export fürs Finanzamt sind dabei.',
   },
   {
     accent: 'var(--sp-violet)',
@@ -58,12 +58,12 @@ const schritte = [
       <h1
         class="font-brand mt-3.5 text-[length:var(--fs-h1)] leading-[1.03] font-bold tracking-[-0.03em]"
       >
-        Kostenlos für<br />deinen Verein.
+        Kostenlos für<br />euren Verein.
       </h1>
       <p class="mt-[18px] max-w-[36em] text-[1.125rem] leading-relaxed text-muted">
         Eingetragene Vereine und andere Organisationen ohne Gewinnerzielungsabsicht können jotti
-        dauerhaft kostenlos nutzen — nach einer kurzen Nutzungsvereinbarung in
-        Textform mit dem Autor.
+        kostenlos nutzen. Dafür schließt ihr mit einer E-Mail die
+        Nutzungsvereinbarung mit dem Autor.
       </p>
     </div>
 
@@ -135,7 +135,7 @@ const schritte = [
         </p>
 
         <p class="mt-3 text-[14px] leading-relaxed text-muted">
-          Lieber direkt schreiben? Schreib an{' '}
+          Lieber direkt schreiben? Die Adresse ist{' '}
           <a
             href={`mailto:${betreiberEmail}`}
             class="font-semibold text-brand hover:underline">{betreiberEmail}</a
@@ -144,16 +144,6 @@ const schritte = [
       </div>
 
       <div class="reveal flex flex-col gap-4">
-        <div
-          class="inline-flex items-center gap-2.5 self-start rounded-full border border-card-border bg-surface-alt px-3.5 py-[7px] text-[13px] text-muted"
-        >
-          <span
-            class="inline-block h-2 w-2 rounded-full"
-            style="background: var(--sp-orange);"
-            aria-hidden="true"></span>
-          Beta 1.0 — wird gerade getestet und geprüft
-        </div>
-
         <AnfrageFormular client:load />
       </div>
     </div>

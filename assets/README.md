@@ -22,7 +22,7 @@ Danach werden die benötigten Größen in die Kopien übernommen.
 | `jotti-logo-full-light.png`             | J und Wortmarke auf Slate-50 (`#f8fafc`)                  | Marketing und Druck; von keinem Build eingebunden                                       |
 | `jotti-logo-icon-dark.png`              | Quadratisches App-Icon, abgerundet, Hintergrund Slate-950 | PWA-Startbildschirm-Icon (Dark) im Manifest                                             |
 | `jotti-logo-icon-light.png`             | Quadratisches App-Icon, abgerundet, Hintergrund Slate-50  | PWA-Startbildschirm-Icon (Light) im Manifest, Apple Touch Icon in App und Website       |
-| `jotti-symbol.png`                      | Freigestelltes J, transparenter Hintergrund               | Website (`website/src/assets/`, importiert von `Landing.astro` und `LiveDemo.tsx`)      |
+| `jotti-symbol.png`                      | Freigestelltes J, transparenter Hintergrund               | Website (`website/src/assets/`, importiert von `Landing.astro`)                         |
 
 Die Master hier und die Kopien unter `website/` tragen den Spektral-Verlauf, `frontend/public/icons/`
 das grüne `J`. Die Vier-Stellen-Regel für Spektral im App-Frontend (`frontend/src/index.css`) deckt die Icon-Assets nicht ab.

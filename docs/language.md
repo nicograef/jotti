@@ -43,7 +43,7 @@ Fachbegriffe der Domäne mit ihrer Entsprechung in Go, TypeScript, JSON, API-Pfa
 
 > **Go-Paketnamens-Konvention:** Fachmodule tragen deutsche Namen (`kasse`, `tisch`, `produkt`, `betreiber`, `druckstation`, `steuer`, `tse`). Infrastruktur-Pakete bleiben englisch (`event`, `jwt`, `db`, `config`, `middleware`, `helper`). `user` und `reporting` sind die beiden dokumentierten Ausnahmen. `user` ist im Deutschen mehrdeutig, und das Paket deckt Auth-nahe Infrastruktur ab. `reporting` heißt in `domain/` wie in `api/` durchgängig englisch. Die API-Kontext-Ordner folgen demselben Muster: `kasse`, `fiskal`, `druck`, `stammdaten`, `reporting` (Fach), `auth`, `health`, `helper`, `middleware`, `test` (Infra).
 
-> **Ausnahme Website:** Das Website-Paket (`website/`, `@jotti/website`) ist von diesen Konventionen ausgenommen. Es ist eine eigenständige Codebasis ohne Import aus dem Frontend. Seine Bezeichner sind englisch, auch wo sie Domänenbegriffe abbilden (`website/src/lib/live-demo.ts`: `DemoProduct`, `Cart`, `addVariant`). Benutzer-sichtbare Strings der Website sind deutsch wie überall sonst (Regel 3).
+> **Ausnahme Website:** Das Website-Paket (`website/`, `@jotti/website`) ist von diesen Konventionen ausgenommen. Es ist eine eigenständige Codebasis ohne Import aus dem Frontend. Seine Bezeichner sind englisch, auch wo sie Domänenbegriffe abbilden. Benutzer-sichtbare Strings der Website sind deutsch wie überall sonst (Regel 3).
 
 ## Vereinswesen & Steuerliche Sphären
 

@@ -20,53 +20,41 @@ import zahlungDark from '../assets/screenshots/zahlung-dark.png'
   >
     {/* Textspalte */}
     <div class="relative z-10">
-      <p
-        class="inline-flex items-center gap-2 rounded-full border border-card-border bg-card py-1.5 pr-3.5 pl-2 text-[0.78rem] font-semibold text-muted shadow-md"
-      >
-        <span
-          class="inline-block h-2 w-2 rounded-full"
-          style="background: var(--spectral); box-shadow: 0 0 0 3px color-mix(in srgb, var(--sp-teal) 30%, transparent);"
-          aria-hidden="true"></span>
-        Beta 1.0 · Kostenlos für Vereine
-      </p>
-
       <h1
-        class="font-brand mt-5 text-[length:var(--fs-h1)] leading-[1.02] font-bold tracking-[-0.03em]"
+        class="font-brand text-[length:var(--fs-h1)] leading-[1.02] font-bold tracking-[-0.03em]"
       >
         Das Kassensystem fürs <span class="spectral-text">Vereinsfest.</span>
       </h1>
 
       <p class="mt-5 max-w-[30em] text-[1.0625rem] leading-relaxed text-muted">
-        Deine Helfer:innen kassieren am eigenen Handy — Bestellung, Zahlung,
-        Storno, am Tisch oder an der Theke, alles im Browser. Kostenlos,
-        self-hosted und mit fiskalischen Bausteinen für die KassenSichV.
+        Eure Helfer nehmen am eigenen Handy Bestellungen auf und kassieren bar,
+        am Tisch oder an der Theke. Das Programm läuft auf einem Windows-Rechner
+        bei euch vor Ort.
       </p>
 
       <div class="mt-8 flex flex-wrap gap-3">
-        <a href="/fuer-vereine" class="btn btn-primary">
-          Für Verein anfragen
+        <a href="/fuer-vereine/" class="btn btn-primary">
+          jotti starten
           <span aria-hidden="true">→</span>
         </a>
-        <a href="/#demo" class="btn btn-ghost">
-          <span aria-hidden="true">▶</span>
-          Live-Demo ansehen
-        </a>
+        <a href="/#preis" class="btn btn-ghost">Was kostet das?</a>
       </div>
 
       <ul
-        class="mt-9 flex flex-wrap gap-x-7 gap-y-3 text-sm font-medium text-muted"
+        class="mt-9 flex flex-col gap-3 text-sm font-medium text-muted"
       >
-        <li class="inline-flex items-center gap-2">
+        <li class="flex items-start gap-2">
           <span class="text-[var(--sp-green)]" aria-hidden="true">✓</span>
-          0 € Softwarekosten
+          0 € für jotti. Dazu die TSE, rund 13 € im Monat, und ein Bondrucker ab
+          119 €
         </li>
-        <li class="inline-flex items-center gap-2">
+        <li class="flex items-start gap-2">
           <span class="text-[var(--sp-teal)]" aria-hidden="true">✓</span>
-          Keine Hardware-Bindung
+          Für Vereine und andere Organisationen ohne Gewinnerzielungsabsicht
         </li>
-        <li class="inline-flex items-center gap-2">
+        <li class="flex items-start gap-2">
           <span class="text-[var(--sp-blue)]" aria-hidden="true">✓</span>
-          BYOD — eigenes Smartphone
+          Ihr braucht Windows-Rechner, WLAN, Internet und Bondrucker
         </li>
       </ul>
     </div>

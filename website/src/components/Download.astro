@@ -5,7 +5,7 @@ import { githubUrl, leitfadenUrl } from '../lib/links'
 // Kein „5 Minuten"-Versprechen: der Windows-Starter (jotti-start.exe) liegt im
 // Release-ZIP, sein erster Start lädt aber Programmteile nach und dauert länger.
 
-const releasesUrl = `${githubUrl}/releases`
+const releasesUrl = `${githubUrl}/releases/latest`
 ---
 
 <section id="download" class="mx-auto max-w-6xl px-6 py-16 sm:py-24">
@@ -33,15 +33,6 @@ const releasesUrl = `${githubUrl}/releases`
           enthaltenen Starter — dafür braucht ihr Docker Desktop auf dem Rechner.
           Der Leitfaden für Vereine führt euch durch den Rest.
         </p>
-        <div
-          class="mt-5 inline-flex items-center gap-2.5 rounded-full border border-card-border bg-surface-alt px-3.5 py-[7px] text-[13px] text-muted"
-        >
-          <span
-            class="inline-block h-2 w-2 rounded-full"
-            style="background: var(--sp-orange);"
-            aria-hidden="true"></span>
-          Beta 1.0 — wird gerade getestet und geprüft
-        </div>
       </div>
 
       <div class="flex flex-col gap-3">
@@ -89,7 +80,7 @@ const releasesUrl = `${githubUrl}/releases`
           <span class="flex-1">
             <span class="block text-[16px] font-semibold">Quellcode auf GitHub</span>
             <span class="block text-[12.5px] text-muted"
-              >Source-available · einsehbar</span
+              >Für alle einsehbar</span
             >
           </span>
           <span class="text-muted" aria-hidden="true">

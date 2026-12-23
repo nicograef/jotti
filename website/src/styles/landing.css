@@ -95,7 +95,7 @@
   }
 }
 
-@keyframes demo-pop {
+@keyframes pop-in {
   from {
     opacity: 0;
     transform: scale(0.4);
@@ -242,16 +242,6 @@
     background: var(--bg);
   }
 
-  /* Direktes Kind, kein Nachfahren-Selektor: sonst würde das kleine jotti-Logo
-     im Kopf der Live-Demo mitgedehnt. */
-  .hero-phone-screen > img {
-    display: block;
-    height: 100%;
-    width: 100%;
-    object-fit: cover;
-    object-position: top;
-  }
-
   .hero-crossfade {
     position: absolute;
     inset: 0;
@@ -285,14 +275,8 @@
     object-position: top;
   }
 
-  /* Ruhig gestellt: ein schwebendes Telefon wäre bei antippbaren Steppern ein
-     bewegtes Ziel. */
-  .demo-phone {
-    animation: none;
-  }
-
-  .demo-pop {
-    animation: demo-pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  .pop-in {
+    animation: pop-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
   }
 }
 
@@ -406,7 +390,7 @@
   .hero-phone,
   .hero-frame,
   .reveal,
-  .demo-pop {
+  .pop-in {
     animation: none !important;
   }
 
