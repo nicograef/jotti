@@ -532,10 +532,10 @@ Das Blatt zeigt von oben nach unten:
 
 ### Acceptance criteria
 
-- [ ] Die Nummern setzen die vorhandene Reihe fort: `cd backend && go test -count=1 -run '^TestNaechsteNamen$' -v ./domain/tisch/ | grep -- '--- PASS: TestNaechsteNamen '`
-- [ ] Scheitert ein Tisch der Reihe, entsteht keiner: `TEST_PG_CONTAINER=jotti-pg-uiux TEST_PG_PORT=5462 TEST_PKG='./repository/tisch_repo/' TEST_RUN='^TestCreateTische_AllesOderNichts$' make check-integration | grep -- '--- PASS: TestCreateTische_AllesOderNichts '`
-- [ ] Produkt und erste Variante entstehen gemeinsam oder gar nicht: `TEST_PG_CONTAINER=jotti-pg-uiux TEST_PG_PORT=5462 TEST_PKG='./repository/produkt_repo/' TEST_RUN='^TestCreateProdukt_MitVariante$' make check-integration | grep -- '--- PASS: TestCreateProdukt_MitVariante '`
-- [ ] Beide Dialoge führen in einem Zug zum Ziel: `grep -q 'Mehrere Tische' e2e/tests/admin-tische-verwalten.spec.ts && E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test admin-tische-verwalten admin-produkte-verwalten admin-kontrast-axe`
+- [x] Die Nummern setzen die vorhandene Reihe fort: `cd backend && go test -count=1 -run '^TestNaechsteNamen$' -v ./domain/tisch/ | grep -- '--- PASS: TestNaechsteNamen '`
+- [x] Scheitert ein Tisch der Reihe, entsteht keiner: `TEST_PG_CONTAINER=jotti-pg-uiux TEST_PG_PORT=5462 TEST_PKG='./repository/tisch_repo/' TEST_RUN='^TestCreateTische_AllesOderNichts$' make check-integration | grep -- '--- PASS: TestCreateTische_AllesOderNichts '`
+- [x] Produkt und erste Variante entstehen gemeinsam oder gar nicht: `TEST_PG_CONTAINER=jotti-pg-uiux TEST_PG_PORT=5462 TEST_PKG='./repository/produkt_repo/' TEST_RUN='^TestCreateProdukt_MitVariante$' make check-integration | grep -- '--- PASS: TestCreateProdukt_MitVariante '`
+- [x] Beide Dialoge führen in einem Zug zum Ziel: `grep -q 'Mehrere Tische' e2e/tests/admin-tische-verwalten.spec.ts && E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test admin-tische-verwalten admin-produkte-verwalten admin-kontrast-axe`
 
 ## Phase 15: TSE-Seite mit Titel und sicherer Ablage
 
