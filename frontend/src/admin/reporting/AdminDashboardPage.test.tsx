@@ -133,7 +133,7 @@ describe('AdminDashboardPage Status-Zeile', () => {
     const { queryClient } = renderWithBackend(<AdminDashboardPage />, backend())
 
     expect(
-      await screen.findByText(/seit \d{2}:\d{2} · Soll-Bestand 1234,50 €/),
+      await screen.findByText(/seit \d{2}:\d{2} · Soll-Bestand 1\.234,50 €/),
     ).toBeInTheDocument()
     await alleGeladen(queryClient)
     expect(

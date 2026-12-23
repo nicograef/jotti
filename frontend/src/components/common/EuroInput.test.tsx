@@ -73,6 +73,17 @@ describe('EuroInput', () => {
     },
   )
 
+  it('behält eine getippte Null', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    const input = screen.getByPlaceholderText('0,00')
+
+    await user.type(input, '0')
+    await user.tab()
+
+    expect(input).toHaveValue('0,00')
+  })
+
   it('verwirft weitere Trennzeichen nach dem ersten', async () => {
     const user = userEvent.setup()
     render(<Harness />)

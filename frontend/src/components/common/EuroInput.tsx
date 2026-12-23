@@ -1,8 +1,8 @@
 import { Input } from '@/components/ui/input'
-import { cn, formatCents, parseCents } from '@/lib/utils'
+import { cn, formatCents, parseCentsOderNull } from '@/lib/utils'
 
 /**
- * Keeps digits, dots and one comma. Dots stay as typed: only `parseCents` sees enough of the
+ * Keeps digits, dots and one comma. Dots stay as typed: only `parseCentsOderNull` sees enough of the
  * amount to tell `4.5` from `1.290`, and a dot after the comma (`1,290.00`) must stay invalid.
  */
 const cleanInput = (input: string): string => {
@@ -13,8 +13,8 @@ const cleanInput = (input: string): string => {
 }
 
 const formatBlur = (raw: string): string => {
-  const cents = parseCents(raw)
-  return cents > 0 ? formatCents(cents) : ''
+  const cents = parseCentsOderNull(raw)
+  return cents === null ? '' : formatCents(cents)
 }
 
 interface EuroInputProps {

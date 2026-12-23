@@ -12,9 +12,10 @@ export function formatCents(cents: number): string {
   return (cents / 100).toFixed(2).replace('.', ',')
 }
 
-/** 1250 → "12,50 €", joined by NBSP (U+00A0) so it never wraps apart. */
+/** 129000 → "1.290,00 €", joined by NBSP (U+00A0) so it never wraps apart. */
 export function formatEuro(cents: number): string {
-  return `${formatCents(cents)}\u00A0€`
+  const gruppiert = formatCents(cents).replace(/\B(?=(?:\d{3})+,)/g, '.')
+  return `${gruppiert}\u00A0€`
 }
 
 // "1 Tisch" / "3 Tische". The forms may be whole noun phrases ("Vorgang wartet" / "Vorgänge warten").
@@ -129,17 +130,22 @@ const TAUSENDERPUNKTE = /^-?[1-9]\d{0,2}(?:\.\d{3})+(?:,\d{0,2})?$/
 
 /**
  * Euro string to cents without float arithmetic. A dot before exactly three digits groups
- * thousands ("1.290,00" → 129000), otherwise it is the decimal separator; invalid input parses to 0.
+ * thousands ("1.290,00" → 129000), otherwise it is the decimal separator; empty and invalid input
+ * parse to null.
  */
-export function parseCents(euroInput: string): number {
+export function parseCentsOderNull(euroInput: string): number | null {
   const eingabe = euroInput.trim()
   const ohneGruppierung = TAUSENDERPUNKTE.test(eingabe)
     ? eingabe.replaceAll('.', '')
     : eingabe
   const match = /^(-?)(\d*)(?:[,.](\d{0,2}))?$/.exec(ohneGruppierung)
-  if (!match) return 0
+  if (!match) return null
   const [, sign, euros, decimals = ''] = match
-  if (euros === '' && decimals === '') return 0
+  if (euros === '' && decimals === '') return null
   const cents = Number(euros ?? '0') * 100 + Number(decimals.padEnd(2, '0'))
   return sign === '-' ? -cents : cents
+}
+
+export function parseCents(euroInput: string): number {
+  return parseCentsOderNull(euroInput) ?? 0
 }

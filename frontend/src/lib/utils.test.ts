@@ -8,6 +8,7 @@ import {
   formatPositionName,
   formatRelativeTime,
   parseCents,
+  parseCentsOderNull,
 } from './utils'
 
 describe('formatCents', () => {
@@ -42,6 +43,13 @@ describe('formatEuro', () => {
     [-350, '-3,50\u00A0€'],
   ])('formatEuro(%i) = %s', (input, expected) => {
     expect(formatEuro(input)).toBe(expected)
+  })
+
+  it('gruppiert Tausender mit Punkt', () => {
+    expect(formatEuro(99999)).toBe('999,99\u00A0€')
+    expect(formatEuro(129000)).toBe('1.290,00\u00A0€')
+    expect(formatEuro(-129121)).toBe('-1.291,21\u00A0€')
+    expect(formatEuro(123456789)).toBe('1.234.567,89\u00A0€')
   })
 
   it('trennt Betrag und € mit geschütztem Leerzeichen (U+00A0)', () => {
@@ -135,5 +143,19 @@ describe('parseCents', () => {
     ['1,290.00', 0],
   ])('parseCents(%s) = %i', (input, expected) => {
     expect(parseCents(input)).toBe(expected)
+  })
+})
+
+describe('parseCentsOderNull', () => {
+  it.each([
+    ['0', 0],
+    ['0,00', 0],
+    ['12,50', 1250],
+    ['', null],
+    [',', null],
+    ['0.500', null],
+    ['1,290.00', null],
+  ])('parseCentsOderNull(%s) = %s', (input, expected) => {
+    expect(parseCentsOderNull(input)).toBe(expected)
   })
 })
