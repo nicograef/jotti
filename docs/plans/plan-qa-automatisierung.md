@@ -293,8 +293,8 @@ Die Suite endet mit drei Untertests auf der abgeschlossenen Kassensitzung:
 
 ### Acceptance criteria
 
-- [ ] Export befundfrei, jede Signatur gültig, ZIP und TAR gleich: `make test-tse-live >/tmp/tse-live.log 2>&1 && test "$(grep -cE -- '--- PASS: TestTSELiveSuite_GeschaeftsvorfaelleUndStammdaten/(Export|Signaturen|TAR) ' /tmp/tse-live.log)" -eq 3`
-- [ ] Der Lauf in Actions legt das Artefakt ab: `lauf_gruen release.yml 'tse-live / suite' && gh run download "$(gh run list -w release.yml -e workflow_dispatch -c "$(git rev-parse HEAD)" -L 1 --json databaseId -q '.[0].databaseId')" -n tse-live-export -D "$(mktemp -d)"`
+- [x] Export befundfrei, jede Signatur gültig, ZIP und TAR gleich: `make test-tse-live >/tmp/tse-live.log 2>&1 && test "$(grep -cE -- '--- PASS: TestTSELiveSuite_GeschaeftsvorfaelleUndStammdaten/(Export|Signaturen|TAR) ' /tmp/tse-live.log)" -eq 3`
+- [x] Der Lauf in Actions legt das Artefakt ab: `lauf_gruen release.yml 'tse-live / suite' && gh run download "$(gh run list -w release.yml -e workflow_dispatch -c "$(git rev-parse HEAD)" -L 1 --json databaseId -q '.[0].databaseId')" -n tse-live-export -D "$(mktemp -d)"`
 
 ## Phase 7: Geführte Einrichtung im Browser gegen fiskaly TEST
 
