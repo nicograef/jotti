@@ -58,7 +58,7 @@ export function ProductList(props: ProductListComponentProps) {
   return (
     <div>
       {kategorien.length > 1 && (
-        <div className="sticky top-14 z-20 border-b bg-background pt-1.5 pb-3 lg:top-0">
+        <div className="sticky top-14 z-20 border-b bg-background pt-1.5 pb-3 lg:top-0 flach:pb-1.5">
           <div className="flex flex-wrap gap-2">
             {kategorien.map((kategorie) => {
               const aktiv = kategorie === angezeigteKategorie
@@ -84,12 +84,19 @@ export function ProductList(props: ProductListComponentProps) {
         </div>
       )}
       {/* Der Container umfasst nur die Produkte, die Kategorieleiste klebt außerhalb. */}
-      <div className={cn('@container', !props.ohneProduktnamen && 'mt-4')}>
+      <div
+        className={cn(
+          '@container',
+          !props.ohneProduktnamen && 'mt-4 flach:mt-2',
+        )}
+      >
         <div className="grid grid-cols-1 gap-x-8 gap-y-5 @3xl:grid-cols-2">
           {sichtbareProdukte.map((product) => (
             <div key={product.id}>
               {!props.ohneProduktnamen && (
-                <h2 className="mb-1 text-base font-semibold">{product.name}</h2>
+                <h2 className="mb-1 text-base font-semibold break-words">
+                  {product.name}
+                </h2>
               )}
               <div>
                 {product.varianten.map((variant) => (

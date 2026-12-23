@@ -29,7 +29,7 @@ export function DockActionButton({
       <Button
         disabled={disabled}
         className={cn(
-          'flex h-14 w-full items-center gap-3 text-base shadow-lg',
+          'flex h-auto min-h-14 w-full min-w-0 items-center gap-3 py-1 text-base leading-tight whitespace-normal shadow-lg',
           anzahl !== undefined && 'justify-between',
         )}
         {...props}
@@ -38,7 +38,7 @@ export function DockActionButton({
           [label, summe].filter(Boolean).join(' · ')
         ) : (
           <>
-            <span className="flex items-center gap-2">
+            <span className="flex min-w-0 items-center gap-2 text-left">
               {/* Der key-Wechsel remountet den Span und startet die pop-Animation
               neu. */}
               <span
@@ -47,9 +47,11 @@ export function DockActionButton({
               >
                 {anzahl}
               </span>
-              {label}
+              <span className="min-w-0 break-words hyphens-auto">{label}</span>
             </span>
-            <span className="font-bold tabular-nums">{summe}</span>
+            <span className="shrink-0 font-bold whitespace-nowrap tabular-nums">
+              {summe}
+            </span>
           </>
         )}
       </Button>

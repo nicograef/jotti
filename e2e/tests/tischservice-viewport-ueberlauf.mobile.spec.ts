@@ -205,3 +205,53 @@ test.describe('Servicekraft-Screens bei 390px: kein Überlauf, fingergroße Bedi
     await pruefeBlatt(page, 'Verkaufs-Detail')
   })
 })
+
+test('Querformat zeigt ohne Scrollen eine Produktzeile über dem Dock', async ({
+  page,
+  request,
+}) => {
+  const zugangsdaten = await resetAndSeed(request)
+  await anmelden(page, zugangsdaten.service)
+  await page.setViewportSize({ width: 640, height: 360 })
+  await oeffneTisch(page, 'Tisch 3')
+
+  const plus = page.getByRole('button', { name: 'Variante hinzufügen' }).first()
+  await expect(plus).toBeVisible()
+  const verdeckt = await plus.evaluate((knopf) => {
+    const { x, y, width, height } = knopf.getBoundingClientRect()
+    return [y + 1, y + height - 1].some(
+      (kante) =>
+        !knopf.contains(document.elementFromPoint(x + width / 2, kante)),
+    )
+  })
+  expect(verdeckt).toBe(false)
+})
+
+test('Große Systemschrift: Dock und Reiter bleiben in ihrem Rahmen', async ({
+  page,
+  request,
+}) => {
+  const zugangsdaten = await resetAndSeed(request)
+  await anmelden(page, zugangsdaten.service)
+  await page.setViewportSize({ width: 360, height: 640 })
+  await oeffneTisch(page, 'Tisch 3')
+  await page.addStyleTag({ content: 'html { font-size: 24px !important }' })
+
+  for (const element of [
+    page.getByRole('button', { name: /Bestellung überprüfen/ }),
+    page.getByRole('tablist'),
+  ]) {
+    const ragtHeraus = await element.evaluate((el) => {
+      const rahmen = el.getBoundingClientRect()
+      return [...el.querySelectorAll('*')]
+        .filter((teil) => {
+          const { left, right } = teil.getBoundingClientRect()
+          return left < rahmen.left || right > rahmen.right
+        })
+        .map((teil) => teil.textContent)
+    })
+    expect(ragtHeraus).toEqual([])
+  }
+  await page.getByRole('button', { name: 'Sonstiges' }).click()
+  await erwarteKeinenHorizontalenUeberlauf(page, 'Große Schrift')
+})
