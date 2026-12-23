@@ -1,151 +1,108 @@
 ---
-import { Check } from '@lucide/astro'
-
-import Landing from '../layouts/Landing.astro'
 import AnfrageFormular from '../components/AnfrageFormular.tsx'
+import Herunterladen from '../components/Herunterladen.astro'
+import Landing from '../layouts/Landing.astro'
 import { betreiberEmail, installationUrl } from '../lib/links'
 
 const title = 'Mit jotti loslegen: kostenlose Kasse für Vereine'
 const description =
   'Mit einer E-Mail startet ihr die kostenlose Kasse für euer Vereinsfest: Formular ausfüllen, absenden, installieren. Ohne Freigabe und Wartezeit.'
-
-const leistungen = [
-  {
-    accent: 'var(--sp-green)',
-    titel: 'Voller Funktionsumfang, 0 €',
-    text: 'Alle Kassen-, Küchen- und Reporting-Funktionen ohne Einschränkung.',
-  },
-  {
-    accent: 'var(--sp-teal)',
-    titel: 'Eure Daten bei euch',
-    text: 'jotti läuft auf eurem eigenen Rechner oder Server.',
-  },
-  {
-    accent: 'var(--sp-blue)',
-    titel: 'TSE, Belege und Export',
-    text: 'TSE-Anbindung, Kassenbelege und der Export fürs Finanzamt sind dabei.',
-  },
-  {
-    accent: 'var(--sp-violet)',
-    titel: 'Optionaler Service',
-    text: 'Einrichtung, Hosting-Hilfe und Schulung auf Wunsch — freiwillig und kostenpflichtig.',
-  },
-]
-
-const schritte = [
-  {
-    accent: 'var(--sp-red)',
-    titel: 'Vereinbarung abschließen',
-    text: 'Formular ausfüllen und die vorbefüllte Annahme-E-Mail absenden — mehr braucht es nicht.',
-  },
-  {
-    accent: 'var(--sp-teal)',
-    titel: 'Herunterladen & einrichten',
-    text: 'jotti von GitHub laden und auf eurem Rechner oder Server aufsetzen.',
-  },
-  {
-    accent: 'var(--sp-violet)',
-    titel: 'Loslegen',
-    text: 'Produkte und Tische anlegen — und kassieren.',
-  },
-]
+const linkKlassen = 'font-semibold text-brand hover:underline'
+const kreisKlassen =
+  'font-brand flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[17px] font-bold text-white'
+const titelKlassen = 'font-brand text-[24px] font-bold tracking-[-0.02em]'
 ---
 
 <Landing title={title} description={description}>
-  <div class="mx-auto max-w-6xl px-6 py-16 sm:py-24">
-    <div class="reveal max-w-[46rem]">
+  <div class="mx-auto max-w-[880px] px-6 py-16 sm:py-24">
+    <div class="reveal">
       <p class="eyebrow">Für Vereine</p>
       <h1
         class="font-brand mt-3.5 text-[length:var(--fs-h1)] leading-[1.03] font-bold tracking-[-0.03em]"
       >
-        Kostenlos für<br />euren Verein.
+        jotti starten
       </h1>
       <p class="mt-[18px] max-w-[36em] text-[1.125rem] leading-relaxed text-muted">
-        Eingetragene Vereine und andere Organisationen ohne Gewinnerzielungsabsicht können jotti
-        kostenlos nutzen. Dafür schließt ihr mit einer E-Mail die
-        Nutzungsvereinbarung mit dem Autor.
+        Eingetragene Vereine und andere Organisationen ohne
+        Gewinnerzielungsabsicht nutzen jotti kostenlos. In drei Schritten seid
+        ihr startklar.
       </p>
     </div>
 
-    <div
-      class="mt-12 grid items-start gap-11 nav:mt-[52px] nav:grid-cols-[1fr_1.05fr]"
-    >
-      <div class="reveal">
-        <h2 class="font-brand text-[22px] font-bold tracking-[-0.02em]">
-          Das ist drin
-        </h2>
-        <div class="mt-5 flex flex-col gap-3.5">
-          {
-            leistungen.map(({ accent, titel, text }) => (
-              <div class="flex gap-3">
-                <span
-                  class="mt-0.5 shrink-0"
-                  style={{ color: accent }}
-                  aria-hidden="true"
-                >
-                  <Check size={20} stroke-width={2.3} />
-                </span>
-                <div>
-                  <div class="text-[15.5px] font-semibold">{titel}</div>
-                  <div class="text-[14px] leading-[1.45] text-muted">{text}</div>
-                </div>
-              </div>
-            ))
-          }
+    <ol class="mt-12 flex flex-col gap-14">
+      <li>
+        <div class="flex items-center gap-3.5">
+          <span
+            class={kreisKlassen}
+            style="background: var(--sp-red);"
+            aria-hidden="true">1</span
+          >
+          <h2 class={titelKlassen}>Vereinbarung schließen</h2>
         </div>
-
-        <h2 class="font-brand mt-9 text-[22px] font-bold tracking-[-0.02em]">
-          So läuft's
-        </h2>
-        <ol class="mt-[18px] flex flex-col">
-          {
-            schritte.map(({ accent, titel, text }, index) => (
-              <li
-                class="relative ml-[15px] border-l-2 border-card-border pl-[22px] pb-[18px] last:border-transparent last:pb-0"
-              >
-                <span
-                  class="font-brand absolute top-0 -left-[15px] flex h-7 w-7 items-center justify-center rounded-full text-[13px] font-bold text-white"
-                  style={{ background: accent }}
-                  aria-hidden="true"
-                >
-                  {index + 1}
-                </span>
-                <div class="text-[15.5px] font-semibold">{titel}</div>
-                <div class="text-[14px] text-muted">{text}</div>
-              </li>
-            ))
-          }
-        </ol>
-
-        <p class="mt-8 text-[14px] leading-relaxed text-muted">
-          Es gibt keine Freigabe und keine Zugangsdaten. Mit dem Absenden
-          könnt ihr{' '}
-          <a
-            href={installationUrl}
-            class="font-semibold text-brand hover:underline">installieren</a
-          >. Antwortet der Autor, kann die E-Mail in eurem Spam-Ordner landen
-          — dort lohnt sich ein Blick.
+        <p class="mt-3 mb-6 text-[17px] leading-relaxed text-muted">
+          Eine E-Mail genügt. Es gibt keine Freigabe und keine Zugangsdaten.
         </p>
-
-        <p class="mt-3 text-[14px] leading-relaxed text-muted">
-          jotti unterstützt die Anforderungen der deutschen
-          Kassensicherungsverordnung (KassenSichV) technisch. Für Österreich
-          (RKSV) und die Schweiz ist nichts vorgesehen — die Nutzung ist
-          erlaubt, die Konformität mit dortigem Recht liegt beim Verein.
-        </p>
-
-        <p class="mt-3 text-[14px] leading-relaxed text-muted">
-          Lieber direkt schreiben? Die Adresse ist{' '}
-          <a
-            href={`mailto:${betreiberEmail}`}
-            class="font-semibold text-brand hover:underline">{betreiberEmail}</a
-          >.
-        </p>
-      </div>
-
-      <div class="reveal flex flex-col gap-4">
         <AnfrageFormular client:load />
-      </div>
+      </li>
+
+      <li id="herunterladen">
+        <div class="flex items-center gap-3.5">
+          <span
+            class={kreisKlassen}
+            style="background: var(--sp-teal-text);"
+            aria-hidden="true">2</span
+          >
+          <h2 class={titelKlassen}>Herunterladen</h2>
+        </div>
+        <div
+          class="mt-6 rounded-[22px] border border-card-border bg-card p-6 shadow-[var(--shadow)] sm:p-[30px]"
+        >
+          <Herunterladen />
+        </div>
+      </li>
+
+      <li>
+        <div class="flex items-center gap-3.5">
+          <span
+            class={kreisKlassen}
+            style="background: var(--sp-violet);"
+            aria-hidden="true">3</span
+          >
+          <h2 class={titelKlassen}>Einrichten</h2>
+        </div>
+        <p class="mt-3 text-[17px] leading-relaxed text-muted">
+          <a href={installationUrl} class={linkKlassen}
+            >Installation und Start</a
+          >{' '}
+          führt euch durch Anmeldung, Bondrucker und Helfer. Die{' '}
+          <a href="/docs/leitfaden/checkliste/" class={linkKlassen}
+            >Checkliste</a
+          >{' '}
+          zeigt, was vor dem Fest noch fehlt.
+        </p>
+      </li>
+    </ol>
+
+    <div
+      class="mt-14 flex flex-col gap-3 border-t border-card-border pt-8 text-[15px] leading-relaxed text-muted"
+    >
+      <p>
+        <strong class="text-foreground">Österreich und Schweiz:</strong>{' '}
+        jotti unterstützt nur die deutsche Kassensicherungsverordnung. Die
+        Nutzung ist erlaubt. Ob sie zum Recht eures Landes passt, klärt euer
+        Verein.
+      </p>
+      <p>
+        <strong class="text-foreground">Keine Antwort gesehen?</strong>{' '}
+        Schreibt der Autor zurück, landet die E-Mail manchmal im Spam-Ordner.
+      </p>
+      <p>
+        <strong class="text-foreground">Lieber direkt schreiben?</strong>{' '}
+        Die Adresse ist{' '}
+        <a href={`mailto:${betreiberEmail}`} class={linkKlassen}
+          >{betreiberEmail}</a
+        >.
+      </p>
     </div>
   </div>
 </Landing>
