@@ -208,11 +208,11 @@ Risiken:
 
 ### Acceptance criteria
 
-- [ ] Ein Token gilt nach 23 Stunden noch: `cd backend && go test -count=1 -run '^TestTokenGiltEinenFesttag$' -v ./internal/jwt/ | grep -- '--- PASS: TestTokenGiltEinenFesttag '`
-- [ ] Ein 401 merkt sich die Seite: `pnpm --dir frontend exec vitest run src/lib/Backend.test.ts --reporter=verbose | grep '✓.*merkt sich bei 401 die Seite für die Rückkehr'`
-- [ ] Fremde Adressen, `//host`, `/\host` und `/login` ergeben `null`: `pnpm --dir frontend exec vitest run src/lib/rueckweg.test.ts`
-- [ ] Nach der Anmeldung geht es an derselben Stelle weiter, der Hinweis ist sichtbar: `pnpm --dir frontend exec vitest run src/components/common/LoginForm.test.tsx --reporter=verbose | grep '✓.*kehrt nach abgelaufener Sitzung auf die vorige Seite zurück'`
-- [ ] Kein Dokument nennt mehr 12 Stunden: `! grep -rnE '12 Stunden|\(12 h' docs/anforderungen.md docs/verfahrensdokumentation.md docs/language.md docs/leitfaden`
+- [x] Ein Token gilt nach 23 Stunden noch: `cd backend && go test -count=1 -run '^TestTokenGiltEinenFesttag$' -v ./internal/jwt/ | grep -- '--- PASS: TestTokenGiltEinenFesttag '`
+- [x] Ein 401 merkt sich die Seite: `pnpm --dir frontend exec vitest run src/lib/Backend.test.ts --reporter=verbose | grep '✓.*merkt sich bei 401 die Seite für die Rückkehr'`
+- [x] Fremde Adressen, `//host`, `/\host` und `/login` ergeben `null`: `pnpm --dir frontend exec vitest run src/lib/rueckweg.test.ts`
+- [x] Nach der Anmeldung geht es an derselben Stelle weiter, der Hinweis ist sichtbar: `pnpm --dir frontend exec vitest run src/components/common/LoginForm.test.tsx --reporter=verbose | grep '✓.*kehrt nach abgelaufener Sitzung auf die vorige Seite zurück'`
+- [x] Kein Dokument nennt mehr 12 Stunden: `! grep -rnE '12 Stunden|\(12 h' docs/anforderungen.md docs/verfahrensdokumentation.md docs/language.md docs/leitfaden`
 
 ## Phase 5: Buchung ohne Antwort
 
