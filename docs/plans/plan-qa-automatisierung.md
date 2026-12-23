@@ -93,7 +93,7 @@ Offen, die Empfehlung gilt bis zu Nicos Einspruch:
 
 1. **Server-Test (Phase 11).** Entschieden: Er läuft lokal in einer Ubuntu-VM, von Hand vor jedem Release. Ein eigener Testserver bei netcup steht im Backlog.
    Die VM prüft weder öffentliches DNS noch das echte Let's Encrypt.
-2. **Externer Prüfer (Phase 12).** Entschieden: Nico fragt bei LINA / Gastro-MIS nach Preis, Testschlüssel, aktueller API und DSFinV-K-Version.
+2. **Externer Prüfer (Phase 12).** Die Anfrage bei LINA / Gastro-MIS läuft seit 23. Dezember 2026: Preis, Testschlüssel, aktuelle API, DSFinV-K-Version.
    AmadeusVerify ist der einzige gefundene Dienst, der einen fremden Export per API mit Schlüssel prüft.
    fiskaly bietet das nicht: Seine DSFinV-K-API nimmt keinen fertigen Export an und prüft laut Leistungsbeschreibung keine steuerliche Richtigkeit.
    Sie erzeugt aber aus denselben Daten einen eigenen Export; den nutzt Phase 15.
