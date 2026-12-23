@@ -72,7 +72,8 @@ NS-A-Record, acme-dns als Zone-Apex-A-Record):
 VPS_PUBLIC_IP=<öffentliche IPv4 des VPS>
 ```
 
-`make rocks-up` baut und startet den Stack, beim ersten Mal wie bei jedem Update. Danach die
+`make rocks-up` baut und startet den Stack aus dem Checkout auf dem Server. Bei einem Update holt
+`git pull --ff-only` vorher den neuen Stand. Danach die
 Prüfung aus Abschnitt 5 ausführen.
 
 `auth.jotti.rocks` löst erst auf, wenn der Stack läuft und die Delegation (Abschnitt 3)

@@ -67,7 +67,7 @@ Offen, die Empfehlung gilt bis zu Nicos Einspruch:
    Die Zahlen stehen anonym in `docs/feldfeedback.md`. Den Text in Ich-Form liest Nico einmal gegen.
 2. **§ 8 der Nutzungsbedingungen.** Beide Seiten können jederzeit ohne Grund beenden. Empfehlung: § 8 bleibt, die Website verspricht kein „für immer".
 3. **demo.jotti.rocks.** Empfehlung: nicht verlinken. Der Server ist laut `docs/jotti-rocks-infra.md` die Testumgebung des Autors.
-4. **Ausrollen.** `make rocks-up` läuft auf dem Server und gehört Nico oder der Sitzung mit Zugang. Empfehlung:
+4. **Ausrollen.** `git pull --ff-only && make rocks-up` läuft auf dem Server und gehört Nico oder der Sitzung mit Zugang. Empfehlung:
    - nach Phase 2, damit die falschen Aussagen verschwinden;
    - direkt nach v0.20.0, damit der Leitfaden zu dieser Version passt;
    - nicht mehr, sobald `plan-windows-einzeldatei` Phase 13 auf `main` steht. Leitfaden und Startseite beschreiben dann `jotti.exe`, die es noch nicht zu laden gibt;

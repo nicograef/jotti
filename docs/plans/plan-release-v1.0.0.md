@@ -43,7 +43,7 @@ Gemeinsame Engstellen sind `.github/workflows/ci.yml`, `Makefile` und `scripts/a
 | Lizenz von Visual Studio Community annehmen, Abschnitt „Distributable Code" lesen                                               | einmal, vor v1.0.0                                                                                           | Laufzeit-DLLs in `jotti.exe`  | die Datei startet auf einem frischen Windows nicht                 |
 | Hetzner-Token eines eigenen Projekts                                                                                            | die drei Befehle „Server, für Phase 11" in [QA](plan-qa-automatisierung.md), Abschnitt „Was Nico einrichtet" | QA Phase 11                   | der Rauchtest für Server braucht einen Testrechner von Nico        |
 | Preisanfrage „Verify as a Service" bei LINA / Gastro-MIS                                                                        | API-Key in die Umgebung `dsfinvk-pruefer`                                                                    | QA Phase 12                   | eigene Prüfungen, einmal die kostenlose Prüfung von Caseware       |
-| `make rocks-up` auf dem Server von jotti.rocks: jetzt, nach Website Phase 2, direkt nach v0.20.0 und direkt nach dem Tag v1.0.0 | Server                                                                                                       | jeden neuen Stand der Website | die Website nennt alte Bedingungen, der Umzugslink führt ins Leere |
+| `git pull --ff-only && make rocks-up` auf dem Server von jotti.rocks: jetzt, nach Website Phase 2, direkt nach v0.20.0 und direkt nach dem Tag v1.0.0 | Server                                                                                                       | jeden neuen Stand der Website | die Website nennt alte Bedingungen, der Umzugslink führt ins Leere |
 | Gegenlesen des Abschnitts „Wer steckt dahinter?"                                                                                | Antwort im Chat                                                                                              | Website Phase 4               | der Text in Ich-Form geht ungelesen online                         |
 
 ## Was keine Automatik prüft
@@ -123,7 +123,7 @@ Der Durchgang nimmt keine Funktion hinzu. Was ein Verein bemerken würde, wird e
 - `docs/leitfaden/self-hosting.md` nennt `JOTTI_VERSION=v1.0.0`; die Frage „Warten wir auf 1.0?" entfällt.
 - Der Probelauf von `release.yml` baut die Datei aus dem Release-Commit. `make windows-vm-test` prüft genau sie: einmal frisch, einmal als Umzug von v0.20.0.
 - Danach `make prod-release VERSION=1.0.0`. Der Release-Text unten steht vor den git-cliff-Notes.
-- Direkt nach dem Tag rollt `make rocks-up` die Website auf dem Server aus. Zwischen Einzeldatei Phase 13 und dem Tag läuft es nicht, weil der Leitfaden dann schon `jotti.exe` beschreibt.
+- Direkt nach dem Tag rollt `git pull --ff-only && make rocks-up` die Website auf dem Server aus. Zwischen Einzeldatei Phase 13 und dem Tag läuft es nicht, weil der Leitfaden dann schon `jotti.exe` beschreibt.
 - Der Rauchtest prüft die Server-Images. Dieser Plan, die erledigten Pläne und das PRD der Einzeldatei entfallen samt Verweisen.
 
 ### Acceptance criteria
