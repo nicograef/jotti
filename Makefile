@@ -3,7 +3,7 @@
 # Every documented target stands in exactly one CLASS_* list, and `make help` prints the
 # lists as its sections. A target in none prints under UNCLASSIFIED. Every listed target is phony.
 CLASS_developer := init hooks up up-attached down restart logs status \
-	test test-frontend test-tse-live test-e2e fuzz \
+	test test-frontend server-vm-test test-tse-live test-e2e fuzz \
 	lint-backend lint-frontend lint-e2e lint-website lint fmt-backend fmt-frontend fmt-repo fmt \
 	build-relay build-starter-windows build-relay-windows \
 	build-einzeldatei-windows starter-syso einzeldatei-syso release-windows sqlc \
@@ -77,6 +77,9 @@ test-e2e: ## E2E-Tests (Playwright) gegen E2E_BASE_URL oder einen eigenen docker
 	else \
 	  ./scripts/e2e-stack.sh pnpm --dir e2e test; \
 	fi
+
+server-vm-test: ## Rauchtest der Produktion auf einem frischen Ubuntu-Server in einer lokalen VM (VERSION=<vX.Y.Z|lokal>, braucht KVM)
+	./scripts/server-vm.sh "$(VERSION)"
 
 fuzz: ## Fuzz-Targets länger laufen lassen (je Target 90s; kein CI-Dauerlauf)
 	cd backend && go test -run='^$$' -fuzz='FuzzApplyEvent$$' -fuzztime=90s ./domain/kasse/
