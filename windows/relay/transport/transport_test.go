@@ -301,6 +301,28 @@ func TestVerarbeiteGruppeFehlerInMitteUeberspringtRest(t *testing.T) {
 	}
 }
 
+func TestVerarbeiteGruppeStopptNachKontextende(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	var versuche []int
+	druck := func(druckCtx context.Context, a DruckAuftrag) error {
+		versuche = append(versuche, a.ID)
+		if a.ID == 2 {
+			cancel()
+		}
+		return druckCtx.Err()
+	}
+
+	gedruckte, fehler := verarbeiteGruppe(ctx, []DruckAuftrag{{ID: 1}, {ID: 2}, {ID: 3}}, druck)
+
+	if want := []int{1, 2}; !reflect.DeepEqual(gedruckte, want) || !reflect.DeepEqual(versuche, want) {
+		t.Fatalf("gedruckt %v, versucht %v, want beide %v", gedruckte, versuche, want)
+	}
+	if fehler != nil {
+		t.Fatalf("fehler: got %+v, want none", fehler)
+	}
+}
+
 func TestFuehreZyklusAusMeldetErfolgeUndFehlversuche(t *testing.T) {
 	auftraege := []DruckAuftrag{
 		{ID: 1, ZielIP: "10.0.0.1"},
@@ -434,7 +456,7 @@ func TestMeldeErgebnisSendetErfolgeUndFehlversuche(t *testing.T) {
 	}
 }
 
-// The first poll cancels ctx: the started cycle still reports its Auftrag, then Run returns.
+// The first poll cancels ctx: the first Auftrag is still handled and reported, then Run returns.
 func TestRun_EndetMitKontext(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()

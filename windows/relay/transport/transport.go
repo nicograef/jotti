@@ -129,14 +129,11 @@ func Run(ctx context.Context, cfg Config) error {
 		log.Printf("TLS-Zertifikatspruefung deaktiviert (selbstsigniert)")
 	}
 
-	// A started cycle runs to its report even after ctx ends: printed IDs the
-	// backend never hears about print again on the next start.
-	zyklusCtx := context.WithoutCancel(ctx)
 	drucker := &druckerflotte{}
 	lastStatusLog := time.Now()
 
 	for {
-		auftraege, err := poll(zyklusCtx, client, cfg)
+		auftraege, err := poll(context.WithoutCancel(ctx), client, cfg)
 		switch {
 		case err != nil:
 			log.Printf("Fehler beim Poll: %v", err)
@@ -146,7 +143,7 @@ func Run(ctx context.Context, cfg Config) error {
 				lastStatusLog = time.Now()
 			}
 		default:
-			druckeUndMelde(zyklusCtx, client, cfg, auftraege, drucker.druckeAuftrag)
+			druckeUndMelde(ctx, client, cfg, auftraege, drucker.druckeAuftrag)
 			lastStatusLog = time.Now()
 		}
 
@@ -159,8 +156,9 @@ func Run(ctx context.Context, cfg Config) error {
 }
 
 func druckeUndMelde(ctx context.Context, client *http.Client, cfg Config, auftraege []DruckAuftrag, druck druckFunc) {
+	// The report goes out even after ctx ends: printed IDs the backend never hears about print again.
 	melde := func(ergebnis zyklusErgebnis) error {
-		return meldeErgebnis(ctx, client, ergebnis, cfg)
+		return meldeErgebnis(context.WithoutCancel(ctx), client, ergebnis, cfg)
 	}
 	ergebnis, meldeErr := fuehreZyklusAus(ctx, auftraege, druck, melde)
 
@@ -221,11 +219,15 @@ func verarbeiteZyklus(ctx context.Context, auftraege []DruckAuftrag, druck druck
 
 // verarbeiteGruppe stellt die Aufträge einer Ziel-IP in ID-Reihenfolge zu — genau
 // ein Versuch pro Auftrag. Beim ersten Fehler bricht die Gruppe ab: die übrigen
-// bleiben offen und werden im nächsten Zyklus erneut versucht.
+// bleiben offen und werden im nächsten Zyklus erneut versucht. Endet ctx, stoppt die
+// Gruppe nach dem laufenden Bon; ein begonnener Bon wird nie abgebrochen.
 func verarbeiteGruppe(ctx context.Context, gruppe []DruckAuftrag, druck druckFunc) ([]int, *fehlversuch) {
 	var gedruckteIDs []int
-	for _, a := range gruppe {
-		if err := druck(ctx, a); err != nil {
+	for i, a := range gruppe {
+		if i > 0 && ctx.Err() != nil {
+			break
+		}
+		if err := druck(context.WithoutCancel(ctx), a); err != nil {
 			return gedruckteIDs, &fehlversuch{ID: a.ID, Fehler: err.Error()}
 		}
 		gedruckteIDs = append(gedruckteIDs, a.ID)
