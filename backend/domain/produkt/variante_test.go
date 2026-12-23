@@ -30,8 +30,8 @@ func TestNewVariante_Preisgrenze(t *testing.T) {
 		if v.PreisCents != tc.preisCents {
 			t.Errorf("NewVariante(%d): erwartete PreisCents=%d, bekam %d", tc.preisCents, tc.preisCents, v.PreisCents)
 		}
-		if v.Status != InactiveStatus {
-			t.Errorf("NewVariante(%d): erwartete Status=inactive, bekam %s", tc.preisCents, v.Status)
+		if v.Status != ActiveStatus {
+			t.Errorf("NewVariante(%d): erwartete Status=active, bekam %s", tc.preisCents, v.Status)
 		}
 	}
 }

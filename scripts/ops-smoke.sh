@@ -229,10 +229,6 @@ step_sale() {
   variante_id="$(json_field id)"
   ok_step "create-variante" "$STEP_DURATION" "id=$variante_id"
 
-  post_expect_200 "activate-variante" "$BASE_URL/api/admin/activate-variante" \
-    "$(printf '{"id":%s}' "$variante_id")" "$auth_header"
-  ok_step "activate-variante" "$STEP_DURATION"
-
   VERKAUF_ID="$(cat /proc/sys/kernel/random/uuid 2>/dev/null || python3 -c 'import uuid; print(uuid.uuid4())')"
   post_expect_200 "direktverkauf-taetigen" "$BASE_URL/api/service/direktverkauf-taetigen" \
     "$(printf '{"verkaufId":"%s","positionen":[{"produktId":%s,"varianteId":%s,"menge":1}],"kommentar":"ops-smoke"}' "$VERKAUF_ID" "$produkt_id" "$variante_id")" "$auth_header"

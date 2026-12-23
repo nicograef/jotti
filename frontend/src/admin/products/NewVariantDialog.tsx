@@ -80,8 +80,7 @@ export function NewVariantDialog(props: NewVariantDialogProps) {
         <DialogHeader className="mb-4">
           <DialogTitle>Neue Variante anlegen</DialogTitle>
           <DialogDescription>
-            Varianten haben einen Namen und Preis. Sie können später aktiviert
-            werden.
+            Varianten haben einen Namen und Preis.
           </DialogDescription>
         </DialogHeader>
         <DialogBody>

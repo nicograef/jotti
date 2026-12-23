@@ -99,7 +99,7 @@ func NewVariante(name string, preisCents int, pfandVarianteID *int) (Variante, e
 	variante := Variante{
 		Name:            name,
 		PreisCents:      preisCents,
-		Status:          InactiveStatus,
+		Status:          ActiveStatus,
 		PfandVarianteID: pfandVarianteID,
 		CreatedAt:       time.Now().UTC(),
 		UpdatedAt:       time.Now().UTC(),

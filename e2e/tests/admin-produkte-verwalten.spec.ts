@@ -5,7 +5,7 @@ import { anmelden } from '../support/anmelden'
 import { resetAndSeed } from '../support/seed'
 
 // Deckt den Verwaltungspfad für Produkte samt Varianten ab: Anlegen,
-// Bearbeiten, eine Variante aktivieren und wieder deaktivieren, sowie das
+// Bearbeiten, eine Variante deaktivieren und wieder aktivieren, sowie das
 // Umsortieren von Produkten und Varianten. Die Seite „Produkte & Preise"
 // listet Produkte je Kategorie mit Varianten als Chips (Name, Preis,
 // Mini-Switch); eine inaktive Variante trägt die „aus"-Markierung.
@@ -42,7 +42,7 @@ async function erwarteKlickzielMitFreierKante(
 }
 
 test.describe('Admin verwaltet Produkte und Varianten', () => {
-  test('Produkt samt Variante anlegen, ändern und Variante deaktivieren', async ({
+  test('Produkt samt Variante anlegen, ändern und Variante aus- und einschalten', async ({
     page,
     request,
   }) => {
@@ -85,23 +85,23 @@ test.describe('Admin verwaltet Produkte und Varianten', () => {
       page.getByText('Variante "0,5l" wurde angelegt.'),
     ).toBeVisible()
 
-    // Die neue Variante ist zunächst deaktiviert: Preis-Chip sichtbar, Switch
-    // aus und die „aus"-Markierung gesetzt.
+    // Die neue Variante ist sofort verkaufbar: Preis-Chip sichtbar, Switch an
+    // und keine „aus"-Markierung.
     await expect(produktItem.getByText('2,80')).toBeVisible()
     const ausMarker = produktItem.getByText('aus', { exact: true })
-    await expect(ausMarker).toBeVisible()
     const variantSwitch = produktItem.getByRole('switch').last()
-    await expect(variantSwitch).not.toBeChecked()
-
-    // Variante aktivieren: Switch an, „aus"-Markierung verschwindet.
-    await variantSwitch.click()
     await expect(variantSwitch).toBeChecked()
     await expect(ausMarker).toBeHidden()
 
-    // Variante wieder deaktivieren.
+    // Variante deaktivieren: Switch aus, „aus"-Markierung erscheint.
     await variantSwitch.click()
     await expect(variantSwitch).not.toBeChecked()
     await expect(ausMarker).toBeVisible()
+
+    // Variante wieder aktivieren.
+    await variantSwitch.click()
+    await expect(variantSwitch).toBeChecked()
+    await expect(ausMarker).toBeHidden()
 
     // Produkt bearbeiten: Namen ändern.
     await produktItem
