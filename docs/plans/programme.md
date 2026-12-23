@@ -1,23 +1,25 @@
-# Programm: Etappe 1 der Roadmap
+# Programm: Roadmap bis v1.0.0
 
-Ausführung der Etappe 1 aus [plan-release-v1.0.0.md](plan-release-v1.0.0.md). Diese Datei ist der einzige Status.
+Ausführung von [plan-release-v1.0.0.md](plan-release-v1.0.0.md), freigegeben für alle Etappen. Diese Datei ist der einzige Status.
+Die Tabelle nennt die Etappen 1 und 3; die Spuren der übrigen folgen, wenn ihre Etappe beginnt.
 
 Eine Spur startet, sobald ihre Voraussetzungen auf `main` stehen. Höchstens sechs schreiben zugleich.
 QA steht für `plan-qa-automatisierung`, UI für `plan-ui-ux`, WEB für `plan-website`, EZ für `plan-windows-einzeldatei`.
 
-| Spur       | Phasen                 | Voraussetzung        | Postgres-Port, E2E-Port | Status |
-| ---------- | ---------------------- | -------------------- | ----------------------- | ------ |
-| kasse      | UI 1, 2                | keine                | 5462, 8091              | läuft  |
-| fiskal     | QA 1, 2, 3, 4, 5       | keine                | 5461, 8094              | läuft  |
-| windows    | EZ 15, 7; QA 10        | keine                | 5464, 8095              | läuft  |
-| website    | WEB 1, 2; UI 15        | keine                | 5467, 8093              | läuft  |
-| druck | QA 8; EZ 9; QA 13 | QA 13 nach windows | 5465, 8096 | läuft |
-| service    | UI 4, 5, 6, 7, 8       | kasse                | 5462, 8091              | offen  |
-| verwaltung | UI 3, 14, 13           | kasse; 13 nach UI 4  | 5463, 8092              | offen  |
-| live       | QA 6, 15, 7            | fiskal, kasse        | 5461, 8094              | offen  |
-| server | QA 14, 9; EZ 18; QA 11 | QA 11 nach fiskal und windows | 5466, 8097 | läuft |
-| kassieren  | UI 10                  | UI 7                 | 5468, 8098              | offen  |
-| tische | UI 9, 11, 12, 16, 17 | service, verwaltung; 11 nach kassieren | 5462, 8091 | offen |
+| Spur        | Phasen                   | Voraussetzung                                    | Postgres-Port, E2E-Port | Status |
+| ----------- | ------------------------ | ------------------------------------------------ | ----------------------- | ------ |
+| kasse       | UI 1, 2                  | keine                                            | 5462, 8091              | läuft  |
+| fiskal      | QA 1, 2, 3, 4, 5         | keine                                            | 5461, 8094              | läuft  |
+| windows     | EZ 15, 7; QA 10          | keine                                            | 5464, 8095              | läuft  |
+| website     | WEB 1, 2; UI 15          | keine                                            | 5467, 8093              | läuft  |
+| druck       | QA 8; EZ 9; QA 13        | QA 13 nach windows                               | 5465, 8096              | läuft  |
+| service     | UI 4, 5, 6, 7, 8         | kasse                                            | 5462, 8091              | offen  |
+| verwaltung  | UI 3, 14, 13             | kasse; 13 nach UI 4                              | 5463, 8092              | offen  |
+| live        | QA 6, 15, 7              | fiskal, kasse                                    | 5461, 8094              | offen  |
+| server      | QA 14, 9; EZ 18; QA 11   | QA 11 nach fiskal und windows                    | 5466, 8097              | läuft  |
+| kassieren   | UI 10                    | UI 7                                             | 5468, 8098              | offen  |
+| tische      | UI 9, 11, 12, 16, 17     | service, verwaltung; 11 nach kassieren           | 5462, 8091              | offen  |
+| einzeldatei | EZ 8, 10, 11, 12, 16, 17 | windows; 10 nach druck und server; 17 nach UI 17 | 5447, 8099              | offen  |
 
 ## Regeln
 
