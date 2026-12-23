@@ -80,7 +80,6 @@ func newAdminWithoutPassword(t *testing.T) user.User {
 	if err != nil {
 		t.Fatalf("failed to build admin: %v", err)
 	}
-	u.Activate()
 	return u
 }
 

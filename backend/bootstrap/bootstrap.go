@@ -58,7 +58,6 @@ func EnsureInitialAdmin(ctx context.Context, repo Repository) (Result, error) {
 		if err != nil {
 			return Result{}, err
 		}
-		u.Activate()
 		if _, err := repo.CreateUser(ctx, u); err != nil {
 			return Result{}, err
 		}

@@ -38,7 +38,6 @@ func setupMatrix(t *testing.T) (http.Handler, map[user.Role]string, func()) {
 		if err != nil {
 			t.Fatalf("NewUser(%s): %v", role, err)
 		}
-		u.Status = user.ActiveStatus
 		id, err := repo.CreateUser(context.Background(), u)
 		if err != nil {
 			t.Fatalf("CreateUser(%s): %v", role, err)
