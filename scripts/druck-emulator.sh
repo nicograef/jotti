@@ -12,6 +12,7 @@
 #   2. Runs it in a container without network, mounts, privileges or secrets.
 #   3. Runs the relay and TestBons_FremderEmulator in a second container on the same loopback.
 #      The test compares each QR code in the PNG with the Beleg and keeps all PNGs.
+#   4. Removes both containers and the simulator image.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -33,17 +34,17 @@ SIMULATOR=""
 
 cleanup() {
   [[ -z "$SIMULATOR" ]] || docker rm -f "$SIMULATOR" >/dev/null 2>&1 || true
+  docker rmi -f "$IMAGE" >/dev/null 2>&1 || true
   rm -rf "$WORK"
 }
 trap cleanup EXIT
 
-if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
-  info "Building the simulator at $SIMULATOR_COMMIT ..."
-  git init -q "$WORK/simulator"
-  git -C "$WORK/simulator" fetch -q --depth 1 "$SIMULATOR_REPO" "$SIMULATOR_COMMIT"
-  git -C "$WORK/simulator" -c advice.detachedHead=false checkout -q FETCH_HEAD
-  # go build runs no code from the module; go.sum pins its dependencies.
-  docker build -q -t "$IMAGE" -f - "$WORK/simulator" >/dev/null <<DOCKERFILE
+info "Building the simulator at $SIMULATOR_COMMIT ..."
+git init -q "$WORK/simulator"
+git -C "$WORK/simulator" fetch -q --depth 1 "$SIMULATOR_REPO" "$SIMULATOR_COMMIT"
+git -C "$WORK/simulator" -c advice.detachedHead=false checkout -q FETCH_HEAD
+# go build runs no code from the module; go.sum pins its dependencies.
+docker build -q -t "$IMAGE" -f - "$WORK/simulator" >/dev/null <<DOCKERFILE
 FROM $GO_IMAGE AS build
 WORKDIR /src
 COPY go.mod go.sum ./
@@ -55,7 +56,6 @@ COPY --from=build /printersim /printersim
 USER 65534:65534
 ENTRYPOINT ["/printersim", "--http", "127.0.0.1:8080", "--jobs-dir", "/jobs"]
 DOCKERFILE
-fi
 
 info "Building the relay and the test ..."
 CGO_ENABLED=0 go -C "$PROJECT_ROOT/windows/relay" build -o "$WORK/bin/relay" .
