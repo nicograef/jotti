@@ -23,9 +23,9 @@ Anfangsbestand ein.
 Vorher müssen die Vereinsdaten unter „Finanzamt & TSE" vollständig sein. Fehlt
 etwas, lehnt jotti das Eröffnen ab.
 
-Ohne offenen Kassentag nimmt jotti keine Zahlungen an, eröffnet ihn also vor dem
-ersten Verkauf. Ab jetzt rechnet jotti alle Ein- und Auszahlungen gegen diesen
-Startwert.
+Ohne offenen Kassentag nimmt jotti weder Bestellungen noch Zahlungen an, eröffnet ihn
+also vor dem ersten Verkauf. Ab jetzt rechnet jotti alle Ein- und Auszahlungen gegen
+diesen Startwert.
 
 ## Während des Fests: Wechselgeld und Entnahmen buchen
 
@@ -53,13 +53,20 @@ Kassensturz am Abend geht auf.
 Zählt am Ende das gesamte Bargeld in der Kasse und öffnet unter „Kassentag" den
 Bereich „Kasse abschließen". Tragt den gezählten Ist-Bestand ein.
 
+Solange Tische offen sind, bleibt der Knopf gesperrt. jotti listet diese Tische auf;
+ein Tipp führt direkt zum Tisch.
+
 jotti zeigt vorab, ob Soll- und Ist-Bestand übereinstimmen. Dann erstellt jotti
 Kassensturz und Tagesabschluss (Z-Bon) in einem Schritt. Eine Differenz ist kein
-Fehler, sondern wird als Kassendifferenz festgehalten.
+Fehler, sondern wird als Kassendifferenz festgehalten. Ab 20 € rät jotti, noch einmal
+zu zählen.
 
 Meldet jotti „Der Abschluss wartet", holt die TSE noch Signaturen nach. Wartet eine
 Minute und schließt erneut ab. Steht dort „Abschluss unterbrochen", wiederholt den
 Abschluss; es wird nichts doppelt gebucht.
+
+Meldet jotti „Seit der Zählung wurde noch gebucht", kam ein Verkauf dazwischen. Zählt
+das Bargeld neu und tragt den neuen Betrag ein.
 
 Danach sichert ihr die Daten des Tages. Nach jedem Veranstaltungstag erzeugt ihr
 den DSFinV-K-Export des abgeschlossenen Kassentags. Den legt ihr an zwei

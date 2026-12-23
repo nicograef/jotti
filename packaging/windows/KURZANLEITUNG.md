@@ -51,9 +51,12 @@ Passwort festlegen" wählen:
 - **Einmalpasswort:** der 6-stellige Code aus der Startkonsole
 - **Neues Passwort:** ein eigenes, sicheres Passwort wählen
 
-Nach dem Speichern ist das Einmalpasswort ungültig und der Login mit dem neuen
-Passwort möglich. Dieser Schritt ist einmalig; alle weiteren Admin-Konten legt
-ihr danach selbst im Admin-Bereich an.
+Nach dem Speichern seid ihr angemeldet, und das Einmalpasswort ist ungültig.
+Dieser Schritt ist einmalig; alle weiteren Admin-Konten legt ihr danach selbst im
+Admin-Bereich an.
+
+Die Übersicht zeigt nun, was bis zum ersten Verkauf noch fehlt. Tippt eine Zeile
+nach der anderen an und öffnet zum Schluss dort die Kasse.
 
 ## Helfer-Handys verbinden
 
@@ -132,6 +135,11 @@ spiegelt jotti auch die **automatischen Backups vor jedem Update**. Diesen Ordne
 könnt ihr komplett auf einen USB-Stick oder in eine Cloud kopieren.
 
 ## jotti aktualisieren
+
+> ℹ️ **v0.20.0 ist die letzte Version mit Docker unter Windows.** Ab 1.0 ist jotti
+> eine einzige Datei ohne Docker. Der Starter nennt dann statt des ZIP den Umzug
+> und den Link zur Anleitung. Folgt in dem Fall der Anleitung, nicht den drei
+> Schritten. Eure Daten ziehen mit um.
 
 Meldet der Starter beim Hochfahren „Neue Version verfügbar" mit einem
 Download-Link, so aktualisiert ihr jotti in drei Schritten:

@@ -18,8 +18,12 @@ und die [Fehlersuche](fehlersuche.md) durchgehen. Der Verkauf muss nie warten.
 **Was, wenn das WLAN am Fest schwach ist?** Jedes Handy braucht WLAN-Verbindung
 zum Kassenrechner. Ohne sie bucht es nichts; einen Offline-Modus gibt es nicht.
 
-Bricht das Absenden ab, bleibt die Bestellung im Korb. Tippt ohne Änderung erneut
-auf „Bestellung aufnehmen"; jotti bucht sie dabei nicht doppelt.
+Meldet jotti beim Buchen „Keine Verbindung zur Kasse" oder „Keine Antwort von der
+Kasse", tippt noch einmal auf denselben Knopf. jotti bucht dabei nicht doppelt, auch
+nicht beim Kassieren.
+
+Bis der Versuch geklärt ist, lassen sich die Mengen nicht ändern. Dort steht dann
+„Letzter Versuch ohne Antwort. Erst nochmal tippen."
 
 Reicht das WLAN nicht über das ganze Gelände, erreichen die Handys jotti auch
 über Mobilfunk. Das geht nur mit eigenem Server (siehe [Self-Hosting](self-hosting.md)).
@@ -30,8 +34,9 @@ bleiben erhalten. Der Kassentag bleibt offen, ihr macht danach einfach weiter.
 Kommt der Strom zurück, startet ihr `jotti-start.exe` und für Bons `jotti-relay.exe`
 neu. Die Status-Seite zeigt danach die dann gültige Adresse.
 
-Eine noch nicht abgeschickte Bestellung bleibt im Korb, solange die Seite auf dem
-Handy offen bleibt. Schickt sie ab, sobald jotti wieder läuft.
+Eine noch nicht abgeschickte Bestellung bleibt bis zu 12 Stunden im Korb, auch wenn
+die Seite neu lädt. Nur schließen dürft ihr die Seite nicht. Schickt die Bestellung
+ab, sobald jotti wieder läuft.
 
 Eine USV für den Kassenrechner und den Router überbrückt kurze Ausfälle. Der
 Router kann notfalls auch an einer Powerbank hängen. Für einen Stundenbetrieb
@@ -104,8 +109,12 @@ Antwortet der Autor doch, landet die E-Mail manchmal im Spam-Ordner. Schaut dort
 nach, wenn ihr eine Antwort erwartet.
 
 **Nehmen wir für unser Fest die aktuelle Version oder warten wir auf 1.0?** Nehmt
-die aktuelle Version. Auf 1.0 aktualisiert ihr später wie bei jedem Update; eure
-Daten bleiben erhalten.
+die aktuelle Version. jotti 1.0 läuft unter Windows ohne Docker, als eine einzige
+Datei. Ihr zieht dann per Doppelklick um; Daten, Zugänge und Adresse bleiben erhalten.
+
+Sobald 1.0 da ist, zeigt `jotti-start.exe` beim Start den Link zur Umzugsanleitung.
+v0.20.0 ist die letzte Version mit Docker unter Windows. Der Betrieb auf einem eigenen
+Server bleibt bei Docker.
 
 Aktualisiert zuhause vor dem Fest, nicht am Veranstaltungstag (siehe
 [Aktualisieren](aktualisieren.md)).

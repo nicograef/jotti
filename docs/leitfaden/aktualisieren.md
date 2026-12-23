@@ -11,6 +11,10 @@ Daten bleiben dabei erhalten.
 > Erststart lädt jotti dabei neue Programmteile herunter. Erledigt das Update in
 > Ruhe vorab, nicht erst am Veranstaltungstag.
 
+> ℹ️ **v0.20.0 ist die letzte Version mit Docker unter Windows.** Ab 1.0 ist jotti
+> eine einzige Datei ohne Docker. Der Starter nennt dann statt des ZIP den Umzug und
+> den Link zur Anleitung. Folgt in dem Fall der Anleitung, nicht den drei Schritten.
+
 ## In drei Schritten
 
 1. **`jotti-stop.cmd`** doppelklicken, um das laufende jotti sauber zu beenden.
@@ -103,6 +107,9 @@ Vorgang muss also weg, und zwar wirklich weg. Dafür gibt es drei Wege:
 - die angefangene Bestellung abschicken,
 - das Kassieren zu Ende führen,
 - die gewählten Mengen mit den Minus-Knöpfen wieder auf null stellen.
+
+Steht dort „Letzter Versuch ohne Antwort. Erst nochmal tippen.", sind die Mengen
+gesperrt. Tippt dann noch einmal auf den Knopf zum Buchen; jotti bucht nicht doppelt.
 
 **Beim Bestellen und Kassieren genügt „Abbrechen" nicht.** Das blendet nur die
 Eingabe aus; der Korb bleibt gefüllt und das Band steht weiter. Nur nach
