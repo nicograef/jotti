@@ -74,4 +74,22 @@ test.describe('Admin verwaltet Helfer', () => {
     await page.goto('/admin/kasse')
     await expect(page).toHaveURL(/\/service\/tische$/)
   })
+
+  test('Einladung auf einem Handy mit fremder Anmeldung nennt die offene Anmeldung', async ({
+    page,
+    request,
+  }) => {
+    const zugangsdaten = await resetAndSeed(request)
+    await anmelden(page, zugangsdaten.service)
+    await expect(page).toHaveURL(/\/service\/tische$/)
+
+    // Ein Link aus dem Messenger lädt die App neu, statt in ihr zu navigieren.
+    await page.goto('about:blank')
+    await page.goto('/set-password#benutzer=petra&code=123456')
+
+    await expect(
+      page.getByText('Hier ist noch jemand angemeldet. Melde dich zuerst ab.'),
+    ).toBeVisible()
+    await expect(page).toHaveURL(/\/service\/tische$/)
+  })
 })
