@@ -5,7 +5,7 @@ import { resetAndSeed } from '../support/seed'
 
 // Deckt das Onboarding eines Helfers ab: der Admin legt ihn an (Anzeige des
 // Einmalpasswort-Codes), der Helfer setzt mit dem Code sein Passwort und
-// meldet sich ohne weiteres Zutun des Admins an. Als Servicekraft bleibt ihm
+// ist damit angemeldet, ohne weiteres Zutun des Admins. Als Servicekraft bleibt ihm
 // der Admin-Bereich verschlossen.
 
 const PETRA_PASSWORT = 'petra-passwort-42'
@@ -65,14 +65,9 @@ test.describe('Admin verwaltet Helfer', () => {
     // Das OTP-Feld (input-otp) trägt keinen zugänglichen Namen.
     await page.locator('input[autocomplete="one-time-code"]').fill(code)
     await page.getByRole('button', { name: 'Passwort festlegen' }).click()
-    await expect(page).toHaveURL(/\/login$/)
 
-    // … und meldet sich damit als Servicekraft an.
-    await anmelden(page, {
-      username: 'petra',
-      password: PETRA_PASSWORT,
-      startseite: /\/service\/tische$/,
-    })
+    // … und ist damit als Servicekraft angemeldet.
+    await expect(page).toHaveURL(/\/service\/tische$/)
 
     // Der Admin-Bereich bleibt ihr verschlossen: AdminGuard leitet zurück in
     // den Service.
