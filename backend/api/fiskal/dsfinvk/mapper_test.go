@@ -1363,7 +1363,8 @@ func differenzEvent(t *testing.T) event.Event {
 }
 
 // TestMapAmtlicheBeispiele rebuilds the official examples 6.1, 6.2 (V_2_3_06) and 7 (V_2_3_07) of
-// DSFinV-K 2.4 and compares every field they fill. IDs, times and TSE values are inputs.
+// DSFinV-K 2.4; IDs, times and TSE values are inputs. Not compared: KEINE_UST_ZUORDNUNG (the examples write 0,
+// jotti leaves it empty, since the norm only defines its activation), TSE_ID (a row number) and BON_ENDE (one event, one time).
 func TestMapAmtlicheBeispiele(t *testing.T) {
 	const signatur = "BEYwRAIgMUtgFW9tQh8wkSj5FZ+Z7PJB6vioYDXSJO/vyT08wYkCIFjr9KiYSVeRMl0rju"
 	transit := func(id string, richtung string, cents int) any {
@@ -1390,6 +1391,11 @@ func TestMapAmtlicheBeispiele(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			ev := pfandEvent(t, 1, tt.typ, kasse.KassensitzungSubject(3), 1, 7, "anna", 0, tt.data)
+			start, err := time.Parse(time.RFC3339, tt.start+"Z")
+			if err != nil {
+				t.Fatal(err)
+			}
+			ev.Time = start
 			archive, err := Map(testSnapshot(), []event.Event{ev}, map[int]tse.EventSignatur{
 				1: {ProcessType: "Kassenbeleg-V1", Signatur: testSignatur(t, tt.transNr, tt.zaehler, tt.start+"Z", tt.ende+"Z", signatur)},
 			})
@@ -1397,7 +1403,7 @@ func TestMapAmtlicheBeispiele(t *testing.T) {
 				t.Fatalf("Map() error = %v", err)
 			}
 			want := map[string]map[string]string{
-				"transactions.csv":     {"BON_ID": tt.bonID, "BON_TYP": "Beleg", "BON_NAME": "", "BON_STORNO": "0", "UMS_BRUTTO": tt.betrag},
+				"transactions.csv":     {"BON_ID": tt.bonID, "BON_TYP": "Beleg", "BON_NAME": "", "BON_STORNO": "0", "BON_START": tt.start + "Z", "UMS_BRUTTO": tt.betrag},
 				"transactions_vat.csv": {"BON_ID": tt.bonID, "UST_SCHLUESSEL": "5", "BON_BRUTTO": tt.betrag, "BON_NETTO": tt.betrag, "BON_UST": "0,00"},
 				"datapayment.csv":      {"BON_ID": tt.bonID, "ZAHLART_TYP": "Bar", "BASISWAEH_BETRAG": tt.betrag},
 				"lines.csv":            {"BON_ID": tt.bonID, "GV_TYP": tt.gvTyp, "GV_NAME": ""},
