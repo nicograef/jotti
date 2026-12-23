@@ -93,7 +93,7 @@ func TestUebernahme_DemoSzenario(t *testing.T) {
 		}
 	}
 	if _, err := quelle.ExecContext(t.Context(), "UPDATE kassenjournal SET id = id"); err == nil {
-		t.Error("die Quelle schützt das Journal nicht")
+		t.Error("die Quelle schuetzt das Journal nicht")
 	}
 	if _, err := ziel.ExecContext(t.Context(), "DELETE FROM kassenjournal"); err == nil {
 		t.Error("nach dem Einspielen fehlt der Schutz des Journals")

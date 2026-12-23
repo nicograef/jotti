@@ -216,12 +216,16 @@ func (d *Docker) image(ctx context.Context) (string, error) {
 	if image, err := d.lauf(ctx, "container", "inspect", "--format", "{{.Config.Image}}", postgresContainer); err == nil {
 		return image, nil
 	}
-	out, err := d.lauf(ctx, "image", "ls", "--filter", "reference=postgres:17*", "--format", "{{.Repository}}:{{.Tag}}")
+	out, err := d.lauf(ctx, "image", "ls", "--filter", "reference=postgres", "--format", "{{.Repository}}:{{.Tag}}")
 	if err != nil {
 		return "", err
 	}
-	if images := strings.Fields(out); len(images) > 0 {
-		return images[0], nil
+	// Nur dieselbe Hauptversion öffnet den Cluster.
+	haupt, _, _ := strings.Cut(ersatzImage, ".")
+	for _, image := range strings.Fields(out) {
+		if strings.HasPrefix(image, haupt) {
+			return image, nil
+		}
 	}
 	return ersatzImage, nil
 }
