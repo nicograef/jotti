@@ -6,10 +6,10 @@ Wünsche, Fehlerberichte und Fragen aus den Mails und GitHub-Issues der Vereine,
 
 ## Lage
 
-- 28 Organisationen haben die Nutzungsvereinbarung geschlossen, 1 davon zurückgezogen; 27 Vereinbarungen gelten.
-- Die geltenden Annahmesätze nennen die TERMS-Fassungen vom 3. Juni 2026 (2), 14. Juli 2026 (14) und 7. September 2026 (11).
+- 36 Organisationen haben die Nutzungsvereinbarung geschlossen, 1 davon zurückgezogen; 35 Vereinbarungen gelten.
+- Die geltenden Annahmesätze nennen die TERMS-Fassungen vom 3. Juni 2026 (2), 14. Juli 2026 (14), 7. September 2026 (11) und 4. November 2026 (8).
 - 7 weitere Organisationen und 2 Einzelpersonen haben angefragt, ohne eine Vereinbarung zu schließen. 1 Absender hat seine Mail bestritten.
-- Vereine aus dem Ausland: 3 aus Österreich und 2 aus der Schweiz.
+- Vereine aus dem Ausland: 3 aus Österreich und 4 aus der Schweiz.
 - 3 Vereine berichten vom Einsatz am Fest.
 - Alle Einsatzberichte sind positiv.
 - Einer der berichtenden Vereine lief zwei Festtage mit über 1600 Tischbestellungen stabil.
@@ -43,12 +43,12 @@ Wünsche, Fehlerberichte und Fragen aus den Mails und GitHub-Issues der Vereine,
 
 | Wunsch                                      | Vereine | Entscheidung                                                                       |
 | ------------------------------------------- | ------: | ---------------------------------------------------------------------------------- |
+| Laufende Bewirtung im Vereinsheim           |       2 | Nicht-Ziel in [anforderungen.md](anforderungen.md)                                 |
 | Mehrtägiger Betrieb ganz ohne Internet      |       2 | Nicht-Ziel in [anforderungen.md](anforderungen.md)                                 |
 | Beleg per E-Mail statt Bondrucker           |       1 | Nicht-Ziel in [anforderungen.md](anforderungen.md)                                 |
 | Hardware-TSE gegen die laufenden TSE-Kosten |       1 | [Nicht-Ziel](anforderungen.md#nicht-ziele)                                         |
 | Helferdeckel                                |       1 | Nicht-Ziel in [anforderungen.md](anforderungen.md)                                 |
 | Höchstmenge je Produkt mit Verkaufsstopp    |       1 | Nicht-Ziel in [anforderungen.md](anforderungen.md)                                 |
-| Laufende Bewirtung im Vereinsheim           |       1 | Nicht-Ziel in [anforderungen.md](anforderungen.md)                                 |
 | Nutzung in Österreich                       |       1 | [Nicht-Ziel](anforderungen.md#nicht-ziele): erlaubt, nur mit deutschem Fiskalrecht |
 | Produktebene über der Variantenliste        |       1 | [Nicht-Ziel](anforderungen.md#nicht-ziele)                                         |
 | Vereinslogo auf dem Bon                     |       1 | Nicht-Ziel in [anforderungen.md](anforderungen.md)                                 |

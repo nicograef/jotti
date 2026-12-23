@@ -291,7 +291,7 @@ Neun Abschnitte unter dem Hero, mit den vorhandenen Ankern und im vorhandenen St
 - **`download`** behält die Karte. Den Inhalt liefert `Herunterladen.astro` (unten).
 - **`autor`** (`Autor.astro`, neu) steht als Letztes vor der Fußzeile: klein, ohne Karte, ohne Verlauf, ohne große Überschrift.
   - Ein rundes Bild mit 72 px, daneben ein kurzer Text und der Link auf `https://nicograef.de`:
-    „jotti entwickelt Nico Gräf, Softwareentwickler in Freiburg, neben seinem Beruf. 27 Vereine und Organisationen haben die Vereinbarung geschlossen. Einer davon nahm an zwei Festtagen über 1.600 Tischbestellungen auf."
+    „jotti entwickelt Nico Gräf, Softwareentwickler in Freiburg, neben seinem Beruf. 35 Vereine und Organisationen haben die Vereinbarung geschlossen. Einer davon nahm an zwei Festtagen über 1.600 Tischbestellungen auf."
   - Die Zahlen kommen beim Bau frisch aus `docs/feldfeedback.md`. Kein Verein wird genannt.
   - Das Bild ist `public/assets/img/nico-small.webp` aus dem Repo `nicograef/website`, nur zugeschnitten, als `website/src/assets/nico.webp`.
 
