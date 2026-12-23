@@ -9,7 +9,6 @@ import {
   kassierePosition,
   oeffneTisch,
   tischSaldo,
-  zeigeAlleAn,
   zeileMit,
 } from '../support/servicekraft'
 
@@ -68,10 +67,6 @@ test.describe('Zwei Handys bedienen denselben Tisch', () => {
     // Das zweite Handy wählt die fremde Position und lässt den Drawer offen.
     await oeffneTisch(serviceleitung, TISCH)
     await serviceleitung.getByRole('tab', { name: 'Kassieren' }).click()
-    await expect(
-      serviceleitung.getByRole('button', { name: /^Von anderen ·/ }),
-    ).toBeVisible()
-    await zeigeAlleAn(serviceleitung)
     await zeileMit(serviceleitung, POSITION, 'Produkt hinzufügen')
       .getByRole('button', { name: 'Produkt hinzufügen' })
       .click()

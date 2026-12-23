@@ -171,6 +171,10 @@ export async function kassierePosition(
 // der aktuellen Auswahl.
 async function bestaetigeZahlung(page: Page): Promise<void> {
   await page.getByRole('button', { name: /Kassieren/ }).click()
+  await bucheImBlatt(page)
+}
+
+async function bucheImBlatt(page: Page): Promise<void> {
   await page
     .getByRole('dialog')
     .getByRole('button', { name: 'Kassieren' })
@@ -194,15 +198,6 @@ async function offeneTischNamen(page: Page): Promise<string[]> {
   })
 }
 
-// Klappt die Gruppe „Von anderen" auf (Positionen fremder Servicekräfte, per
-// Default eingeklappt). Der Kopf fehlt, wenn keine fremden Positionen offen sind.
-export async function zeigeAlleAn(page: Page): Promise<void> {
-  const vonAnderenKopf = page.getByRole('button', { name: /^Von anderen ·/ })
-  if (await vonAnderenKopf.isVisible().catch(() => false)) {
-    await vonAnderenKopf.click()
-  }
-}
-
 // Der Button-Filter grenzt die Zeilen von der umschließenden ItemGroup ab, die
 // ebenfalls alle Buttons enthält.
 function vollePositionsZeilen(page: Page): Locator {
@@ -219,10 +214,9 @@ async function leseAuswahlZaehler(
   return { text, treffer }
 }
 
-// Klickt jede Zeile voll aus („N von N ausgewählt"). Anders als „Alle
-// auswählen" erfasst das auch fremde Zeilen (sofern über zeigeAlleAn
-// aufgeklappt). Die Obergrenze verhindert eine Endlosschleife; die harte
-// Nachbedingung verhindert, dass 50 erfolglose Klicks stillschweigend durchgehen.
+// Klickt jede Zeile voll aus („N von N ausgewählt"), auch fremde. Die Obergrenze
+// verhindert eine Endlosschleife; die harte Nachbedingung verhindert, dass 50
+// erfolglose Klicks stillschweigend durchgehen.
 export async function waehleAlleVollAus(page: Page): Promise<void> {
   const zeilen = vollePositionsZeilen(page)
   const anzahlZeilen = await zeilen.count()
@@ -251,32 +245,15 @@ export function tischSaldo(page: Page): Locator {
   return page.locator('[data-slot="tisch-saldo"]')
 }
 
-// Ready-Signal: TablePage zeigt den Header-Saldo bis zum Ende des State-Fetch
-// als Skeleton; erst danach ist der Tab-Inhalt gerendert.
-async function warteAufTischGeladen(page: Page): Promise<void> {
-  await expect(tischSaldo(page)).toHaveText(/\d,\d{2}\s*€/)
-}
-
 // Kassiert jeden Tisch mit offenem Saldo leer — nötig, bevor der Kassenabschluss
-// zulässig ist. Die Gruppe „Von anderen" wird vor jeder Zählung aufgeklappt,
-// sonst bleiben fremde Positionen unbemerkt offen.
+// zulässig ist. „Alles kassieren" nimmt auch die Positionen anderer Helfer mit.
 export async function settleAlleOffenenTische(page: Page): Promise<void> {
   const namen = await offeneTischNamen(page)
   for (const tisch of namen) {
     await oeffneTisch(page, tisch)
-
-    // Ohne dieses Ready-Signal läsen die Prüfungen unten den noch leeren DOM und
-    // übersprängen den Kassieren-Zweig stumm (Fetch-Race).
-    await warteAufTischGeladen(page)
-
-    // Der „Kassieren"-Button ist immer im DOM (nur deaktiviert) — ob unbezahlte
-    // Positionen existieren, zeigt allein die Positionsliste.
     await page.getByRole('tab', { name: 'Kassieren' }).click()
-    await zeigeAlleAn(page)
-    if ((await vollePositionsZeilen(page).count()) > 0) {
-      await waehleAlleVollAus(page)
-      await bestaetigeZahlung(page)
-    }
+    await page.getByRole('button', { name: /^Alles kassieren/ }).click()
+    await bucheImBlatt(page)
   }
 }
 
