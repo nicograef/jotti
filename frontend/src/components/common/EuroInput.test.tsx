@@ -59,6 +59,20 @@ describe('EuroInput', () => {
     expect(input).toHaveValue('1290,00')
   })
 
+  it.each(['0.500', '1,290.00'])(
+    'leert das Feld beim Verlassen, statt %s als falschen Betrag zu lesen',
+    async (eingabe) => {
+      const user = userEvent.setup()
+      render(<Harness />)
+      const input = screen.getByPlaceholderText('0,00')
+
+      await user.type(input, eingabe)
+      await user.tab()
+
+      expect(input).toHaveValue('')
+    },
+  )
+
   it('verwirft weitere Trennzeichen nach dem ersten', async () => {
     const user = userEvent.setup()
     render(<Harness />)

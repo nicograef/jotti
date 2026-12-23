@@ -125,7 +125,7 @@ export function formatRelativeTime(
   return `${datum}, ${uhrzeit}`
 }
 
-const TAUSENDERPUNKTE = /^-?\d{1,3}(?:\.\d{3})+(?:,\d{0,2})?$/
+const TAUSENDERPUNKTE = /^-?[1-9]\d{0,2}(?:\.\d{3})+(?:,\d{0,2})?$/
 
 /**
  * Euro string to cents without float arithmetic. A dot before exactly three digits groups

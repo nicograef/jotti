@@ -2,13 +2,14 @@ import { Input } from '@/components/ui/input'
 import { cn, formatCents, parseCents } from '@/lib/utils'
 
 /**
- * Keeps digits, dots and one comma. Dots stay as typed: only `parseCents` sees enough of
- * the amount to tell `4.5` from `1.290`.
+ * Keeps digits, dots and one comma. Dots stay as typed: only `parseCents` sees enough of the
+ * amount to tell `4.5` from `1.290`, and a dot after the comma (`1,290.00`) must stay invalid.
  */
 const cleanInput = (input: string): string => {
   const [ganze = '', ...rest] = input.replace(/[^0-9.,]/g, '').split(',')
   if (rest.length === 0) return ganze
-  return ganze + ',' + rest.join('').replaceAll('.', '').slice(0, 2)
+  const cents = rest.join('')
+  return ganze + ',' + (cents.includes('.') ? cents : cents.slice(0, 2))
 }
 
 const formatBlur = (raw: string): string => {

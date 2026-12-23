@@ -131,6 +131,8 @@ describe('parseCents', () => {
     ['12.345.678,9', 1234567890],
     ['1.29,00', 0],
     ['1290.5', 129050],
+    ['0.500', 0],
+    ['1,290.00', 0],
   ])('parseCents(%s) = %i', (input, expected) => {
     expect(parseCents(input)).toBe(expected)
   })
