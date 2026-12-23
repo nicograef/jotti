@@ -1,11 +1,15 @@
 // Package bootstrap entscheidet beim Backend-Start, ob der Initial-Admin angelegt
-// oder dessen Einmalpasswort rotiert werden muss.
+// oder dessen Einmalpasswort rotiert werden muss, und setzt auf Befehl einen
+// ausgesperrten Admin zurück.
 package bootstrap
 
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
+	"slices"
+	"strings"
 
 	"github.com/nicograef/jotti/backend/db"
 	"github.com/nicograef/jotti/backend/domain/user"
@@ -35,6 +39,7 @@ type Result struct {
 
 type Repository interface {
 	CountUsers(ctx context.Context) (int, error)
+	GetAllUsers(ctx context.Context) ([]user.User, error)
 	GetUserByUsername(ctx context.Context, username string) (user.User, error)
 	CreateUser(ctx context.Context, u user.User) (int, error)
 	UpdateUser(ctx context.Context, u user.User) error
@@ -86,6 +91,56 @@ func EnsureInitialAdmin(ctx context.Context, repo Repository) (Result, error) {
 	}
 
 	return Result{Action: ActionSkip}, nil
+}
+
+// ResetAdmin gives an active admin a fresh one-time password and ends their sessions.
+// An empty username picks the only active admin; the returned name says which one that was.
+func ResetAdmin(ctx context.Context, repo Repository, username string) (name, code string, err error) {
+	users, err := repo.GetAllUsers(ctx)
+	if err != nil {
+		return "", "", err
+	}
+
+	var admins []string
+	for _, u := range users {
+		if u.Role == user.AdminRole && u.Status == user.ActiveStatus {
+			admins = append(admins, u.Username)
+		}
+	}
+	name, err = waehleAdmin(admins, username)
+	if err != nil {
+		return "", "", err
+	}
+
+	admin, err := repo.GetUserByUsername(ctx, name)
+	if err != nil {
+		return "", "", err
+	}
+	code, err = admin.ResetPassword()
+	if err != nil {
+		return "", "", err
+	}
+	if err := repo.UpdateUser(ctx, admin); err != nil {
+		return "", "", err
+	}
+	return name, code, nil
+}
+
+// The error texts reach the Windows console, so they stay free of umlauts.
+func waehleAdmin(admins []string, username string) (string, error) {
+	liste := strings.Join(admins, ", ")
+	switch {
+	case len(admins) == 0:
+		return "", errors.New("kein aktiver Admin vorhanden")
+	case username != "":
+		if !slices.Contains(admins, username) {
+			return "", fmt.Errorf("%q ist kein aktiver Admin; aktive Admins: %s", username, liste)
+		}
+		return username, nil
+	case len(admins) > 1:
+		return "", fmt.Errorf("mehrere aktive Admins, bitte einen Benutzernamen angeben: %s", liste)
+	}
+	return admins[0], nil
 }
 
 // Log schreibt bei create/rotate die maschinen-greifbare Markerzeile als MESSAGE

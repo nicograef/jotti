@@ -34,6 +34,14 @@ func (r *fakeRepo) CountUsers(ctx context.Context) (int, error) {
 	return len(r.users), nil
 }
 
+func (r *fakeRepo) GetAllUsers(ctx context.Context) ([]user.User, error) {
+	users := make([]user.User, 0, len(r.users))
+	for id := 1; id <= r.nextID; id++ {
+		users = append(users, r.users[id])
+	}
+	return users, nil
+}
+
 func (r *fakeRepo) GetUserByUsername(ctx context.Context, username string) (user.User, error) {
 	for _, u := range r.users {
 		if u.Username == username {
@@ -223,6 +231,66 @@ func TestEnsureInitialAdmin(t *testing.T) {
 			}
 
 			tt.check(t, repo, res)
+		})
+	}
+}
+
+func TestResetAdmin(t *testing.T) {
+	benutzer := func(username string, role user.Role, status user.Status) user.User {
+		return user.User{Name: "Test", Username: username, Role: role, Status: status, PasswordHash: "alt"}
+	}
+	anna := benutzer("anna", user.AdminRole, user.ActiveStatus)
+	bernd := benutzer("bernd", user.AdminRole, user.ActiveStatus)
+	inaktiv := benutzer("inge", user.AdminRole, user.InactiveStatus)
+	service := benutzer("sara", user.ServiceRole, user.ActiveStatus)
+
+	tests := []struct {
+		name     string
+		users    []user.User
+		username string
+		want     string
+		wantErr  string
+	}{
+		{name: "only active admin without a name", users: []user.User{service, inaktiv, anna}, want: "anna"},
+		{name: "named admin of two", users: []user.User{anna, bernd}, username: "bernd", want: "bernd"},
+		{name: "two admins without a name", users: []user.User{anna, bernd}, wantErr: "mehrere aktive Admins, bitte einen Benutzernamen angeben: anna, bernd"},
+		{name: "named user is no admin", users: []user.User{anna, service}, username: "sara", wantErr: `"sara" ist kein aktiver Admin; aktive Admins: anna`},
+		{name: "named admin is inactive", users: []user.User{anna, inaktiv}, username: "inge", wantErr: `"inge" ist kein aktiver Admin; aktive Admins: anna`},
+		{name: "no active admin", users: []user.User{service, inaktiv}, wantErr: "kein aktiver Admin vorhanden"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			repo := newFakeRepo(tt.users...)
+
+			name, code, err := bootstrap.ResetAdmin(context.Background(), repo, tt.username)
+
+			if tt.wantErr != "" {
+				if err == nil || err.Error() != tt.wantErr {
+					t.Fatalf("expected error %q, got %v", tt.wantErr, err)
+				}
+			} else if err != nil {
+				t.Fatalf("expected no error, got %v", err)
+			}
+			if name != tt.want {
+				t.Errorf("expected name %q, got %q", tt.want, name)
+			}
+			for _, vorher := range tt.users {
+				u := repo.byUsername(t, vorher.Username)
+				if u.Username != tt.want {
+					vorher.ID = u.ID
+					if u != vorher {
+						t.Errorf("expected %q untouched, got %+v", u.Username, u)
+					}
+					continue
+				}
+				if u.PasswordHash != "" || u.SitzungenGueltigAb.IsZero() {
+					t.Errorf("expected password cleared and sessions ended, got %+v", u)
+				}
+				if err := u.SetPassword(code, "neues-passwort"); err != nil {
+					t.Errorf("expected the returned code to set a password, got %v", err)
+				}
+			}
 		})
 	}
 }

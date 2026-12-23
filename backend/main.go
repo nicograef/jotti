@@ -11,9 +11,11 @@ import (
 	"syscall"
 
 	"github.com/nicograef/jotti/backend/app"
+	"github.com/nicograef/jotti/backend/bootstrap"
 	"github.com/nicograef/jotti/backend/config"
 	dbpkg "github.com/nicograef/jotti/backend/db"
 	"github.com/nicograef/jotti/backend/internal/logging"
+	"github.com/nicograef/jotti/backend/repository/user_repo"
 	"github.com/nicograef/jotti/backend/seed"
 )
 
@@ -46,6 +48,11 @@ func main() {
 		if err := seedDemodaten(db); err != nil {
 			fatal("Failed to seed demo data", "error", err)
 		}
+		return
+	}
+
+	if subcommand == "admin-zuruecksetzen" {
+		adminZuruecksetzen(db, os.Args[2:])
 		return
 	}
 
@@ -82,6 +89,20 @@ func seedDemodaten(db *sql.DB) error {
 
 	slog.Info("Demo data seeded successfully")
 	return nil
+}
+
+// adminZuruecksetzen writes to the console only: the one-time password must not reach the log.
+func adminZuruecksetzen(db *sql.DB, args []string) {
+	username := ""
+	if len(args) > 0 {
+		username = args[0]
+	}
+	name, code, err := bootstrap.ResetAdmin(context.Background(), user_repo.NewRepository(db), username)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "FEHLER:", err)
+		os.Exit(1)
+	}
+	fmt.Printf("Benutzername:   %s\nEinmalpasswort: %s\n", name, code)
 }
 
 func fatal(msg string, args ...any) {
