@@ -439,11 +439,11 @@ Prüfung:
 
 ### Acceptance criteria
 
-- [ ] Einzeldatei und Starter bestehen ihre Gates: `make check-einzeldatei check-starter`
-- [ ] Die Update-Entscheidung stimmt für Einrichten, Menü, Update und Ablehnung: `cd windows/einzeldatei && go test -count=1 -run '^TestPlanUpdate$' -v ./internal/layout/ | grep -- '--- PASS: TestPlanUpdate '`
-- [ ] Die Rotation löscht die ältesten Dumps, auch über v1.9.0 und v1.10.0 hinweg: `cd windows/starter && go test -count=1 -run '^TestDumpsToDelete_Versionswechsel$' -v ./core/ | grep -- '--- PASS: TestDumpsToDelete_Versionswechsel '`
-- [ ] Workflows und Shell-Skripte bestehen ihre Prüfungen: `make check-ci check-scripts`
-- [ ] Runner grün mit `messung`, `lan`, `dienst` und `betrieb`
+- [x] Einzeldatei und Starter bestehen ihre Gates: `make check-einzeldatei check-starter`
+- [x] Die Update-Entscheidung stimmt für Einrichten, Menü, Update und Ablehnung: `cd windows/einzeldatei && go test -count=1 -run '^TestPlanUpdate$' -v ./internal/layout/ | grep -- '--- PASS: TestPlanUpdate '`
+- [x] Die Rotation löscht die ältesten Dumps, auch über v1.9.0 und v1.10.0 hinweg: `cd windows/starter && go test -count=1 -run '^TestDumpsToDelete_Versionswechsel$' -v ./core/ | grep -- '--- PASS: TestDumpsToDelete_Versionswechsel '`
+- [x] Workflows und Shell-Skripte bestehen ihre Prüfungen: `make check-ci check-scripts`
+- [x] Runner grün mit `messung`, `lan`, `dienst` und `betrieb`
 
 ## Phase 12: Übernahme einer Docker-Installation
 
