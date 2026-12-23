@@ -22,6 +22,8 @@ func TestPlanUpdate(t *testing.T) {
 		{"neuere Datei", "v1.9.0", "v1.10.0", Update},
 		{"aeltere Datei", "v1.10.0", "v1.9.0", Ablehnen},
 		{"Vorabversion auf die naechste", "v1.0.0-rc1", "v1.0.0-rc2", Update},
+		{"Release auf die Vorabversion", "v1.0.0-rc1", "v1.0.0", Update},
+		{"Vorabversion auf das Release", "v1.0.0", "v1.0.0-rc1", Ablehnen},
 		{"Release ersetzt einen Dev-Build", "dev", "v1.0.0", Update},
 		{"Dev-Build ersetzt kein Release", "v1.0.0", "dev", Ablehnen},
 	}

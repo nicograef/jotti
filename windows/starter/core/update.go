@@ -1,8 +1,10 @@
 package core
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -24,7 +26,7 @@ func ParseLatestRelease(data []byte) (string, error) {
 }
 
 // IsNewerVersion meldet, ob latest hoeher als current ist (vMAJOR.MINOR.PATCH, "v"
-// optional, Suffixe abgeschnitten). Ist eine Seite kein Semver — etwa der Dev-Build
+// optional). Eine Vorabversion ist aelter als ihr Release, ein +-Suffix zaehlt nicht. Ist eine Seite kein Semver — etwa der Dev-Build
 // "dev" —, wird bewusst nichts gemeldet.
 func IsNewerVersion(current, latest string) bool {
 	c, okc := parseSemver(current)
@@ -37,13 +39,43 @@ func IsNewerVersion(current, latest string) bool {
 			return l[i] > c[i]
 		}
 	}
-	return false
+	return comparePrerelease(prerelease(current), prerelease(latest)) < 0
+}
+
+func prerelease(version string) string {
+	version, _, _ = strings.Cut(strings.TrimSpace(version), "+")
+	_, suffix, _ := strings.Cut(version, "-")
+	return suffix
+}
+
+// comparePrerelease ordnet nach Semver: Kein Suffix steht ueber jedem, Zahlen unter Text.
+func comparePrerelease(a, b string) int {
+	switch {
+	case a == b:
+		return 0
+	case a == "":
+		return 1
+	case b == "":
+		return -1
+	}
+	return slices.CompareFunc(strings.Split(a, "."), strings.Split(b, "."), func(x, y string) int {
+		nx, errX := strconv.Atoi(x)
+		ny, errY := strconv.Atoi(y)
+		switch {
+		case errX == nil && errY == nil:
+			return cmp.Compare(nx, ny)
+		case errX == nil:
+			return -1
+		case errY == nil:
+			return 1
+		}
+		return cmp.Compare(x, y)
+	})
 }
 
 // IsDowngrade meldet, ob exeVersion streng aelter als dataVersion ist. Ohne Semver
 // auf einer Seite ("dev", "latest", leer beim Erststart) greift die Sperre nicht —
-// die Reihenfolge ist dann unbekannt. Spiegelt is_older aus
-// scripts/lib.sh.
+// die Reihenfolge ist dann unbekannt. is_older aus scripts/lib.sh kennt keine Vorabversionen.
 func IsDowngrade(exeVersion, dataVersion string) bool {
 	return IsNewerVersion(exeVersion, dataVersion)
 }

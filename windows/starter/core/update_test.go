@@ -17,6 +17,10 @@ func TestIsDowngrade(t *testing.T) {
 		{"Dev-Build nie gesperrt", "dev", "v1.2.3", false},
 		{"leere Datenbankversion erlaubt (Erststart)", "v1.2.3", "", false},
 		{"kein Semver auf Exe-Seite erlaubt", "latest", "v1.2.3", false},
+		{"Vorabversion auf Daten des Release", "v1.0.0-rc1", "v1.0.0", true},
+		{"Release auf Daten der Vorabversion", "v1.0.0", "v1.0.0-rc1", false},
+		{"aeltere Vorabversion", "v1.0.0-rc.2", "v1.0.0-rc.10", true},
+		{"Build-Angabe zaehlt nicht", "v1.0.0+abc", "v1.0.0", false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
