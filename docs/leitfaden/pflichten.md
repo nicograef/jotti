@@ -7,11 +7,13 @@ Die rechtlichen Grundlagen im Detail stehen in den
 [Compliance-Anforderungen](../compliance.md) (KassenSichV, GoBD, DSFinV-K, ELSTER).
 Die Steuersätze stehen unter [Steuerrecht Gastronomie](../steuerrecht.md).
 
-Hier die vier Pflichten in der Praxis:
+Hier die fünf Pflichten in der Praxis:
 
+- [TSE einrichten](tse-einrichten.md)
 - [Kasse beim Finanzamt anmelden](finanzamt-anmelden.md)
 - [Belege und Steuersätze](belege-steuersaetze.md)
 - [Daten 10 Jahre aufbewahren](datenaufbewahrung.md)
+- [Verfahrensdokumentation bereithalten](#verfahrensdokumentation-bereithalten)
 
 ## Verfahrensdokumentation bereithalten
 

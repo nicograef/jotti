@@ -40,7 +40,7 @@ Elektronische Aufzeichnungssysteme sind dem zuständigen Finanzamt zu melden. Fr
 
 ### 2.7 Sonderfall: Source-Available Self-hosted (Pflichten des Entwicklers)
 
-jotti ist kein SaaS: Der Code ist öffentlich auf GitHub, die Vereine betreiben das System eigenverantwortlich (VPS, Docker). Das trennt die Rechtspflichten von Entwickler (Hersteller) und Betreibern (Vereinen).
+jotti ist kein SaaS: Der Code ist öffentlich auf GitHub. Die Vereine betreiben das System eigenverantwortlich (Windows-Rechner im Vereinsheim oder eigener Server). Das trennt die Rechtspflichten von Entwickler (Hersteller) und Betreibern (Vereinen).
 
 **Pflichten des Entwicklers:** Kassensoftware, die keine zertifizierte TSE anbinden kann, darf niemand gewerbsmäßig bewerben oder gewerbsmäßig in den Verkehr bringen. Das verbietet § 146a Abs. 1 Satz 5 AO i.V.m. § 379 Abs. 1 Nr. 6 AO. [1, 14] Vorsorglich behandelt jotti auch das kostenlose Bereitstellen des Codes auf GitHub wie ein In-Verkehr-Bringen. Daraus folgt:
 
@@ -78,22 +78,22 @@ Die `processType`-Werte sind in der DSFinV-K, Anhang I, festgelegt; der AEAO zu 
 
 **Mapping auf jotti-Events:**
 
-| jotti-Event                         | processType        | Anmerkung                                                                                    |
-| ----------------------------------- | ------------------ | -------------------------------------------------------------------------------------------- |
-| `bestellung-aufgenommen:v1`         | `Bestellung-V1`    | Sofort geschlossen (Festzelt-Muster, §3.6)                                                   |
-| `zahlung-kassiert:v1`, `:v2`        | `Kassenbeleg-V1`   | Tisch-Teilzahlung oder Vollzahlung                                                           |
-| `direktverkauf-getaetigt:v1`, `:v2` | `Kassenbeleg-V1`   | Atomar, keine vorgelagerte `Bestellung-V1`, da Bestellung und Zahlung zeitgleich stattfinden |
-| `direktverkauf-storniert:v1`        | `Kassenbeleg-V1`   | Stornobeleg mit negativem Betrag, `REF_BON_ID` auf den Ursprungsverkauf                      |
-| `pfand-zurueckgegeben:v1`           | `Kassenbeleg-V1`   | Pfandrückgabe mit negativen Beträgen am Satz des Pfand-Produkts, ohne Referenz               |
-| `pfandrueckgabe-storniert:v1`       | `Kassenbeleg-V1`   | Stornierung einer Pfandrückgabe mit positiven Beträgen, `REF_BON_ID` auf die Rückgabe        |
-| `stornierung-erteilt:v1`            | `Kassenbeleg-V1`   | Warenrücknahme bezahlter Positionen, negative Beträge, `REF_BON_ID` auf die Zahlung          |
-| `bestellung-korrigiert:v1`          | `Bestellung-V1`    | Geldneutrale Korrektur unbezahlter Positionen, ohne Zahlungszeile                            |
-| `bestellung-umgebucht:v1`           | `Bestellung-V1`    | Geldneutrale Umbuchung unbezahlter Positionen zwischen Tischen, ohne Zahlungszeile           |
-| `kassensitzung-eroeffnet:v1`        | `Kassenbeleg-V1`   | Eigenbeleg über die Bareinlage, nur bei Anfangsbestand > 0                                   |
-| `geldtransit-gebucht:v1`            | `Kassenbeleg-V1`   | Eigenbeleg über die Ein- oder Auszahlung                                                     |
-| `differenz-soll-ist-gebucht:v1`     | `Kassenbeleg-V1`   | Eigenbeleg über die Kassendifferenz                                                          |
-| `tagesabschluss-erstellt:v1`        | `SonstigerVorgang` | Tagesabschluss (Z-Bon), aggregierte Tagessummen                                              |
-| `kassensturz-durchgefuehrt:v1`      | —                  | Nicht signaturpflichtig                                                                      |
+| jotti-Event                         | processType        | Anmerkung                                                                                     |
+| ----------------------------------- | ------------------ | --------------------------------------------------------------------------------------------- |
+| `bestellung-aufgenommen:v1`         | `Bestellung-V1`    | Sofort geschlossen (Festzelt-Muster, §3.6)                                                    |
+| `zahlung-kassiert:v1`, `:v2`        | `Kassenbeleg-V1`   | Tisch-Teilzahlung oder Vollzahlung                                                            |
+| `direktverkauf-getaetigt:v1`, `:v2` | `Kassenbeleg-V1`   | Atomar, keine vorgelagerte `Bestellung-V1`, da Bestellung und Zahlung zeitgleich stattfinden  |
+| `direktverkauf-storniert:v1`        | `Kassenbeleg-V1`   | Stornobeleg mit negativem Betrag, `REF_BON_ID` auf den Ursprungsverkauf                       |
+| `pfand-zurueckgegeben:v1`           | `Kassenbeleg-V1`   | Pfandrückgabe mit negativen Beträgen am Satz des Pfand-Produkts, ohne Referenz                |
+| `pfandrueckgabe-storniert:v1`       | `Kassenbeleg-V1`   | Stornierung einer Pfandrückgabe mit positiven Beträgen, `REF_BON_ID` auf die Rückgabe         |
+| `stornierung-erteilt:v1`            | `Kassenbeleg-V1`   | Warenrücknahme bezahlter Positionen, negative Beträge, `REF_BON_ID` auf die Zahlung           |
+| `bestellung-korrigiert:v1`          | `Bestellung-V1`    | Geldneutrale Korrektur unbezahlter Positionen, ohne Zahlungszeile                             |
+| `bestellung-umgebucht:v1`           | `Bestellung-V1`    | Geldneutrale Umbuchung unbezahlter Positionen zwischen Tischen, ohne Zahlungszeile            |
+| `kassensitzung-eroeffnet:v1`        | `Kassenbeleg-V1`   | Eigenbeleg über die Bareinlage, nur bei Anfangsbestand > 0                                    |
+| `geldtransit-gebucht:v1`            | `Kassenbeleg-V1`   | Eigenbeleg über die Ein- oder Auszahlung                                                      |
+| `differenz-soll-ist-gebucht:v1`     | `Kassenbeleg-V1`   | Eigenbeleg über die Kassendifferenz                                                           |
+| `tagesabschluss-erstellt:v1`        | `SonstigerVorgang` | Tagesabschluss (Z-Bon); `processData` trägt Z-Nummer und Zeitraum, die Summen stehen im Event |
+| `kassensturz-durchgefuehrt:v1`      | —                  | Nicht signaturpflichtig                                                                       |
 
 ### 3.4 Datenformat-Vorgaben (`processData`)
 
@@ -131,7 +131,7 @@ Im Festzelt-Betrieb laufen an einem Tisch über Stunden Bestellrunden und Teilza
 
 Jeder Zahlungsbeleg trägt zusätzlich den TSE-Startzeitpunkt der ersten Bestellung in Klarschrift (Durchbedienen-Pflicht → §5.3). Der Betriebsprüfer rekonstruiert den vollständigen Tischverlauf über den gemeinsamen `ABRECHNUNGSKREIS` (Vergabe und Verhalten bei mehreren Gästegruppen am selben Tisch → §6.5).
 
-### 3.7 Seriennummer-Generierung bei Self-hosted Docker-Instanzen
+### 3.7 Seriennummer-Generierung ohne Kassenhardware
 
 Ohne physische Kassenhardware gibt es kein Typenschild, die gesetzlich geforderte eindeutige Seriennummer (§ 146a AO, § 6 KassenSichV, DSFinV-K) wird softwareseitig erfüllt:
 
@@ -152,9 +152,9 @@ Die TSE-Signierung ist vom Kassier-Pfad entkoppelt, das Buchen wartet nie auf di
 
 Konformitätsbedingungen dieses Pfades:
 
-- **Keine still unsignierten Vorgänge:** Der Auftrag entsteht atomar mit dem Event, auch ohne TSE-Konfiguration. Ein Vorgang ohne Signatur ist immer ein offener oder endgültig markierter Auftrag, nie ein verlorener. Bei TSE-Ausfall, Signatur-Rückstand oder fehlender Konfiguration verzögert sich die Signatur; der Vorgang bleibt gebucht.
+- **Keine still unsignierten Vorgänge:** Der Auftrag entsteht atomar mit dem Event, auch ohne TSE-Konfiguration. Ein Vorgang ohne Signatur ist immer ein offener oder endgültig markierter Auftrag, nie ein verlorener. Bei TSE-Ausfall oder Signatur-Rückstand verzögert sich die Signatur; der Vorgang bleibt gebucht. Ohne TSE-Konfiguration markiert jotti den Auftrag endgültig als `tse_nicht_konfiguriert`; er wird nie nachsigniert.
 - **Ausfalldokumentation:** Das Störungsprotokoll (`tse_stoerungen`) dokumentiert jede TSE-weite Störung als Zeitraum mit Grund (AEAO zu § 146a, 1.14.1). Die Auftragstabelle hält den Status jedes einzelnen Vorgangs.
-- **Belegausweisung:** Ein nach dem Ausfall nachsignierter Beleg trägt den Vermerk „Nachsigniert am …"; die TSE-Zeitpunkte weichen dann vom Belegdatum ab. Ein Vorgang ohne konfigurierte TSE trägt den Vermerk „keine TSE konfiguriert". Im DSFinV-K-Export erhalten noch unsignierte Vorgänge eine `TSE_TA_FEHLER`-Zeile. Ihr Text nennt den Auftragsstand: „Signatur ausstehend" (offen), „TSE-Ausfall" (fehlgeschlagen) oder „keine TSE konfiguriert".
+- **Belegausweisung:** Ein nach dem Ausfall nachsignierter Beleg trägt den Vermerk „Nachsigniert am …"; die TSE-Zeitpunkte weichen dann vom Belegdatum ab. Ein Beleg ohne Signatur nennt unter „TSE-Hinweis" den Grund. Möglich sind: TSE vorübergehend nicht erreichbar (wird nachsigniert), keine TSE konfiguriert, Signatur fehlgeschlagen. Im DSFinV-K-Export erhalten noch unsignierte Vorgänge eine `TSE_TA_FEHLER`-Zeile. Ihr Text nennt den Auftragsstand: „Signatur ausstehend" (offen), „TSE-Ausfall" (fehlgeschlagen) oder „keine TSE konfiguriert".
 
 Einordnung zur Protokollierungspflicht (AEAO zu § 146a, Nr. 2.2.2): Die Norm verlangt einen frühen Start der Protokollierung. Sie beginnt in der TSE „unmittelbar mit Beginn eines aufzuzeichnenden Vorgangs". jotti startet die TSE-Transaktion nicht im Kassier-Request. Der Signatur-Worker startet sie wenige Sekunden später (Start und Finish unmittelbar nacheinander, §3.2).
 
@@ -309,7 +309,7 @@ Lehnt der Gast ab, ist die Pflicht dennoch erfüllt. § 146a Abs. 2 AO verlangt 
 
 ### 6.1 Verbindliche Version und Prüfsoftware
 
-Bei Kassen-Nachschau oder Betriebsprüfung verlangt die Finanzverwaltung einen genormten Export nach DSFinV-K, lesbar durch die Prüfsoftware IDEA. Verbindlich ist v2.4, Stand Dezember 2023. [5] jotti hält den Versionsstring deshalb in einer einzigen Konstante (`dsfinvk.Version`) fest. Eine künftige DSFinV-K-Version ändert ihn an einer Stelle im Code.
+Bei Kassen-Nachschau oder Betriebsprüfung verlangt die Finanzverwaltung einen genormten Export nach DSFinV-K, lesbar durch die Prüfsoftware IDEA. Verbindlich ist v2.4, Stand Dezember 2023. [5] Version 3.0 gilt verpflichtend für Aufzeichnungen nach dem 31.12.2028 und ist für Aufzeichnungen nach dem 31.12.2027 erlaubt (BMF 30.10.2026). Den Versionsstring hält jotti in der Konstante `dsfinvk.Version`. Der Umstieg auf 3.0 ist mehr als diese Konstante: Er ändert processTypes, Vorgangstypen, Dateien, Felder und Belegangaben (siehe [backlog.md](backlog.md)).
 
 Das Test-Paket `backend/dsfinvkpruefung` prüft in einem Integrationstest die Exporte des Seed-Szenarios gegen die Struktur- und Inhaltsregeln der DSFinV-K 2.4. Es parst CSV und `index.xml` unabhängig vom Erzeuger (`api/fiskal/dsfinvk`), damit ein beiderseits geteilter Formatfehler auffällt. Beträge plausibilisiert es nicht; das leisten die Golden-Row-Tests des Erzeugers.
 
@@ -348,7 +348,7 @@ Drei Module; jeweils offizieller Dateiname (englisch) und logische DSFinV-K-Beze
 | `transactions.csv`      | Bonkopf              | Ein Datensatz pro Kassenbon: `BON_ID`, `BON_NR`, `BON_TYP`, `BON_START`, `BON_ENDE` (ISO 8601), Gesamtbruttoumsatz, `BON_STORNO` |
 | `transactions_vat.csv`  | Bonkopf_USt          | USt-Aufschlüsselung pro Bon nach Steuerschlüsseln (Brutto, Netto, USt)                                                           |
 | `allocation_groups.csv` | Bonkopf_AbrKreis     | Zuordnung eines Bons zu einem `ABRECHNUNGSKREIS` (Tisch-Verknüpfung im Festzelt)                                                 |
-| `datapayment.csv`       | Bonkopf_Zahlarten    | Zahlungsarten pro Bon (Bar, EC-Karte, Kreditkarte)                                                                               |
+| `datapayment.csv`       | Bonkopf_Zahlarten    | Zahlungsart pro Bon; jotti kennt nur `Bar`                                                                                       |
 | `references.csv`        | Bon_Referenzen       | Referenzen auf andere Bons, u. a. `REF_BON_ID` bei Stornos                                                                       |
 | `lines.csv`             | Bonpos               | Einzelne Artikel: `POS_ZEILE`, `ART_NR`, `MENGE`, `EINHEIT`, `STK_BR` (Stückpreis brutto)                                        |
 | `lines_vat.csv`         | Bonpos_USt           | USt-Aufschlüsselung pro Artikelzeile                                                                                             |
@@ -363,7 +363,7 @@ Drei Module; jeweils offizieller Dateiname (englisch) und logische DSFinV-K-Beze
 | Dateiname (offiziell)   | Logische Bezeichnung | Inhalt                                                         |
 | ----------------------- | -------------------- | -------------------------------------------------------------- |
 | `businesscases.csv`     | Z_GV_Typ             | Aggregierte Beträge pro Geschäftsvorfall-Typ nach Steuersätzen |
-| `payment.csv`           | Z_Zahlart            | Aggregierte Summen der Zahlungsarten (Bar vs. unbar)           |
+| `payment.csv`           | Z_Zahlart            | Summe je Zahlungsart; jotti kennt nur `Bar`                    |
 | `cash_per_currency.csv` | Z_Waehrungen         | Bargeldbestand je Währung zum Abschluss                        |
 
 ### 6.4 Schlüsselfelder (Relationale Verknüpfung)
@@ -387,12 +387,12 @@ Stornierungen erzeugen immer neue Datensätze (GoBD-Radierverbot), nie Änderung
 
 - **Positions-Storno (vor Zahlung):** neuer Bon mit negativer Menge, `REF_BON_ID` in `references.csv` auf den Ursprungsbon, eigene TSE-Signatur, gleicher `ABRECHNUNGSKREIS`.
 - **Bon-Storno (nach Zahlung):** neuer Bon mit negativem Gesamtbetrag, `REF_BON_ID` auf den Original-Zahlungsbeleg, eigene `Kassenbeleg-V1`-Transaktion.
-- **`BON_STORNO`:** bleibt in allen Fällen `0`. jotti nutzt die zulässige Negativ-Darstellung, das Vorzeichen des neuen Bons trägt die Korrektur. `BON_STORNO = 1` kennzeichnet die vollständige Aufhebung eines ganzen Belegs; diesen Vorgang gibt es in jotti nicht.
+- **`BON_STORNO`:** jotti schreibt immer `0`, das Vorzeichen des neuen Bons trägt die Korrektur. Bei der Stornierung eines ganzen Belegs verlangt DSFinV-K Tz. 4.2.2 mit Anhang E am Stornobeleg eine `1`. Der [Plan zur QA-Automatisierung](plans/plan-qa-automatisierung.md) stellt das um.
 - **Direktverkauf:** `direktverkauf-getaetigt` (positiver Geschäftsvorfall) und `direktverkauf-storniert:v1` (negativer Geschäftsvorfall) sind je eigene Belegvorgänge. Jedes Event wird 1:1 auf einen Belegvorgang abgebildet. Der Storno verweist per `REF_BON_ID` auf den Ursprungsverkauf.
 - **Pfandrückgabe:** Die Rückgabe ist ein negativer `Beleg` ohne Referenz. Pfandrückgaben mindern das Entgelt unabhängig vom Verkauf (Abschn. 10.1 Abs. 8 Satz 3 UStAE). Ihre Stornierung ist ein positiver `Beleg` mit `REF_BON_ID` auf die Rückgabe.
 - **Abgrenzung:** Ein Storno ist ein negativer `Beleg`-Bon mit `GV_TYP = Umsatz` oder `Pfand` in `lines.csv`. Negative Bargeldabflüsse (`GV_TYP = Geldtransit` oder `DifferenzSollIst`) und Pfandrückgaben (`PfandRueckzahlung`) sind keine Stornos und brauchen keine Referenz.
 - **Rechtsgrundlage:** Warenrücknahme und Positionskorrektur folgen der Negativ-Darstellung nach DSFinV-K Tz. 4.2.5 und Tz. 4.2.3. Die Korrektur negiert `MENGE`, statt `P_STORNO` zu setzen. Die Referenz auf den Ursprungsbon folgt Tz. 4.2.2.
-- **Umbuchung:** Abgang und Zugang sind je ein geldneutraler `AVBestellung`-Bon. Der Abgang trägt die `umbuchungId` als `BON_ID`, der Zugang verweist per `REF_BON_ID` darauf. Der Abgang negiert `MENGE` in `lines.csv`, der Zugang führt sie positiv (DSFinV-K 3.0 Tz. 4.2.8). So stimmt der Export mit dem vorzeichenbehafteten `processData` der TSE überein.
+- **Umbuchung:** Abgang und Zugang sind je ein geldneutraler `AVBestellung`-Bon. Der Abgang trägt die `umbuchungId` als `BON_ID`, der Zugang verweist per `REF_BON_ID` darauf. Der Abgang negiert `MENGE` in `lines.csv`, der Zugang führt sie positiv. Version 2.4 regelt die Umbuchung nicht; jotti folgt darin im Vorgriff DSFinV-K 3.0 Tz. 4.2.8, ohne deren neue Felder `BON_ID_VON` und `BON_ID_NACH`. So stimmt der Export mit dem vorzeichenbehafteten `processData` der TSE überein.
 - **`references.csv`:** `REF_TYP` ist `Transaktion`, `POS_ZEILE` bleibt leer (Verweis aus dem Bonkopf). Ursprung und Verweis liegen in derselben Kassensitzung. Daher tragen `REF_DATUM`, `REF_Z_KASSE_ID` und `REF_Z_NR` die Werte dieses Abschlusses.
 
 ### 6.7 Steuersatz-Verwaltung

@@ -11,7 +11,8 @@ description: 'Alle einmaligen und laufenden Pflichten für den jotti-Betrieb auf
       (siehe [TSE einrichten](tse-einrichten.md))
 - [ ] TSE in TEST auf einer Übungsinstallation (anderer Rechner) komplett
       durchgespielt; der Kassenrechner enthält keine Übungsverkäufe
-- [ ] LIVE-TSS (die TSE im fiskaly-Konto) über den Assistenten eingerichtet
+- [ ] LIVE-TSS (die TSE im fiskaly-Konto) über den Assistenten eingerichtet, vor
+      dem ersten echten Verkauf
 - [ ] Admin-PUK und Admin-PIN sicher und dauerhaft verwahrt
 - [ ] Abschluss-Verbindungstest steht auf „Verbindung bestätigt"
 - [ ] Betreiber-Stammdaten (Vereinsname, Adresse, Steuernummer) im Admin-Bereich
@@ -19,6 +20,8 @@ description: 'Alle einmaligen und laufenden Pflichten für den jotti-Betrieb auf
 - [ ] Produkte mit korrekten Steuersätzen angelegt
 - [ ] Tische angelegt
 - [ ] Benutzerkonten für die Helfer angelegt (Rollen „Service" und „Serviceleitung")
+- [ ] Bondrucker eingerichtet und je Station einen Testbon gedruckt (siehe
+      [Bondruck einrichten](installation.md#bondruck-einrichten))
 - [ ] Kasse innerhalb eines Monats nach Inbetriebnahme über ELSTER beim Finanzamt
       angemeldet (§ 146a Abs. 4 AO; siehe
       [Kasse beim Finanzamt anmelden](finanzamt-anmelden.md))

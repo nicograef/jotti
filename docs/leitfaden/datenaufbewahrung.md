@@ -42,7 +42,8 @@ Rechner unabhängiges Archiv ist deshalb der DSFinV-K-Export oben.
 
 Für eine Kopie der Rohdaten außer Haus kopiert ihr den Ordner `C:\ProgramData\jotti\backups`
 ([Aktualisieren](aktualisieren.md#warum-eure-daten-erhalten-bleiben)) auf einen USB-Stick
-oder in eine Cloud. Ein weiteres Backup auf Wunsch zeigt die `KURZANLEITUNG.md` im ZIP.
+oder in eine Cloud. Diese Kopie ist ein Sicherheitsnetz: Auf einem neuen Rechner
+spielt sie kein Skript zurück. Ein weiteres Backup auf Wunsch zeigt die `KURZANLEITUNG.md` im ZIP.
 
 Wer die Rohdaten laufend automatisch außer Haus sichern will, betreibt jotti auf
 einem Server (siehe [Backups](aktualisieren-backups.md#backups) im Experten-Weg).

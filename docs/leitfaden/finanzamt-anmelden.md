@@ -16,12 +16,20 @@ Was ihr braucht:
   bei eurer TSS.
 - Steuernummer des Vereins, Anschrift der Betriebsstätte,
   Anschaffungs-/Inbetriebnahmedatum, Softwarename „jotti".
+- Die Zahl eurer Kassensysteme. Jede Mitteilung nennt alle Kassen dieser
+  Betriebsstätte, nicht nur die neue.
+
+> ⚠️ **Klärt die Handys der Helfer.** Ob auch die Smartphones zu melden sind, ist
+> nicht eindeutig geregelt. Fragt euer Finanzamt oder den Steuerberater und haltet
+> die Antwort in der Verfahrensdokumentation fest. Hintergrund:
+> [Compliance §7.5](../compliance.md#75-byod-smartphones-meldepflicht).
 
 So geht ihr vor:
 
 1. Im Mein-ELSTER-Portal ([elster.de](https://www.elster.de)) anmelden.
 2. Das Formular „Mitteilung über elektronische Aufzeichnungssysteme" ausfüllen.
 3. Absenden und die Bestätigung aufbewahren.
+4. In jotti unter „Finanzamt & TSE" die Meldung als erledigt markieren.
 
 Kassen-Seriennummer, Inbetriebnahmedatum und Betreiberdaten stehen im
 jotti-Admin-Bereich unter „Finanzamt & TSE".

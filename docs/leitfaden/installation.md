@@ -47,6 +47,17 @@ Für die Theke verbindet ihr statt eines Handys ein Tablet oder einen Laptop. Da
 
 Geht die grüne Adresse nicht, nennt die Status-Seite die Fallback-Adresse (z. B. `https://192.168.1.50`). Beim ersten Zugriff pro Gerät die einmalige Browserwarnung bestätigen, danach anmelden. Lädt die grüne Adresse auf den Handys gar nicht, blockiert vermutlich der Router (siehe [Fehlersuche](fehlersuche.md)).
 
+## Zugänge für die Helfer anlegen
+
+1. Im Admin-Bereich „Helfer & Zugänge" öffnen und „Neuer Helfer" wählen.
+2. Name, Benutzername und Rolle eintragen. jotti zeigt danach einmalig
+   Benutzername und Code (Einmalpasswort).
+3. Der Helfer wählt bei der ersten Anmeldung „Neues Passwort festlegen" und gibt
+   Benutzername und Code ein.
+
+Hat jemand sein Passwort vergessen, erzeugt „Passwort zurücksetzen" ein neues
+Einmalpasswort.
+
 ## Bondruck einrichten
 
 Der Kassenbeleg braucht einen Drucker (siehe [Häufige Fragen](haeufige-fragen.md)).

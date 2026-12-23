@@ -55,6 +55,8 @@ Manche Angebote rechnen Speisen und Getränke zu einem Pauschalpreis ab (Menü, 
 - 30 % des Brutto-Gesamtpreises → Getränke-Anteil → 19 %
 - 70 % des Brutto-Gesamtpreises → Speisen-Anteil → 7 %
 
+Andere Methoden wie das Verhältnis des Wareneinsatzes sind zulässig, wenn sie gleich einfach und sachgerecht sind (Abschn. 10.1 Abs. 11 Satz 5 UStAE). jotti unterstützt sie nicht eigens.
+
 ### 3.2 Einschränkungen
 
 - Kostenbasierte Aufteilung ist unzulässig (Aufteilung nach betrieblichen Kosten wird vom BMF explizit ausgeschlossen).

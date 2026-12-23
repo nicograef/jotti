@@ -77,5 +77,11 @@ außerhalb von jotti angelegt, geht ihr so vor:
 3. Speichert und klickt „Verbindung testen".
 
 Der Client muss bei fiskaly mit der Kassen-Seriennummer aus jottis
-Kassenidentität registriert sein, sonst meldet der Test einen Fehler. Mit „Alle
-Felder leeren" entfernt ihr die Konfiguration wieder, etwa zur Schlüsselrotation.
+Kassenidentität registriert sein, sonst meldet der Test einen Fehler.
+
+Für einen neuen API-Schlüssel tragt ihr die neuen Werte ein und speichert; leert
+die Felder dafür nicht. „Alle Felder leeren" entfernt die TSE ganz. Noch wartende
+Vorgänge signiert jotti danach nie mehr.
+
+Ändern und leeren könnt ihr die TSE nur ohne offene Kassensitzung (siehe
+[TSE einrichten](tse-einrichten.md#schritt-2-geführter-assistent-in-jotti)).

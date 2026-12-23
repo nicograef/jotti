@@ -41,13 +41,14 @@ beteiligt.
 
 ## Ersteinrichtung
 
-1. **Docker installieren.** Auf dem Server Docker Engine samt Compose-Plugin
-   einrichten (<https://docs.docker.com/engine/install/>).
-2. **Projektdateien holen.** Das Repository klonen oder das Quellcode-Archiv des
-   Releases („Source code (zip)" auf der Releases-Seite) entpacken, dann in den
-   Projektordner wechseln. Nicht das `jotti-windows`-ZIP verwenden: Es enthält nur
-   den Windows-Starter, aber weder `Makefile`, `scripts/` noch
-   `docker-compose.prod.yml`.
+1. **Docker und Werkzeuge installieren.** Auf dem Server Docker Engine samt
+   Compose-Plugin einrichten (<https://docs.docker.com/engine/install/>). Dazu die
+   Hilfsprogramme: `apt install make git openssl dnsutils`.
+2. **Projektdateien holen.** Das Repository nach `/opt/jotti` klonen. Alternativ
+   das Quellcode-Archiv des Releases („Source code (zip)" auf der Releases-Seite)
+   dorthin entpacken. Wechselt dann in diesen Ordner. Nicht das `jotti-windows`-ZIP
+   verwenden: Es enthält nur den Windows-Starter, aber weder `Makefile`, `scripts/`
+   noch `docker-compose.prod.yml`.
 3. **`.env` anlegen** mit `make init` (erzeugt sichere Zufallswerte für die
    Geheimnisse).
 4. **Domain, E-Mail und Version eintragen** in der `.env`:
@@ -73,8 +74,11 @@ beteiligt.
 
    ```bash
    adduser verein
-   usermod -aG sudo verein
+   usermod -aG sudo,docker verein
+   chown -R verein: /opt/jotti
    ```
+
+   Danach führt ihr alle `make`-Befehle als `verein` aus.
 
    Kopiert dann von eurem Rechner aus euren SSH-Schlüssel auf den Server, etwa mit
    `ssh-copy-id verein@<eure-domain>`. Prüft, dass die Anmeldung als `verein` per
@@ -89,6 +93,21 @@ beteiligt.
 
 Danach ist jotti unter `https://<eure-domain>` erreichbar; HTTP leitet automatisch
 auf HTTPS um.
+
+## Bondruck
+
+Der Server erreicht eure Drucker nicht selbst. Startet deshalb `jotti-relay.exe`
+auf einem Windows-Rechner im selben Netz wie die Drucker. Ihr findet das Programm
+im `jotti-windows`-ZIP des Releases. Legt daneben eine Datei `.env` mit zwei Zeilen
+an:
+
+```bash
+RELAY_BACKEND_URL=https://<eure-domain>/api
+RELAY_AUTH_TOKEN=<Wert aus der .env des Servers>
+```
+
+Die Druckstationen richtet ihr ein wie unter
+[Bondruck einrichten](installation.md#bondruck-einrichten).
 
 ## Erster Login
 

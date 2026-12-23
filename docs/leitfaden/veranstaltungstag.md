@@ -20,6 +20,9 @@ Zählt das Wechselgeld in der Kasse und öffnet im Admin-Bereich unter „Kassen
 die Sitzung über „Kassensitzung eröffnen". Tragt den gezählten Betrag als
 Anfangsbestand ein.
 
+Vorher müssen die Vereinsdaten unter „Finanzamt & TSE" vollständig sein. Fehlt
+etwas, lehnt jotti das Eröffnen ab.
+
 Ohne offene Kassensitzung nimmt jotti keine Zahlungen an, öffnet sie also vor dem
 ersten Verkauf. Ab jetzt rechnet jotti alle Ein- und Auszahlungen gegen diesen
 Startwert.
@@ -53,6 +56,10 @@ Bereich „Kasse abschließen". Tragt den gezählten Ist-Bestand ein.
 jotti zeigt vorab, ob Soll- und Ist-Bestand übereinstimmen. Dann erstellt jotti
 Kassensturz und Tagesabschluss (Z-Bon) in einem Schritt. Eine Differenz ist kein
 Fehler, sondern wird als Kassendifferenz festgehalten.
+
+Meldet jotti „Der Abschluss wartet", holt die TSE noch Signaturen nach. Wartet eine
+Minute und schließt erneut ab. Steht dort „Abschluss unterbrochen", wiederholt den
+Abschluss; es wird nichts doppelt gebucht.
 
 Danach sichert ihr die Daten des Tages. Nach jedem Veranstaltungstag erzeugt ihr
 den DSFinV-K-Export der abgeschlossenen Kassensitzung. Den legt ihr an zwei

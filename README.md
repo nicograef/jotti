@@ -12,8 +12,8 @@ Servicekräfte nehmen auf ihren eigenen Smartphones Bestellungen auf, kassieren 
 
 ## Was jotti kann
 
-- **Kassenbetrieb:** Bestellungen auf Tische buchen (Produkte, Varianten, Steuersätze, Kommentare). Zahlungen kassieren (Teilzahlungen, Rückgeldberechnung). Stornieren (Admin und Serviceleitung, mit Pflichtkommentar) und auf einen anderen Tisch umbuchen. Tisch-Übersicht mit offenem Saldo, Positionen und Bestellhistorie. Favoriten-Tische auf dem Dashboard, Direktverkauf ohne Tisch.
-- **Küche:** Bestell- und Küchenbons automatisch an zugeordnete Bondrucker, pro Kategorie konfigurierbar.
+- **Kassenbetrieb:** Bestellungen auf Tische buchen (Produkte, Varianten, Steuersätze, Kommentare). Zahlungen kassieren (Teilzahlungen, Rückgeldberechnung). Stornieren (Admin und Serviceleitung, mit Pflichtkommentar) und auf einen anderen Tisch umbuchen. Tisch-Übersicht mit offenem Saldo, Positionen und Bestellhistorie. Favoriten-Tische auf dem Dashboard, Direktverkauf ohne Tisch, Pfandrückgabe und automatisches Pfand.
+- **Küche:** Bestell- und Küchenbons automatisch an zugeordnete Bondrucker, pro Kategorie und für einzelne Produkte konfigurierbar.
 - **Kassenführung:** fortlaufend nummerierte Kassensitzungen, Anfangsbestand, Soll-Bestand nach Komponenten, Einlagen und Entnahmen (Geldtransit). Kassensturz mit automatisch gebuchter Differenz. Tagesabschluss (Z-Bon) mit fortlaufender Nummer und Umsatzaggregation.
 - **Abrechnung und Reporting:** Tagesabrechnung nach Steuersatz, Abrechnung je Servicekraft, Produktumsatz-Reporting, DSFinV-K-Export als ZIP-Archiv (v2.4).
 - **Verwaltung und Sicherheit:** Admin-Bereich für Produkte (mit Varianten und Steuersätzen), Tische, Benutzer und Betreiber-Stammdaten; Rollen `admin`, `serviceleitung`, `service`; Onboarding per Einmalpasswort, Argon2id-Hashing, JWT-Auth.
@@ -21,7 +21,7 @@ Servicekräfte nehmen auf ihren eigenen Smartphones Bestellungen auf, kassieren 
 
 ## Installation für Vereine
 
-Für den Einsatz beim Vereinsfest braucht ihr die Kommandozeile nicht. Ladet das Windows-Release von der [GitHub-Releases-Seite](https://github.com/nicograef/jotti/releases) herunter und startet es per Doppelklick. Die vollständige Anleitung steht im [Leitfaden für Vereine](https://jotti.rocks) und unter [docs/leitfaden/installation.md](docs/leitfaden/installation.md).
+Für den Einsatz beim Vereinsfest braucht ihr die Kommandozeile nicht. Installiert Docker Desktop, ladet das Windows-Release von der [GitHub-Releases-Seite](https://github.com/nicograef/jotti/releases) herunter und startet es per Doppelklick. Die vollständige Anleitung steht im [Leitfaden für Vereine](https://jotti.rocks) und unter [docs/leitfaden/installation.md](docs/leitfaden/installation.md).
 
 ## Schnellstart (Entwicklung)
 
@@ -75,7 +75,7 @@ Ablauf mit dem Code: [docs/leitfaden/installation.md](docs/leitfaden/installatio
 
 ## Architektur
 
-Kasse-Operationen (Bestellungen, Zahlungen, Stornierungen, Umbuchungen, Kassensitzungen) werden via **Event Sourcing** im Kassenjournal (append-only) persistiert, Stammdaten nutzen klassisches CRUD.
+Alle Kasse-Operationen (Bestellung, Zahlung, Stornierung, Umbuchung, Direktverkauf, Pfandrückgabe, Kassenführung) werden via **Event Sourcing** im Kassenjournal (append-only) persistiert. Stammdaten nutzen klassisches CRUD.
 
 Bounded Contexts, Aggregate, Invarianten und Design-Entscheidungen: [docs/handbuch.md](docs/handbuch.md).
 

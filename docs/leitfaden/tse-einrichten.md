@@ -31,6 +31,14 @@ Mehr ist im HUB nicht nötig. Die TSS (so heißt eure TSE im fiskaly-Konto) anle
 
 ## Schritt 2: Geführter Assistent in jotti
 
+> ⚠️ **Erst die TSE, dann der erste Verkauf.** jotti lässt euch auch ohne TSE
+> verkaufen. Vorgänge, die ihr ohne eingerichtete TSE bucht, signiert jotti aber
+> nie nach.
+
+Einrichten, übernehmen, ändern oder leeren könnt ihr die TSE nur ohne offene
+Kassensitzung. Ist eine offen oder der Abschluss unterbrochen, führt zuerst den
+Kassenabschluss durch.
+
 1. Im Admin-Bereich „Finanzamt & TSE" öffnen, in der Schrittkarte „2 · TSE aktiv" auf „TSE einrichten" klicken.
 2. API-Key und API-Secret eingeben und auf „fiskaly-Konto prüfen" klicken. Die Prüfung legt nichts an, sie liest nur. jotti zeigt danach die Umgebung an (TEST grau, LIVE rot) und listet die gefundenen TSS auf.
 3. Ist das Konto leer, bietet jotti „TSE einrichten" an. Dabei legt jotti eine neue TSS an, initialisiert sie und registriert diese Kasse als Client. In LIVE müsst ihr erst das Wort „LIVE" eintippen.
