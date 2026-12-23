@@ -1,0 +1,54 @@
+name: TSE live
+
+# Signs against fiskaly TEST with a TSS of its own (`make test-tse-live`). Weekly, because fiskaly can
+# change without a commit here, and before every release through release.yml. Never on push or for
+# contributed branches: those must not reach the secrets of the environment fiskaly-test.
+on:
+  schedule:
+    - cron: '0 4 * * 1' # Weekly, Monday 04:00 UTC
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+# The TEST account allows five active TSS, so runs wait for each other.
+concurrency:
+  group: fiskaly-test
+  cancel-in-progress: false
+
+jobs:
+  suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: fiskaly-test
+    steps:
+      - name: Require the fiskaly credentials
+        env:
+          FISKALY_TEST_API_KEY: ${{ secrets.FISKALY_TEST_API_KEY }}
+          FISKALY_TEST_API_SECRET: ${{ secrets.FISKALY_TEST_API_SECRET }}
+        run: |
+          for name in FISKALY_TEST_API_KEY FISKALY_TEST_API_SECRET; do
+            [ -n "${!name}" ] || { echo "::error::Secret $name is empty. Set it in the GitHub environment fiskaly-test."; exit 1; }
+          done
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      # scripts/setup-dev-tools.sh holds the pin, as for golangci-lint.
+      - name: Install golang-migrate
+        run: |
+          VERSION="$(sed -n 's/^MIGRATE_VERSION="\(.*\)"$/\1/p' scripts/setup-dev-tools.sh)"
+          [ -n "$VERSION" ] || { echo "No MIGRATE_VERSION in scripts/setup-dev-tools.sh."; exit 1; }
+          go install -tags postgres "github.com/golang-migrate/migrate/v4/cmd/migrate@$VERSION"
+
+      - name: Sign against fiskaly TEST
+        env:
+          FISKALY_TEST_API_KEY: ${{ secrets.FISKALY_TEST_API_KEY }}
+          FISKALY_TEST_API_SECRET: ${{ secrets.FISKALY_TEST_API_SECRET }}
+        run: make test-tse-live

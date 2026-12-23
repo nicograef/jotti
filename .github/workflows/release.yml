@@ -3,8 +3,9 @@ name: Release
 # Produktweite SemVer-Tags (vX.Y.Z) auf main sind der einzige Publish-Mechanismus:
 # Tag-Push baut, smoke-testet, pusht die Images nach GHCR und veröffentlicht das
 # Windows-ZIP; Dispatch ist ein Dry-Run (Version dev-<shortsha>) ohne Publish.
-# Zuerst prüft der Job `ci` alle Bereiche des Commits; erst danach baut `release`
-# und testet, was die CI nicht abdeckt: den Stack aus docker-compose.release.yml.
+# Zuerst prüft der Job `ci` alle Bereiche des Commits, und `tse-live` signiert gegen
+# fiskaly TEST; erst danach baut `release` und testet, was die CI nicht abdeckt: den
+# Stack aus docker-compose.release.yml.
 
 on:
   push:
@@ -28,8 +29,11 @@ jobs:
     with:
       all: true
 
+  tse-live:
+    uses: ./.github/workflows/tse-live.yml # zizmor: ignore[self-repository]
+
   release:
-    needs: ci
+    needs: [ci, tse-live]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
