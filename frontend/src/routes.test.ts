@@ -1,4 +1,5 @@
 import { createMemoryRouter } from 'react-router'
+import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { signIn, signOut } from '@/test/auth'
@@ -14,6 +15,10 @@ import {
   ServiceTableGuard,
   ServiceTischauswahlLoader,
 } from './routes'
+
+vi.mock('sonner', () => ({
+  toast: { info: vi.fn<typeof toast.info>() },
+}))
 
 function locationOf(result: unknown): string {
   expect(result).toBeInstanceOf(Response)
@@ -85,6 +90,8 @@ function zielVon(result: unknown): string | undefined {
 
 describe('Rollen-Guards', () => {
   beforeEach(() => {
+    vi.mocked(toast.info).mockClear()
+    window.history.replaceState(null, '', '/')
     localStorage.clear()
     signOut()
   })
@@ -133,4 +140,25 @@ describe('Rollen-Guards', () => {
     })
     expect(router.state.historyAction).toBe('REPLACE')
   })
+
+  it.each([
+    ['service', '/set-password#benutzer=petra&code=123456', 1],
+    ['service', '/set-password', 0],
+    ['service', '/login#benutzer=petra&code=123456', 0],
+    ['none', '/set-password#benutzer=petra&code=123456', 0],
+  ] as const)(
+    'AuthRedirect für %s auf %s meldet die fremde Anmeldung %i-mal',
+    (role, adresse, anzahl) => {
+      anmelden(role)
+      window.history.replaceState(null, '', adresse)
+
+      AuthRedirect()
+
+      expect(vi.mocked(toast.info).mock.calls).toEqual(
+        Array.from({ length: anzahl }, () => [
+          'Hier ist noch jemand angemeldet. Melde dich zuerst ab.',
+        ]),
+      )
+    },
+  )
 })

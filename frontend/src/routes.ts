@@ -4,9 +4,11 @@ import {
   redirect,
   replace,
 } from 'react-router'
+import { toast } from 'sonner'
 
 import { getArbeitsmodus, setArbeitsmodus } from '@/lib/arbeitsmodus'
 import { AuthSingleton } from '@/lib/Auth'
+import { leseEinladung } from '@/lib/einladung'
 
 import App from './App'
 import { ErrorPage, NotFoundPage } from './pages/ErrorPage'
@@ -17,6 +19,12 @@ import { PasswordPage } from './pages/PasswordPage'
 // replace, not redirect: a /set-password address carries the one-time code, which must not stay in the history.
 export function AuthRedirect() {
   if (!AuthSingleton.isAuthenticated) return undefined
+
+  // The router strips the fragment from the loader's request, so read the address itself.
+  const { pathname, hash } = window.location
+  if (pathname === '/set-password' && leseEinladung(hash).code !== '') {
+    toast.info('Hier ist noch jemand angemeldet. Melde dich zuerst ab.')
+  }
 
   return replace(AuthSingleton.isAdmin ? '/admin' : '/service')
 }
