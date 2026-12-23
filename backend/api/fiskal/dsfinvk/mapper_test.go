@@ -1362,6 +1362,66 @@ func differenzEvent(t *testing.T) event.Event {
 	}
 }
 
+// TestMapAmtlicheBeispiele rebuilds the official examples 6.1, 6.2 (V_2_3_06) and 7 (V_2_3_07) of
+// DSFinV-K 2.4 and compares every field they fill. IDs, times and TSE values are inputs.
+func TestMapAmtlicheBeispiele(t *testing.T) {
+	const signatur = "BEYwRAIgMUtgFW9tQh8wkSj5FZ+Z7PJB6vioYDXSJO/vyT08wYkCIFjr9KiYSVeRMl0rju"
+	transit := func(id string, richtung string, cents int) any {
+		return kasse.GeldtransitGebuchtV1Data{GeldtransitID: id, Richtung: richtung, BetragCents: cents, GebuchtVon: 7}
+	}
+	tests := []struct {
+		name     string
+		typ      kasse.EventType
+		data     any
+		bonID    string
+		start    string
+		ende     string
+		transNr  int
+		zaehler  int
+		gvTyp    string
+		betrag   string
+		wantTANR string
+		wantSIGZ string
+	}{
+		{"6.1 Einlage", kasse.EventTypeGeldtransitGebuchtV1, transit("10230", kasse.GeldtransitRichtungEinlage, 25000), "10230", "2018-03-21T06:30:54", "2018-03-21T06:30:55", 13, 13, "Geldtransit", "250,00", "13", "13"},
+		{"6.2 Entnahme", kasse.EventTypeGeldtransitGebuchtV1, transit("10315", kasse.GeldtransitRichtungEntnahme, 420000), "10315", "2018-03-21T20:03:02", "2018-03-21T20:03:03", 20, 17, "Geldtransit", "-4200,00", "20", "17"},
+		{"7 Fehlbetrag", kasse.EventTypeDifferenzSollIstGebuchtV1, kasse.DifferenzSollIstGebuchtV1Data{BetragCents: 8700, GebuchtVon: 7}, "differenz-soll-ist-1", "2018-03-21T19:45:22", "2018-03-21T19:45:23", 14, 15, "DifferenzSollIst", "-87,00", "14", "15"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ev := pfandEvent(t, 1, tt.typ, kasse.KassensitzungSubject(3), 1, 7, "anna", 0, tt.data)
+			archive, err := Map(testSnapshot(), []event.Event{ev}, map[int]tse.EventSignatur{
+				1: {ProcessType: "Kassenbeleg-V1", Signatur: testSignatur(t, tt.transNr, tt.zaehler, tt.start+"Z", tt.ende+"Z", signatur)},
+			})
+			if err != nil {
+				t.Fatalf("Map() error = %v", err)
+			}
+			want := map[string]map[string]string{
+				"transactions.csv":     {"BON_ID": tt.bonID, "BON_TYP": "Beleg", "BON_NAME": "", "BON_STORNO": "0", "UMS_BRUTTO": tt.betrag},
+				"transactions_vat.csv": {"BON_ID": tt.bonID, "UST_SCHLUESSEL": "5", "BON_BRUTTO": tt.betrag, "BON_NETTO": tt.betrag, "BON_UST": "0,00"},
+				"datapayment.csv":      {"BON_ID": tt.bonID, "ZAHLART_TYP": "Bar", "BASISWAEH_BETRAG": tt.betrag},
+				"lines.csv":            {"BON_ID": tt.bonID, "GV_TYP": tt.gvTyp, "GV_NAME": ""},
+				"lines_vat.csv":        {"BON_ID": tt.bonID, "UST_SCHLUESSEL": "5", "POS_BRUTTO": tt.betrag},
+				"transactions_tse.csv": {
+					"BON_ID": tt.bonID, "TSE_TANR": tt.wantTANR, "TSE_TA_START": tt.start + ".000Z", "TSE_TA_ENDE": tt.ende + ".000Z",
+					"TSE_TA_VORGANGSART": "Kassenbeleg-V1", "TSE_TA_SIGZ": tt.wantSIGZ, "TSE_TA_SIG": signatur, "TSE_TA_FEHLER": "",
+				},
+			}
+			for file, felder := range want {
+				table := tableByFile(t, archive, file)
+				if len(table.Records) != 1 {
+					t.Fatalf("%s: %d rows, want 1", file, len(table.Records))
+				}
+				for name, wert := range felder {
+					if got := field(t, table, 0, name); got != wert {
+						t.Errorf("%s %s = %q, want %q", file, name, got, wert)
+					}
+				}
+			}
+		})
+	}
+}
+
 // tagesabschlussEvent closes the session (Z-Bon). As last event it has the highest
 // event ID and so becomes the session's last Beleg.
 func tagesabschlussEvent(t *testing.T) event.Event {
