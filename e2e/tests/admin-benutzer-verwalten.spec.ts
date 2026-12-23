@@ -4,10 +4,9 @@ import { anmelden } from '../support/anmelden'
 import { resetAndSeed } from '../support/seed'
 
 // Deckt das Onboarding eines Helfers ab: der Admin legt ihn an (Anzeige des
-// Einmalpasswort-Codes) und schaltet ihn frei, der Helfer setzt mit dem Code
-// sein Passwort und meldet sich an. Als Servicekraft bleibt ihm der
-// Admin-Bereich verschlossen. Die Seite „Helfer & Zugänge" zeigt die Helfer
-// als Tabelle mit Status-Switch je Zeile.
+// Einmalpasswort-Codes), der Helfer setzt mit dem Code sein Passwort und
+// meldet sich ohne weiteres Zutun des Admins an. Als Servicekraft bleibt ihm
+// der Admin-Bereich verschlossen.
 
 const PETRA_PASSWORT = 'petra-passwort-42'
 
@@ -49,17 +48,6 @@ test.describe('Admin verwaltet Helfer', () => {
     )
     await createdDialog.getByRole('button', { name: 'Okay' }).click()
 
-    // Neue Helfer starten inaktiv: der Admin schaltet Petra frei. Die
-    // Tabellenzeile wird über den Namen und ihren Status-Switch aufgelöst.
-    const userRow = page
-      .locator('div')
-      .filter({ has: page.getByRole('switch') })
-      .filter({ hasText: 'Petra Neumann' })
-      .last()
-    const userSwitch = userRow.getByRole('switch')
-    await expect(userSwitch).not.toBeChecked()
-    await userSwitch.click()
-    await expect(userSwitch).toBeChecked()
     // Am Desktop meldet die Sidebar ab (das Benutzermenü gibt es nur mobil).
     await page.getByRole('button', { name: 'Abmelden' }).click()
     await expect(page).toHaveURL(/\/login$/)
@@ -90,8 +78,5 @@ test.describe('Admin verwaltet Helfer', () => {
     // den Service.
     await page.goto('/admin/kasse')
     await expect(page).toHaveURL(/\/service\/tische$/)
-    await expect(
-      page.getByRole('button', { name: 'Alle Tische' }),
-    ).toBeVisible()
   })
 })

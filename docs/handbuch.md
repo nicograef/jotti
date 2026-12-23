@@ -326,7 +326,7 @@ Tisch-Stammdaten sind Name + Status. Nur aktive Tische (`active`) erscheinen in 
 
 Das Benutzer-Aggregat verwaltet Zugangsdaten und Rollen (`admin`, `serviceleitung`, `service`) der Helfer und Admins.
 
-**Invarianten:** Benutzername systemweit eindeutig; Rolle gültig; Passwörter nur als Argon2id-Hash persistiert, Klartext nie. Deaktivierte (`inactive`) und entfernte (`deleted`) Benutzer können sich nicht anmelden. Neue Benutzer starten mit Status `inactive` und einem Einmalpasswort aus 6 Ziffern (→ [5.2](#52-onboarding-ablauf)).
+**Invarianten:** Benutzername systemweit eindeutig; Rolle gültig; Passwörter nur als Argon2id-Hash persistiert, Klartext nie. Deaktivierte (`inactive`) und entfernte (`deleted`) Benutzer können sich nicht anmelden. Neue Benutzer starten mit Status `active` und einem Einmalpasswort aus 6 Ziffern (→ [5.2](#52-onboarding-ablauf)).
 
 ### 4.4 Tisch-Favoriten
 
@@ -423,12 +423,11 @@ Die Autorisierung liest die Rolle live aus dem Benutzer-Datensatz, nicht aus dem
 
 ### 5.2 Onboarding-Ablauf
 
-Onboarding in vier Schritten; am Ende kennt nur der Benutzer sein Passwort:
+Onboarding in drei Schritten; am Ende kennt nur der Benutzer sein Passwort:
 
-1. **Benutzer anlegen:** Admin erstellt Benutzer (Name, Benutzername, Rolle, Status `inactive`). System generiert ein Einmalpasswort aus genau 6 Ziffern, das der Admin dem Benutzer mitteilt.
-2. **„Neues Passwort festlegen":** Benutzer öffnet über den Login-Link „Neues Passwort festlegen" die Seite `/set-password`. Dort vergibt er mit Benutzername und Einmalpasswort sein Passwort (min. 6 Zeichen, Argon2id-Hash). Der Status bleibt `inactive`; regulär anmelden kann sich der Benutzer erst nach Schritt 3.
-3. **Admin aktiviert:** Erst ein expliziter Admin-Klick setzt den Status auf `active` (`ActivateUser`). Ohne aktiven Status weist eine reguläre Anmeldung `ErrNotActive` zurück, auch mit gesetztem Passwort.
-4. **Regulärer Login:** Mit Benutzername und selbst gesetztem Passwort.
+1. **Benutzer anlegen:** Admin erstellt Benutzer (Name, Benutzername, Rolle, Status `active`). System generiert ein Einmalpasswort aus genau 6 Ziffern, das der Admin dem Benutzer mitteilt.
+2. **„Neues Passwort festlegen":** Benutzer öffnet über den Login-Link „Neues Passwort festlegen" die Seite `/set-password`. Dort vergibt er mit Benutzername und Einmalpasswort sein Passwort (min. 6 Zeichen, Argon2id-Hash). Bis dahin weist die reguläre Anmeldung den Benutzer mit `no_password_set` ab.
+3. **Regulärer Login:** Mit Benutzername und selbst gesetztem Passwort.
 
 **Passwort-Reset:** Admin-Reset generiert neues Einmalpasswort, leert `password_hash` → Benutzer durchläuft Onboarding erneut. Reset und Passwortwechsel beenden alle laufenden Sitzungen des Benutzers: Ein davor ausgestelltes Token beantwortet die Middleware mit 401 `session_revoked`. So sperrt ein Reset ein verlorenes Telefon aus.
 

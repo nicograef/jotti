@@ -116,7 +116,7 @@ func NewUser(name, username string, role Role) (User, string, error) {
 		Name:                name,
 		Username:            username,
 		Role:                role,
-		Status:              InactiveStatus,
+		Status:              ActiveStatus,
 		PasswordHash:        "",
 		OnetimePasswordHash: onetimePasswordHash,
 		CreatedAt:           time.Now().UTC(),

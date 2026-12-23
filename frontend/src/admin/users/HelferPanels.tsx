@@ -30,7 +30,8 @@ export function HelferPanels() {
           Passwort dem Helfer zeigen.
         </OnboardingSchritt>
         <OnboardingSchritt nummer={3}>
-          Helfer meldet sich am eigenen Handy an und wählt ein eigenes Passwort.
+          Helfer wählt am eigenen Handy ein eigenes Passwort, meldet sich an und
+          kann sofort arbeiten.
         </OnboardingSchritt>
       </div>
 
