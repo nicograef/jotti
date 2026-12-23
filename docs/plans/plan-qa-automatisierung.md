@@ -169,10 +169,10 @@ Risiken:
 
 ### Acceptance criteria
 
-- [ ] Ganzer Beleg `1`, Teil, Folge-Teil, Korrektur und Umbuchung `0`, je für Zahlung, Direktverkauf und Pfand: `cd backend && go test -count=1 -run '^TestMapBonStorno$' -v ./api/fiskal/dsfinvk/ | grep -- '--- PASS: TestMapBonStorno '`
-- [ ] Der Export trifft die amtlichen Beispiele: `cd backend && go test -count=1 -run '^TestMapAmtlicheBeispiele$' -v ./api/fiskal/dsfinvk/ | grep -- '--- PASS: TestMapAmtlicheBeispiele '`
-- [ ] Der Prüfer meldet ein falsches Kennzeichen in beide Richtungen: `cd backend && go test -count=1 -run '^TestInhalt_BonStorno$' -v ./dsfinvkpruefung/ | grep -- '--- PASS: TestInhalt_BonStorno '`
-- [ ] Die Doku nennt die Regel: `! grep -n 'bleibt in allen Fällen' docs/compliance.md && make check-repo`
+- [x] Ganzer Beleg `1`, Teil, Folge-Teil, Korrektur und Umbuchung `0`, je für Zahlung, Direktverkauf und Pfand: `cd backend && go test -count=1 -run '^TestMapBonStorno$' -v ./api/fiskal/dsfinvk/ | grep -- '--- PASS: TestMapBonStorno '`
+- [x] Der Export trifft die amtlichen Beispiele: `cd backend && go test -count=1 -run '^TestMapAmtlicheBeispiele$' -v ./api/fiskal/dsfinvk/ | grep -- '--- PASS: TestMapAmtlicheBeispiele '`
+- [x] Der Prüfer meldet ein falsches Kennzeichen in beide Richtungen: `cd backend && go test -count=1 -run '^TestInhalt_BonStorno$' -v ./dsfinvkpruefung/ | grep -- '--- PASS: TestInhalt_BonStorno '`
+- [x] Die Doku nennt die Regel: `! grep -n 'bleibt in allen Fällen' docs/compliance.md && make check-repo`
 
 ## Phase 3: Signaturen kryptografisch prüfen
 
