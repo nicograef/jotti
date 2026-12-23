@@ -42,7 +42,7 @@ export function VariantChip(props: VariantChipProps) {
     <>
       <span
         className={cn(
-          'inline-flex items-center gap-1.5 rounded-full border py-1 pl-1 pr-1.5 text-sm',
+          'inline-flex max-w-full items-center gap-1.5 rounded-full border py-1 pl-1 pr-1.5 text-sm',
           isActive ? 'bg-background' : 'bg-muted/50 text-muted-foreground',
         )}
       >

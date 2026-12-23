@@ -171,6 +171,7 @@ export function NewPasswordField<AllFormFields extends FieldValues>({
 export function OTPField<AllFormFields extends FieldValues>({
   form,
 }: FieldProps<{ onetimePassword: string } & AllFormFields>) {
+  const id = useId()
   return (
     <Controller
       name={
@@ -180,7 +181,11 @@ export function OTPField<AllFormFields extends FieldValues>({
       control={form.control}
       render={({ field, fieldState }) => (
         <Field data-invalid={fieldState.invalid} className="gap-1">
+          <FieldLabel htmlFor={id} className="justify-center">
+            Einmalpasswort (6 Ziffern)
+          </FieldLabel>
           <InputOTP
+            id={id}
             maxLength={6}
             aria-invalid={fieldState.invalid}
             pattern={REGEXP_ONLY_DIGITS}
@@ -198,9 +203,6 @@ export function OTPField<AllFormFields extends FieldValues>({
             </InputOTPGroup>
           </InputOTP>
           {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-          <FieldDescription className="text-center">
-            Gib deinen Code ein.
-          </FieldDescription>
         </Field>
       )}
     />

@@ -21,12 +21,8 @@ afterEach(() => {
   signOut()
 })
 
-function otpInput(container: HTMLElement): HTMLInputElement {
-  const input = container.querySelector('[data-input-otp]')
-  if (!(input instanceof HTMLInputElement)) {
-    throw new Error('OTP-Eingabefeld nicht gefunden')
-  }
-  return input
+function otpInput(): HTMLElement {
+  return screen.getByLabelText('Einmalpasswort (6 Ziffern)')
 }
 
 function renderPassword(
@@ -73,7 +69,7 @@ describe('PasswordForm', () => {
   it('deaktiviert den Button während des Ladens (kein Doppel-Submit)', async () => {
     const user = userEvent.setup()
     // Die Anfrage hängt, damit der Ladezustand während der Assertion aktiv bleibt.
-    const { fake, container } = renderPassword(
+    const { fake } = renderPassword(
       new FakeBackend().respond(
         'auth/set-password',
         () =>
@@ -85,7 +81,7 @@ describe('PasswordForm', () => {
 
     await user.type(screen.getByPlaceholderText('Benutzername'), 'anna')
     await user.type(screen.getByPlaceholderText('Neues Passwort'), 'geheim1')
-    await user.type(otpInput(container), '123456')
+    await user.type(otpInput(), '123456')
     await user.click(screen.getByRole('button', { name: /Passwort festlegen/ }))
 
     await waitFor(() => {
@@ -98,11 +94,11 @@ describe('PasswordForm', () => {
 
   it('submittet gültige Eingaben und ruft den Backend-Aufruf auf', async () => {
     const user = userEvent.setup()
-    const { fake, container } = renderPassword()
+    const { fake } = renderPassword()
 
     await user.type(screen.getByPlaceholderText('Benutzername'), 'anna')
     await user.type(screen.getByPlaceholderText('Neues Passwort'), 'geheim1')
-    await user.type(otpInput(container), '123456')
+    await user.type(otpInput(), '123456')
     await user.click(screen.getByRole('button', { name: /Passwort festlegen/ }))
 
     await waitFor(() => {
@@ -113,15 +109,12 @@ describe('PasswordForm', () => {
   })
 
   it('übernimmt die Einladung und löscht sie aus der Adresse', async () => {
-    const { container } = renderPassword(
-      undefined,
-      '/set-password#benutzer=petra&code=123456',
-    )
+    renderPassword(undefined, '/set-password#benutzer=petra&code=123456')
 
     await waitFor(() => {
       expect(screen.getByPlaceholderText('Benutzername')).toHaveValue('petra')
     })
-    expect(otpInput(container)).toHaveValue('123456')
+    expect(otpInput()).toHaveValue('123456')
     expect(
       screen.getByText('Leg zuerst dein eigenes Passwort fest.'),
     ).toBeInTheDocument()

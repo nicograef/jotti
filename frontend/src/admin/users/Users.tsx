@@ -63,9 +63,9 @@ export function Users(props: UsersProps) {
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border">
+    <div className="divide-y overflow-hidden rounded-lg border">
       <div
-        className={`${BENUTZER_SPALTEN} bg-muted px-4 py-2 text-xs font-semibold text-muted-foreground`}
+        className={`${BENUTZER_SPALTEN} bg-muted px-4 py-2 text-xs font-semibold text-muted-foreground max-sm:not-print:hidden`}
       >
         <span>Name · Login</span>
         <span>Rolle</span>

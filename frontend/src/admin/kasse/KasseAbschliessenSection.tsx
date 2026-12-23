@@ -144,7 +144,7 @@ function VergleichsWert({
   className?: string
 }) {
   return (
-    <div className="text-right">
+    <div className="sm:text-right">
       <div className="text-muted-foreground">{label}</div>
       <div className={cn('text-base', className ?? 'font-semibold')}>
         {children}
@@ -164,7 +164,7 @@ function BestandVergleich({
   differenzCents: number | null
 }) {
   return (
-    <div className="flex gap-6 text-sm">
+    <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
       <VergleichsWert label="Soll">
         {euroOderStrich(sollBestandCents)}
       </VergleichsWert>
@@ -483,6 +483,7 @@ export function KasseAbschliessenSection({
           <Button
             type="submit"
             variant="warn"
+            className="h-auto min-h-9 max-w-full whitespace-normal"
             disabled={sollBestandCents === null || tischeSperren}
           >
             Kasse endgültig abschließen…

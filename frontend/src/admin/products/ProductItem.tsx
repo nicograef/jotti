@@ -147,7 +147,7 @@ export function ProductItem(props: ProductItemProps) {
         {props.product.pfand && <Badge variant="secondary">Pfand</Badge>}
       </span>
 
-      <div className="flex flex-1 flex-wrap items-center gap-2">
+      <div className="flex flex-1 flex-wrap items-center gap-2 max-sm:min-w-0 max-sm:basis-full">
         {props.product.varianten.map((variant, index) => (
           <VariantChip
             key={variant.id}

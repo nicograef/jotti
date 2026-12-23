@@ -72,6 +72,30 @@ function Kennzahl({
   )
 }
 
+// Tabelle für Bildschirm und Ausdruck; am Handy stehen die Werte je Steuersatz
+// untereinander und tragen ihre Beschriftung selbst.
+const STEUER_SPALTEN =
+  'grid grid-cols-[1.6fr_1fr_1fr_1fr] gap-x-3 max-sm:not-print:grid-cols-1'
+
+function SteuerWert({
+  label,
+  cents,
+  className,
+}: {
+  label: string
+  cents: number
+  className?: string
+}) {
+  return (
+    <span className="flex justify-end max-sm:not-print:justify-between">
+      <span className="hidden text-muted-foreground max-sm:not-print:inline">
+        {label}
+      </span>
+      <span className={className}>{formatEuro(cents)}</span>
+    </span>
+  )
+}
+
 export function ReportingResults({
   result,
   sitzung,
@@ -140,8 +164,10 @@ export function ReportingResults({
             Keine steuerrelevanten Umsätze in dieser Kassensitzung.
           </p>
         ) : (
-          <div className="overflow-hidden rounded-lg border">
-            <div className="grid grid-cols-[1.6fr_1fr_1fr_1fr] gap-x-3 bg-sidebar px-3 py-2 text-xs font-semibold text-muted-foreground">
+          <div className="divide-y overflow-hidden rounded-lg border">
+            <div
+              className={`${STEUER_SPALTEN} bg-sidebar px-3 py-2 text-xs font-semibold text-muted-foreground max-sm:not-print:hidden`}
+            >
               <span>Steuersatz</span>
               <span className="text-right">Brutto</span>
               <span className="text-right">Netto</span>
@@ -150,18 +176,18 @@ export function ReportingResults({
             {result.umsatzProSteuersatz.map((umsatz) => (
               <div
                 key={umsatz.satz}
-                className="grid grid-cols-[1.6fr_1fr_1fr_1fr] gap-x-3 border-t px-3 py-2 text-sm"
+                className={`${STEUER_SPALTEN} gap-y-1 px-3 py-2 text-sm`}
               >
-                <span>{STEUERSATZ_LABEL[umsatz.satz]}</span>
-                <span className="text-right font-semibold">
-                  {formatEuro(umsatz.bruttoCents)}
+                <span className="max-sm:not-print:font-medium">
+                  {STEUERSATZ_LABEL[umsatz.satz]}
                 </span>
-                <span className="text-right">
-                  {formatEuro(umsatz.nettoCents)}
-                </span>
-                <span className="text-right">
-                  {formatEuro(umsatz.steuerCents)}
-                </span>
+                <SteuerWert
+                  label="Brutto"
+                  cents={umsatz.bruttoCents}
+                  className="font-semibold"
+                />
+                <SteuerWert label="Netto" cents={umsatz.nettoCents} />
+                <SteuerWert label="Steuer" cents={umsatz.steuerCents} />
               </div>
             ))}
           </div>

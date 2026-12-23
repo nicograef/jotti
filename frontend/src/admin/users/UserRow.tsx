@@ -38,6 +38,15 @@ interface UserRowProps {
   onDelete: (userId: number) => Promise<void>
 }
 
+// Ersetzt am Handy die Spaltenüberschrift, die dort entfällt.
+function ZellenLabel({ children }: { children: string }) {
+  return (
+    <span className="hidden w-14 shrink-0 text-xs text-muted-foreground max-sm:not-print:inline">
+      {children}
+    </span>
+  )
+}
+
 // Am eigenen Konto sind Löschen und Status-Switch gesperrt; die Backend-Schutze
 // `cannot_delete_self` und `cannot_deactivate_self` bleiben die zweite
 // Verteidigung.
@@ -46,9 +55,7 @@ export function UserRow(props: UserRowProps) {
   const isActive = props.user.status === EntityStatus.ACTIVE
 
   return (
-    <div
-      className={`${BENUTZER_SPALTEN} gap-y-1 border-t px-4 py-3 text-sm first:border-t-0`}
-    >
+    <div className={`${BENUTZER_SPALTEN} gap-y-1 px-4 py-3 text-sm`}>
       <span className="font-medium">
         {props.user.name}{' '}
         <span className="font-mono text-xs text-muted-foreground">
@@ -61,11 +68,13 @@ export function UserRow(props: UserRowProps) {
         )}
       </span>
 
-      <span>
+      <span className="flex items-center gap-2 max-sm:not-print:col-span-2">
+        <ZellenLabel>Rolle</ZellenLabel>
         <RolleBadge role={props.user.role} />
       </span>
 
-      <span className="flex items-center gap-2 text-xs text-muted-foreground">
+      <span className="flex items-center gap-2 text-xs text-muted-foreground max-sm:not-print:col-span-2">
+        <ZellenLabel>Status</ZellenLabel>
         <Switch
           className="cursor-pointer"
           aria-label={isActive ? 'Helfer deaktivieren' : 'Helfer aktivieren'}
@@ -82,7 +91,7 @@ export function UserRow(props: UserRowProps) {
         {isActive ? 'aktiv' : 'deaktiviert'}
       </span>
 
-      <span className="flex items-center justify-end gap-1">
+      <span className="flex items-center justify-end gap-1 max-sm:not-print:col-start-2 max-sm:not-print:row-start-1">
         <Button
           size="icon-sm"
           variant="ghost"
