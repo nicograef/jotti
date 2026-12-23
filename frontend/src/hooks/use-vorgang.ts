@@ -24,6 +24,8 @@ export type VorgangsZustand = 'frei' | 'laeuft' | 'ungeklaert'
 export interface Vorgang<K extends string | number> {
   // Außer in `frei` ändern nur `reset` und der Ausgang des Versuchs die Auswahl.
   steuerung: MengenSteuerung<K>
+  // Wie `setAll`, schreibt aber sofort in die Ablage: Beim Verlassen der Seite läuft kein Effekt mehr.
+  stelleHer: (mengen: Record<K, number>) => void
   zustand: VorgangsZustand
   // Ruft `senden` mit Schlüssel und Inhalt. In `ungeklaert` sind es die des
   // letzten Versuchs, der übergebene Inhalt gilt dann nicht. Wirft den Fehler weiter.
@@ -79,13 +81,7 @@ export function useVorgang<K extends string | number>(
       loescheVorgang(speicher)
       return
     }
-    schreibeVorgang(speicher, {
-      mengen: ohneLuecken(mengen),
-      vorgangId: stand.vorgangId,
-      letzterVersuch: stand.letzterVersuch,
-      kommentar: stand.kommentar,
-      positionsKommentare: ohneLuecken<string>(stand.positionsKommentare),
-    })
+    lege(speicher, mengen, stand)
   }, [speicher, leer, mengen, stand])
 
   // Kommt die Antwort erst nach dem Verlassen der Seite, läuft kein Effekt mehr;
@@ -133,6 +129,16 @@ export function useVorgang<K extends string | number>(
     setzeAusgang(true)
   }
 
+  const stelleHer = (vorher: Record<K, number>) => {
+    if (stand.letzterVersuch !== null) return
+    if (!Object.values<number>(vorher).some((menge) => menge > 0)) {
+      reset()
+      return
+    }
+    steuerung.setAll(vorher)
+    lege(speicher, vorher, stand)
+  }
+
   const setKommentar = (kommentar: string) => {
     setStand((vorher) => ({ ...vorher, kommentar }))
   }
@@ -150,6 +156,7 @@ export function useVorgang<K extends string | number>(
     steuerung: gesperrt
       ? { mengen: steuerung.mengen, reset, ...GESPERRT }
       : { ...steuerung, reset },
+    stelleHer,
     zustand: bestimmeZustand(gesperrt, stand.laeuft),
     absenden,
     vorgangId: stand.vorgangId,
@@ -202,6 +209,20 @@ function anfangsStand<K extends string | number>(
       Record<K, string>
     >,
   }
+}
+
+function lege<K extends string | number>(
+  speicher: string | null,
+  mengen: Partial<Record<string | number, number>>,
+  stand: VorgangsStand<K>,
+): void {
+  schreibeVorgang(speicher, {
+    mengen: ohneLuecken(mengen),
+    vorgangId: stand.vorgangId,
+    letzterVersuch: stand.letzterVersuch,
+    kommentar: stand.kommentar,
+    positionsKommentare: ohneLuecken<string>(stand.positionsKommentare),
+  })
 }
 
 function ohneLuecken<T>(

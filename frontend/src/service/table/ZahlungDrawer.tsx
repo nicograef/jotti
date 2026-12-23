@@ -28,12 +28,66 @@ interface ZahlungDrawerProps {
   positionenToPay: Position[]
   totalCents: number
   anzahl: number
-  restNachZahlungCents: number
+  restNachZahlungCents: number | null
   vorgang: Vorgang<string>
   zahlungKassiert: () => void
   onAbgewiesen: () => void
   pfandAusgezahlt: () => void
   hinweis: string | null
+}
+
+// „Alles kassieren" ist eine Handlung samt Blatt: Solange kein Versuch offen ist, macht
+// Schließen sie rückgängig. Gemerkt ist das Pfand davor; `null` heißt von Hand gewählt.
+function useAllesRueckgaengig({
+  positionenToPay,
+  vorgang,
+  pfandVorgang,
+}: Pick<ZahlungDrawerProps, 'positionenToPay' | 'vorgang' | 'pfandVorgang'>) {
+  const [pfandVorAllem, setPfandVorAllem] = useState<Record<
+    number,
+    number
+  > | null>(null)
+  const frei = vorgang.zustand === 'frei' && pfandVorgang.zustand === 'frei'
+  const nimmAllesZurueck = () => {
+    if (pfandVorAllem === null || !frei) return
+    vorgang.steuerung.reset()
+    pfandVorgang.stelleHer(pfandVorAllem)
+    setPfandVorAllem(null)
+  }
+
+  // Ist die Auswahl gebucht oder geleert, gilt die nächste als von Hand getroffen.
+  if (
+    pfandVorAllem !== null &&
+    positionenToPay.length === 0 &&
+    vorgang.zustand === 'frei'
+  ) {
+    setPfandVorAllem(null)
+  }
+
+  // Die Zurück-Taste hängt die Seite mit offenem Blatt aus, ein Neuladen beendet sie:
+  // Beides schließt das Blatt nicht.
+  const beimVerlassen = useEffectEvent(nimmAllesZurueck)
+  useEffect(() => {
+    const beiPagehide = ({ persisted }: PageTransitionEvent) => {
+      if (!persisted) beimVerlassen()
+    }
+    window.addEventListener('pagehide', beiPagehide)
+    return () => {
+      window.removeEventListener('pagehide', beiPagehide)
+      beimVerlassen()
+    }
+  }, [])
+
+  return {
+    merken: () => {
+      setPfandVorAllem(pfandVorgang.steuerung.mengen)
+    },
+    // Ein offener Versuch behält seine Herkunft.
+    vonHand: () => {
+      if (frei) setPfandVorAllem(null)
+    },
+    zurueck: nimmAllesZurueck,
+  }
 }
 
 // Handy-Container (unter lg): Dock-Aktionsbutton, Restbetrag-Zeile im Dock-Slot,
@@ -54,42 +108,16 @@ export function ZahlungDrawer(props: ZahlungDrawerProps) {
   })
   const allesKassieren = !knoepfe.kassieren && props.positionen.length > 0
 
-  // „Alles kassieren" ist eine Handlung samt Blatt: Solange kein Versuch offen ist, macht
-  // Schließen sie rückgängig. Gemerkt ist das Pfand davor; `null` heißt von Hand gewählt.
-  const [pfandVorAllem, setPfandVorAllem] = useState<Record<
-    number,
-    number
-  > | null>(null)
-  const frei =
-    props.vorgang.zustand === 'frei' && props.pfandVorgang.zustand === 'frei'
-  const nimmAllesZurueck = () => {
-    if (pfandVorAllem === null || !frei) return
-    props.vorgang.steuerung.reset()
-    if (Object.values(pfandVorAllem).some((menge) => menge > 0)) {
-      props.pfandVorgang.steuerung.setAll(pfandVorAllem)
-    } else {
-      props.pfandVorgang.steuerung.reset()
-    }
-    setPfandVorAllem(null)
-  }
-
-  // Die Zurück-Taste hängt die Seite mit offenem Blatt aus, ohne es zu schließen.
-  const beimAushaengen = useEffectEvent(nimmAllesZurueck)
-  useEffect(
-    () => () => {
-      beimAushaengen()
-    },
-    [],
-  )
+  const { merken, vonHand, zurueck } = useAllesRueckgaengig(props)
 
   const onOpenChange = (isOpen: boolean) => {
     if (!isOpen) {
-      nimmAllesZurueck()
+      zurueck()
     } else if (allesKassieren) {
-      setPfandVorAllem(props.pfandVorgang.steuerung.mengen)
+      merken()
       props.vorgang.steuerung.setAll(toMengen(props.positionen))
-    } else if (frei) {
-      setPfandVorAllem(null)
+    } else {
+      vonHand()
     }
     setOpen(isOpen)
   }
@@ -141,7 +169,6 @@ export function ZahlungDrawer(props: ZahlungDrawerProps) {
         vorgang={props.vorgang}
         hinweis={props.hinweis}
         zahlungKassiert={() => {
-          setPfandVorAllem(null)
           setOpen(false)
           props.zahlungKassiert()
         }}

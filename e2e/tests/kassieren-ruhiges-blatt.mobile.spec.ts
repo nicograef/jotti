@@ -318,6 +318,55 @@ test('Die Sperre im Zahlblatt endet nach 900 ms', async ({ page, request }) => {
   expect(getroffen).toEqual(['none', 'auto'])
 })
 
+test('Wechselt der Knopf zur Auszahlung, sperrt er neu', async ({
+  page,
+  request,
+}) => {
+  const zugangsdaten = await resetAndSeed(request)
+  await anmelden(page, zugangsdaten.service)
+  await oeffneTisch(page, 'Tisch 13')
+  await page.getByRole('tab', { name: 'Kassieren' }).click()
+  await page.getByRole('button', { name: 'Pfand zurück' }).click()
+  const blatt = page.getByRole('dialog')
+  const fuss = blatt.locator('[data-slot="drawer-footer"]')
+  await expect(fuss).toHaveCSS('pointer-events', 'auto')
+
+  // Im selben Bild gemessen, bevor die neue Sperre abläuft.
+  const gesperrt = await blatt
+    .getByRole('button', { name: 'Variante hinzufügen' })
+    .first()
+    .evaluate(async (hinzufuegen: HTMLElement) => {
+      hinzufuegen.click()
+      await new Promise(requestAnimationFrame)
+      const neuerFuss = document.querySelector('[data-slot="drawer-footer"]')
+      return neuerFuss && getComputedStyle(neuerFuss).pointerEvents
+    })
+  expect(gesperrt).toBe('none')
+  await expect(
+    blatt.getByRole('button', { name: 'Pfand auszahlen' }),
+  ).toBeVisible()
+})
+
+test('Neuladen mit offenem Blatt nimmt „Alles kassieren" zurück', async ({
+  page,
+  request,
+}) => {
+  const zugangsdaten = await resetAndSeed(request)
+  await anmelden(page, zugangsdaten.service)
+  await oeffneTisch(page, 'Tisch 13')
+  await bestellePosition(page, 'Bratwurst', 'Normal', 2)
+  await page.getByRole('tab', { name: 'Kassieren' }).click()
+  await page.getByRole('button', { name: /^Alles kassieren/ }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+
+  page.on('dialog', (rueckfrage) => void rueckfrage.accept())
+  await page.reload()
+  await page.getByRole('tab', { name: 'Kassieren' }).click()
+  await expect(
+    page.getByRole('button', { name: /^Alles kassieren/ }),
+  ).toBeEnabled()
+})
+
 for (const { fall, stueck, oeffner } of [
   { fall: '„Alles kassieren"', stueck: 0, oeffner: /^Alles kassieren/ },
   { fall: 'einer Teilzahlung', stueck: 1, oeffner: /Kassieren.*3,50/ },

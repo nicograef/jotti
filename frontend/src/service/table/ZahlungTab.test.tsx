@@ -265,6 +265,27 @@ describe('ZahlungTab ohne Auswahl', () => {
     ).toBeEnabled()
   })
 
+  it('behält beim Verlassen mit offenem Blatt das Pfand von vorher', async () => {
+    const user = userEvent.setup()
+    const { unmount } = renderZahlung([position], [pfandProdukt])
+    await user.click(screen.getByRole('button', { name: 'Pfand zurück' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Variante hinzufügen' }),
+    )
+    await user.click(screen.getByRole('button', { name: 'Abbrechen' }))
+    await user.click(screen.getByRole('button', { name: /^Alles kassieren/ }))
+    const blatt = await screen.findByRole('dialog')
+    await user.click(
+      within(blatt).getByRole('button', { name: 'Variante hinzufügen' }),
+    )
+    unmount()
+
+    renderZahlung([position], [pfandProdukt])
+    expect(
+      screen.getByRole('button', { name: /^Pfand zurück · 2,00/ }),
+    ).toBeEnabled()
+  })
+
   it('behält eine von Hand getroffene Auswahl beim Abbrechen', async () => {
     const user = userEvent.setup()
     renderZahlung()
