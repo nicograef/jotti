@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { SyntheticEvent } from 'react'
 import { ArrowRight, Check, Copy } from 'lucide-react'
 
@@ -84,6 +84,15 @@ export default function AnfrageFormular() {
   )
 
   const formRef = useRef<HTMLFormElement>(null)
+  const gesendetRef = useRef<HTMLHeadingElement>(null)
+
+  // Die Karte ist kürzer als das Formular: Ohne Sprung läge ihr Text am Handy
+  // oberhalb des sichtbaren Bereichs.
+  useEffect(() => {
+    if (!gesendet) return
+    gesendetRef.current?.focus({ preventScroll: true })
+    gesendetRef.current?.scrollIntoView({ block: 'start' })
+  }, [gesendet])
 
   function setFeld<K extends keyof AnfrageFelder>(
     key: K,
@@ -162,7 +171,11 @@ export default function AnfrageFormular() {
           >
             <Check size={46} strokeWidth={2.4} aria-hidden="true" />
           </div>
-          <h3 className="font-brand mt-6 text-[26px] font-bold tracking-[-0.02em]">
+          <h3
+            ref={gesendetRef}
+            tabIndex={-1}
+            className="font-brand mt-6 outline-none text-[26px] font-bold tracking-[-0.02em]"
+          >
             E-Mail-Entwurf geöffnet
           </h3>
           <p className="mt-3 max-w-[34em] text-[15.5px] leading-relaxed text-muted">
@@ -170,7 +183,10 @@ export default function AnfrageFormular() {
             <strong>sendet ihn ab</strong>. Erst damit ist die
             Nutzungsvereinbarung geschlossen.
           </p>
-          <a href="#herunterladen" className="btn btn-primary mt-5">
+          <a
+            href="#herunterladen"
+            className="btn btn-primary mt-5 max-[359px]:px-4"
+          >
             Weiter zu Schritt 2
             <ArrowRight size={17} aria-hidden="true" />
           </a>
@@ -182,11 +198,15 @@ export default function AnfrageFormular() {
             <dl className="mt-2.5 flex flex-col gap-1 text-[15px]">
               <div className="flex gap-1.5">
                 <dt className="font-semibold">An:</dt>
-                <dd className="select-all">{mail.empfaenger}</dd>
+                <dd className="min-w-0 break-words select-all">
+                  {mail.empfaenger}
+                </dd>
               </div>
               <div className="flex gap-1.5">
                 <dt className="font-semibold">Betreff:</dt>
-                <dd className="select-all">{mail.betreff}</dd>
+                <dd className="min-w-0 break-words select-all">
+                  {mail.betreff}
+                </dd>
               </div>
             </dl>
             <label className="mt-2.5 block">
