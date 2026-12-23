@@ -44,11 +44,11 @@ const features: [Feature, ...Feature[]] = [
     title: 'Zahlung & Storno',
     short: 'Kassieren mit Rückgeld',
     detail:
-      'Zahlungen kassieren, auch Teilzahlungen mit automatischer Rückgeldberechnung. Stornos nur für Admin & Serviceleitung — mit Pflichtkommentar.',
+      'Zahlungen kassieren, auch in Teilen und mit berechnetem Rückgeld. Pfand kommt automatisch auf die Bestellung, zurückgebrachtes Pfand zahlt ihr aus oder verrechnet es. Stornieren dürfen nur Admin und Serviceleitung, immer mit Kommentar.',
     points: [
       'Teilzahlung & Rückgeld',
-      'Rollenbasierter Storno',
-      'Pflichtkommentar',
+      'Pfand & Pfandrückgabe',
+      'Storno mit Pflichtkommentar',
     ],
   },
   {

@@ -12,8 +12,8 @@ Für bediente Tische. Eine Servicekraft nimmt am Tisch mit dem eigenen Handy die
 Bestellung auf; kassiert wird später, wenn die Gäste zahlen.
 
 Bestellung und Zahlung sind zeitlich getrennt, alles läuft pro Tisch. So könnt ihr
-Tische zusammenlegen, Positionen umbuchen und den Überblick über offene Tische
-behalten.
+Positionen auf einen anderen Tisch umbuchen und behaltet den Überblick über
+offene Tische.
 
 Geräte-Fit: das eigene Handy jeder Servicekraft (BYOD).
 

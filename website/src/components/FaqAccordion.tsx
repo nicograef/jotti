@@ -9,22 +9,22 @@ interface FaqItem {
 const faqs: FaqItem[] = [
   {
     q: 'Was kostet jotti?',
-    a: 'Die Software selbst ist kostenlos — keine Lizenzgebühr, kein Cloud-Abo für jotti. Laufende Kosten entstehen nur für die gesetzlich vorgeschriebene Cloud-TSE von fiskaly und optional einen Server.',
+    a: 'jotti selbst kostet 0 €. Dazu kommen die gesetzlich vorgeschriebene TSE, rund 13 € im Monat, und einmalig ein Bondrucker für 119–225 €. Ein eigener Server für ca. 10 € im Monat ist nur nötig, wenn ihr keinen Windows-Rechner habt. Der TSE-Betrag ist eine Orientierung: der Nettopreis eines Wiederverkäufers je Kasse, Stand 7. September 2026. fiskaly veröffentlicht keinen Preis. Fragt vor dem Vertrag nach Mindestlaufzeit und Mindestabnahme.',
   },
   {
     q: 'Warum nicht Excel oder eine Profi-Kasse?',
-    a: 'Stift und Papier oder eine Excel-Tabelle bieten keine gemeinsame Tisch-Übersicht und erfüllen die gesetzlichen Kassenregeln (TSE, Belegausgabe) nicht. Eine Profi-Kasse kann das, ist aber für den täglichen Gastrobetrieb gemacht, kostet 30 bis 200 € im Monat plus Hardware und oft mit Vertragslaufzeit — für zwei, drei Feste im Jahr lohnt sich das selten. jotti ist kostenlos, läuft auf euren eigenen Smartphones und bringt die fiskalischen Bausteine ab Werk mit.',
+    a: 'Stift und Papier oder eine Excel-Tabelle bieten keine gemeinsame Tisch-Übersicht und erfüllen die gesetzlichen Kassenregeln (TSE, Belegausgabe) nicht. Eine Profi-Kasse kann das, ist aber für den täglichen Gastrobetrieb gemacht. jotti ist für zwei, drei Feste im Jahr gedacht: Es ist kostenlos, läuft auf euren eigenen Handys und bringt TSE-Anbindung, Kassenbelege und den Export fürs Finanzamt mit.',
   },
   {
     q: 'Ist jotti wirklich TSE-konform?',
-    a: 'jotti bringt die fiskalischen Bausteine mit: eine BSI-zertifizierte Cloud-TSE von fiskaly, Belegausgabe nach § 146a AO, ein append-only Kassenjournal (GoBD) und den DSFinV-K-Export v2.4. Den konformen Betrieb — TSE-Vertrag, Kassenmeldung, Aufbewahrung — verantwortet der Verein als Betreiber.',
+    a: 'jotti bringt die fiskalischen Bausteine mit: eine BSI-zertifizierte Cloud-TSE von fiskaly, Belegausgabe nach § 146a AO, ein Kassenjournal, das jede Buchung unveränderbar festhält (GoBD), und den DSFinV-K-Export v2.4. Den konformen Betrieb — TSE-Vertrag, Kassenmeldung, Aufbewahrung — verantwortet der Verein als Betreiber.',
   },
   {
     q: 'Brauchen wir spezielle Hardware?',
-    a: 'Nein. jotti läuft im Browser auf den Smartphones, Tablets und Rechnern, die ihr schon habt (BYOD). Für Kassenbelege und Küchenbons genügt ein handelsüblicher ESC/POS-Bondrucker mit 80 mm Papier, im Netzwerk erreichbar (Ethernet oder WLAN), TCP-Port 9100, feste IP-Adresse empfohlen.',
+    a: 'Ja, einen Bondrucker. Er kostet einmalig 119–225 €, druckt auf 80 mm breites Papier, versteht ESC/POS und hängt per Kabel oder WLAN in eurem Netzwerk. Alles andere habt ihr meist schon: einen Windows-Rechner, WLAN mit Internet und die Handys eurer Helfer.',
   },
   {
-    q: 'Können die Helfer:innen ihre eigenen Handys nutzen?',
+    q: 'Können die Helfer ihre eigenen Handys nutzen?',
     a: 'Genau dafür ist jotti gebaut. Servicekräfte öffnen die Adresse im Browser, melden sich per Einmalpasswort an und kassieren sofort — die App lässt sich als Icon auf den Startbildschirm legen (PWA), ganz ohne App Store.',
   },
   {
@@ -33,7 +33,7 @@ const faqs: FaqItem[] = [
   },
   {
     q: 'Gibt es Unterstützung beim Einrichten?',
-    a: 'Ja. Die Software bleibt kostenlos — wer sich Einrichtung, Hosting oder Schulung der Helfer:innen nicht allein zutraut, kann diese Unterstützung auf Anfrage kostenpflichtig dazubuchen. Sie ist freiwillig und unabhängig von jotti; die Verantwortung für den Betrieb bleibt bei eurem Verein. Schreibt einfach kurz, was ihr braucht.',
+    a: 'Ja. Die Software bleibt kostenlos — wer sich Einrichtung, Hosting oder Schulung der Helfer nicht allein zutraut, kann diese Unterstützung auf Anfrage kostenpflichtig dazubuchen. Sie ist freiwillig und unabhängig von jotti; die Verantwortung für den Betrieb bleibt bei eurem Verein. Schreibt einfach kurz, was ihr braucht.',
   },
   {
     q: 'Für welche Vereine ist jotti gedacht?',
