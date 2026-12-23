@@ -291,6 +291,10 @@ step_receipt_export() {
     fail_step "export-dsfinvk" "expected 200, got $status"
   fi
   ok_step "export-dsfinvk" "$duration" "bytes=$(wc -c <"$SMOKE_TMP/export.zip")"
+
+  # The smoke host has no TSE, so its empty TSE master data is no finding.
+  run_step "dsfinvk-pruefen" docker compose -f "$COMPOSE_FILE" exec -T backend \
+    jotti dsfinvk-pruefen -ohne-tse - <"$SMOKE_TMP/export.zip"
 }
 
 step_security_headers() {

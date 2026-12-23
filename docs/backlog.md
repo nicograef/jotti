@@ -10,7 +10,6 @@ Offene Produktentscheidungen und Folgekandidaten. Die Reihenfolge bis v1.0.0 ste
 | Tische mit eigenen offenen Bestellungen automatisch zeigen                         | [UI und UX](plans/plan-ui-ux.md)                 |
 | Bondrucker hängt mitten im Bon oder kennt keine Statusabfrage: Relay meldet nichts | [QA](plans/plan-qa-automatisierung.md)           |
 | Eigenes Backup unter Windows zurückspielen                                         | [Einzeldatei](plans/plan-windows-einzeldatei.md) |
-| `dsfinvkpruefung` prüft `MaxLength`                                                | [QA](plans/plan-qa-automatisierung.md)           |
 | Bons auf Druckern mit 42 Zeichen je Zeile                                          | [QA](plans/plan-qa-automatisierung.md)           |
 | Englische Domänennamen im Frontend                                                 | [Roadmap](plans/plan-release-v1.0.0.md)          |
 

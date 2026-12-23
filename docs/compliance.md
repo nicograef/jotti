@@ -312,7 +312,7 @@ Lehnt der Gast ab, ist die Pflicht dennoch erfüllt. § 146a Abs. 2 AO verlangt 
 
 Bei Kassen-Nachschau oder Betriebsprüfung verlangt die Finanzverwaltung einen genormten Export nach DSFinV-K, lesbar durch die Prüfsoftware IDEA. Verbindlich ist v2.4, Stand Dezember 2023. [5] Version 3.0 gilt verpflichtend für Aufzeichnungen nach dem 31.12.2028 und ist für Aufzeichnungen nach dem 31.12.2027 erlaubt (BMF 30.10.2026). Den Versionsstring hält jotti in der Konstante `dsfinvk.Version`. Der Umstieg auf 3.0 ist mehr als diese Konstante: Er ändert processTypes, Vorgangstypen, Dateien, Felder und Belegangaben (siehe [backlog.md](backlog.md)).
 
-Das Test-Paket `backend/dsfinvkpruefung` prüft in einem Integrationstest die Exporte des Seed-Szenarios gegen die Struktur- und Inhaltsregeln der DSFinV-K 2.4. Es parst CSV und `index.xml` unabhängig vom Erzeuger (`api/fiskal/dsfinvk`), damit ein beiderseits geteilter Formatfehler auffällt. Beträge plausibilisiert es nicht; das leisten die Golden-Row-Tests des Erzeugers.
+Das Paket `backend/dsfinvkpruefung` prüft einen Export gegen die Struktur- und Inhaltsregeln der DSFinV-K 2.4, auch gegen die Feldlängen (`MaxLength`) der `index.xml`. Ein Integrationstest prüft damit die Exporte des Seed-Szenarios, der Befehl `jotti dsfinvk-pruefen [-ohne-tse] <Datei|->` jedes fertige ZIP ohne Datenbank. Das Paket parst CSV und `index.xml` unabhängig vom Erzeuger (`api/fiskal/dsfinvk`), damit ein beiderseits geteilter Formatfehler auffällt. Beträge plausibilisiert es nicht; das leisten die Golden-Row-Tests des Erzeugers.
 
 ### 6.2 Dateiformat und Grundregeln
 
