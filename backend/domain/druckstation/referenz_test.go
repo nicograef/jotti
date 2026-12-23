@@ -31,7 +31,7 @@ func TestDruckfehlerMeldung(t *testing.T) {
 		{"drucker 192.168.1.5: nicht erreichbar: dial tcp", "Drucker nicht erreichbar"},
 		{"drucker 192.168.1.5: papier leer (status=0x72)", "Papier leer"},
 		{"drucker 192.168.1.5: offline (status=0x1A)", "Drucker offline"},
-		{"drucker 192.168.1.5: antwortet nicht mehr", "Drucker antwortet nicht"},
+		{"drucker 192.168.1.5: antwortet nicht mehr", "Drucker antwortet nicht. Drucker getauscht? jotti-relay.exe neu starten"},
 		{"drucker 192.168.1.5: senden fehlgeschlagen: EOF", "Übertragung fehlgeschlagen"},
 		{"ungueltiges Base64: illegal data", "Druckfehler"},
 	}

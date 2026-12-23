@@ -88,6 +88,9 @@ Die Einrichtung hat zwei Teile:
    doppelklicken. Es läuft ohne Administratorrechte und nimmt seine Zugangsdaten aus
    der `.env`, die `jotti-start.exe` angelegt hat.
 
+> ⚠️ **Drucker getauscht?** Schließt das Relay-Fenster und startet
+> `jotti-relay.exe` neu. Sonst kann jeder Bon an diesem Drucker fehlschlagen.
+
 Danach je Station den „Testbon" senden. Seine letzte Zeile zeigt Umlaute und ß.
 Sind sie unlesbar, kennt der Drucker PC437 nicht; dann taugt er nicht für jotti.
 

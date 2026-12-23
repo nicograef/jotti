@@ -63,7 +63,7 @@ func ReferenzAnzeige(referenz string) string {
 var druckfehlerMeldungen = []struct{ schluessel, meldung string }{
 	{"papier", "Papier leer"},
 	{"offline", "Drucker offline"},
-	{"antwortet nicht", "Drucker antwortet nicht"},
+	{"antwortet nicht", "Drucker antwortet nicht. Drucker getauscht? jotti-relay.exe neu starten"},
 	{"nicht erreichbar", "Drucker nicht erreichbar"},
 	{"senden fehlgeschlagen", "Übertragung fehlgeschlagen"},
 }
