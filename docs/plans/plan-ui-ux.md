@@ -437,10 +437,10 @@ Das Blatt zeigt von oben nach unten:
 
 ### Acceptance criteria
 
-- [ ] Ein Tipp wählt eigene und fremde Positionen und öffnet das Blatt mit der vollen Summe: `pnpm --dir frontend exec vitest run src/service/table/ZahlungTab.test.tsx --reporter=verbose | grep '✓.*kassiert ohne Auswahl alle offenen Positionen'`
-- [ ] Fremde Positionen sind ohne Tipp sichtbar und tragen den Namen: `pnpm --dir frontend exec vitest run src/service/table/ZahlungTab.test.tsx --reporter=verbose | grep '✓.*zeigt fremde Positionen offen mit Namen'`
-- [ ] Der Direktverkauf sperrt „Kassieren" ohne Auswahl und bietet Pfand an: `pnpm --dir frontend exec vitest run src/service/direktverkauf/DirektverkaufTab.test.tsx --reporter=verbose | grep '✓.*bietet ohne Auswahl nur die Pfandrückgabe an'`
-- [ ] Abschluss und Pfandrückgabe laufen über die neuen Knöpfe: `grep -q 'Alles kassieren' e2e/support/servicekraft.ts && ! grep -rq --exclude-dir=node_modules 'zeigeAlleAn' e2e && E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test kassenabschluss pfandrueckgabe tischservice`
+- [x] Ein Tipp wählt eigene und fremde Positionen und öffnet das Blatt mit der vollen Summe: `pnpm --dir frontend exec vitest run src/service/table/ZahlungTab.test.tsx --reporter=verbose | grep '✓.*kassiert ohne Auswahl alle offenen Positionen'`
+- [x] Fremde Positionen sind ohne Tipp sichtbar und tragen den Namen: `pnpm --dir frontend exec vitest run src/service/table/ZahlungTab.test.tsx --reporter=verbose | grep '✓.*zeigt fremde Positionen offen mit Namen'`
+- [x] Der Direktverkauf sperrt „Kassieren" ohne Auswahl und bietet Pfand an: `pnpm --dir frontend exec vitest run src/service/direktverkauf/DirektverkaufTab.test.tsx --reporter=verbose | grep '✓.*bietet ohne Auswahl nur die Pfandrückgabe an'`
+- [x] Abschluss und Pfandrückgabe laufen über die neuen Knöpfe: `grep -q 'Alles kassieren' e2e/support/servicekraft.ts && ! grep -rq --exclude-dir=node_modules 'zeigeAlleAn' e2e && E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test kassenabschluss pfandrueckgabe tischservice`
 
 ## Phase 12: Große Tippflächen, ganze Produktzeile
 
