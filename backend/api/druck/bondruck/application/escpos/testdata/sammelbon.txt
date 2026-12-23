@@ -1,12 +1,12 @@
-FH            = =   T i s c h   7   = =
+FH         = =   T i s c h   7   = =
 
 FH 2x Bratwurst Normal
-F    bitte ohne Zwiebeln und ohne Kümmel, dafür mit
-F    extra viel Senf
+F    bitte ohne Zwiebeln und ohne Kümmel,
+F    dafür mit extra viel Senf
 FH 1x Pommes Groß
 
 F  Tisch wartet
-   ------------------------------------------------
+   ------------------------------------------
      01:30  Bedienung: maria
 
 

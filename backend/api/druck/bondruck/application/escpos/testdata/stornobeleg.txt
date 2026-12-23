@@ -1,18 +1,19 @@
-F                    STORNOBELEG
+F                 STORNOBELEG
 
-       Förderverein der Freiwilligen Feuerwehr
-                 Musterstadt-Süd e.V.
-                    Musterstraße 1
-                  12345 Musterstadt
+    Förderverein der Freiwilligen Feuerwehr
+              Musterstadt-Süd e.V.
+                 Musterstraße 1
+               12345 Musterstadt
 
    Datum: 02.07.2026 01:30
    Bon-Nr: 1004
    Storno zu Bon-Nr: 1003
-   Kassen-ID: 2e00c5d4-7adb-4f63-84d6-a34235f2b0f4
-   ------------------------------------------------
+   Kassen-ID:
+     2e00c5d4-7adb-4f63-84d6-a34235f2b0f4
+   ------------------------------------------
    2x Cola 0,5l
      -3,50 x 2 = -7,00 EUR (A)
-   ------------------------------------------------
+   ------------------------------------------
 F  GESAMT: -7,00 EUR
    Zahlungsart: bar
 
@@ -23,20 +24,23 @@ F  GESAMT: -7,00 EUR
    TSE-Daten:
      TSE-Transaktion: 13
      Signaturzaehler: 44131
-     TSE-Seriennummer: bf1b13c1cf8a6f7958c190201daf
-     9e18b850cf2cdc0885078d48868f625955e3
+     TSE-Seriennummer: bf1b13c1cf8a6f7958c190
+     201daf9e18b850cf2cdc0885078d48868f625955
+     e3
      TSE-Start: 02.07.2026 01:30:12
      TSE-Ende: 02.07.2026 01:30:14
-     Signatur: K8zsZ6NjsBzo/Yd3Hba84aH3oT+c4Og5VcfJ
-     7s6Dxz7UmAwtcKmzW16OkS/lm8pDE/37JHoRlYofUTLNF+
-     9bY5Jv7C2P4nuEaHwlVarbiJs3bYlgQmIXQDZnf+8FhfBm
+     Signatur: K8zsZ6NjsBzo/Yd3Hba84aH3oT+c4O
+     g5VcfJ7s6Dxz7UmAwtcKmzW16OkS/lm8pDE/37JH
+     oRlYofUTLNF+9bY5Jv7C2P4nuEaHwlVarbiJs3bY
+     lgQmIXQDZnf+8FhfBm
      Nachsigniert am 02.07.2026 01:30:14
-     (TSE war bei der Erfassung nicht erreichbar)
+     (TSE war bei der Erfassung nicht
+     erreichbar)
 
-      [QR-Code 81x81 Module, 6 Punkte je Modul]
+   [QR-Code 81x81 Module, 5 Punkte je Modul]
 
 
-                     Vielen Dank!
+                  Vielen Dank!
 
 
 

@@ -30,15 +30,15 @@ func TestLies_UnbekannterBefehl(t *testing.T) {
 }
 
 func TestLies_ZuBreiteZeile(t *testing.T) {
-	const zuBreit = "zeile breiter als 48 Spalten"
-	pruefeFehler(t, kopf+strings.Repeat("x", 49)+"\n", zuBreit)
-	pruefeFehler(t, kopf+"\x1D!\x11"+strings.Repeat("x", 25)+"\n", zuBreit)
+	const zuBreit = "zeile breiter als 42 Spalten"
+	pruefeFehler(t, kopf+strings.Repeat("x", 43)+"\n", zuBreit)
+	pruefeFehler(t, kopf+"\x1D!\x11"+strings.Repeat("x", 22)+"\n", zuBreit)
 
-	bon, err := escpostest.Lies([]byte(kopf + strings.Repeat("x", 48) + "\n"))
+	bon, err := escpostest.Lies([]byte(kopf + strings.Repeat("x", 42) + "\n"))
 	if err != nil {
-		t.Fatalf("48 Zeichen passen: %v", err)
+		t.Fatalf("42 Zeichen passen: %v", err)
 	}
-	if want := "   " + strings.Repeat("x", 48) + "\n"; bon.Raster != want {
+	if want := "   " + strings.Repeat("x", 42) + "\n"; bon.Raster != want {
 		t.Errorf("Raster %q, want %q", bon.Raster, want)
 	}
 }
@@ -51,5 +51,5 @@ func TestLies_ZuBreiterQRCode(t *testing.T) {
 		"\x1D(k\x03\x00\x31\x45\x31"+
 		"\x1D(k\xFC\x01\x31\x50\x30"+strings.Repeat("x", 505)+
 		"\x1D(k\x03\x00\x31\x51\x30",
-		"QR-Code 582 Punkte breit, das Papier fasst 576")
+		"QR-Code 582 Punkte breit, das Papier fasst 512")
 }

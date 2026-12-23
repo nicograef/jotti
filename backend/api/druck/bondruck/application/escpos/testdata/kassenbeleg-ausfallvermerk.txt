@@ -1,15 +1,16 @@
-F                    KASSENBELEG
+F                 KASSENBELEG
 
-       Förderverein der Freiwilligen Feuerwehr
-                 Musterstadt-Süd e.V.
-                    Musterstraße 1
-                  12345 Musterstadt
+    Förderverein der Freiwilligen Feuerwehr
+              Musterstadt-Süd e.V.
+                 Musterstraße 1
+               12345 Musterstadt
 
    Datum: 02.07.2026 01:30
    Bon-Nr: 1003
-   Kassen-ID: 2e00c5d4-7adb-4f63-84d6-a34235f2b0f4
+   Kassen-ID:
+     2e00c5d4-7adb-4f63-84d6-a34235f2b0f4
    Erste Bestellung: 02.07.2026 00:05:09
-   ------------------------------------------------
+   ------------------------------------------
    2x Cola 0,5l
      3,50 x 2 = 7,00 EUR (A)
    1x Bratwurst Normal
@@ -18,7 +19,7 @@ F                    KASSENBELEG
      5,00 x 1 = 5,00 EUR (C)
    1x Festmenü mit Getränk
      10,00 x 1 = 10,00 EUR (A/B)
-   ------------------------------------------------
+   ------------------------------------------
 F  GESAMT: 25,00 EUR
    Zahlungsart: bar
 
@@ -32,9 +33,10 @@ F  GESAMT: 25,00 EUR
 
    TSE-Hinweis:
      TSE voruebergehend nicht erreichbar.
-     Dieser Vorgang wird automatisch nachsigniert.
+     Dieser Vorgang wird automatisch
+     nachsigniert.
 
-                     Vielen Dank!
+                  Vielen Dank!
 
 
 

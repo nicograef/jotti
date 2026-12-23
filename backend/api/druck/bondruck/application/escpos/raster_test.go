@@ -2,6 +2,7 @@ package escpos_test
 
 import (
 	"flag"
+	"image"
 	"os"
 	"path/filepath"
 	"strings"
@@ -92,8 +93,8 @@ func belegMitAusfallvermerk() escpos.KassenbelegData {
 	return beleg
 }
 
-// go test -run TestBons_Textraster ./api/druck/bondruck/application/escpos/ -update rewrites the files.
-func TestBons_Textraster(t *testing.T) {
+// alleBons holds every Bon type under the name of its raster file.
+func alleBons() map[string][]byte {
 	bratwurst := kasse.Position{ProduktName: "Bratwurst", VarianteName: "Normal", Menge: 2, Kommentar: "bitte ohne Zwiebeln und ohne Kümmel, dafür mit extra viel Senf"}
 	pommes := kasse.Position{ProduktName: "Pommes", VarianteName: "Groß", Menge: 1}
 
@@ -105,7 +106,7 @@ func TestBons_Textraster(t *testing.T) {
 		Menge:        12, Kommentar: "ohne Speck",
 	}
 
-	bons := map[string][]byte{
+	return map[string][]byte{
 		"sammelbon-lange-namen":      escpos.FormatSammelBon([]kasse.Position{langerArtikel, pommes}, langerTisch, "maria", sommernacht, ""),
 		"positionsbon-lange-namen":   escpos.FormatPositionBon(langerArtikel, langerTisch, "maria", sommernacht, ""),
 		"testbon-langer-name":        escpos.FormatTestbon("Kuchen und Torten im Zelt neben dem Haupteingang", sommernacht),
@@ -117,7 +118,11 @@ func TestBons_Textraster(t *testing.T) {
 		"abholbon":                   escpos.FormatDirektverkaufAbholbon([]kasse.Position{pommes}, "maria", sommernacht, ""),
 		"testbon":                    escpos.FormatTestbon("Getränke", sommernacht),
 	}
-	for name, payload := range bons {
+}
+
+// go test -run TestBons_Textraster ./api/druck/bondruck/application/escpos/ -update rewrites the files.
+func TestBons_Textraster(t *testing.T) {
+	for name, payload := range alleBons() {
 		t.Run(name, func(t *testing.T) {
 			bon, err := escpostest.Lies(payload)
 			if err != nil {
@@ -156,17 +161,22 @@ func TestKassenbeleg_QRCodeLesbar(t *testing.T) {
 			if len(bon.QRCodes) != 1 {
 				t.Fatalf("%d QR-Codes auf dem Beleg, want 1", len(bon.QRCodes))
 			}
-			bild, err := gozxing.NewBinaryBitmapFromImage(bon.QRCodes[0])
-			if err != nil {
-				t.Fatal(err)
-			}
-			gelesen, err := qrcode.NewQRCodeReader().Decode(bild, nil)
-			if err != nil {
-				t.Fatalf("QR-Code nicht lesbar: %v", err)
-			}
-			if gelesen.GetText() != text {
-				t.Errorf("gelesen %q, gesendet %q", gelesen.GetText(), text)
+			if got := liesQRCode(t, bon.QRCodes[0]); got != text {
+				t.Errorf("gelesen %q, gesendet %q", got, text)
 			}
 		})
 	}
+}
+
+func liesQRCode(t *testing.T, img image.Image) string {
+	t.Helper()
+	bild, err := gozxing.NewBinaryBitmapFromImage(img)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gelesen, err := qrcode.NewQRCodeReader().Decode(bild, nil)
+	if err != nil {
+		t.Fatalf("QR-Code nicht lesbar: %v", err)
+	}
+	return gelesen.GetText()
 }

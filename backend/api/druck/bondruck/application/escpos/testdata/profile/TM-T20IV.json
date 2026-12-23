@@ -1,0 +1,36 @@
+{
+  "drucker": "Epson TM-T20IV",
+  "quelle": "https://files.support.epson.com/pdf/pos/bulk/tm-t20iv_trg_en_rev_d.pdf",
+  "spalten": 48,
+  "punkte": 576,
+  "codepage0": "CP437",
+  "qrCode": true,
+  "teilschnitt": true,
+  "abweichungen": [
+    {
+      "feld": "spalten",
+      "grund": "Printing Specifications: Standard mode, Font A 48; im 42 column mode 42.",
+      "link": "https://files.support.epson.com/pdf/pos/bulk/tm-t20iv_trg_en_rev_d.pdf"
+    },
+    {
+      "feld": "punkte",
+      "grund": "Printing Specifications: 72.0 mm, 576 dots.",
+      "link": "https://files.support.epson.com/pdf/pos/bulk/tm-t20iv_trg_en_rev_d.pdf"
+    },
+    {
+      "feld": "codepage0",
+      "grund": "Code Page: Initial setting PC437.",
+      "link": "https://files.support.epson.com/pdf/pos/bulk/tm-t20iv_trg_en_rev_d.pdf"
+    },
+    {
+      "feld": "qrCode",
+      "grund": "Product Specifications: QR CODE.",
+      "link": "https://files.support.epson.com/pdf/pos/bulk/tm-t20iv_trg_en_rev_d.pdf"
+    },
+    {
+      "feld": "teilschnitt",
+      "grund": "Product Specifications: Cutting Method Partial cut.",
+      "link": "https://files.support.epson.com/pdf/pos/bulk/tm-t20iv_trg_en_rev_d.pdf"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+Gekürzte Druckerprofile aus der ESC/POS printer database von receipt-print-hq,
+https://github.com/receipt-print-hq/escpos-printer-db, Commit 8e62eaea3fd939ac424fa8d1e62ec44c600d750b.
+Lizenz: Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/
+
+Übernommen sind Spalten der Schrift A, Druckbreite in Punkten, Codepage 0, QR-Code und Teilschnitt.
+Geänderte Werte stehen je Profil unter "abweichungen", mit Grund und Link.
+TM-T20IV und HCUBE-102 fehlen in der Datenbank; ihre Werte kommen aus der Herstellerdoku.

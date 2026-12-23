@@ -253,7 +253,7 @@ func TestBuildDruckauftraege_ReferenzenUndPayloads(t *testing.T) {
 			t.Fatalf("Kassenbeleg %s: Payload kein gültiges Base64", beleg.Referenz)
 		}
 		text := string(payload)
-		for _, erwartet := range []string{"KASSENBELEG", s.Betreiber.Vereinsname, "GESAMT:", "Kassen-ID: " + fakeKassenSeriennummer} {
+		for _, erwartet := range []string{"KASSENBELEG", s.Betreiber.Vereinsname, "GESAMT:", "Kassen-ID:\n  " + fakeKassenSeriennummer} {
 			if !strings.Contains(text, erwartet) {
 				t.Errorf("Kassenbeleg %s: Payload ohne %q", beleg.Referenz, erwartet)
 			}

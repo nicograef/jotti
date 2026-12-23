@@ -15,7 +15,11 @@ import (
 	"golang.org/x/text/unicode/norm"
 )
 
-const lineWidth = 48 // Font A, 12x24 Dots bei 576 dots/line -> 48 Zeichen
+// The narrowest 80 mm printers set the layout, for example an Epson TM-T88V (testdata/profile).
+const (
+	lineWidth   = 42  // characters of font A
+	druckbreite = 512 // dots
+)
 
 type KassenbelegData struct {
 	Vereinsname              string
@@ -165,10 +169,13 @@ func writeArbeitsbonKopf(buf *bytes.Buffer, tischName string) {
 	buf.WriteString(AlignCenter)
 	buf.WriteString(TextDoubleAll)
 	buf.WriteString(BoldOn)
-	// Double width halves the columns; each line carries its own markers.
-	for zeile := range strings.SplitSeq(wrapCP437(tischName, lineWidth/2-len("==  ==")), "\n") {
-		fmt.Fprintf(buf, "== %s ==\n", zeile)
+	// Double width halves the columns; a name that leaves no room for the markers drops them.
+	kopf := "== " + printable(tischName) + " =="
+	if utf8.RuneCountInString(kopf) > lineWidth/2 {
+		kopf = tischName
 	}
+	buf.WriteString(wrapCP437(kopf, lineWidth/2))
+	buf.WriteByte('\n')
 	buf.WriteString(BoldOff)
 	buf.WriteString(TextNormal)
 	buf.WriteString("\n")
@@ -178,7 +185,7 @@ func writeArbeitsbonKopf(buf *bytes.Buffer, tischName string) {
 func writeArbeitsbonFuss(buf *bytes.Buffer, zeitpunkt time.Time, userName string) {
 	buf.WriteString(strings.Repeat("-", lineWidth))
 	buf.WriteByte('\n')
-	writeLine(buf, fmt.Sprintf("  %s  Bedienung: %s", zeitpunkt.In(zeit.Berlin).Format("15:04"), truncate(userName, 24)))
+	writeLine(buf, fmt.Sprintf("  %s  Bedienung: %s", zeitpunkt.In(zeit.Berlin).Format("15:04"), truncate(printable(userName), 20)))
 
 	// 5 Leerzeilen vor dem Schnitt (Messer sitzt ~3mm über dem Druckkopf)
 	buf.WriteString(strings.Repeat("\n", 5))
@@ -278,7 +285,7 @@ func writeBelegKopf(buf *bytes.Buffer, data KassenbelegData) {
 	if data.StornoZuBelegnummer != "" {
 		fmt.Fprintf(buf, "Storno zu Bon-Nr: %s\n", data.StornoZuBelegnummer)
 	}
-	fmt.Fprintf(buf, "Kassen-ID: %s\n", data.KassenSeriennummer)
+	fmt.Fprintf(buf, "Kassen-ID:\n  %s\n", data.KassenSeriennummer)
 	if data.ErsteBestellungZeitpunkt != nil {
 		fmt.Fprintf(buf, "Erste Bestellung: %s\n", data.ErsteBestellungZeitpunkt.In(zeit.Berlin).Format("02.01.2006 15:04:05"))
 	}
@@ -312,14 +319,8 @@ func writeSteuermatrix(buf *bytes.Buffer, steuermatrix []steuer.Aufteilung) {
 	buf.WriteByte('\n')
 	buf.WriteString("Steueraufteilung:\n")
 	for _, zeile := range steuermatrix {
-		fmt.Fprintf(
-			buf,
-			"  %s: Brutto %s EUR\n    Netto %s EUR, Steuer %s EUR\n",
-			steuerMatrixLabel(zeile.Satz),
-			formatCents(zeile.Brutto),
-			formatCents(zeile.Netto),
-			formatCents(zeile.Steuer),
-		)
+		fmt.Fprintf(buf, "  %s: Brutto %s EUR\n", steuerMatrixLabel(zeile.Satz), formatCents(zeile.Brutto))
+		writeMitEinzug(buf, "    ", fmt.Sprintf("Netto %s EUR, Steuer %s EUR", formatCents(zeile.Netto), formatCents(zeile.Steuer)))
 	}
 }
 
@@ -334,7 +335,7 @@ func writeTSEAbschnitt(buf *bytes.Buffer, tse TSEAbschnitt) {
 	writeUmbrochen(buf, "  Signatur: "+tse.Signatur)
 	if tse.Nachsigniert {
 		writeLine(buf, fmt.Sprintf("  Nachsigniert am %s", tse.ZeitpunktEnde.In(zeit.Berlin).Format("02.01.2006 15:04:05")))
-		writeLine(buf, "  (TSE war bei der Erfassung nicht erreichbar)")
+		writeMitEinzug(buf, "  ", "(TSE war bei der Erfassung nicht erreichbar)")
 	}
 
 	appendNativeQRCode(buf, tse.QRCodeData)
@@ -345,17 +346,17 @@ func writeTSEVermerk(buf *bytes.Buffer, vermerk TSEBelegvermerk) {
 	case TSEVermerkVoruebergehend:
 		buf.WriteByte('\n')
 		buf.WriteString("TSE-Hinweis:\n")
-		writeLine(buf, "  TSE voruebergehend nicht erreichbar.")
-		writeLine(buf, "  Dieser Vorgang wird automatisch nachsigniert.")
+		writeMitEinzug(buf, "  ", "TSE voruebergehend nicht erreichbar.")
+		writeMitEinzug(buf, "  ", "Dieser Vorgang wird automatisch nachsigniert.")
 	case TSEVermerkKeineKonfiguration:
 		buf.WriteByte('\n')
 		buf.WriteString("TSE-Hinweis:\n")
-		writeLine(buf, "  Fuer diesen Vorgang war keine TSE konfiguriert.")
+		writeMitEinzug(buf, "  ", "Fuer diesen Vorgang war keine TSE konfiguriert.")
 	case TSEVermerkSignaturFehlgeschlagen:
 		buf.WriteByte('\n')
 		buf.WriteString("TSE-Hinweis:\n")
-		writeLine(buf, "  Signatur fehlgeschlagen.")
-		writeLine(buf, "  Vorgang ohne TSE-Signatur erfasst.")
+		writeMitEinzug(buf, "  ", "Signatur fehlgeschlagen.")
+		writeMitEinzug(buf, "  ", "Vorgang ohne TSE-Signatur erfasst.")
 	case KeinTSEVermerk:
 	}
 }
@@ -580,18 +581,18 @@ func qrVersionForLengthM(payloadLen int) int {
 }
 
 // qrModuleSizeByte returns the ESC/POS module-size byte (n in GS ( k 1 67 n)
-// that keeps the QR symbol plus its 4-module quiet zone within 576 printable
-// dots on an 80 mm thermal printer. Error correction level M is assumed.
+// that keeps the QR symbol plus its 4-module quiet zone within druckbreite.
+// Error correction level M is assumed.
 func qrModuleSizeByte(payloadLen int) byte {
 	v := qrVersionForLengthM(payloadLen)
 	// QR matrix: (4*v + 17) modules. Quiet zone: 4 modules on each side.
 	totalModules := 4*v + 17 + 8
 	switch {
-	case 6*totalModules <= 576:
+	case 6*totalModules <= druckbreite:
 		return 6
-	case 5*totalModules <= 576:
+	case 5*totalModules <= druckbreite:
 		return 5
-	case 4*totalModules <= 576:
+	case 4*totalModules <= druckbreite:
 		return 4
 	default:
 		return 3

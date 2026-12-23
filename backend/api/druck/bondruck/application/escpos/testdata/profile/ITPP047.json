@@ -1,0 +1,9 @@
+{
+  "drucker": "Munbyn ITPP047",
+  "quelle": "https://github.com/receipt-print-hq/escpos-printer-db/blob/8e62eaea3fd939ac424fa8d1e62ec44c600d750b/data/profile/ITPP047.yml",
+  "spalten": 42,
+  "punkte": 512,
+  "codepage0": "CP437",
+  "qrCode": true,
+  "teilschnitt": true
+}

@@ -66,10 +66,11 @@ Der Kassenbeleg braucht einen Drucker (siehe [Häufige Fragen](haeufige-fragen.m
 Für gedruckte Bons braucht ihr einen ESC/POS-Bondrucker:
 
 - 80 mm Papier
+- druckt QR-Codes; ältere Modelle wie der Star TSP600 können das nicht
 - im Netzwerk erreichbar (Ethernet oder WLAN), TCP-Port 9100
 - feste IP-Adresse empfohlen
 
-USB-Drucker werden nicht unterstützt — jotti druckt ausschließlich über das Netzwerk.
+Drucker mit 58 mm Papier und USB-Drucker werden nicht unterstützt — jotti druckt ausschließlich über das Netzwerk.
 
 Im Feld bestätigt sind der **Epson TM-T20IV** per Ethernet und der
 **Sam4s Hcube** per WLAN. jotti druckt im Zeichensatz PC437, den fast alle

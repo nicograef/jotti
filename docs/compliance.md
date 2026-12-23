@@ -271,7 +271,8 @@ Musterstrasse 1
 
 Datum: 01.05.2026 20:00
 Bon-Nr: 1003
-Kassen-ID: 7f3a9d12-...
+Kassen-ID:
+  7f3a9d12-...
 Erste Bestellung: 01.05.2026 18:01:07   ← Pflichtfeld beim Durchbedienen
 ---
 2x Maß Bier

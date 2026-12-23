@@ -1,0 +1,9 @@
+{
+  "drucker": "Epson TM-m30III",
+  "quelle": "https://github.com/receipt-print-hq/escpos-printer-db/blob/8e62eaea3fd939ac424fa8d1e62ec44c600d750b/data/profile/TM-m30III.yml",
+  "spalten": 48,
+  "punkte": 576,
+  "codepage0": "CP437",
+  "qrCode": true,
+  "teilschnitt": true
+}

@@ -1,0 +1,16 @@
+{
+  "drucker": "Star Micronics TSP600 Series",
+  "quelle": "https://github.com/receipt-print-hq/escpos-printer-db/blob/8e62eaea3fd939ac424fa8d1e62ec44c600d750b/data/profile/TSP600.yml",
+  "spalten": 42,
+  "punkte": 576,
+  "codepage0": "CP437",
+  "qrCode": false,
+  "teilschnitt": true,
+  "abweichungen": [
+    {
+      "feld": "qrCode",
+      "grund": "Die Datenbank erbt true vom Standardprofil. Die Befehlsliste je Modell (Kap. 7) verneint GS ( k für den TSP600.",
+      "link": "https://www.starasia.com/Download/Manual/escpos_cm_en.pdf"
+    }
+  ]
+}

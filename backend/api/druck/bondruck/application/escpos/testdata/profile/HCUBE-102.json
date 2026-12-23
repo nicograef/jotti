@@ -1,0 +1,36 @@
+{
+  "drucker": "Sam4s Hcube 102",
+  "quelle": "https://www.sam4s.com.ua/images/Instructions/drivers/printer-chekov/SAM4S-HCUBE-102S-User-Manual_Rev.1.0.pdf",
+  "spalten": 48,
+  "punkte": 576,
+  "codepage0": "CP437",
+  "qrCode": true,
+  "teilschnitt": true,
+  "abweichungen": [
+    {
+      "feld": "spalten",
+      "grund": "Handbuch der HCUBE-102S, Kap. 3.1: Number of Columns 48/64.",
+      "link": "https://www.sam4s.com.ua/images/Instructions/drivers/printer-chekov/SAM4S-HCUBE-102S-User-Manual_Rev.1.0.pdf"
+    },
+    {
+      "feld": "punkte",
+      "grund": "Kap. 3.1: Print Width 72mm bei 203 dpi, also 576.",
+      "link": "https://www.sam4s.com.ua/images/Instructions/drivers/printer-chekov/SAM4S-HCUBE-102S-User-Manual_Rev.1.0.pdf"
+    },
+    {
+      "feld": "codepage0",
+      "grund": "Kap. 3.1: PC437 steht an erster Stelle der Code pages; die Nummer nennt das Handbuch nicht.",
+      "link": "https://www.sam4s.com.ua/images/Instructions/drivers/printer-chekov/SAM4S-HCUBE-102S-User-Manual_Rev.1.0.pdf"
+    },
+    {
+      "feld": "qrCode",
+      "grund": "Kap. 3.1: 2D QR Code, PDF417.",
+      "link": "https://www.sam4s.com.ua/images/Instructions/drivers/printer-chekov/SAM4S-HCUBE-102S-User-Manual_Rev.1.0.pdf"
+    },
+    {
+      "feld": "teilschnitt",
+      "grund": "Kap. 3.1: Auto cutter Partial Cut.",
+      "link": "https://www.sam4s.com.ua/images/Instructions/drivers/printer-chekov/SAM4S-HCUBE-102S-User-Manual_Rev.1.0.pdf"
+    }
+  ]
+}

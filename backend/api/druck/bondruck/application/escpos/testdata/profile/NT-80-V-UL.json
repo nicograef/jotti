@@ -1,0 +1,16 @@
+{
+  "drucker": "Netum 80-V-UL",
+  "quelle": "https://github.com/receipt-print-hq/escpos-printer-db/blob/8e62eaea3fd939ac424fa8d1e62ec44c600d750b/data/profile/NT-80-V-UL.yml",
+  "spalten": 48,
+  "punkte": 576,
+  "codepage0": "CP437",
+  "qrCode": true,
+  "teilschnitt": true,
+  "abweichungen": [
+    {
+      "feld": "spalten",
+      "grund": "Die Datenbank nennt 12, die Breite eines Zeichens in Punkten: 576 / 12 = 48.",
+      "link": "https://github.com/receipt-print-hq/escpos-printer-db/blob/8e62eaea3fd939ac424fa8d1e62ec44c600d750b/data/profile/NT-80-V-UL.yml"
+    }
+  ]
+}

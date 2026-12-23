@@ -15,16 +15,24 @@ import (
 	"golang.org/x/text/encoding/charmap"
 )
 
-const (
-	spalten     = 48
-	druckbreite = 576 // Punkte
-	ruhezone    = 4   // Module je Seite
-)
+const ruhezone = 4 // Module je Seite
+
+// Geraet is what a printer offers.
+type Geraet struct {
+	Spalten     int              // characters of font A per line
+	Punkte      int              // print width
+	Codepage0   *charmap.Charmap // selected by ESC t 0
+	QRCode      bool             // GS ( k
+	Teilschnitt bool             // GS V B
+}
+
+// Schmal80mm is the narrowest 80 mm printer jotti supports.
+var Schmal80mm = Geraet{Spalten: 42, Punkte: 512, Codepage0: charmap.CodePage437, QRCode: true, Teilschnitt: true}
 
 // Bon is the printed result.
 //
 // Each Raster line starts with three marker columns: "F" (bold) or blank, "H" (double height) or
-// blank, blank. Up to 48 print columns follow; a double-width character takes two, itself and a
+// blank, blank. Up to 42 print columns follow; a double-width character takes two, itself and a
 // blank. Trailing blanks are cut, so an empty line has no characters. "[QR-Code …]" and
 // "[Schnitt]" stand for the QR symbol and the cut.
 type Bon struct {
@@ -37,6 +45,7 @@ type stil struct {
 }
 
 type drucker struct {
+	geraet  Geraet
 	raster  strings.Builder
 	qrCodes []*image.Gray
 
@@ -49,10 +58,15 @@ type drucker struct {
 	qrDaten             []byte
 }
 
-// Lies runs the payload command by command and fails on the first one it does not know, on a line
-// wider than the paper and on a QR code that does not fit.
+// Lies prints on Schmal80mm.
 func Lies(payload []byte) (Bon, error) {
-	var d drucker
+	return LiesAuf(Schmal80mm, payload)
+}
+
+// LiesAuf runs the payload command by command and fails on the first one the printer does not know,
+// on a line wider than the paper and on a QR code that does not fit.
+func LiesAuf(geraet Geraet, payload []byte) (Bon, error) {
+	d := drucker{geraet: geraet}
 	for pos := 0; pos < len(payload); {
 		n, err := d.schritt(payload[pos:])
 		if err != nil {
@@ -107,19 +121,27 @@ var befehle = []struct {
 	{"\x1D(k\x04\x001A2\x00", func(d *drucker) error { d.qrModell2 = true; return nil }},
 	{"\x1D(k\x03\x001E1", func(d *drucker) error { d.qrStufeM = true; return nil }},
 	{"\x1D(k\x03\x001Q0", (*drucker).druckeQRCode},
-	{"\x1DVB\x00", func(d *drucker) error { d.raster.WriteString("   [Schnitt]\n"); return nil }},
+	{"\x1DVB\x00", (*drucker).schneide},
+}
+
+func (d *drucker) schneide() error {
+	if !d.geraet.Teilschnitt {
+		return errors.New("der Drucker kennt GS V B nicht")
+	}
+	d.raster.WriteString("   [Schnitt]\n")
+	return nil
 }
 
 func (d *drucker) zeichen(b byte) error {
 	if !d.pc437 {
 		return fmt.Errorf("text 0x%02X vor der Wahl der Codepage", b)
 	}
-	d.zeile = append(d.zeile, charmap.CodePage437.DecodeByte(b))
+	d.zeile = append(d.zeile, d.geraet.Codepage0.DecodeByte(b))
 	if d.breit {
 		d.zeile = append(d.zeile, ' ')
 	}
-	if len(d.zeile) > spalten {
-		return fmt.Errorf("zeile breiter als %d Spalten: %q", spalten, string(d.zeile))
+	if len(d.zeile) > d.geraet.Spalten {
+		return fmt.Errorf("zeile breiter als %d Spalten: %q", d.geraet.Spalten, string(d.zeile))
 	}
 	return nil
 }
@@ -127,7 +149,7 @@ func (d *drucker) zeichen(b byte) error {
 func (d *drucker) zeilenvorschub() {
 	text := string(d.zeile)
 	if d.zentriert {
-		text = strings.Repeat(" ", (spalten-len(d.zeile))/2) + text
+		text = strings.Repeat(" ", (d.geraet.Spalten-len(d.zeile))/2) + text
 	}
 	marke := []byte("   ")
 	if d.fett {
@@ -167,6 +189,9 @@ func (d *drucker) qrBefehl(rest []byte) (int, error) {
 }
 
 func (d *drucker) druckeQRCode() error {
+	if !d.geraet.QRCode {
+		return errors.New("der Drucker kennt GS ( k nicht")
+	}
 	if !d.qrModell2 || !d.qrStufeM || d.qrModulgroesse == 0 || len(d.qrDaten) == 0 {
 		return errors.New("QR-Code ohne Modell, Modulgröße, Fehlerkorrektur oder Daten")
 	}
@@ -176,23 +201,23 @@ func (d *drucker) druckeQRCode() error {
 	}
 	module := code.GetMatrix().GetWidth()
 	kante := (module + 2*ruhezone) * d.qrModulgroesse
-	if kante > druckbreite {
-		return fmt.Errorf("QR-Code %d Punkte breit, das Papier fasst %d", kante, druckbreite)
+	if kante > d.geraet.Punkte {
+		return fmt.Errorf("QR-Code %d Punkte breit, das Papier fasst %d", kante, d.geraet.Punkte)
 	}
 	links := 0
 	if d.zentriert {
-		links = (druckbreite - kante) / 2
+		links = (d.geraet.Punkte - kante) / 2
 	}
-	d.qrCodes = append(d.qrCodes, zeichneQRCode(code.GetMatrix(), d.qrModulgroesse, links))
+	d.qrCodes = append(d.qrCodes, zeichneQRCode(code.GetMatrix(), d.qrModulgroesse, links, d.geraet.Punkte))
 
 	d.zeile = []rune(fmt.Sprintf("[QR-Code %dx%d Module, %d Punkte je Modul]", module, module, d.qrModulgroesse))
 	d.zeilenvorschub()
 	return nil
 }
 
-func zeichneQRCode(matrix *encoder.ByteMatrix, modulgroesse, links int) *image.Gray {
+func zeichneQRCode(matrix *encoder.ByteMatrix, modulgroesse, links, breite int) *image.Gray {
 	module := matrix.GetWidth()
-	bild := image.NewGray(image.Rect(0, 0, druckbreite, (module+2*ruhezone)*modulgroesse))
+	bild := image.NewGray(image.Rect(0, 0, breite, (module+2*ruhezone)*modulgroesse))
 	draw.Draw(bild, bild.Bounds(), image.White, image.Point{}, draw.Src)
 	for y := range module {
 		for x := range module {

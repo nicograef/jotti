@@ -95,30 +95,30 @@ func TestQRVersionForLengthM_WieEncoder(t *testing.T) {
 	}
 }
 
-func TestQRModuleSizeByte_500BytePayload_UsesSize6(t *testing.T) {
-	// V17 (504 Bytes): Matrix 85 Module + 8 Ruhezone = 93 Module.
-	// 93 * 6 = 558 Dots <= 576 Dots -> Modulgröße 6.
-	if got := qrModuleSizeByte(500); got != 6 {
-		t.Errorf("qrModuleSizeByte(500) = %d, want 6 (93 Module * 6 = 558 <= 576 Dots)", got)
+func TestQRModuleSizeByte_Grenzen(t *testing.T) {
+	cases := []struct {
+		payloadLen int
+		want       byte
+	}{
+		{412, 6}, // V15 with quiet zone: 510 dots
+		{413, 5}, // V16 at size 6 would need 534 dots
+		{600, 5}, // V19 with quiet zone: 505 dots
+	}
+	for _, tc := range cases {
+		if got := qrModuleSizeByte(tc.payloadLen); got != tc.want {
+			t.Errorf("qrModuleSizeByte(%d) = %d, want %d", tc.payloadLen, got, tc.want)
+		}
 	}
 }
 
-func TestQRModuleSizeByte_505BytePayload_UsesSize5(t *testing.T) {
-	// V18 (560 Bytes): Matrix 89 Module + 8 Ruhezone = 97 Module.
-	// 97 * 6 = 582 Dots > 576 -> Modulgröße 5: 97 * 5 = 485 <= 576 Dots.
-	if got := qrModuleSizeByte(505); got != 5 {
-		t.Errorf("qrModuleSizeByte(505) = %d, want 5 (97 Module * 6 = 582 > 576; * 5 = 485 <= 576)", got)
-	}
-}
-
-func TestQRModuleSizeByte_AllLengthsUpTo600_FitWithin576Dots(t *testing.T) {
+func TestQRModuleSizeByte_AllLengthsUpTo600_FitWithin512Dots(t *testing.T) {
 	for payloadLen := 1; payloadLen <= 600; payloadLen++ {
 		v := qrVersionForLengthM(payloadLen)
 		size := qrModuleSizeByte(payloadLen)
 		totalModules := 4*v + 17 + 8
 		dotsWide := totalModules * int(size)
-		if dotsWide > 576 {
-			t.Errorf("payload %d Byte: Version %d, Modulgroesse %d -> %d Dots > 576",
+		if dotsWide > 512 {
+			t.Errorf("payload %d Byte: Version %d, Modulgroesse %d -> %d Dots > 512",
 				payloadLen, v, size, dotsWide)
 		}
 	}
