@@ -8,6 +8,12 @@ on:
     - cron: '0 4 * * 1' # Weekly, Monday 04:00 UTC
   workflow_dispatch:
   workflow_call:
+    # The values come from the environment fiskaly-test. Undeclared, they arrive empty in a called run.
+    secrets:
+      FISKALY_TEST_API_KEY:
+        required: false
+      FISKALY_TEST_API_SECRET:
+        required: false
 
 permissions:
   contents: read
