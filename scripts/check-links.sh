@@ -39,7 +39,7 @@ mentions="$(git grep -InoE "$LINK_RE" -- . \
 
 violations=0
 while IFS=: read -r file lineno raw; do
-  link="${raw#@}" # CLAUDE.md's `@AGENTS.md` import syntax
+  link="${raw#[@!]}" # CLAUDE.md's `@AGENTS.md` import syntax, a .dockerignore exception
   case "$link" in
     //* | http:* | https:* | \$\{*) continue ;; # a URL or a runtime-built path, not a repo path
   esac
