@@ -71,11 +71,14 @@ function useBarzahlungEingaben() {
   const [erhaltenEuro, setErhaltenEuro] = useState('')
   const [zielbetragEuro, setZielbetragEuro] = useState('')
   const [andererAktiv, setAndererAktiv] = useState(false)
-  const zuruecksetzen = useCallback(() => {
-    setErhaltenEuro('')
+  const trinkgeldVerwerfen = useCallback(() => {
     setZielbetragEuro('')
     setAndererAktiv(false)
   }, [])
+  const zuruecksetzen = useCallback(() => {
+    setErhaltenEuro('')
+    trinkgeldVerwerfen()
+  }, [trinkgeldVerwerfen])
   return {
     erhaltenEuro,
     setErhaltenEuro,
@@ -83,6 +86,7 @@ function useBarzahlungEingaben() {
     setZielbetragEuro,
     andererAktiv,
     setAndererAktiv,
+    trinkgeldVerwerfen,
     zuruecksetzen,
   }
 }
@@ -318,13 +322,23 @@ export function KassierAbschluss(props: KassierAbschlussProps) {
   // In der dauerhaften Spalte überlebt der Eingabe-State sonst einen
   // Auswahl-Reset; eine neue Zusammenstellung startet mit leeren Eingaben.
   const warLeerRef = useRef(noPositionenSelected)
-  const { zuruecksetzen } = eingaben
+  const { trinkgeldVerwerfen, zuruecksetzen } = eingaben
   useEffect(() => {
     if (warLeerRef.current && !noPositionenSelected) {
       zuruecksetzen()
     }
     warLeerRef.current = noPositionenSelected
   }, [noPositionenSelected, zuruecksetzen])
+
+  // Der Zielbetrag gilt für die Summe, zu der er gewählt wurde: Nach einem Pfandabzug
+  // stiege sonst still das Trinkgeld statt des Rückgelds.
+  const letzteSummeRef = useRef(zuZahlenCents)
+  useEffect(() => {
+    if (letzteSummeRef.current !== zuZahlenCents) {
+      trinkgeldVerwerfen()
+    }
+    letzteSummeRef.current = zuZahlenCents
+  }, [zuZahlenCents, trinkgeldVerwerfen])
 
   const { gesperrt, nurPfand, nichtsZuTun } = kassierSperre({
     leer: noPositionenSelected,

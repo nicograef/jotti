@@ -252,6 +252,43 @@ describe('ZahlungAbschluss (Spalte)', () => {
     ).toBeInTheDocument()
   })
 
+  it('gibt nach einem Pfandabzug mehr Rückgeld statt mehr Trinkgeld', async () => {
+    const user = userEvent.setup()
+    renderWithBackend(
+      <ZahlungAbschlussHarness
+        variant="spalte"
+        hinweis={null}
+        pfandProdukte={[pfandProdukt]}
+        tisch={tisch}
+        positionenToPay={[{ ...position, menge: 2 }]}
+        totalCents={700}
+        restNachZahlungCents={200}
+        zahlungKassiert={vi.fn<() => void>()}
+        pfandAusgezahlt={vi.fn<() => void>()}
+      />,
+      backend(),
+    )
+
+    await user.click(screen.getByRole('button', { name: /^10/ }))
+    await user.click(screen.getByRole('button', { name: 'Trinkgeld' }))
+    await user.click(screen.getByRole('button', { name: /^8,00/ }))
+    expect(screen.getByText('Rückgeld').nextElementSibling).toHaveTextContent(
+      '2,00',
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Pfand zurücknehmen' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Variante hinzufügen' }),
+    )
+    expect(screen.getByText('Rückgeld').nextElementSibling).toHaveTextContent(
+      '5,00',
+    )
+    expect(screen.getByRole('button', { name: /genau/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+
   // Zahlung und Rückgabe können gebucht sein. Der Knopf wiederholt genau sie, auch
   // wenn die bezahlten Positionen schon fehlen; Pfand allein zahlte es doppelt aus.
   it('wiederholt Zahlung samt Pfand, wenn die bezahlten Positionen schon fehlen', async () => {
