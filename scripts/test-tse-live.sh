@@ -18,7 +18,7 @@
 #   3. Disables the TSS with the PIN the browser received.
 #
 # Environment:
-#   JOTTI_TSE_LIVE_ABLAGE   directory that receives export.zip, export.tar and qr.txt of the suite
+#   JOTTI_TSE_LIVE_ABLAGE   directory that receives export.zip, export.tar, qr.txt and gegenprobe.zip of the suite
 #   TSE_TSS_FILE            holds the suite's TSS ID until the TSS is disabled, so a caller can finish after a kill
 #   JOTTI_TSE_GEHEIMNISSE   the same for the wizard: tssId, puk and adminPin, one KEY=VALUE per line
 #   E2E_STACK_PORT, E2E_STACK_PROJECT   stack of the wizard, default 8094 and jotti-e2e-live

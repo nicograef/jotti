@@ -320,6 +320,9 @@ Den Nachweis gegen eine echte TSE liefert der Live-Lauf (`make test-tse-live`, W
 - Der Export hat keinen Befund.
 - Jede Signatur ist gültig, im Export wie im QR-Text. Der QR-Text enthält die `processData` und deckt deshalb auch den Tagesabschluss ab.
 - Export und TAR-Export der TSE enthalten dieselben Vorgänge mit gleicher Transaktionsnummer, gleichem Signaturzähler und gleicher Signatur.
+- Gegenprobe: fiskaly baut aus den Events derselben Kassensitzung einen eigenen DSFinV-K-Export (DSFINVK DE). Bonköpfe, Umsatzsteuer, Zahlarten, Positionen und die Summen je Geschäftsvorfall und Zahlart stimmen mit dem Export von jotti überein.
+
+Die Gegenprobe findet Fehler in Format, Feldern, Schlüsseln und Summen. Einen falsch zugeordneten Geschäftsvorfall oder Steuersatz findet sie nicht, weil beide Wege die Zuordnung von jotti bekommen.
 
 ### 6.2 Dateiformat und Grundregeln
 

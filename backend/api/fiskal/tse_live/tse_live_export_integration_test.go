@@ -62,6 +62,7 @@ func pruefeLiveExport(t *testing.T, u *liveTestUmgebung, credentials tse.Credent
 
 	t.Run("Signaturen", func(t *testing.T) { pruefeSignaturen(t, u, archiv) })
 	t.Run("TAR", func(t *testing.T) { vergleicheMitTAR(t, u, credentials, archiv) })
+	t.Run("Gegenprobe", func(t *testing.T) { gegenprobe(t, u, credentials, ksNr, archiv) })
 }
 
 func erstelleExport(t *testing.T, u *liveTestUmgebung, ksNr int) []byte {
