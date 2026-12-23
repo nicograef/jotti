@@ -45,14 +45,16 @@ difference="$(diff -rq "$module" "$copy" || true)"
 [[ "$difference" == "Only in $module: $LEFT_OUT" ]] \
   || fatal "$copy differs from $CADDY $version in more than $LEFT_OUT; remove it and build again:"$'\n'"$difference"
 
-sed -E "s|^([[:space:]]+)\./(.*)$|\1\"$PROJECT_ROOT/\2\"|" "$PROJECT_ROOT/go.work" >"$build/go.work"
+# The workspace takes the highest version any member asks for, so it holds only what jotti.exe links.
+sed -E "/^[[:space:]]+\.\/resolver$/d; s|^([[:space:]]+)\./(.*)$|\1\"$PROJECT_ROOT/\2\"|" "$PROJECT_ROOT/go.work" >"$build/go.work"
 printf '\nreplace %s => %s\n' "$CADDY" "\"$copy\"" >>"$build/go.work"
 if [[ -f "$PROJECT_ROOT/go.work.sum" ]]; then
   cp "$PROJECT_ROOT/go.work.sum" "$build/go.work.sum"
 fi
 
+# -w drops 18 MB of debug information; the symbol table stays for the check below.
 info "Building $OUTPUT ($VERSION) with Caddy $version without $LEFT_OUT ..."
-GOWORK="$build/go.work" GOOS=windows GOARCH=amd64 go build -ldflags "-X main.version=$VERSION" -o "$OUTPUT" .
+GOWORK="$build/go.work" GOOS=windows GOARCH=amd64 go build -ldflags "-w -X main.version=$VERSION" -o "$OUTPUT" .
 
 # The first check proves that the second one can see symbols at all.
 symbols="$(go tool nm "$OUTPUT")"
