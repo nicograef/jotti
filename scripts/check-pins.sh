@@ -10,7 +10,8 @@
 # Dockerfile, and literal references to those image names in scripts/*.sh and
 # windows/**/*.go. The golang image and every go directive (go.mod, go.work)
 # share one Go minor, POSTGRES_WINDOWS_VERSION in scripts/einzeldatei-assets.sh
-# equals the postgres image tag, and frontend, website and e2e name one
+# equals the postgres image tag, the single file's go.mod names the containers'
+# versions of Caddy, its plugins and golang-migrate, and frontend, website and e2e name one
 # packageManager.
 # jotti's own images (ghcr.io/nicograef/jotti-*) are exempt: their tag follows the
 # release on purpose. The tag is compared up to the first "-", so
@@ -251,6 +252,36 @@ check_postgres_windows() {
 }
 
 check_postgres_windows
+
+# The single file links Caddy, its plugins and golang-migrate as libraries; the containers run the same versions.
+# check_library LABEL MODULE WANT WHERE — compares MODULE in the single file's go.mod with WANT.
+check_library() {
+  local label="$1" module="$2" want="$3" where="$4" gomod="windows/einzeldatei/go.mod" have
+  have="$(awk -v module="$module" '$1 == module { print $2; exit }' "$gomod")"
+  if [[ -z "$want" ]]; then
+    error "$where: no $label version."
+  elif [[ -z "$have" ]]; then
+    error "$gomod: no $module."
+  elif [[ "$have" != "$want" ]]; then
+    error "$gomod: $label $have, $where pins $want."
+  else
+    info "$label: $want in $where and in $gomod."
+    return
+  fi
+  violations=$((violations + 1))
+}
+
+PROXY_DOCKERFILE="reverse-proxy/Dockerfile"
+# xcaddy_plugin MODULE prints the version the proxy image builds MODULE with.
+xcaddy_plugin() {
+  sed -n "s|^ *--with ${1}@\([^ ]*\).*|\1|p" "$PROXY_DOCKERFILE"
+}
+caddy_version="$(sed -n 's/^FROM caddy:\([0-9.]*\)-builder .*/v\1/p' "$PROXY_DOCKERFILE")"
+check_library "Caddy" github.com/caddyserver/caddy/v2 "$caddy_version" "$PROXY_DOCKERFILE"
+check_library "acmedns" github.com/caddy-dns/acmedns "$(xcaddy_plugin github.com/caddy-dns/acmedns)" "$PROXY_DOCKERFILE"
+check_library "caddy-ratelimit" github.com/mholt/caddy-ratelimit "$(xcaddy_plugin github.com/mholt/caddy-ratelimit)" "$PROXY_DOCKERFILE"
+check_library "golang-migrate" github.com/golang-migrate/migrate/v4 \
+  "$(sed -n 's/^ARG MIGRATE_VERSION=//p' database/migrate/Dockerfile)" database/migrate/Dockerfile
 
 # jq fails on a missing file or field, so a renamed package turns the gate red.
 pnpm_pins="$(jq -r '.packageManager // error("no packageManager field")' \
