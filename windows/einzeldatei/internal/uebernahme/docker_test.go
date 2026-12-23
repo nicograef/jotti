@@ -41,6 +41,8 @@ func TestEntscheide(t *testing.T) {
 		{"Docker aus, last-version", Unbekannt, "last-version", DockerStarten},
 		{"Docker aus, nur Fremdes", Unbekannt, "install.json", Nachfragen},
 		{"Docker aus, keine Spuren", Unbekannt, "", Nachfragen},
+		{"Docker aus, eigene Zugangsdaten nach abgebrochener Einrichtung", Unbekannt, "zugang/zugangsdaten.env", Nachfragen},
+		{"Rest von Docker, .env", (&Docker{installiert: true}).Erkenne(t.Context()), ".env", Nachfragen},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()

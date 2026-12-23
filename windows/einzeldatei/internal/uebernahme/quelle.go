@@ -157,7 +157,7 @@ func (d *Docker) liesVolume(ctx context.Context, image, volume, skript string, o
 	switch d.sucheVolume(ctx, volume) {
 	case Fehlt: // docker run legte es sonst an
 		return nil
-	case Unbekannt:
+	case Unbekannt, Unfragbar:
 		return fmt.Errorf("docker antwortet nicht auf die Frage nach %s", volume)
 	case Vorhanden:
 	}

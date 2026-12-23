@@ -25,7 +25,8 @@ type Befund int
 const (
 	Fehlt Befund = iota
 	Vorhanden
-	Unbekannt // Docker Desktop ist installiert, antwortet aber nicht
+	Unbekannt // Docker Desktop antwortet nicht
+	Unfragbar // Anzeichen von Docker Desktop, aber keine docker.exe, die laufen darf
 )
 
 // Entscheidung sagt, ob jotti.exe eine leere Datenbank anlegen darf.
@@ -35,7 +36,7 @@ const (
 	Anlegen Entscheidung = iota
 	Uebernehmen
 	DockerStarten // ohne Antwort von Docker ist offen, ob Buchungen im Volume liegen
-	Nachfragen    // dasselbe, aber nichts deutet auf jotti mit Docker hin
+	Nachfragen    // dasselbe, aber nichts deutet auf jotti mit Docker hin oder es gibt nichts zu starten
 )
 
 // Entscheide verbindet den Befund mit den Spuren im Datenverzeichnis.
@@ -45,7 +46,7 @@ func Entscheide(befund Befund, spuren bool) Entscheidung {
 		return Uebernehmen
 	case befund == Fehlt:
 		return Anlegen
-	case spuren:
+	case befund == Unbekannt && spuren:
 		return DockerStarten
 	default:
 		return Nachfragen
@@ -111,7 +112,7 @@ func (d *Docker) Erkenne(ctx context.Context) Befund {
 		return Fehlt
 	}
 	if d.exe == "" {
-		return Unbekannt
+		return Unfragbar
 	}
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()

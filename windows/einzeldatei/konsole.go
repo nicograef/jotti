@@ -245,9 +245,9 @@ func pruefeDocker(ctx context.Context, ein *eingabe, paths layout.Paths) (*ueber
 	docker.Schliesse()
 	switch uebernahme.Entscheide(befund, spuren) {
 	case uebernahme.Nachfragen:
-		fmt.Println("Docker Desktop ist auf diesem Rechner installiert, antwortet aber nicht.")
+		fmt.Println("Auf diesem Rechner gibt es Docker Desktop oder einen Rest davon, aber es antwortet nicht.")
 		fmt.Println("Lief jotti hier schon einmal, dann liegen eure Buchungen dort. In diesem Fall Enter druecken.")
-		fmt.Println("Lief jotti auf diesem Rechner noch nie, \"nie\" eingeben.")
+		fmt.Println("Lief jotti auf diesem Rechner noch nie oder ist Docker Desktop schon entfernt, \"nie\" eingeben.")
 		if antwort, _ := ein.Zeile(ctx); !strings.EqualFold(antwort, "nie") {
 			return nil, errDockerStarten
 		}
