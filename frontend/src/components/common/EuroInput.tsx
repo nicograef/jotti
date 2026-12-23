@@ -2,15 +2,13 @@ import { Input } from '@/components/ui/input'
 import { cn, formatCents, parseCents } from '@/lib/utils'
 
 /**
- * Keeps only digits and a single decimal separator. A typed `.` counts as
- * decimal separator: some keyboard layouts deliver a dot despite
- * `inputMode="decimal"`, and `4.5` must yield 4,50 €, not 45,00 €.
+ * Keeps digits, dots and one comma. Dots stay as typed: only `parseCents` sees enough of
+ * the amount to tell `4.5` from `1.290`.
  */
 const cleanInput = (input: string): string => {
-  const normalized = input.replace(/\./g, ',').replace(/[^0-9,]/g, '')
-  const [ganze = '', ...rest] = normalized.split(',')
+  const [ganze = '', ...rest] = input.replace(/[^0-9.,]/g, '').split(',')
   if (rest.length === 0) return ganze
-  return ganze + ',' + rest.join('').slice(0, 2)
+  return ganze + ',' + rest.join('').replaceAll('.', '').slice(0, 2)
 }
 
 const formatBlur = (raw: string): string => {

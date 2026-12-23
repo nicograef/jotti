@@ -125,12 +125,18 @@ export function formatRelativeTime(
   return `${datum}, ${uhrzeit}`
 }
 
+const TAUSENDERPUNKTE = /^-?\d{1,3}(?:\.\d{3})+(?:,\d{0,2})?$/
+
 /**
- * Euro string (comma or dot, at most two decimals) to cents without float arithmetic.
- * Invalid or over-precise input parses to 0 ("12,505" → 0, "1,2,3" → 0).
+ * Euro string to cents without float arithmetic. A dot before exactly three digits groups
+ * thousands ("1.290,00" → 129000), otherwise it is the decimal separator; invalid input parses to 0.
  */
 export function parseCents(euroInput: string): number {
-  const match = /^(-?)(\d*)(?:[,.](\d{0,2}))?$/.exec(euroInput.trim())
+  const eingabe = euroInput.trim()
+  const ohneGruppierung = TAUSENDERPUNKTE.test(eingabe)
+    ? eingabe.replaceAll('.', '')
+    : eingabe
+  const match = /^(-?)(\d*)(?:[,.](\d{0,2}))?$/.exec(ohneGruppierung)
   if (!match) return 0
   const [, sign, euros, decimals = ''] = match
   if (euros === '' && decimals === '') return 0

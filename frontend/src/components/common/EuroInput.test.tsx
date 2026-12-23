@@ -48,6 +48,17 @@ describe('EuroInput', () => {
     expect(input).toHaveValue('4,50')
   })
 
+  it('liest Punkte vor drei Ziffern als Tausenderpunkte (1.290,00 → 1290,00, nicht 1,29)', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    const input = screen.getByPlaceholderText('0,00')
+
+    await user.type(input, '1.290,00')
+    await user.tab()
+
+    expect(input).toHaveValue('1290,00')
+  })
+
   it('verwirft weitere Trennzeichen nach dem ersten', async () => {
     const user = userEvent.setup()
     render(<Harness />)
