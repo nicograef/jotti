@@ -16,7 +16,7 @@ description: 'Wann ihr einen Beleg ausgeben müsst und welchen Steuersatz eure P
   zu: 19 %, 7 %, 0 % / steuerbefreit oder „Kombi (70/30)". Die Kombi-Option ist für
   Pauschalangebote aus Speise und Getränk gedacht. jotti teilt den Preis dann in
   70 % ermäßigt und 30 % Regelsatz auf (siehe
-  [Steuerrecht Gastronomie](../steuerrecht.md)). Der Steuersatz erscheint auf dem
+  [Umsatzsteuer auf Speisen und Getränke ab 2026](../steuerrecht.md)). Der Steuersatz erscheint auf dem
   Beleg und im Datenexport. Welcher Satz für euch gilt, klärt euer Steuerberater.
 - **Pfand:** Pfand teilt den Steuersatz der Hauptleistung. Glaspfand zu Getränken
   trägt 19 %, Tellerpfand zu Speisen 7 %. Grund: Festglas und Pfandteller sind

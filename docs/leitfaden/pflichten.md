@@ -3,13 +3,12 @@ title: 'Kassenpflichten beim Vereinsfest: TSE, Beleg, Finanzamt'
 description: 'Die fünf Pflichten für eure Kasse beim Vereinsfest, kurz erklärt, mit Anleitung zu jeder einzelnen und einer Vorlage fürs Finanzamt.'
 ---
 
-Die Steuersätze stehen unter [Steuerrecht Gastronomie](../steuerrecht.md).
-
 Hier die fünf Pflichten in der Praxis:
 
 - [TSE einrichten](tse-einrichten.md)
 - [Kasse beim Finanzamt anmelden](finanzamt-anmelden.md)
-- [Belege und Steuersätze](belege-steuersaetze.md)
+- [Belege und Steuersätze](belege-steuersaetze.md), im Detail unter
+  [Umsatzsteuer auf Speisen und Getränke ab 2026](../steuerrecht.md)
 - [Daten 10 Jahre aufbewahren](datenaufbewahrung.md)
 - [Verfahrensdokumentation bereithalten](#verfahrensdokumentation-bereithalten)
 
