@@ -21,6 +21,58 @@ export async function erwarteKeinenHorizontalenUeberlauf(
     scrollWidth,
     `${screen}: scrollWidth ${String(scrollWidth)} darf innerWidth ${innerWidth.toString()} nicht überschreiten`,
   ).toBeLessThanOrEqual(innerWidth)
+
+  await erwarteKeinenAbgeschnittenenBehaelter(page, screen)
+}
+
+// Kein Behälter im Hauptbereich darf breiter werden als sein Platz: overflow-hidden
+// schneidet den Inhalt sonst ab, ohne dass die Seite selbst überläuft.
+async function erwarteKeinenAbgeschnittenenBehaelter(
+  page: Page,
+  screen: string,
+): Promise<void> {
+  const messung = await page.evaluate(() => {
+    const elemente = [...document.querySelectorAll<HTMLElement>('main, main *')]
+    // scrollWidth zählt auch unsichtbare Tippflächen (::after) mit. Der Range
+    // misst nur, was wirklich im Behälter steht.
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- evaluate() serialises this callback into the page, so it cannot reach module scope
+    const inhaltRagtHinaus = (el: HTMLElement) => {
+      const inhalt = document.createRange()
+      inhalt.selectNodeContents(el)
+      const innenkante =
+        el.getBoundingClientRect().left + el.clientLeft + el.clientWidth
+      return inhalt.getBoundingClientRect().right > innenkante
+    }
+    const zuBreit = elemente.filter((el) => {
+      // Inline-Elemente und SVG-Teile haben keine eigene Breite (clientWidth 0).
+      if (el.clientWidth === 0 || el.scrollWidth <= el.clientWidth) return false
+      if (!inhaltRagtHinaus(el)) return false
+      // Schmuck wie der Farbschein im Seitenkopf trägt keinen Inhalt.
+      if (el.ariaHidden === 'true' && el.textContent === '') return false
+      const { overflowX, textOverflow } = getComputedStyle(el)
+      return !(
+        overflowX === 'auto' ||
+        overflowX === 'scroll' ||
+        textOverflow === 'ellipsis' ||
+        el.classList.contains('sr-only')
+      )
+    })
+    return {
+      geprueft: elemente.length,
+      befunde: zuBreit.map(
+        (el) =>
+          `<${el.tagName.toLowerCase()} class="${el.getAttribute('class') ?? ''}"> ${el.scrollWidth.toString()} > ${el.clientWidth.toString()}: ${el.textContent.trim().slice(0, 60)}`,
+      ),
+    }
+  })
+  expect(
+    messung.geprueft,
+    `${screen}: Vorbedingung — die Seite muss einen Hauptbereich <main> tragen`,
+  ).toBeGreaterThan(0)
+  expect(
+    messung.befunde,
+    `${screen}: Behälter schneiden Inhalt ab\n${messung.befunde.join('\n')}`,
+  ).toEqual([])
 }
 
 // Prüft an der scrollenden Auswahl-Spalte (ab lg) zwei Symptome: kein
