@@ -109,14 +109,14 @@ Risiken:
 
 ### Acceptance criteria
 
-- [ ] Ohne Zählung öffnet sich keine Rückfrage, der Vergleich zeigt Striche: `pnpm --dir frontend exec vitest run src/admin/kasse/KassensitzungPage.test.tsx --reporter=verbose | grep '✓.*verlangt eine Zählung vor der Rückfrage'`
-- [ ] Gezählte 0,00 € lassen sich abschließen: `pnpm --dir frontend exec vitest run src/admin/kasse/KassensitzungPage.test.tsx --reporter=verbose | grep '✓.*schließt mit gezählten 0,00 € ab'`
-- [ ] Offene Tische sperren den Knopf und sind verlinkt: `pnpm --dir frontend exec vitest run src/admin/kasse/KassensitzungPage.test.tsx --reporter=verbose | grep '✓.*sperrt den Abschluss bei offenen Tischen und verlinkt jeden Tisch'`
-- [ ] Ein unterbrochener Abschluss lässt sich trotz offener Tische wiederholen: `pnpm --dir frontend exec vitest run src/admin/kasse/KassensitzungPage.test.tsx --reporter=verbose | grep '✓.*lässt einen unterbrochenen Abschluss trotz offener Tische wiederholen'`
-- [ ] Eine getippte Null bleibt stehen, Ungültiges leert das Feld: `pnpm --dir frontend exec vitest run src/components/common/EuroInput.test.tsx --reporter=verbose | grep '✓.*behält eine getippte Null'`
-- [ ] Eine Differenz ab 20,00 € rät zum Nachzählen, 19,99 € nicht: `pnpm --dir frontend exec vitest run src/admin/kasse/KassensitzungPage.test.tsx --reporter=verbose | grep '✓.*rät bei großer Differenz zum Nachzählen'`
-- [ ] Beträge sind gruppiert, auch negative: `pnpm --dir frontend exec vitest run src/lib/utils.test.ts --reporter=verbose | grep '✓.*gruppiert Tausender mit Punkt'`
-- [ ] Die Oberfläche hält den Weg ein: `grep -q 'toBeDisabled' e2e/tests/admin-kassenfuehrung.spec.ts && E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test admin-kassenfuehrung`
+- [x] Ohne Zählung öffnet sich keine Rückfrage, der Vergleich zeigt Striche: `pnpm --dir frontend exec vitest run src/admin/kasse/KassensitzungPage.test.tsx --reporter=verbose | grep '✓.*verlangt eine Zählung vor der Rückfrage'`
+- [x] Gezählte 0,00 € lassen sich abschließen: `pnpm --dir frontend exec vitest run src/admin/kasse/KassensitzungPage.test.tsx --reporter=verbose | grep '✓.*schließt mit gezählten 0,00 € ab'`
+- [x] Offene Tische sperren den Knopf und sind verlinkt: `pnpm --dir frontend exec vitest run src/admin/kasse/KassensitzungPage.test.tsx --reporter=verbose | grep '✓.*sperrt den Abschluss bei offenen Tischen und verlinkt jeden Tisch'`
+- [x] Ein unterbrochener Abschluss lässt sich trotz offener Tische wiederholen: `pnpm --dir frontend exec vitest run src/admin/kasse/KassensitzungPage.test.tsx --reporter=verbose | grep '✓.*lässt einen unterbrochenen Abschluss trotz offener Tische wiederholen'`
+- [x] Eine getippte Null bleibt stehen, Ungültiges leert das Feld: `pnpm --dir frontend exec vitest run src/components/common/EuroInput.test.tsx --reporter=verbose | grep '✓.*behält eine getippte Null'`
+- [x] Eine Differenz ab 20,00 € rät zum Nachzählen, 19,99 € nicht: `pnpm --dir frontend exec vitest run src/admin/kasse/KassensitzungPage.test.tsx --reporter=verbose | grep '✓.*rät bei großer Differenz zum Nachzählen'`
+- [x] Beträge sind gruppiert, auch negative: `pnpm --dir frontend exec vitest run src/lib/utils.test.ts --reporter=verbose | grep '✓.*gruppiert Tausender mit Punkt'`
+- [x] Die Oberfläche hält den Weg ein: `grep -q 'toBeDisabled' e2e/tests/admin-kassenfuehrung.spec.ts && E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test admin-kassenfuehrung`
 
 ## Phase 2: Nach einer Geldbewegung neu zählen
 
