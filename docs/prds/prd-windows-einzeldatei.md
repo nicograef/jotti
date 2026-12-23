@@ -184,7 +184,7 @@ Die Konsole holt sich die Administratorrechte beim Start per UAC-Abfrage, der Di
 - Die Datei ist 113 MB groß, die Schwelle liegt bei 120 MB. Die CI misst sie bei jedem Lauf des Bereichs.
 - Eine unsignierte Datei, die einen Dienst anlegt und die Firewall öffnet, fällt Virenscannern eher auf.
 - Smart App Control sperrt eine unsignierte Datei auf manchen Windows-11-Rechnern ganz.
-- Ob jotti eine Code-Signatur kauft, entscheidet der Owner vor v1.0.0.
+- v1.0.0 erscheint trotzdem ohne Code-Signatur; der Leitfaden erklärt beide Hinweise von Windows.
 
 ### Stufen
 
@@ -249,4 +249,4 @@ Entscheidungen des Owners:
 7. Die Übernahme einer Docker-Installation wird gebaut.
 8. Der Kassenrechner braucht ab v1.0.0 eine einzige Windows-Datei. v0.20.0 ist die letzte Version mit Docker-ZIP; danach entfallen das ZIP und `docker-compose.release.yml`.
 9. Reverse-Proxy-Konfiguration: Der LAN-Modus wird importierbar, der Upstream liegt auf Loopback.
-10. Code-Signatur der Einzeldatei: Kauf oder unsigniert mit SmartScreen-Hinweis entscheidet der Owner vor v1.0.0.
+10. v1.0.0 erscheint ohne Code-Signatur; eine spätere Version kann sie bekommen.

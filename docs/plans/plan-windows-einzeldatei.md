@@ -116,23 +116,17 @@ Entschieden:
 - `release.yml` testet die Images nach dem ZIP mit `docker-compose.local.yml` und `--no-build` nach Umtaggen.
   Keine Compose-Datei eines Vereins ändert sich dafür.
 
+- `jotti.exe` erscheint in v1.0.0 ohne Code-Signatur. Windows zeigt „Unbekannter Herausgeber"; auf manchen Windows-11-Rechnern sperrt Smart App Control die Datei ganz.
+  Der Leitfaden erklärt beides. Eine Signatur kann jede spätere Version bekommen.
 - Das eigenständige Relay erscheint als `jotti-relay.exe` neben `jotti.exe`, nur für Vereine mit eigenem Server.
 
 Offen, die Empfehlung gilt bis zu Nicos Einspruch:
 
-1. **Code-Signatur.** Ohne Signatur sperrt Smart App Control die Datei auf manchen Windows-11-Rechnern ganz, ohne Ausnahme je Programm.
-   Windows entscheidet selbst, wo es aktiv ist. Auf einem aktuellen Windows 11 lässt es sich aus- und wieder einschalten.
-   Mit Signatur bleibt der SmartScreen-Hinweis zunächst, nennt aber den Herausgeber.
-   - Empfehlung: „Certum Standard Code Signing in the Cloud", ab 209 € (mit Umsatzsteuer bis etwa 249 €) für ein Jahr.
-     Das Zertifikat ist öffentlich und zeigt Nicos vollen Namen und den Wohnort.
-   - Azure Artifact Signing nimmt in Deutschland keine Privatpersonen. SignPath verlangt eine OSI-Lizenz. EV bringt bei SmartScreen nichts mehr.
-   - Certum dokumentiert keine Anmeldung ohne Oberfläche. Vor dem Kauf fragen, ob sie erlaubt ist.
-     Sicherer Rückfall: Nico signiert jeden Release von Hand in der VM aus Phase 17.
-2. **Laufzeit-DLLs von Microsoft.** Weitergeben darf sie nur, wer Visual Studio lizenziert nutzt; die kostenlose Community-Ausgabe genügt.
+1. **Laufzeit-DLLs von Microsoft.** Weitergeben darf sie nur, wer Visual Studio lizenziert nutzt; die kostenlose Community-Ausgabe genügt.
    Empfehlung: Nico liest den Abschnitt „Distributable Code" einmal und stimmt zu. Updates der DLLs liefert dann jotti, nicht Windows Update.
-3. **Doppeldruck.** `GetOffeneDruckauftraege` sperrt nicht. Läuft nach dem Umstieg noch `jotti-relay.exe`, druckt jeder Bon doppelt.
+2. **Doppeldruck.** `GetOffeneDruckauftraege` sperrt nicht. Läuft nach dem Umstieg noch `jotti-relay.exe`, druckt jeder Bon doppelt.
    Die Konsole warnt; Leitfaden und Übernahme sagen es ausdrücklich.
-4. **Übernahme.** Windows-Runner fahren keine Linux-Container.
+3. **Übernahme.** Windows-Runner fahren keine Linux-Container.
    Den Weg über Docker Desktop prüft nur die VM aus Phase 17, einmal mit laufendem Stack und einmal nach `jotti-stop.cmd`.
 
 ## Phase 15: Postgres startet auf einem frischen Windows
@@ -495,22 +489,18 @@ Prüfung:
 
 **Depends on**: 11, 12
 
-**Files**: `.github/workflows/release.yml`, `Makefile`, `scripts/einzeldatei-signieren.ps1`, `scripts/einzeldatei-smoke.sh`, `windows/einzeldatei/rsrc_windows_amd64.syso`
+**Files**: `.github/workflows/release.yml`, `Makefile`, `scripts/einzeldatei-smoke.sh`, `windows/einzeldatei/rsrc_windows_amd64.syso`
 
 ### Context
 
 - `.github/workflows/release.yml` — baut heute Images und ZIP, kennt weder pnpm noch `jotti.exe`.
 - `Makefile — build-einzeldatei-windows`, `einzeldatei-syso`, `build-relay`.
-- Offene Frage 1 zur Signatur.
 
 ### What to build
 
 - Job `einzeldatei` (ubuntu) baut `jotti.exe` mit pnpm und Node, auch im Probelauf, und lädt sie als Artefakt hoch.
-- Job `einzeldatei-signieren` (windows-2025, Umgebung `release-signing` mit Freigabe durch Nico) läuft nur beim Tag und signiert die Datei mit `scripts/einzeldatei-signieren.ps1`.
-  Fehlen dort die Secrets, reicht er die Datei unsigniert weiter und schreibt das in die Job-Summary.
-  Im Probelauf entfällt der Job, sonst wartet jeder Probelauf auf die Freigabe.
 - Job `einzeldatei-pruefen` (windows-2025) lässt `messung`, `dienst` und `betrieb` gegen genau diese Datei laufen.
-  Er prüft, dass jede entpackte EXE und DLL eine gültige Signatur trägt, bei signiertem Bau auch `jotti.exe`.
+  Er listet entpackte EXE und DLL ohne gültige Signatur in der Job-Summary; Smart App Control kann auch sie sperren.
 - Erst danach hängt der Job `release` `jotti.exe`, `jotti-relay.exe` und je eine `.sha256` an.
   Bis Phase 14 läuft das nur im Probelauf: v0.20.0 erscheint mit dem ZIP allein.
 - Die Dateieigenschaften tragen Produktname, Version und Copyright.
@@ -619,6 +609,8 @@ Prüfung:
   - Wer nicht umziehen kann, bleibt bei v0.20.0; der Link führt auf diese Version.
 - Der Leitfaden kennt für Windows sonst nur `jotti.exe`:
   - Installation: laden, doppelklicken, SmartScreen und UAC bestätigen, „jotti einrichten" anklicken.
+    Ein Bild je Windows-Hinweis, mit dem Satz, warum dort „Unbekannter Herausgeber" steht. Die Prüfsumme steht daneben.
+  - Startet die Datei gar nicht: nachsehen, ob Smart App Control an ist, was das Ausschalten bedeutet und wie es wieder angeht.
   - Der Anmelde-Code steht auf der Status-Seite; einen verlorenen Admin-Zugang stellt das Menü wieder her.
   - Update: neue Datei doppelklicken. Weg zurück: Menü „Backup zurückspielen", auch auf einem neuen Rechner vom USB-Stick.
   - `datenaufbewahrung.md` beschreibt den Menüpunkt „Daten sichern" statt des Befehls aus der Kurzanleitung.
