@@ -95,8 +95,11 @@ Entschieden:
 Offen, die Empfehlung gilt bis zu Nicos Einspruch:
 
 1. **Server-Anbieter (Phase 11).** Empfehlung: Hetzner Cloud mit eigenem Projekt, abgerechnet nach Stunden. Ohne Token prüft Nico `scripts/ops-smoke.sh release` von Hand auf einem frischen Server.
-2. **Externer Prüfer (Phase 12).** Preis und Bedingungen von „Verify as a Service" (Gastro-MIS, Vertrieb LINA) sind nicht veröffentlicht. Empfehlung: anfragen und bei passendem Preis buchen.
-   Sonst einmal die kostenlose Erstvalidierung von Caseware; sie nennt nur die Zahl kritischer Fehler. Die ReadyStack-CLI (29 USD) prüft nur Struktur, die Phase 1 schon abdeckt. Ohne Schlüssel entfällt Phase 12, und kein Release wartet darauf.
+2. **Externer Prüfer (Phase 12).** Entschieden: Nico fragt bei LINA / Gastro-MIS nach Preis, Testschlüssel, aktueller API und DSFinV-K-Version.
+   AmadeusVerify ist der einzige gefundene Dienst, der einen fremden Export per API mit Schlüssel prüft.
+   fiskaly bietet das nicht: Seine DSFinV-K-API prüft nur dort eingereichte Abschlüsse, seine App fiskalcheck nur einzelne QR-Codes.
+   Passt der Preis nicht, bleiben einmalige Prüfungen im Browser: Caseware nennt kostenlos die Zahl kritischer Fehler, Fiskal-Check (Kassensysteme Nord-Ost) zusätzlich Details für 50 € netto.
+   Ohne Schlüssel entfällt Phase 12, und kein Release wartet darauf.
 3. **Release hängt an fremden Diensten.** Empfehlung: Fällt fiskaly TEST aus, wartet der Release. Steht Phase 12, gilt dasselbe für den Prüfdienst.
    Ein Schalter zum Überspringen ist nicht geplant.
 
