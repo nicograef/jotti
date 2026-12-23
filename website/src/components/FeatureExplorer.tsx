@@ -73,10 +73,10 @@ const features: [Feature, ...Feature[]] = [
     Icon: Calculator,
     accent: 'var(--sp-blue)',
     title: 'Kasse & Abschluss',
-    short: 'Sitzung bis Z-Bon',
+    short: 'Kassentag bis Z-Bon',
     detail:
-      'Kassensitzungen eröffnen und schließen, Anfangsbestand erfassen, Kassensturz mit Differenz und formaler Tagesabschluss (Z-Bon).',
-    points: ['Kassensitzung', 'Kassensturz', 'Tagesabschluss (Z-Bon)'],
+      'Kassentage eröffnen und abschließen, Anfangsbestand erfassen, Kassensturz mit Differenz und formaler Tagesabschluss (Z-Bon).',
+    points: ['Kassentag', 'Kassensturz', 'Tagesabschluss (Z-Bon)'],
   },
   {
     Icon: ChartColumn,
