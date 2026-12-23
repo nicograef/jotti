@@ -361,11 +361,11 @@ Die Suite endet mit drei Untertests auf der abgeschlossenen Kassensitzung:
 
 ### Acceptance criteria
 
-- [ ] Jede Bonart entspricht ihrem Raster: `cd backend && go test -count=1 -run '^TestBons_Textraster$' -v ./api/druck/bondruck/application/escpos/ | grep -- '--- PASS: TestBons_Textraster '`
-- [ ] Der gelesene QR-Code ist der gesendete Text: `cd backend && go test -count=1 -run '^TestKassenbeleg_QRCodeLesbar$' -v ./api/druck/bondruck/application/escpos/ | grep -- '--- PASS: TestKassenbeleg_QRCodeLesbar '`
-- [ ] Ein unbekannter Befehl fällt auf: `cd backend && go test -count=1 -run '^TestLies_UnbekannterBefehl$' -v ./api/druck/bondruck/application/escpos/escpostest/ | grep -- '--- PASS: TestLies_UnbekannterBefehl '`
-- [ ] Eine zu breite Zeile fällt auf: `cd backend && go test -count=1 -run '^TestLies_ZuBreiteZeile$' -v ./api/druck/bondruck/application/escpos/escpostest/ | grep -- '--- PASS: TestLies_ZuBreiteZeile '`
-- [ ] Die Abhängigkeit steckt nicht im Programm: `cd backend && grep -q makiuchi-d/gozxing go.mod && ! go list -deps . | grep gozxing`
+- [x] Jede Bonart entspricht ihrem Raster: `cd backend && go test -count=1 -run '^TestBons_Textraster$' -v ./api/druck/bondruck/application/escpos/ | grep -- '--- PASS: TestBons_Textraster '`
+- [x] Der gelesene QR-Code ist der gesendete Text: `cd backend && go test -count=1 -run '^TestKassenbeleg_QRCodeLesbar$' -v ./api/druck/bondruck/application/escpos/ | grep -- '--- PASS: TestKassenbeleg_QRCodeLesbar '`
+- [x] Ein unbekannter Befehl fällt auf: `cd backend && go test -count=1 -run '^TestLies_UnbekannterBefehl$' -v ./api/druck/bondruck/application/escpos/escpostest/ | grep -- '--- PASS: TestLies_UnbekannterBefehl '`
+- [x] Eine zu breite Zeile fällt auf: `cd backend && go test -count=1 -run '^TestLies_ZuBreiteZeile$' -v ./api/druck/bondruck/application/escpos/escpostest/ | grep -- '--- PASS: TestLies_ZuBreiteZeile '`
+- [x] Die Abhängigkeit steckt nicht im Programm: `cd backend && grep -q makiuchi-d/gozxing go.mod && ! go list -deps . | grep gozxing`
 
 ## Phase 9: Zwei Handys am selben Tisch
 
