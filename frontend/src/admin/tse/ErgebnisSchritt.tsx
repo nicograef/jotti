@@ -201,7 +201,7 @@ function GeheimnisVerwahrung({
   return (
     <>
       {/* Der Kasten ist zugleich das Blatt: Alles andere auf der Seite trägt print:hidden. */}
-      <div className="grid gap-3 rounded-md border p-4">
+      <div className="grid gap-3 rounded-md border p-4 print:border-black print:bg-white print:text-black">
         <p className="hidden text-lg font-bold print:block">
           {betreiber?.vereinsname}
         </p>
@@ -294,7 +294,9 @@ function AbschlussTest({ status }: { status: TSEVerbindungStatus }) {
 function Geheimnis({ label, wert }: { label: string; wert: string }) {
   return (
     <div className="grid gap-0.5">
-      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className="text-xs text-muted-foreground print:text-black">
+        {label}
+      </span>
       <span className="font-mono text-base font-semibold break-all select-all">
         {wert}
       </span>
