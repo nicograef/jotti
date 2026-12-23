@@ -121,9 +121,11 @@ func PruefeSignaturen(archiv []byte) (SignaturErgebnis, error) {
 		ergebnis.pruefeEindeutig(vorgaenge, zeile, bonID, nummern)
 		ergebnis.pruefeZeile(daten, zeile, bonID, bonTypen[bonID])
 	}
-	for bonID := range bonTypen {
-		if !mitZeile[bonID] {
+	// Every bon is signaturpflichtig: kasse.FiskalischeProjektion exempts only events that yield no bon.
+	for _, zeile := range bons.zeilen {
+		if bonID := bons.wert(zeile, "BON_ID"); !mitZeile[bonID] {
 			ergebnis.OhneSignatur++
+			ergebnis.melde("transactions_tse.csv", fmt.Sprintf("Bon %q: keine Zeile in transactions_tse.csv", bonID))
 		}
 	}
 	return ergebnis, nil
