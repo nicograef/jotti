@@ -120,6 +120,22 @@ for (const { lage, viewport } of HANDY_LAGEN) {
   })
 }
 
+async function tippeGehalten(page: Page, ziel: Locator): Promise<void> {
+  await ziel.scrollIntoViewIfNeeded()
+  const box = await ziel.boundingBox()
+  if (box === null) throw new Error('Ziel nicht im Bild')
+  // Gedrückt halten: Zöge der Knopf seine Fläche dabei zusammen, bliebe der Klick aus.
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        setTimeout(resolve, 150)
+      }),
+  )
+  await page.mouse.up()
+}
+
 test('Tipp auf den Namen legt ein Stück in den Korb, Minus nimmt eines heraus', async ({
   page,
   request,
@@ -132,26 +148,14 @@ test('Tipp auf den Namen legt ein Stück in den Korb, Minus nimmt eines heraus',
     'Normal',
     'Variante hinzufügen',
   )
-  const tippe = async (ziel: Locator) => {
-    await ziel.scrollIntoViewIfNeeded()
-    const box = await ziel.boundingBox()
-    if (box === null) throw new Error('Ziel nicht im Bild')
-    // Gedrückt halten: Zöge der Knopf seine Fläche dabei zusammen, bliebe der Klick aus.
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-    await page.mouse.down()
-    await zeile.evaluate(
-      () =>
-        new Promise((resolve) => {
-          setTimeout(resolve, 150)
-        }),
-    )
-    await page.mouse.up()
-  }
 
-  await tippe(zeile.getByText('Normal', { exact: true }))
+  await tippeGehalten(page, zeile.getByText('Normal', { exact: true }))
   await expect(zeile.getByText('1', { exact: true })).toBeVisible()
-  await tippe(zeile.getByText('3,50 €'))
+  await tippeGehalten(page, zeile.getByText('3,50 €'))
   await expect(zeile.getByText('2', { exact: true })).toBeVisible()
-  await tippe(zeile.getByRole('button', { name: 'Variante entfernen' }))
+  await tippeGehalten(
+    page,
+    zeile.getByRole('button', { name: 'Variante entfernen' }),
+  )
   await expect(zeile.getByText('1', { exact: true })).toBeVisible()
 })

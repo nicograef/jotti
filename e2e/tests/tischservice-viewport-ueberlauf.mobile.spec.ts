@@ -114,6 +114,7 @@ test.describe('Servicekraft-Screens bei 390px: kein Überlauf, fingergroße Bedi
     await erwarteKeinenHorizontalenUeberlauf(page, 'Direktverkauf-Historie')
     await erwarteTouchGroessen(page, 'Direktverkauf-Historie')
   })
+
   test('Menü und Blätter am Tisch halten Fingergröße', async ({
     page,
     request,
