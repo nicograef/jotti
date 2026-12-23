@@ -20,6 +20,8 @@ interface ProductListComponentProps {
   variantMengen: Record<number, number>
   onAdd: (variantId: number) => void
   onRemove: (variantId: number) => void
+  // Für eine Liste, deren Überschrift das einzige Produkt schon benennt.
+  ohneProduktnamen?: boolean
 }
 
 function belegteKategorien(products: Produkt[]): Kategorie[] {
@@ -81,12 +83,14 @@ export function ProductList(props: ProductListComponentProps) {
           </div>
         </div>
       )}
-      <div className="mt-4 space-y-5">
+      <div className={cn('space-y-5', !props.ohneProduktnamen && 'mt-4')}>
         {sichtbareProdukte.map((product) => (
           <div key={product.id}>
-            <h2 className="mb-1 text-[13px] font-semibold text-muted-foreground">
-              {product.name}
-            </h2>
+            {!props.ohneProduktnamen && (
+              <h2 className="mb-1 text-[13px] font-semibold text-muted-foreground">
+                {product.name}
+              </h2>
+            )}
             <div>
               {product.varianten.map((variant) => (
                 <VariantRow
