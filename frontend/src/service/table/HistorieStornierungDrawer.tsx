@@ -32,6 +32,7 @@ export function HistorieStornierungDrawer({
       stornieren={(positionen, kommentar) =>
         mitVersuchsSchluessel(
           ['tisch-storno', tisch.id, positionen],
+          quelle.stornierbarePositionen,
           (stornoId) =>
             tischBackend.stornierungErteilen({
               stornoId,

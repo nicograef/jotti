@@ -110,6 +110,7 @@ export function HistorieUmbuchungDrawer({
       const positionRefs = toPositionRefs(selectedPositionen)
       await mitVersuchsSchluessel(
         ['umbuchung', tisch.id, zielTischId, positionRefs],
+        positionen,
         (umbuchungId) =>
           tischBackend.bestellungUmbuchen({
             umbuchungId,

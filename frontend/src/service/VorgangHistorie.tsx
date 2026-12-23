@@ -168,6 +168,7 @@ export function VorgangHistorie({
           stornieren={(positionen, kommentar) =>
             mitVersuchsSchluessel(
               ['vorgang-storno', stornoVorgang.id, positionen],
+              stornoVorgang.offenePositionen,
               (schluessel) =>
                 stornieren(stornoVorgang.id, schluessel, positionen, kommentar),
             )
