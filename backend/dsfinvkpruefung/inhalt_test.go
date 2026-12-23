@@ -166,7 +166,7 @@ const (
 )
 
 func gutesInhaltArchiv() []datei {
-	return []datei{
+	return mitAmtlichenTabellen([]datei{
 		{name: "index.xml", inhalt: gutesInhaltIndexXML},
 		{name: "gdpdu-01-09-2004.dtd", inhalt: "<!-- DTD -->"},
 		{name: "transactions.csv", inhalt: gutTransactionsCSV},
@@ -176,7 +176,7 @@ func gutesInhaltArchiv() []datei {
 		{name: "transactions_vat.csv", inhalt: gutTransactionsVatCSV},
 		{name: "tse.csv", inhalt: gutTseCSV},
 		{name: "allocation_groups.csv", inhalt: gutAllocationGroupsCSV},
-	}
+	})
 }
 
 // --- Good fixture: no findings ---

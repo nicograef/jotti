@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/xml"
 	"fmt"
+	"slices"
 )
 
 const (
@@ -12,6 +13,7 @@ const (
 	regelIndexVersion   = "index-version"
 	regelIndexMedia     = "index-media"
 	regelIndexTabelle   = "index-tabelle"
+	regelIndexAmtlich   = "index-amtliche-tabelle"
 	regelIndexSpalte    = "index-spalte"
 	regelIndexFormat    = "index-format"
 	regelIndexKopfzeile = "index-kopfzeile-range"
@@ -23,6 +25,14 @@ const (
 	dtdTextEncapsulator = "\""
 	doctypeMarker       = dtdDatei
 )
+
+// amtlicheTabellen are the files the official index.xml of DSFinV-K 2.4 declares, in its order.
+var amtlicheTabellen = []string{
+	"cashpointclosing.csv", "location.csv", "cashregister.csv", "slaves.csv", "pa.csv", "tse.csv", "vat.csv",
+	"businesscases.csv", "payment.csv", "cash_per_currency.csv",
+	"transactions.csv", "datapayment.csv", "lines.csv", "itemamounts.csv", "subitems.csv", "transactions_tse.csv",
+	"transactions_vat.csv", "lines_vat.csv", "allocation_groups.csv", "references.csv",
+}
 
 type indexSpalte struct {
 	Name      string
@@ -133,6 +143,15 @@ func pruefeIndexXML(inhalt []byte) ([]indexTabelle, []Befund) {
 			if tab.URL != "" {
 				tabellen = append(tabellen, tab)
 			}
+		}
+	}
+	for _, name := range amtlicheTabellen {
+		if !slices.ContainsFunc(tabellen, func(t indexTabelle) bool { return t.URL == name }) {
+			befunde = append(befunde, Befund{
+				Datei:   indexDatei,
+				Regel:   regelIndexAmtlich,
+				Meldung: fmt.Sprintf("amtliche Tabelle %q ist nicht deklariert", name),
+			})
 		}
 	}
 	return tabellen, befunde

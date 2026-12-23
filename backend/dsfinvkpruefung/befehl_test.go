@@ -16,8 +16,8 @@ func TestBefehl(t *testing.T) {
 		"TSE_ID;TSE_SERIAL;TSE_SIG_ALGO;TSE_PUBLIC_KEY;TSE_ZERTIFIKAT_I\r\n1;TSE-SN-1;ecdsa-plain-SHA256;PUBKEY==;\r\n"),
 		"transactions.csv", strings.Replace(gutTransactionsCSV, "verkauf-1;Beleg;;0;4;maria;", "verkauf-1;Beleg;;0;4;;", 1)))
 	const (
-		tseBefund      = "[tse-stammdaten-unvollstaendig] tse.csv: TSE \"1\": Pflichtfeld TSE_ZERTIFIKAT_I ist leer\n"
-		bedienerBefund = "[bediener-feld-leer] transactions.csv: Bon \"verkauf-1\": BEDIENER_NAME ist leer (der eingefrorene Bedienername ist verpflichtend)\n"
+		tseBefund      = "[tse-stammdaten-unvollstaendig] \"tse.csv\": TSE \"1\": Pflichtfeld TSE_ZERTIFIKAT_I ist leer\n"
+		bedienerBefund = "[bediener-feld-leer] \"transactions.csv\": Bon \"verkauf-1\": BEDIENER_NAME ist leer (der eingefrorene Bedienername ist verpflichtend)\n"
 	)
 
 	pfad := filepath.Join(t.TempDir(), "export.zip")
@@ -67,7 +67,7 @@ func TestBefehl_Signaturen(t *testing.T) {
 			gefaelscht[i].inhalt = strings.Replace(gefaelscht[i].inhalt, "4,05", "4,06", 1)
 		}
 	}
-	const befund = "[tse-signatur] transactions_tse.csv: Bon \"bon-1\": falsche Signatur für diese Daten (Kurve brainpoolP384r1)\n"
+	const befund = "[tse-signatur] \"transactions_tse.csv\": Bon \"bon-1\": falsche Signatur für diese Daten (Kurve brainpoolP384r1)\n"
 	tests := []struct {
 		name    string
 		args    []string
@@ -75,8 +75,8 @@ func TestBefehl_Signaturen(t *testing.T) {
 		ende    int
 		ausgabe string
 	}{
-		{"gültig", []string{"-signaturen", "-"}, amtlichesArchiv(), 0, "Signaturen: 1 gültig, 0 ungültig, 1 nicht prüfbar\nBefunde: 0\n"},
-		{"ungültig", []string{"-signaturen", "-"}, gefaelscht, 1, befund + "Signaturen: 0 gültig, 1 ungültig, 1 nicht prüfbar\nBefunde: 1\n"},
+		{"gültig", []string{"-signaturen", "-"}, amtlichesArchiv(), 0, "Signaturen: 1 gültig, 1 nicht prüfbar, 1 ohne Signatur\nBefunde: 0\n"},
+		{"ungültig", []string{"-signaturen", "-"}, gefaelscht, 1, befund + "Signaturen: 0 gültig, 1 nicht prüfbar, 1 ohne Signatur\nBefunde: 1\n"},
 		{"ungültig ohne Schalter", []string{"-"}, gefaelscht, 0, "Befunde: 0\n"},
 	}
 	for _, tt := range tests {

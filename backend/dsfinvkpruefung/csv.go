@@ -8,15 +8,16 @@ import (
 )
 
 const (
-	regelIndexDatei     = "index-datei-fehlt"
-	regelCsvUndeklar    = "csv-nicht-deklariert"
-	regelCsvLeer        = "csv-leer"
-	regelCsvCRLF        = "csv-crlf"
-	regelCsvKopfzeile   = "csv-kopfzeile"
-	regelCsvSpaltenzahl = "csv-spaltenzahl"
-	regelCsvDezimal     = "csv-dezimal"
-	regelCsvFeldlaenge  = "csv-feldlaenge"
-	crlf                = "\r\n"
+	regelIndexDatei       = "index-datei-fehlt"
+	regelCsvUndeklar      = "csv-nicht-deklariert"
+	regelCsvLeer          = "csv-leer"
+	regelCsvCRLF          = "csv-crlf"
+	regelCsvKopfzeile     = "csv-kopfzeile"
+	regelCsvSpaltenzahl   = "csv-spaltenzahl"
+	regelCsvDezimal       = "csv-dezimal"
+	regelCsvFeldlaenge    = "csv-feldlaenge"
+	regelCsvTextbegrenzer = "csv-textbegrenzer"
+	crlf                  = "\r\n"
 )
 
 // pruefeTabellenGegenIndex matches index.xml declarations and archive CSVs in both directions.
@@ -77,6 +78,12 @@ func pruefeCSV(name string, inhalt []byte, tab indexTabelle) []Befund {
 		add(regelCsvCRLF, "Zeilenenden sind nicht durchgängig CRLF (\\r\\n)")
 	}
 
+	// An unclosed quote would swallow every following line as field content.
+	if strings.Count(text, dtdTextEncapsulator)%2 != 0 {
+		add(regelCsvTextbegrenzer, "ein Anführungszeichen ist nicht geschlossen")
+		return befunde
+	}
+
 	zeilen := zerlegeCRLF(text)
 	if len(zeilen) == 0 {
 		add(regelCsvKopfzeile, "keine Kopfzeile vorhanden")
@@ -87,7 +94,7 @@ func pruefeCSV(name string, inhalt []byte, tab indexTabelle) []Befund {
 	erwartet := spaltenNamen(tab)
 	if !slices.Equal(header, erwartet) {
 		add(regelCsvKopfzeile, fmt.Sprintf(
-			"Kopfzeile weicht von der index.xml-Deklaration ab\n  erwartet: %s\n  gefunden: %s",
+			"Kopfzeile weicht von der index.xml-Deklaration ab\n  erwartet: %s\n  gefunden: %q",
 			strings.Join(erwartet, ";"), strings.Join(header, ";")))
 		// Without a matching header, per-column checks are meaningless.
 		return befunde
@@ -120,10 +127,15 @@ func spaltenNamen(tab indexTabelle) []string {
 	return namen
 }
 
+// verletztCRLF reports a bare LF as line end; inside quotes it is field content.
 func verletztCRLF(text string) bool {
+	inQuotes := false
 	for i := 0; i < len(text); i++ {
-		if text[i] == '\n' {
-			if i == 0 || text[i-1] != '\r' {
+		switch text[i] {
+		case '"':
+			inQuotes = !inQuotes
+		case '\n':
+			if !inQuotes && (i == 0 || text[i-1] != '\r') {
 				return true
 			}
 		}
@@ -131,11 +143,23 @@ func verletztCRLF(text string) bool {
 	return false
 }
 
-// zerlegeCRLF drops the empty tail after the final CRLF, since every CSV line ends in CRLF.
+// zerlegeCRLF splits at each CRLF outside quotes and drops the empty tail after the final one.
 func zerlegeCRLF(text string) []string {
-	zeilen := strings.Split(text, crlf)
-	if n := len(zeilen); n > 0 && zeilen[n-1] == "" {
-		zeilen = zeilen[:n-1]
+	var zeilen []string
+	inQuotes := false
+	anfang := 0
+	for i := 0; i < len(text); i++ {
+		switch {
+		case text[i] == '"':
+			inQuotes = !inQuotes
+		case !inQuotes && strings.HasPrefix(text[i:], crlf):
+			zeilen = append(zeilen, text[anfang:i])
+			anfang = i + len(crlf)
+			i++
+		}
+	}
+	if anfang < len(text) {
+		zeilen = append(zeilen, text[anfang:])
 	}
 	return zeilen
 }

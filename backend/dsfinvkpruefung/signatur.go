@@ -25,10 +25,11 @@ const (
 )
 
 // SignaturErgebnis is the result over one archive. NichtPruefbar counts signatures whose
-// processData the export does not hold; they never count as valid.
+// processData the export does not hold, OhneSignatur the Vorgänge that carry none; neither counts as valid.
 type SignaturErgebnis struct {
 	Gueltig       int
 	NichtPruefbar int
+	OhneSignatur  int
 	Befunde       []Befund
 }
 
@@ -81,31 +82,83 @@ func PruefeSignaturen(archiv []byte) (SignaturErgebnis, error) {
 	if err != nil {
 		return SignaturErgebnis{}, fmt.Errorf("zip nicht lesbar: %w", err)
 	}
-	dateien := dateiInhalte(zr)
+	dateien, err := dateiInhalte(zr)
+	if err != nil {
+		return SignaturErgebnis{}, err
+	}
 	tabellen, _ := pruefeIndexXML(dateien[indexDatei])
 	daten := ladeTabellendaten(dateien, tabellen)
 
 	var ergebnis SignaturErgebnis
+	for _, name := range []string{"transactions.csv", "transactions_tse.csv"} {
+		if _, ok := daten[name]; !ok {
+			ergebnis.melde(name, "Tabelle fehlt oder ist nicht lesbar, die Signaturen sind nicht prüfbar")
+		}
+	}
+	if len(ergebnis.Befunde) > 0 {
+		return ergebnis, nil
+	}
+
+	bons := daten["transactions.csv"]
+	bonTypen := map[string]string{}
+	for _, zeile := range bons.zeilen {
+		bonTypen[bons.wert(zeile, "BON_ID")] = bons.wert(zeile, "BON_TYP")
+	}
+
 	vorgaenge := daten["transactions_tse.csv"]
+	mitZeile := map[string]bool{}
+	nummern := map[string]string{}
 	for _, zeile := range vorgaenge.zeilen {
+		bonID := vorgaenge.wert(zeile, "BON_ID")
+		mitZeile[bonID] = true
 		if vorgaenge.wert(zeile, "TSE_TA_SIG") == "" {
-			continue // unsigned: TSE_TA_FEHLER names the reason
-		}
-		if vorgaenge.wert(zeile, "TSE_TA_VORGANGSART") == processTypSonstiger {
-			ergebnis.NichtPruefbar++
+			ergebnis.OhneSignatur++
+			if vorgaenge.wert(zeile, "TSE_TA_FEHLER") == "" {
+				ergebnis.melde("transactions_tse.csv", fmt.Sprintf("Bon %q: weder Signatur noch TSE_TA_FEHLER", bonID))
+			}
 			continue
 		}
-		if err := pruefeSignaturzeile(daten, zeile); err != nil {
-			ergebnis.Befunde = append(ergebnis.Befunde, Befund{
-				Datei:   "transactions_tse.csv",
-				Regel:   regelSignatur,
-				Meldung: fmt.Sprintf("Bon %q: %v", vorgaenge.wert(zeile, "BON_ID"), err),
-			})
-			continue
+		ergebnis.pruefeEindeutig(vorgaenge, zeile, bonID, nummern)
+		ergebnis.pruefeZeile(daten, zeile, bonID, bonTypen[bonID])
+	}
+	for bonID := range bonTypen {
+		if !mitZeile[bonID] {
+			ergebnis.OhneSignatur++
 		}
-		ergebnis.Gueltig++
 	}
 	return ergebnis, nil
+}
+
+func (e *SignaturErgebnis) melde(datei, meldung string) {
+	e.Befunde = append(e.Befunde, Befund{Datei: datei, Regel: regelSignatur, Meldung: meldung})
+}
+
+// pruefeEindeutig reports a transaction number or signature counter a TSE has already used;
+// nummern maps each one seen to its BON_ID.
+func (e *SignaturErgebnis) pruefeEindeutig(vorgaenge tabellendaten, zeile []string, bonID string, nummern map[string]string) {
+	for _, spalte := range []string{"TSE_TANR", "TSE_TA_SIGZ"} {
+		nummer := fmt.Sprintf("TSE %q: %s %q", vorgaenge.wert(zeile, "TSE_ID"), spalte, vorgaenge.wert(zeile, spalte))
+		if anderer, doppelt := nummern[nummer]; doppelt {
+			e.melde("transactions_tse.csv", fmt.Sprintf("%s steht an Bon %q und %q", nummer, anderer, bonID))
+		}
+		nummern[nummer] = bonID
+	}
+}
+
+func (e *SignaturErgebnis) pruefeZeile(daten map[string]tabellendaten, zeile []string, bonID, bonTyp string) {
+	if daten["transactions_tse.csv"].wert(zeile, "TSE_TA_VORGANGSART") == processTypSonstiger {
+		if bonTyp != bonTypSonstige {
+			e.melde("transactions_tse.csv", fmt.Sprintf("Bon %q: %s an einem Bon mit BON_TYP %q, erlaubt ist nur %q", bonID, processTypSonstiger, bonTyp, bonTypSonstige))
+			return
+		}
+		e.NichtPruefbar++
+		return
+	}
+	if err := pruefeSignaturzeile(daten, zeile); err != nil {
+		e.melde("transactions_tse.csv", fmt.Sprintf("Bon %q: %v", bonID, err))
+		return
+	}
+	e.Gueltig++
 }
 
 func pruefeSignaturzeile(daten map[string]tabellendaten, zeile []string) error {

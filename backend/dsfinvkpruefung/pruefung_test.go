@@ -76,12 +76,34 @@ func baueZip(t *testing.T, dateien []datei) []byte {
 // gutesArchiv is a minimal conforming archive: two tables (one with a numeric column), their CSVs and the DTD.
 // Broken fixtures mutate single entries of it.
 func gutesArchiv() []datei {
-	return []datei{
+	return mitAmtlichenTabellen([]datei{
 		{name: "index.xml", inhalt: gutesIndexXML},
 		{name: "gdpdu-01-09-2004.dtd", inhalt: "<!-- DTD -->"},
 		{name: "cashregister.csv", inhalt: "Z_KASSE_ID;KASSE_BRAND\r\nKASSE-1;jotti\r\n"},
 		{name: "payment.csv", inhalt: "ZAHLART_TYP;Z_ZAHLART_BETRAG\r\nBar;12,50\r\n"},
+	})
+}
+
+// mitAmtlichenTabellen adds each official table index.xml lacks, with one column and no rows.
+func mitAmtlichenTabellen(dateien []datei) []datei {
+	for i := range dateien {
+		if dateien[i].name != "index.xml" {
+			continue
+		}
+		var fehlend strings.Builder
+		for _, name := range amtlicheTabellen {
+			if strings.Contains(dateien[i].inhalt, "<URL>"+name+"</URL>") {
+				continue
+			}
+			fehlend.WriteString("<Table><URL>" + name + "</URL><UTF8 /><DecimalSymbol>,</DecimalSymbol><Range><From>2</From></Range><VariableLength>" +
+				"<ColumnDelimiter>;</ColumnDelimiter><RecordDelimiter>&#xD;&#xA;</RecordDelimiter><TextEncapsulator>\"</TextEncapsulator>" +
+				"<VariableColumn><Name>Z_NR</Name><AlphaNumeric /></VariableColumn></VariableLength></Table>")
+			dateien = append(dateien, datei{name: name, inhalt: "Z_NR\r\n"})
+		}
+		dateien[i].inhalt = strings.Replace(dateien[i].inhalt, "</Media>", fehlend.String()+"</Media>", 1)
+		return dateien
 	}
+	return dateien
 }
 
 func ersetze(dateien []datei, name, inhalt string) []datei {
@@ -145,6 +167,52 @@ func TestPruefen_GutesArchivBefundfrei(t *testing.T) {
 func TestPruefen_KeinZip(t *testing.T) {
 	if _, err := PruefenBytes([]byte("kein zip")); err == nil {
 		t.Error("erwartet Fehler für Nicht-ZIP-Eingabe")
+	}
+}
+
+func TestPruefen_EintragMitFalscherPruefsumme(t *testing.T) {
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	w, err := zw.CreateRaw(&zip.FileHeader{Name: "index.xml", CRC32: 1, CompressedSize64: 3, UncompressedSize64: 3})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.Write([]byte("abc")); err != nil {
+		t.Fatal(err)
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := PruefenBytes(buf.Bytes()); err == nil {
+		t.Error("erwartet einen Fehler für einen unlesbaren Eintrag")
+	}
+}
+
+func TestPruefen_ZuVielInhalt(t *testing.T) {
+	// 101 MB of zeros pack into about 100 kB.
+	archiv := baueZip(t, []datei{{name: "a.csv", inhalt: strings.Repeat("\x00", 101<<20)}})
+	if _, err := PruefenBytes(archiv); err == nil {
+		t.Error("erwartet einen Fehler oberhalb der Grenze")
+	}
+}
+
+func TestPruefen_AmtlicheTabelleFehlt(t *testing.T) {
+	d := entferne(gutesArchiv(), "transactions_tse.csv")
+	for i := range d {
+		d[i].inhalt = strings.Replace(d[i].inhalt, "<URL>transactions_tse.csv</URL>", "<URL>eigene.csv</URL>", 1)
+	}
+	befunde := muessePruefen(t, baueZip(t, append(d, datei{name: "eigene.csv", inhalt: "Z_NR\r\n"})))
+	erwartet := []Befund{{Datei: "index.xml", Regel: "index-amtliche-tabelle", Meldung: `amtliche Tabelle "transactions_tse.csv" ist nicht deklariert`}}
+	if !slices.Equal(befunde, erwartet) {
+		t.Errorf("Befunde = %+v, erwartet %+v", befunde, erwartet)
+	}
+}
+
+func TestPruefen_CSVAnfuehrungszeichenOffen(t *testing.T) {
+	befunde := muessePruefen(t, baueZip(t, ersetze(gutesArchiv(), "cashregister.csv",
+		"Z_KASSE_ID;KASSE_BRAND\r\nKASSE-1;\"jotti\r\nKASSE-2;jotti\r\n")))
+	if !hatBefund(befunde, "csv-textbegrenzer") {
+		t.Errorf("erwartet Befund csv-textbegrenzer, erhielt:\n%s", befundText(befunde))
 	}
 }
 

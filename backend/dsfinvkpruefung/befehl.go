@@ -61,8 +61,8 @@ func Befehl(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		_, _ = fmt.Fprintln(stdout, b)
 	}
 	if *mitSignaturen {
-		_, _ = fmt.Fprintf(stdout, "Signaturen: %d gültig, %d ungültig, %d nicht prüfbar\n",
-			signaturen.Gueltig, len(signaturen.Befunde), signaturen.NichtPruefbar)
+		_, _ = fmt.Fprintf(stdout, "Signaturen: %d gültig, %d nicht prüfbar, %d ohne Signatur\n",
+			signaturen.Gueltig, signaturen.NichtPruefbar, signaturen.OhneSignatur)
 	}
 	_, _ = fmt.Fprintf(stdout, "Befunde: %d\n", anzahl)
 	if anzahl > 0 {
@@ -73,7 +73,12 @@ func Befehl(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 
 func leseArchiv(pfad string, stdin io.Reader) ([]byte, error) {
 	if pfad == "-" {
-		return io.ReadAll(stdin)
+		return leseHoechstens(stdin, maxInhalt)
 	}
-	return os.ReadFile(pfad) //nolint:gosec // the operator names the file to check
+	datei, err := os.Open(pfad) //nolint:gosec // the operator names the file to check
+	if err != nil {
+		return nil, err
+	}
+	defer datei.Close() //nolint:errcheck // read-only
+	return leseHoechstens(datei, maxInhalt)
 }

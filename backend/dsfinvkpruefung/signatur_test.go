@@ -94,6 +94,8 @@ func amtlichesArchiv() []datei {
 	index.WriteString(`<?xml version="1.0" encoding="utf-8"?><!DOCTYPE DataSet SYSTEM "gdpdu-01-09-2004.dtd"><DataSet><Version>1.0</Version><Media>`)
 	dateien := []datei{{name: "gdpdu-01-09-2004.dtd", inhalt: "<!-- DTD -->"}}
 	for _, tabelle := range []datei{
+		{"transactions.csv", "BON_ID;BON_TYP;BON_NAME;BON_STORNO;BEDIENER_ID;BEDIENER_NAME;UMS_BRUTTO\r\n" +
+			"bon-1;Beleg;;0;1;anna;7,05\r\nabschluss-1;AVSonstige;Tagesabschluss;0;1;anna;0,00\r\nbon-2;Beleg;;0;1;anna;0,00\r\n"},
 		{"cashregister.csv", "Z_KASSE_ID;KASSE_SERIENNR\r\nK1;AMA-2642\r\n"},
 		{"tse.csv", "TSE_ID;TSE_SERIAL;TSE_SIG_ALGO;TSE_ZEITFORMAT;TSE_PUBLIC_KEY;TSE_ZERTIFIKAT_I\r\n" +
 			"1;" + amtlicheSeriennummer + ";ecdsa-plain-SHA384;unixTime;" + amtlicherSchluessel + ";CERT\r\n"},
@@ -114,7 +116,7 @@ func amtlichesArchiv() []datei {
 		dateien = append(dateien, tabelle)
 	}
 	index.WriteString(`</Media></DataSet>`)
-	return append(dateien, datei{name: "index.xml", inhalt: index.String()})
+	return mitAmtlichenTabellen(append(dateien, datei{name: "index.xml", inhalt: index.String()}))
 }
 
 func TestPruefeSignaturen(t *testing.T) {
@@ -127,7 +129,7 @@ func TestPruefeSignaturen(t *testing.T) {
 		}
 		return dateien
 	}
-	falscheSignatur := `[tse-signatur] transactions_tse.csv: Bon "bon-1": falsche Signatur für diese Daten (Kurve brainpoolP384r1)`
+	falscheSignatur := `[tse-signatur] "transactions_tse.csv": Bon "bon-1": falsche Signatur für diese Daten (Kurve brainpoolP384r1)`
 	tests := []struct {
 		name    string
 		dateien []datei
@@ -139,7 +141,15 @@ func TestPruefeSignaturen(t *testing.T) {
 		{"geänderte Zahlung", ersetzeIn("datapayment.csv", "7,05", "7,06"), 0, falscheSignatur},
 		{"andere Kasse", ersetzeIn("cashregister.csv", "AMA-2642", "AMA-2643"), 0, falscheSignatur},
 		{"falsche TSE-Seriennummer", ersetzeIn("tse.csv", amtlicheSeriennummer, "00"), 0,
-			`[tse-signatur] transactions_tse.csv: Bon "bon-1": TSE_SERIAL "00" ist nicht der Hash des öffentlichen Schlüssels (` + amtlicheSeriennummer + `)`},
+			`[tse-signatur] "transactions_tse.csv": Bon "bon-1": TSE_SERIAL "00" ist nicht der Hash des öffentlichen Schlüssels (` + amtlicheSeriennummer + `)`},
+		{"Signatur und Fehlertext geleert", ersetzeIn("transactions_tse.csv", amtlicheSignatur+";\r\n", ";\r\n"), 0,
+			`[tse-signatur] "transactions_tse.csv": Bon "bon-1": weder Signatur noch TSE_TA_FEHLER`},
+		{"Verkauf als SonstigerVorgang", ersetzeIn("transactions_tse.csv", "Kassenbeleg-V1", "SonstigerVorgang"), 0,
+			`[tse-signatur] "transactions_tse.csv": Bon "bon-1": SonstigerVorgang an einem Bon mit BON_TYP "Beleg", erlaubt ist nur "AVSonstige"`},
+		{"doppelte Transaktionsnummer", ersetzeIn("transactions_tse.csv", "abschluss-1;1;14;", "abschluss-1;1;13;"), 1,
+			`[tse-signatur] "transactions_tse.csv": TSE "1": TSE_TANR "13" steht an Bon "bon-1" und "abschluss-1"`},
+		{"doppelter Signaturzähler", ersetzeIn("transactions_tse.csv", ";44133;", ";44131;"), 1,
+			`[tse-signatur] "transactions_tse.csv": TSE "1": TSE_TA_SIGZ "44131" steht an Bon "bon-1" und "abschluss-1"`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -154,6 +164,20 @@ func TestPruefeSignaturen(t *testing.T) {
 				t.Errorf("Befunde = %q, erwartet %q", got, tt.befund)
 			}
 		})
+	}
+}
+
+func TestPruefeSignaturen_TabelleFehlt(t *testing.T) {
+	d := entferne(amtlichesArchiv(), "transactions_tse.csv")
+	for i := range d {
+		d[i].inhalt = strings.Replace(d[i].inhalt, "<URL>transactions_tse.csv</URL>", "<URL>eigene.csv</URL>", 1)
+	}
+	ergebnis, err := PruefeSignaturen(baueZip(t, d))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := befundText(ergebnis.Befunde); !strings.Contains(got, `"transactions_tse.csv": Tabelle fehlt`) {
+		t.Errorf("Befunde = %q, erwartet die fehlende Tabelle", got)
 	}
 }
 

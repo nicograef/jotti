@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"github.com/nicograef/jotti/backend/domain/event"
+	"github.com/nicograef/jotti/backend/domain/kasse"
+	"github.com/nicograef/jotti/backend/dsfinvkpruefung"
 )
 
 func TestBuildArchiveContents(t *testing.T) {
@@ -59,6 +61,26 @@ func TestBuildArchiveContents(t *testing.T) {
 		if !bytes.Equal(buf.Bytes(), amtlicheIndexXML) {
 			t.Error("index.xml im Archiv weicht von der amtlichen Vorlage ab")
 		}
+	}
+}
+
+// TestBuildArchiveZeilenumbruchIstBefundfrei guards the round trip of a multi-line comment into
+// BON_NOTIZ: the line breaks stand inside quotes, so the independent checker accepts them.
+func TestBuildArchiveZeilenumbruchIstBefundfrei(t *testing.T) {
+	zahlung := pfandEvent(t, 1, kasse.EventTypeZahlungKassiertV1, kasse.TischSessionSubject(3, 42), 1, 7, "anna", 0, kasse.ZahlungKassiertV1Data{
+		ZahlungID: zahlungBonID, GesamtZahlungCents: 400, Kommentar: "zwei\nZeilen\r\nund \"drei\"",
+		Positionen: []kasse.PositionEventData{pfandPosition("p1", 2)},
+	})
+	archiv, err := BuildArchive(testSnapshot(), []event.Event{zahlung}, nil)
+	if err != nil {
+		t.Fatalf("BuildArchive() error = %v", err)
+	}
+	befunde, err := dsfinvkpruefung.PruefenBytes(archiv)
+	if err != nil {
+		t.Fatalf("PruefenBytes() error = %v", err)
+	}
+	if len(befunde) != 0 {
+		t.Errorf("Befunde = %v, want none", befunde)
 	}
 }
 

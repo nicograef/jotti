@@ -22,7 +22,7 @@ func (b Befund) String() string {
 	if b.Datei == "" {
 		return fmt.Sprintf("[%s] %s", b.Regel, b.Meldung)
 	}
-	return fmt.Sprintf("[%s] %s: %s", b.Regel, b.Datei, b.Meldung)
+	return fmt.Sprintf("[%s] %q: %s", b.Regel, b.Datei, b.Meldung)
 }
 
 // Pruefen returns no findings for a conforming archive; an error means the ZIP itself is unreadable.
@@ -40,7 +40,10 @@ func PruefenBytes(archiv []byte) ([]Befund, error) {
 }
 
 func pruefeArchiv(zr *zip.Reader) ([]Befund, error) {
-	dateien := dateiInhalte(zr)
+	dateien, err := dateiInhalte(zr)
+	if err != nil {
+		return nil, err
+	}
 
 	var befunde []Befund
 	befunde = append(befunde, pruefeDateinamen(dateien)...)
@@ -56,27 +59,47 @@ func pruefeArchiv(zr *zip.Reader) ([]Befund, error) {
 	return befunde, nil
 }
 
-// dateiInhalte maps an unreadable file to nil content so the later rules report it.
-func dateiInhalte(zr *zip.Reader) map[string][]byte {
+// maxInhalt caps the uncompressed size of an archive. A Kassensitzung stays far below it; a crafted ZIP
+// of 1 MB can unpack to gigabytes.
+const maxInhalt = 100 << 20
+
+// dateiInhalte reads every entry; an unreadable one or too much content makes the archive unreadable.
+func dateiInhalte(zr *zip.Reader) (map[string][]byte, error) {
 	out := make(map[string][]byte, len(zr.File))
+	rest := int64(maxInhalt)
 	for _, f := range zr.File {
 		if f.FileInfo().IsDir() {
 			continue
 		}
-		rc, err := f.Open()
+		data, err := leseEintrag(f, rest)
 		if err != nil {
-			out[f.Name] = nil
-			continue
+			return nil, fmt.Errorf("eintrag %q nicht lesbar: %w", f.Name, err)
 		}
-		data, err := io.ReadAll(rc)
-		_ = rc.Close()
-		if err != nil {
-			out[f.Name] = nil
-			continue
-		}
+		rest -= int64(len(data))
 		out[f.Name] = data
 	}
-	return out
+	return out, nil
+}
+
+func leseEintrag(f *zip.File, rest int64) ([]byte, error) {
+	rc, err := f.Open()
+	if err != nil {
+		return nil, err
+	}
+	defer rc.Close() //nolint:errcheck // read-only; ReadAll already reports a broken checksum
+	return leseHoechstens(rc, rest)
+}
+
+// leseHoechstens reads r to its end and fails when it holds more than grenze bytes.
+func leseHoechstens(r io.Reader, grenze int64) ([]byte, error) {
+	data, err := io.ReadAll(io.LimitReader(r, grenze+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(data)) > grenze {
+		return nil, fmt.Errorf("mehr als %d MB Inhalt", maxInhalt>>20)
+	}
+	return data, nil
 }
 
 // sortierteNamen sorts the file names so findings come in a stable order.
