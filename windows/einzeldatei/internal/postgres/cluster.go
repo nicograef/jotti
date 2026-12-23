@@ -10,14 +10,19 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
+	"strings"
+	"time"
 )
 
 // Cluster ist ein Datenverzeichnis samt Binaries; Postgres lauscht nur auf 127.0.0.1:Port.
 type Cluster struct {
 	Bin  string // Ordner mit initdb, pg_ctl und postgres
 	Data string // Datenverzeichnis (pgdata)
-	Logs string // Ordner für postgres.log und pg_ctl.log
+	Logs string // Ordner für postgres.log, postgres-<Wochentag>.log und pg_ctl.log
+	Temp string // privater Ordner, in dem initdb kurz das Passwort liest
 	Port int
+	// PrepareDir legt einen Ordner mit den Rechten von pgdata an.
+	PrepareDir func(dir string) error
 }
 
 // Initialized meldet, ob Data schon einen Cluster trägt.
@@ -26,9 +31,43 @@ func (c Cluster) Initialized() bool {
 	return err == nil
 }
 
-// Init legt den Cluster mit ICU-Sortierung en-US und SCRAM-Anmeldung an.
+// Init legt den Cluster mit ICU-Sortierung en-US und SCRAM-Anmeldung an. initdb arbeitet in einem
+// Ordner daneben, der erst fertig Data heißt: Ein Stromausfall hinterlässt so keinen halben Cluster.
 func (c Cluster) Init(ctx context.Context, user, password string) error {
-	pwfile, err := os.CreateTemp("", "jotti-pw-*")
+	// Nur ein leerer Ordner weicht; Dateien ohne PG_VERSION sind ein Fall für Menschen.
+	if err := os.Remove(c.Data); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("%s ist nicht leer, enthaelt aber keine Datenbank: %w", c.Data, err)
+	}
+	neu := c.Data + "-neu"
+	if err := os.RemoveAll(neu); err != nil {
+		return err
+	}
+	if err := c.PrepareDir(neu); err != nil {
+		return err
+	}
+	if err := c.initdb(ctx, neu, user, password); err != nil {
+		return err
+	}
+	return umbenennen(ctx, neu, c.Data)
+}
+
+// umbenennen wartet bis zu zehn Sekunden auf Virenscanner, die frische Dateien noch offen halten.
+func umbenennen(ctx context.Context, von, nach string) error {
+	for versuch := 1; ; versuch++ {
+		err := os.Rename(von, nach)
+		if err == nil || versuch == 20 {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(500 * time.Millisecond):
+		}
+	}
+}
+
+func (c Cluster) initdb(ctx context.Context, dir, user, password string) error {
+	pwfile, err := os.CreateTemp(c.Temp, "jotti-pw-*")
 	if err != nil {
 		return err
 	}
@@ -41,7 +80,7 @@ func (c Cluster) Init(ctx context.Context, user, password string) error {
 		return err
 	}
 	return c.run(ctx, "initdb",
-		"-D", c.Data,
+		"-D", dir,
 		"-U", user,
 		"--pwfile="+pwfile.Name(),
 		"-E", "UTF8",
@@ -66,13 +105,30 @@ func (c Cluster) StopOrphan(ctx context.Context) error {
 
 // Start startet den Postmaster und wartet, bis er Verbindungen annimmt.
 func (c Cluster) Start(ctx context.Context) error {
-	opts := "-p " + strconv.Itoa(c.Port) + " -c listen_addresses=127.0.0.1"
+	// Ohne Logging-Collector schriebe Postgres im Dienst in das Ereignisprotokoll von Windows.
+	opts := "-p " + strconv.Itoa(c.Port) + " -c listen_addresses=127.0.0.1" +
+		" -c logging_collector=on -c log_filename=postgres-%a.log -c log_truncate_on_rotation=on -c log_rotation_age=1d" +
+		` -c log_directory="` + filepath.ToSlash(c.Logs) + `"`
 	return c.run(ctx, "pg_ctl", "start", "-D", c.Data, "-w", "-t", "120", "-l", c.logFile(), "-o", opts)
 }
 
 // Stop fährt den Postmaster mit -m fast herunter und wartet auf das Ende.
 func (c Cluster) Stop(ctx context.Context) error {
 	return c.run(ctx, "pg_ctl", "stop", "-D", c.Data, "-m", "fast", "-w", "-t", "120")
+}
+
+// Watch liefert einen Kanal, der schließt, sobald der jetzt laufende Postmaster endet.
+func (c Cluster) Watch() (<-chan struct{}, error) {
+	data, err := os.ReadFile(filepath.Join(c.Data, "postmaster.pid"))
+	if err != nil {
+		return nil, err
+	}
+	line, _, _ := strings.Cut(string(data), "\n")
+	pid, err := strconv.Atoi(strings.TrimSpace(line))
+	if err != nil {
+		return nil, fmt.Errorf("postmaster.pid: %w", err)
+	}
+	return watchProcess(pid)
 }
 
 // Running meldet, ob pg_ctl einen laufenden Postmaster für Data findet.

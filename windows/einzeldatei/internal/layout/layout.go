@@ -17,6 +17,7 @@ import (
 // Paths sind die Pfade einer Version im Programmordner und im Datenverzeichnis.
 type Paths struct {
 	Program      string // %ProgramFiles%\jotti\<version>
+	Exe          string // <Program>\jotti.exe, das Binary des Dienstes
 	PostgresBin  string // <Program>\postgres\bin
 	App          string // <Program>\app
 	Laufzeit     string // <Program>\laufzeit, nur während der Installation der Visual-C++-Laufzeit
@@ -27,6 +28,8 @@ type Paths struct {
 	InstallState string // <Data>\install.json, Zugangsdaten der grünen Adresse
 	Caddy        string // <Data>\caddy
 	Logs         string // <Data>\logs
+	Backups      string // <Data>\backups, Dumps mit Passwort-Hashes
+	Auftraege    string // <Data>\auftraege, Aufträge der Konsole an den Dienst
 }
 
 // Dateinamen im Datenverzeichnis, die auch der Docker-Starter schreibt.
@@ -41,6 +44,7 @@ func NewPaths(programFiles, data, version string) Paths {
 	program := filepath.Join(programFiles, "jotti", version)
 	return Paths{
 		Program:      program,
+		Exe:          filepath.Join(program, "jotti.exe"),
 		PostgresBin:  filepath.Join(program, "postgres", "bin"),
 		App:          filepath.Join(program, "app"),
 		Laufzeit:     filepath.Join(program, "laufzeit"),
@@ -51,6 +55,8 @@ func NewPaths(programFiles, data, version string) Paths {
 		InstallState: filepath.Join(data, "install.json"),
 		Caddy:        filepath.Join(data, "caddy"),
 		Logs:         filepath.Join(data, "logs"),
+		Backups:      filepath.Join(data, "backups"),
+		Auftraege:    filepath.Join(data, "auftraege"),
 	}
 }
 
@@ -104,6 +110,35 @@ func Extract(src fs.FS, dst string) error {
 		}
 	}
 	return os.WriteFile(marker, nil, 0o600)
+}
+
+// CopyExe legt src als dst ab. Der letzte Schritt ist ein Umbenennen, damit dst nie halb ist.
+func CopyExe(src, dst string) error {
+	srcInfo, err := os.Stat(src)
+	if err != nil {
+		return err
+	}
+	if dstInfo, err := os.Stat(dst); err == nil && os.SameFile(srcInfo, dstInfo) {
+		return nil
+	}
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer in.Close() //nolint:errcheck // nur gelesen
+	tmp := dst + ".neu"
+	out, err := os.OpenFile(tmp, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(out, in); err != nil {
+		_ = out.Close()
+		return err
+	}
+	if err := out.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmp, dst)
 }
 
 func unzip(data []byte, dst string) error {

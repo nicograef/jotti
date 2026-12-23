@@ -5,6 +5,7 @@ go 1.27.5
 replace (
 	github.com/nicograef/jotti/backend => ../../backend
 	github.com/nicograef/jotti/reverse-proxy => ../../reverse-proxy
+	github.com/nicograef/jotti/windows/relay => ../relay
 	github.com/nicograef/jotti/windows/starter => ../starter
 )
 
@@ -16,6 +17,7 @@ require (
 	github.com/mholt/caddy-ratelimit v0.1.0
 	github.com/nicograef/jotti/backend v0.0.0-00010101000000-000000000000
 	github.com/nicograef/jotti/reverse-proxy v0.0.0-00010101000000-000000000000
+	github.com/nicograef/jotti/windows/relay v0.0.0-00010101000000-000000000000
 	github.com/nicograef/jotti/windows/starter v0.0.0-00010101000000-000000000000
 	golang.org/x/sys v0.51.0
 )
