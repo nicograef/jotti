@@ -19,7 +19,7 @@ export function ScheinChips(props: ScheinChipsProps) {
   return (
     <div
       role="group"
-      aria-label="Erhaltener Betrag"
+      aria-label="Schein vom Gast"
       className="grid grid-cols-2 gap-2"
     >
       <Chip
