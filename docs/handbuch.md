@@ -434,6 +434,8 @@ Onboarding in vier Schritten; am Ende kennt nur der Benutzer sein Passwort:
 
 **Sperre des Einmalpassworts:** Nach fünf Fehlversuchen wird das Einmalpasswort ungültig (`MaxOnetimePasswordAttempts`, `backend/domain/user/user.go`); der Admin muss ein neues erzeugen.
 
+**Ausgesperrter Admin:** Kommt kein Admin mehr hinein, setzt der Unterbefehl `jotti admin-zuruecksetzen [Benutzername]` einen aktiven Admin zurück (`ResetAdmin`, `backend/bootstrap/bootstrap.go`). Er zeigt das neue Einmalpasswort nur auf der Konsole, nie im Log. Auf dem Server ruft ihn `make prod-admin-zuruecksetzen` auf, unter Windows `jotti-passwort.cmd`.
+
 **Initial-Admin:** Der erste Admin ist nicht fest in der Migration hinterlegt. Beim Backend-Start legt das System den Benutzer `admin` an (aktiv, ohne Passwort) und erzeugt ein Einmalpasswort aus 6 Ziffern. Es schreibt das Einmalpasswort in den Startlog. Sichtbar ist es in der Startkonsole des Windows-Starters bzw. in der `make prod-init`-Ausgabe. Solange kein Passwort gesetzt ist, rotiert das Einmalpasswort bei jedem Neustart; nach dem Setzen unterbleibt der Eingriff. Es gibt kein festes Vorgabepasswort.
 
 **Login-Fehlermeldungen (bewusste Abwägung):** Der Login unterscheidet die Fälle „kein Passwort gesetzt" (`no_password_set`) und „Benutzer inaktiv" (`user_inactive`) vom allgemeinen „Benutzername oder Passwort falsch" (`invalid_credentials`). Ein Angreifer kann daraus im Einzelfall ablesen, dass ein Benutzerkonto existiert (Enumerationsrisiko). Die Abwägung ist bewusst getroffen. Die Zielgruppe sind nicht-technische, ehrenamtliche Helfer, die mit einer klaren Fehlermeldung ihr Anmeldeproblem selbst lösen. Eine serverseitige Anmeldedrosselung begrenzt automatisiertes Durchprobieren.
