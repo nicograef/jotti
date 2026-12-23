@@ -21,6 +21,7 @@ import {
   calculateTotalPrice,
   selectPositionen,
 } from '../drawerUtils'
+import { HistorieSkeletonGrid } from '../HistorieSkeletonGrid'
 import type { PfandVorgang } from '../pfand/pfandAuswahl'
 import { ServiceSplitLayout } from '../ServiceSplitLayout'
 import { Stepper } from '../Stepper'
@@ -49,6 +50,22 @@ interface ZahlungTabProps {
   onErfolg: (nachricht: string) => void
 }
 
+function nachBesteller(positionen: UnbezahltePosition[]) {
+  const meinePositionen: Position[] = []
+  // Je Servicekraft in der Reihenfolge ihrer ersten offenen Position.
+  const fremdeGruppen = new Map<number, Position[]>()
+  for (const position of positionen) {
+    if (position.eigene) {
+      meinePositionen.push(position)
+    } else {
+      const gruppe = fremdeGruppen.get(position.bestellerUserId) ?? []
+      gruppe.push(position)
+      fremdeGruppen.set(position.bestellerUserId, gruppe)
+    }
+  }
+  return { meinePositionen, fremdeGruppen }
+}
+
 export function ZahlungTab({
   tisch,
   pfandProdukte,
@@ -65,23 +82,11 @@ export function ZahlungTab({
 
   const { mengen, add, remove, reset } = vorgang.steuerung
 
-  const meinePositionen: Position[] = []
-  // Je Servicekraft in der Reihenfolge ihrer ersten offenen Position.
-  const fremdeGruppen = new Map<number, Position[]>()
-  for (const position of positionen) {
-    if (position.eigene) {
-      meinePositionen.push(position)
-    } else {
-      const gruppe = fremdeGruppen.get(position.bestellerUserId) ?? []
-      gruppe.push(position)
-      fremdeGruppen.set(position.bestellerUserId, gruppe)
-    }
-  }
-
+  const { meinePositionen, fremdeGruppen } = nachBesteller(positionen)
   const positionenToPay = selectPositionen(positionen, mengen)
   const auswahlSumme = calculateTotalPrice(positionenToPay)
   const auswahlAnzahl = calculateAnzahl(positionenToPay)
-  const restNachZahlung = tisch.saldoCents - auswahlSumme
+  const restNachZahlung = ueberholt ? null : tisch.saldoCents - auswahlSumme
 
   const renderPosition = (position: Position) => (
     <PositionItem
@@ -112,9 +117,14 @@ export function ZahlungTab({
     onErfolg('Pfand ausgezahlt.')
   }
 
-  const hinweis = seitenHinweis ?? versuchsHinweis(vorgang, pfandVorgang)
+  const hinweis =
+    seitenHinweis ??
+    versuchsHinweis(vorgang, pfandVorgang) ??
+    (ueberholt ? 'Stand wird geladen …' : null)
 
-  const auswahl = (
+  const auswahl = ueberholt ? (
+    <HistorieSkeletonGrid />
+  ) : (
     <AuswahlSperre
       gesperrt={vorgang.zustand !== 'frei' || pfandVorgang.zustand !== 'frei'}
     >
@@ -130,7 +140,6 @@ export function ZahlungTab({
             positionen={positionen}
             steuerung={vorgang.steuerung}
             variante="alle"
-            disabled={ueberholt}
           />
         )}
         {meinePositionen.length > 0 && fremdeGruppen.size > 0 && (
@@ -138,7 +147,6 @@ export function ZahlungTab({
             positionen={meinePositionen}
             steuerung={vorgang.steuerung}
             variante="meine"
-            disabled={ueberholt}
           />
         )}
         {meinePositionen.length > 0 && (

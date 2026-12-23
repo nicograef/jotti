@@ -17,7 +17,8 @@ interface ZahlungAbschlussProps {
   // Zu kassierende Positionen; `menge` ist die Auswahl-Menge, nicht die volle Position.
   positionenToPay: Position[]
   totalCents: number
-  restNachZahlungCents: number
+  // `null`, solange der Stand eine Buchung noch nicht enthält.
+  restNachZahlungCents: number | null
   // Kassieren-Vorgang von TablePage: Kommentar und zahlungId überstehen wie die
   // Auswahl das Aushängen des Abschlusses.
   vorgang: Vorgang<string>

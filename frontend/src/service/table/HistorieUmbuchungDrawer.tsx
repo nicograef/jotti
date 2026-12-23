@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 
 import { LadefehlerAlert } from '@/components/common/LadefehlerAlert'
@@ -31,7 +32,7 @@ import { PositionAuswahlListe } from '../PositionAuswahlListe'
 import { mitVersuchsSchluessel } from '../versuchsSchluessel'
 import { AlleAuswaehlenButton } from './AlleAuswaehlenButton'
 import type { Bestellung } from './Bestellung'
-import { tischBackend, useAktiveTische } from './hooks'
+import { markiereUeberholt, tischBackend, useAktiveTische } from './hooks'
 import { QuelleDrawerHeader } from './QuelleDrawerHeader'
 import type { Tisch } from './Tisch'
 import type { Umbuchung } from './Umbuchung'
@@ -51,6 +52,7 @@ export function HistorieUmbuchungDrawer({
   onClose,
   onBestellungUmgebucht,
 }: HistorieUmbuchungDrawerProps) {
+  const queryClient = useQueryClient()
   const positionen = quelle.umbuchbarePositionen
   const [zielTischId, setZielTischId] = useState<number | null>(null)
   const [kommentar, setKommentar] = useState('')
@@ -97,6 +99,7 @@ export function HistorieUmbuchungDrawer({
     actionLabel: 'Umbuchung ausführen',
     fehlerImBlatt: true,
     onSuccess: () => {
+      if (zielTischId !== null) markiereUeberholt(queryClient, zielTischId)
       const zielName =
         zielTische.find((candidate) => candidate.id === zielTischId)?.name ?? ''
       onBestellungUmgebucht(zielName)

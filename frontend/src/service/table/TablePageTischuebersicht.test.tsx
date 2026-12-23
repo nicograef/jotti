@@ -202,7 +202,7 @@ describe('TablePage bietet am Handy nur den aktuellen Stand zum Kassieren an', (
     anzahlEigeneOffen: 0,
   }
 
-  async function oeffneKassieren() {
+  async function oeffneKassieren(pfandProdukte: Produkt[] = []) {
     setViewportWidth(375)
     const getTischState = vi.fn<() => TischSession>().mockReturnValue(offen)
     const fake = new FakeBackend()
@@ -210,14 +210,15 @@ describe('TablePage bietet am Handy nur den aktuellen Stand zum Kassieren an', (
       .respond('service/get-tisch-historie', { historie: [] })
       .respond('service/get-aktive-produkte', {
         produkte: [testProdukt],
-        pfandProdukte: [],
+        pfandProdukte,
       })
       .respond('service/get-pfandrueckgabe-historie', { historie: [] })
       .respond('service/zahlung-kassieren', {})
+      .respond('service/pfand-zurueckgeben', {})
     const user = userEvent.setup()
-    const { queryClient } = renderWithBackend(<TablePage />, fake)
+    const { queryClient, unmount } = renderWithBackend(<TablePage />, fake)
     await screen.findByRole('heading', { name: 'Stammtisch', level: 1 })
-    return { user, fake, getTischState, queryClient }
+    return { user, fake, getTischState, queryClient, unmount }
   }
 
   it('nach einer Zahlung erst, wenn der neue Stand da ist', async () => {
@@ -235,7 +236,8 @@ describe('TablePage bietet am Handy nur den aktuellen Stand zum Kassieren an', (
     expect(
       await screen.findByRole('button', { name: 'Alles kassieren' }),
     ).toBeDisabled()
-    expect(screen.queryByText('3,50 €')).not.toBeInTheDocument()
+    expect(screen.getByText('Stand wird geladen …')).toBeInTheDocument()
+    expect(screen.queryByText(/3,50/)).not.toBeInTheDocument()
 
     getTischState.mockReturnValue(bezahlt)
     await act(() => queryClient.refetchQueries())
@@ -280,5 +282,58 @@ describe('TablePage bietet am Handy nur den aktuellen Stand zum Kassieren an', (
     expect(
       screen.queryByRole('button', { name: /^Alles kassieren/ }),
     ).not.toBeInTheDocument()
+  })
+  // „Alles kassieren" mit einem Pfand; der Server kennt die Position nicht mehr als offen.
+  async function lasseAbweisen() {
+    const seite = await oeffneKassieren([pfandProdukt])
+    const { user, fake, getTischState } = seite
+    fake.fail(
+      'service/zahlung-kassieren',
+      new BackendError(409, 'position_nicht_bezahlbar'),
+    )
+    await user.click(screen.getByRole('tab', { name: 'Kassieren' }))
+    await user.click(
+      screen.getByRole('button', { name: /^Alles kassieren · 3,50/ }),
+    )
+    await user.click(screen.getByRole('button', { name: 'Pfand zurücknehmen' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Variante hinzufügen' }),
+    )
+    getTischState.mockReturnValue(bezahlt)
+    await user.click(screen.getByRole('button', { name: 'Kassieren' }))
+    await screen.findAllByText(
+      'Diese Auswahl ist nicht mehr offen. Sieh in der Historie nach.',
+    )
+    return seite
+  }
+
+  it('macht aus einer abgewiesenen Zahlung keine Pfandauszahlung', async () => {
+    await lasseAbweisen()
+
+    expect(
+      screen.queryByRole('button', { name: 'Pfand auszahlen' }),
+    ).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Kassieren' })).toBeDisabled()
+  })
+
+  it('behält eine spätere Auswahl von Hand, auch wenn „Alles kassieren" vorausging', async () => {
+    const { user, fake, getTischState, unmount } = await lasseAbweisen()
+    await user.click(
+      screen.getByRole('button', { name: 'Variante hinzufügen' }),
+    )
+    getTischState.mockReturnValue(offen)
+    await user.click(screen.getByRole('button', { name: 'Pfand auszahlen' }))
+    await screen.findByText('Pfand ausgezahlt.')
+    await user.click(
+      await screen.findByRole('button', { name: 'Produkt hinzufügen' }),
+    )
+    unmount()
+
+    renderWithBackend(<TablePage />, fake)
+    await screen.findByRole('heading', { name: 'Stammtisch', level: 1 })
+    await user.click(screen.getByRole('tab', { name: 'Kassieren' }))
+    expect(
+      await screen.findByText('1 von 1 ausgewählt · 3,50 €'),
+    ).toBeInTheDocument()
   })
 })

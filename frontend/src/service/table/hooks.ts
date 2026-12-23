@@ -1,4 +1,8 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  type QueryClient,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 
 import { BackendSingleton } from '@/lib/Backend'
 import { SERVICE_ABFRAGE, type ServiceQueryResult } from '@/lib/queryClient'
@@ -39,6 +43,22 @@ const DEFAULT_TISCH_STATE: TischSession & { ueberholt?: true } = {
   anzahlEigeneOffen: 0,
 }
 
+const tischStateKey = (tischId: number) => ['tisch-state', tischId]
+
+/**
+ * Eine Buchung hat den Tisch verändert, sein gespeicherter Stand kennt sie nicht.
+ * Das Kennzeichen liegt im Stand selbst, erst ein neuer löscht es.
+ */
+export function markiereUeberholt(queryClient: QueryClient, tischId: number) {
+  const queryKey = tischStateKey(tischId)
+  queryClient.setQueryData<TischSession & { ueberholt?: true }>(
+    queryKey,
+    (alt) => alt && { ...alt, ueberholt: true },
+    // Sonst nennt das VerbindungsBanner eine falsche Zeit.
+    { updatedAt: queryClient.getQueryState(queryKey)?.dataUpdatedAt ?? 0 },
+  )
+}
+
 export function useTischState(
   tischId: number,
 ): ServiceQueryResult<TischSession> & {
@@ -49,26 +69,19 @@ export function useTischState(
   ladeNachBuchung: () => void
 } {
   const queryClient = useQueryClient()
-  const queryKey = ['tisch-state', tischId]
   const {
     data: state = DEFAULT_TISCH_STATE,
     isPending,
     isLoadingError,
     refetch,
   } = useQuery<TischSession & { ueberholt?: true }>({
-    queryKey,
+    queryKey: tischStateKey(tischId),
     queryFn: () => tischBackend.getTischState(tischId),
     meta: SERVICE_ABFRAGE,
   })
 
   const ladeNachBuchung = () => {
-    // Das Kennzeichen liegt im Stand selbst: Es übersteht einen Tischwechsel, und erst
-    // ein neuer Stand löscht es. `updatedAt` bleibt, sonst nennt das Banner eine falsche Zeit.
-    queryClient.setQueryData<TischSession & { ueberholt?: true }>(
-      queryKey,
-      (alt) => alt && { ...alt, ueberholt: true },
-      { updatedAt: queryClient.getQueryState(queryKey)?.dataUpdatedAt ?? 0 },
-    )
+    markiereUeberholt(queryClient, tischId)
     // Bricht eine laufende Abfrage ab: Sie kann vor der Buchung gelesen haben.
     void refetch()
   }

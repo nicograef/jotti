@@ -612,4 +612,63 @@ describe('TablePage', () => {
     await screen.findByText('Stornierung gebucht.')
     expect(getTischState.mock.calls.length).toBe(ladeCalls + 1)
   })
+  it('bietet nach einer Umbuchung am Ziel nicht den alten Betrag an', async () => {
+    const nebentisch: TischSession = {
+      ...stammtisch,
+      tischId: 2,
+      tischName: 'Nebentisch',
+      saldoCents: 350,
+      unbezahltePositionen: [position(2)],
+    }
+    getTischState.mockReturnValue(nebentisch)
+    getTischHistorie.mockReturnValue([
+      {
+        art: 'bestellung',
+        id: '00000000-0000-4000-8000-000000000101',
+        userId: 1,
+        userName: 'Tester',
+        tischId: 1,
+        positionen: [{ ...position(1), kommentar: '' }],
+        gesamtPreisCents: 350,
+        kommentar: '',
+        aufgenommenAm: '2026-06-18T12:00:00Z',
+        stornierbarePositionen: [],
+        umbuchbarePositionen: [position(1)],
+      },
+    ])
+    const fake = backend()
+      .respond('service/get-aktive-tische', {
+        tische: [
+          { id: 2, name: 'Nebentisch', saldoCents: 350, anzahlEigeneOffen: 0 },
+        ],
+      })
+      .respond('service/bestellung-umbuchen', {})
+    const user = userEvent.setup()
+    testState.tischId = '2'
+    const { rerender } = renderPage(fake)
+    await screen.findByText('3,50 €')
+
+    getTischState.mockReturnValue(stammtisch)
+    testState.tischId = '1'
+    rerender(<TablePage />)
+    await screen.findByText('Stammtisch')
+    await user.click(screen.getByRole('tab', { name: 'Historie' }))
+    await user.click(screen.getByRole('button', { name: /^Bestellung/ }))
+    await user.click(screen.getByRole('button', { name: /Umbuchen/ }))
+    await user.click(screen.getByRole('button', { name: /hinzufügen/ }))
+    await user.selectOptions(
+      await screen.findByRole('combobox'),
+      await screen.findByRole('option', { name: /Nebentisch/ }),
+    )
+    await user.click(
+      screen.getByRole('button', { name: 'Umbuchung ausführen' }),
+    )
+    await screen.findByText('Auf Nebentisch umgebucht.')
+
+    getTischState.mockImplementation(abbruch)
+    testState.tischId = '2'
+    rerender(<TablePage />)
+    await screen.findByText('Nebentisch')
+    expect(screen.queryByText('3,50 €')).not.toBeInTheDocument()
+  })
 })
