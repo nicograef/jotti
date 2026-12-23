@@ -37,12 +37,10 @@ Phasen 1 bis 3, 8 bis 10, 13 und 14 brauchen kein Konto. Phasen 4 bis 7 und 15 b
 
 ### Was Nico einrichtet
 
-fiskaly, für Phasen 4 bis 7:
+fiskaly, für Phasen 4 bis 7 und 15, ist eingerichtet:
 
-1. Auf `test.hub.fiskaly.com` ein kostenloses TEST-Konto anlegen, unter „API-Schlüssel" einen Schlüssel erzeugen. Das Secret erscheint nur einmal.
-2. `gh api -X PUT repos/nicograef/jotti/environments/fiskaly-test`, ohne Branch-Regel, damit auch der Probelauf eines Branches prüft.
-3. `gh secret set FISKALY_TEST_API_KEY --env fiskaly-test`, danach dasselbe mit `FISKALY_TEST_API_SECRET`. Der Befehl fragt den Wert ab.
-4. Lokal `cp .env.fiskaly-test.example .env.fiskaly-test` und dieselben zwei Werte eintragen. Die Kopie ist gitignored; ein Agent liest sie nie, nur das Skript.
+- Die Umgebung `fiskaly-test` hält beide Secrets, ohne Branch-Regel, damit auch der Probelauf eines Branches prüft.
+- Lokal liegen dieselben Werte in `.env.fiskaly-test`. Die Datei ist gitignored; ein Agent liest sie nie, nur das Skript.
 
 Server, für Phase 11: `gh api -X PUT repos/nicograef/jotti/environments/server-smoke`, dann `gh secret set HCLOUD_TOKEN --env server-smoke` und `gh variable set SERVER_SMOKE_EMAIL --env server-smoke`.
 
