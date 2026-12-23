@@ -333,7 +333,7 @@
   }
 
   .prosa h1 {
-    @apply text-[length:var(--fs-h2)] leading-[1.06] tracking-[-0.025em];
+    @apply text-[length:min(var(--fs-h2),7.8vw)] leading-[1.06] tracking-[-0.025em];
   }
 
   .prosa h2 {
