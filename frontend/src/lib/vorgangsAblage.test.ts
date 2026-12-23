@@ -7,10 +7,9 @@ import {
   leseVorgang,
   loescheVorgang,
   schreibeVorgang,
-  type VorgangsSchluessel,
+  speicherSchluessel,
 } from './vorgangsAblage'
 
-const schluessel: VorgangsSchluessel = { art: 'bestellung', tischId: 7 }
 const KEY = 'JOTTI_VORGANG:1:bestellung:7'
 
 const vorgang: AbgelegterVorgang = {
@@ -35,27 +34,29 @@ afterEach(() => {
 
 describe('vorgangsAblage', () => {
   it('liefert einen abgelegten Vorgang bis 12 Stunden nach der letzten Änderung', () => {
-    schreibeVorgang(schluessel, vorgang)
+    schreibeVorgang(KEY, vorgang)
     expect(sessionStorage.getItem(KEY)).not.toBeNull()
 
     vi.setSystemTime(new Date('2026-06-08T22:00:00Z'))
-    expect(leseVorgang(schluessel)).toEqual(vorgang)
+    expect(leseVorgang(KEY)).toEqual(vorgang)
 
     vi.setSystemTime(new Date('2026-06-08T22:00:01Z'))
-    expect(leseVorgang(schluessel)).toBeNull()
+    expect(leseVorgang(KEY)).toBeNull()
     expect(sessionStorage.getItem(KEY)).toBeNull()
   })
 
   it('trennt Benutzer, Tische und Arten', () => {
-    schreibeVorgang(schluessel, vorgang)
-
-    expect(leseVorgang({ art: 'bestellung', tischId: 8 })).toBeNull()
-    expect(leseVorgang({ art: 'zahlung', tischId: 7 })).toBeNull()
+    expect(speicherSchluessel({ art: 'bestellung', tischId: 7 })).toBe(KEY)
+    expect(speicherSchluessel({ art: 'bestellung', tischId: 8 })).toBe(
+      'JOTTI_VORGANG:1:bestellung:8',
+    )
+    expect(speicherSchluessel({ art: 'zahlung', tischId: 7 })).toBe(
+      'JOTTI_VORGANG:1:zahlung:7',
+    )
     signIn({ userId: 2 })
-    expect(leseVorgang(schluessel)).toBeNull()
-
-    signIn({ userId: 1 })
-    expect(leseVorgang(schluessel)).toEqual(vorgang)
+    expect(speicherSchluessel({ art: 'bestellung', tischId: 7 })).toBe(
+      'JOTTI_VORGANG:2:bestellung:7',
+    )
   })
 
   it.each([
@@ -74,13 +75,16 @@ describe('vorgangsAblage', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     sessionStorage.setItem(KEY, text)
 
-    expect(leseVorgang(schluessel)).toBeNull()
+    expect(leseVorgang(KEY)).toBeNull()
     expect(sessionStorage.getItem(KEY)).toBeNull()
   })
 
   it('legt ohne angemeldeten Benutzer nichts ab', () => {
     signOut()
-    schreibeVorgang(schluessel, vorgang)
+    schreibeVorgang(
+      speicherSchluessel({ art: 'bestellung', tischId: 7 }),
+      vorgang,
+    )
 
     expect(sessionStorage).toHaveLength(0)
   })
@@ -89,9 +93,9 @@ describe('vorgangsAblage', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     vi.stubGlobal('sessionStorage', undefined)
     try {
-      schreibeVorgang(schluessel, vorgang)
-      loescheVorgang(schluessel)
-      expect(leseVorgang(schluessel)).toBeNull()
+      schreibeVorgang(KEY, vorgang)
+      loescheVorgang(KEY)
+      expect(leseVorgang(KEY)).toBeNull()
     } finally {
       vi.unstubAllGlobals()
     }

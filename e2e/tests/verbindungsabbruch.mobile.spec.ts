@@ -3,6 +3,8 @@ import { expect, type Locator, type Page, test } from '@playwright/test'
 import { anmelden } from '../support/anmelden'
 import { resetAndSeed } from '../support/seed'
 import {
+  bestellePosition,
+  oeffneHistorienDetail,
   oeffneTisch,
   tippeTisch,
   tischSaldo,
@@ -13,6 +15,8 @@ import {
 // doppelt. „Tisch 3" ist im Demo-Drehbuch des laufenden Tages unbenutzt.
 
 const TISCH = 'Tisch 3'
+const BESTELLEN = 'service/bestellung-aufnehmen'
+const UNGEKLAERT = 'Letzter Versuch ohne Antwort. Erst nochmal tippen.'
 // Eigene Datei: Der Browser lädt den Code der Tischseite getrennt vom Einstieg.
 const TISCHSEITE_CODE = /\/assets\/TablePage-[^/]+\.js$/
 
@@ -25,15 +29,16 @@ async function pruefeWasser(page: Page) {
 
 // Der Server bucht, seine Antwort erreicht das Handy nie. `gebucht` endet, sobald
 // die Buchung auf dem Server steht.
-async function verschluckeEineBestellAntwort(
+async function verschluckeEineAntwort(
   page: Page,
+  endpunkt: string,
 ): Promise<{ gebucht: Promise<void> }> {
   let melden: () => void
   const gebucht = new Promise<void>((resolve) => {
     melden = resolve
   })
   await page.route(
-    '**/api/service/bestellung-aufnehmen',
+    `**/api/${endpunkt}`,
     async (route) => {
       expect((await route.fetch()).ok()).toBe(true)
       melden()
@@ -50,6 +55,23 @@ async function erwarteEineBestellung(page: Page): Promise<void> {
   await expect(tischSaldo(page)).toHaveText('2,00 €')
   await page.getByRole('tab', { name: 'Historie' }).click()
   await expect(page.getByRole('button', { name: /^Bestellung/ })).toHaveCount(1)
+}
+
+async function storniereEinWasser(page: Page): Promise<Locator> {
+  const detail = await oeffneHistorienDetail(page, /^Bestellung.*8,00/)
+  await detail.getByRole('button', { name: /Stornieren…/ }).click()
+  const blatt = page.getByRole('dialog')
+  await blatt.getByRole('button', { name: /Wasser.*hinzufügen/ }).click()
+  await blatt.getByPlaceholder('Kommentar (erforderlich)').fill('zu viel')
+  await blatt.getByRole('button', { name: 'Stornierung erteilen' }).click()
+  return blatt
+}
+
+// Playwright wartet bei `click` auf einen freien Knopf; click() im DOM tippt sofort.
+async function tippeGesperrt(knopf: Locator): Promise<void> {
+  await knopf.evaluate((element: HTMLElement) => {
+    element.click()
+  })
 }
 
 async function flaeche(element: Locator) {
@@ -89,7 +111,7 @@ test.describe('Verbindungsabbruch am Tisch', () => {
     const blatt = await pruefeWasser(page)
     const absenden = blatt.getByRole('button', { name: 'Bestellung aufnehmen' })
 
-    await verschluckeEineBestellAntwort(page)
+    await verschluckeEineAntwort(page, BESTELLEN)
     await absenden.click()
     await expect(blatt.getByRole('alert')).toHaveText(
       'Keine Antwort von der Kasse. Tippe nochmal – es wird nicht doppelt gebucht.',
@@ -135,7 +157,7 @@ test.describe('Verbindungsabbruch am Tisch', () => {
     const blatt = await pruefeWasser(page)
     await blatt.getByPlaceholder('Kommentar (optional)').fill('ohne Glas')
 
-    const { gebucht } = await verschluckeEineBestellAntwort(page)
+    const { gebucht } = await verschluckeEineAntwort(page, BESTELLEN)
     await blatt.getByRole('button', { name: 'Bestellung aufnehmen' }).click()
     await gebucht
     await page.reload()
@@ -151,6 +173,70 @@ test.describe('Verbindungsabbruch am Tisch', () => {
     await page.reload()
     await expect(tischSaldo(page)).toHaveText('2,00 €')
     await expect(pruefen).toBeDisabled()
+  })
+
+  test('Bestellung ohne Antwort: Der Korb bleibt gesperrt, bis der Versuch geklärt ist', async ({
+    page,
+  }) => {
+    const blatt = await pruefeWasser(page)
+    await verschluckeEineAntwort(page, BESTELLEN)
+    await blatt.getByRole('button', { name: 'Bestellung aufnehmen' }).click()
+    await expect(blatt.getByRole('alert')).toBeVisible()
+    await blatt.getByRole('button', { name: 'Abbrechen' }).click()
+    await expect(blatt).toBeHidden()
+    await expect.soft(page.getByText(UNGEKLAERT)).toBeVisible()
+
+    await tippeGesperrt(
+      page.getByRole('button', { name: 'Variante hinzufügen' }).first(),
+    )
+    await page.getByRole('button', { name: /Bestellung überprüfen/ }).click()
+    await blatt.getByRole('button', { name: 'Bestellung aufnehmen' }).click()
+    await erwarteEineBestellung(page)
+  })
+
+  test('Zahlung ohne Antwort: Nach dem Neuladen bucht der zweite Tipp nichts dazu', async ({
+    page,
+  }) => {
+    await bestellePosition(page, 'Wasser', 'Still 0,5l', 4)
+    await expect(tischSaldo(page)).toHaveText('8,00 €')
+    await page.getByRole('tab', { name: 'Kassieren' }).click()
+    const mehr = page.getByRole('button', { name: 'Produkt hinzufügen' })
+    await mehr.click()
+    const kassieren = page.getByRole('button', { name: /Kassieren.*€/ })
+    await kassieren.click()
+    const blatt = page.getByRole('dialog')
+    const { gebucht } = await verschluckeEineAntwort(
+      page,
+      'service/zahlung-kassieren',
+    )
+    await blatt.getByRole('button', { name: 'Kassieren' }).click()
+    await gebucht
+    await page.reload()
+
+    await expect(tischSaldo(page)).toHaveText('6,00 €')
+    await page.getByRole('tab', { name: 'Kassieren' }).click()
+    await expect.soft(page.getByText(UNGEKLAERT)).toBeVisible()
+    await tippeGesperrt(mehr)
+    await kassieren.click()
+    await blatt.getByRole('button', { name: 'Kassieren' }).click()
+    await expect(page.getByText('Zahlung erfolgreich.')).toBeVisible()
+    await page.reload()
+    await expect(tischSaldo(page)).toHaveText('6,00 €')
+  })
+
+  test('Banner ab lg: Der Knopf der Abschluss-Spalte bleibt im Bild', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.route(/get-tisch-(state|historie)$/, (route) => route.abort())
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event('visibilitychange'))
+    })
+
+    await expect(page.getByText(/^Keine Verbindung – Stand von/)).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: 'Bestellung aufnehmen' }),
+    ).toBeInViewport({ ratio: 1 })
   })
 
   test('Seitencode: Nach der Anmeldung öffnet sich ein Tisch auch im Funkloch', async ({
@@ -186,4 +272,34 @@ test.describe('Verbindungsabbruch am Tisch', () => {
       page.getByRole('button', { name: /Bestellung überprüfen/ }),
     ).toContainText('2,00')
   })
+})
+
+test('Storno ohne Antwort: Ein zweiter Storno auf dem frischen Stand bucht', async ({
+  page,
+  request,
+}) => {
+  const zugangsdaten = await resetAndSeed(request)
+  await anmelden(page, zugangsdaten.serviceleitung)
+  await oeffneTisch(page, TISCH)
+  await bestellePosition(page, 'Wasser', 'Still 0,5l', 4)
+  await expect(tischSaldo(page)).toHaveText('8,00 €')
+  await page.getByRole('tab', { name: 'Historie' }).click()
+
+  const { gebucht } = await verschluckeEineAntwort(
+    page,
+    'serviceleitung/stornierung-erteilen',
+  )
+  const blatt = await storniereEinWasser(page)
+  await gebucht
+  await expect(blatt.getByRole('alert')).toBeVisible()
+  await blatt.getByRole('button', { name: 'Abbrechen' }).click()
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('visibilitychange'))
+  })
+  await expect(tischSaldo(page)).toHaveText('6,00 €')
+  await expect(page.getByRole('button', { name: /^Korrektur/ })).toHaveCount(1)
+
+  await storniereEinWasser(page)
+  await expect(page.getByText('Stornierung gebucht.')).toBeVisible()
+  await expect(tischSaldo(page)).toHaveText('4,00 €')
 })

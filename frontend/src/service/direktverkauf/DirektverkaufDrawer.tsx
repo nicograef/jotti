@@ -8,6 +8,9 @@ import { DockActionButton } from '../DockActionButton'
 import type { PfandVorgang } from '../pfand/pfandAuswahl'
 import type { ReceiptPosition } from '../Receipt'
 import type { KommentiertePositionInput } from '../schemas'
+import { DockActionSlot } from '../ServiceDock'
+import { VersuchsHinweis } from '../VersuchsHinweis'
+import { versuchsHinweis } from '../versuchsSperre'
 import { DirektverkaufAbschluss } from './DirektverkaufAbschluss'
 
 interface DirektverkaufDrawerProps {
@@ -30,7 +33,12 @@ export function DirektverkaufDrawer(props: DirektverkaufDrawerProps) {
   const noPositionenSelected = props.positionen.length === 0
   // Ohne Auswahl öffnet der Drawer nur für die Pfandrückgabe.
   const nurPfand = noPositionenSelected && props.pfandProdukte.length > 0
-  const gesperrt = noPositionenSelected && !nurPfand
+  // Ein ungeklärter Versuch öffnet immer: Seine Positionen können inzwischen fehlen.
+  const gesperrt =
+    noPositionenSelected &&
+    !nurPfand &&
+    props.vorgang.zustand === 'frei' &&
+    props.pfandVorgang.zustand === 'frei'
 
   const onOpenChange = (isOpen: boolean) => {
     setOpen(gesperrt ? false : isOpen)
@@ -38,6 +46,11 @@ export function DirektverkaufDrawer(props: DirektverkaufDrawerProps) {
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
+      <DockActionSlot>
+        <VersuchsHinweis
+          text={versuchsHinweis(props.vorgang, props.pfandVorgang)}
+        />
+      </DockActionSlot>
       <DrawerTrigger asChild>
         <DockActionButton
           label={nurPfand ? 'Pfand zurück' : 'Kassieren'}

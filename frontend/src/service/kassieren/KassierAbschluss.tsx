@@ -5,13 +5,13 @@ import { Button } from '@/components/ui/button'
 import { DrawerBody, DrawerClose, DrawerFooter } from '@/components/ui/drawer'
 import { Spinner } from '@/components/ui/spinner'
 import { useActionSubmit } from '@/hooks/use-action-submit'
+import type { VorgangsZustand } from '@/hooks/use-vorgang'
 import type { BackendError } from '@/lib/Backend'
 import { getActionErrorMessage } from '@/lib/errorMessages'
 import type { Produkt } from '@/lib/produktSchemas'
 import { parseCents } from '@/lib/utils'
 
 import { AbschlussContainer } from '../AbschlussContainer'
-import { AbschlussFehler } from '../AbschlussFehler'
 import { AbschlussHeader } from '../AbschlussHeader'
 import { AbschlussLeer } from '../AbschlussLeer'
 import { KommentarField } from '../CommentField'
@@ -26,6 +26,8 @@ import {
 import { PfandVerrechnung } from '../pfand/PfandVerrechnung'
 import { Receipt, type ReceiptPosition } from '../Receipt'
 import type { PfandVerrechnung as PfandVerrechnungEingabe } from '../schemas'
+import { VersuchsMeldung } from '../VersuchsHinweis'
+import { kassierSperre } from '../versuchsSperre'
 import { BarzahlungFelder } from './BarzahlungFelder'
 
 // Was der Kauf zusätzlich zu seinen Positionen bucht; `pfand` fehlt ohne Pfand.
@@ -47,6 +49,9 @@ interface KassierAbschlussProps {
   kommentar: string
   setKommentar: (kommentar: string) => void
   kassieren: (eingabe: KassierEingabe) => Promise<void>
+  // Zustand des Kauf-Vorgangs; der Pfand-Vorgang trägt seinen eigenen.
+  zustand: VorgangsZustand
+  hinweis: string | null
   kassiert: () => void
   // Läuft, wenn der Server den Kauf mit `pfandrueckgabe_abweichend` abweist.
   kaufVerworfen?: () => void
@@ -127,7 +132,11 @@ function useKassierAktionen({
     },
   })
   const loading = kauf.loading || pfandAuszahlung.loading
-  if (props.receiptItems.length === 0 && kauf.fehler !== null) {
+  if (
+    props.receiptItems.length === 0 &&
+    props.zustand === 'frei' &&
+    kauf.fehler !== null
+  ) {
     kauf.verwerfeFehler()
   }
   if (!nurPfand && pfandAuszahlung.fehler !== null) {
@@ -151,14 +160,16 @@ function useKassierAktionen({
   }
 
   const onPfandSubmit = async () => {
-    await pfandAuszahlung.run(async () => {
-      await pfandBackend.pfandZurueckgeben({
-        rueckgabeId: pfand.rueckgabeId,
-        tischId: props.pfandTischId,
-        positionen: pfand.positionen,
-        kommentar: props.kommentar,
-      })
-    })
+    await pfandAuszahlung.run(() =>
+      props.pfandVorgang.absenden(pfand.positionen, (rueckgabeId, positionen) =>
+        pfandBackend.pfandZurueckgeben({
+          rueckgabeId,
+          tischId: props.pfandTischId,
+          positionen,
+          kommentar: props.kommentar,
+        }),
+      ),
+    )
   }
 
   return {
@@ -198,7 +209,12 @@ export function KassierAbschluss(props: KassierAbschlussProps) {
     parseCents(eingaben.zielbetragEuro),
   )
 
-  const nurPfand = noPositionenSelected && mitPfand
+  const { gesperrt, nurPfand, nichtsZuTun } = kassierSperre({
+    leer: noPositionenSelected,
+    mitPfand,
+    zustand: props.zustand,
+    pfandZustand: props.pfandVorgang.zustand,
+  })
   const { loading, fehler, absenden } = useKassierAktionen({
     props,
     pfand,
@@ -230,7 +246,7 @@ export function KassierAbschluss(props: KassierAbschlussProps) {
             pfandProdukte={props.pfandProdukte}
             steuerung={pfand.steuerung}
             summeCents={pfand.summeCents}
-            disabled={loading}
+            disabled={loading || gesperrt}
           />
         )}
         {!noPositionenSelected && (
@@ -261,9 +277,9 @@ export function KassierAbschluss(props: KassierAbschlussProps) {
       </DrawerBody>
       <DrawerFooter className="mx-auto w-full max-w-sm">
         {props.variant === 'spalte' && props.spaltenFuss}
-        <AbschlussFehler text={fehler} />
+        <VersuchsMeldung fehler={fehler} hinweis={props.hinweis} />
         <Button
-          disabled={loading || (noPositionenSelected && !nurPfand)}
+          disabled={loading || nichtsZuTun}
           onClick={() => {
             void absenden()
           }}

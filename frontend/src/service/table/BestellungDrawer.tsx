@@ -6,6 +6,9 @@ import type { Vorgang } from '@/hooks/use-vorgang'
 import { DockActionButton } from '../DockActionButton'
 import type { ReceiptPosition } from '../Receipt'
 import type { KommentiertePositionInput } from '../schemas'
+import { DockActionSlot } from '../ServiceDock'
+import { VersuchsHinweis } from '../VersuchsHinweis'
+import { versuchsHinweis } from '../versuchsSperre'
 import { BestellungAbschluss } from './BestellungAbschluss'
 import type { Tisch } from './Tisch'
 
@@ -24,20 +27,25 @@ interface BestellungDrawerProps {
 // Abschluss-Spalte.
 export function BestellungDrawer(props: BestellungDrawerProps) {
   const [open, setOpen] = useState(false)
-  const noPositionenSelected = props.positionen.length === 0
+  // Ein ungeklärter Versuch öffnet auch ohne Auswahl: Seine Artikel können inzwischen fehlen.
+  const gesperrt =
+    props.positionen.length === 0 && props.vorgang.zustand === 'frei'
 
   const onOpenChange = (isOpen: boolean) => {
-    setOpen(noPositionenSelected ? false : isOpen)
+    setOpen(gesperrt ? false : isOpen)
   }
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
+      <DockActionSlot>
+        <VersuchsHinweis text={versuchsHinweis(props.vorgang)} />
+      </DockActionSlot>
       <DrawerTrigger asChild>
         <DockActionButton
           label="Bestellung überprüfen"
           anzahl={props.anzahl}
           summeCents={props.totalCents}
-          disabled={noPositionenSelected}
+          disabled={gesperrt}
         />
       </DrawerTrigger>
       <BestellungAbschluss

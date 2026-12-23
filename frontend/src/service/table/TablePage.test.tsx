@@ -422,6 +422,14 @@ describe('TablePage', () => {
 
     expect(await screen.findByText(/^1 unbezahlt ·/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Kassieren' })).toBeDisabled()
+    expect(
+      screen.getByText(
+        'Letzte Zahlung wohl gebucht. Sieh in der Historie nach.',
+      ),
+    ).toBeVisible()
+
+    await user.click(screen.getByRole('button', { name: 'Produkt hinzufügen' }))
+    expect(screen.queryByText(/wohl gebucht/)).not.toBeInTheDocument()
   })
 
   // Die Bestellung ist gebucht, die Antwort geht verloren. Nach einem Tab-Wechsel
@@ -434,7 +442,7 @@ describe('TablePage', () => {
     const bestellungAufnehmen = vi
       .fn<Handler>()
       .mockImplementationOnce(() => {
-        throw new Error('Netzwerkfehler')
+        throw new VerbindungsFehler('keine-antwort')
       })
       .mockReturnValue({})
     const fake = backend([testProdukt]).respond(
@@ -485,7 +493,7 @@ describe('TablePage', () => {
     const pfandZurueckgeben = vi
       .fn<Handler>()
       .mockImplementationOnce(() => {
-        throw new Error('Netzwerkfehler')
+        throw new VerbindungsFehler('keine-antwort')
       })
       .mockReturnValue({})
     const fake = backend([], [pfandProdukt]).respond(

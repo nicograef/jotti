@@ -16,6 +16,7 @@ import { formatEuro } from '@/lib/utils'
 import { toMengen } from '../drawerUtils'
 import { ErfolgsPop } from '../ErfolgsPop'
 import { PFANDRUECKGABE_HISTORIE_KEY } from '../pfand/hooks'
+import type { PfandVorgang } from '../pfand/pfandAuswahl'
 import { PfandrueckgabenAbschnitt } from '../pfand/PfandrueckgabenAbschnitt'
 import { useAktiveProdukte } from '../product/hooks'
 import { dockFreiraum, ServiceDock } from '../ServiceDock'
@@ -85,7 +86,8 @@ function StatusBadgeInhalt({
 function useKassierVorgang(
   tischId: number,
   unbezahlt: UnbezahltePosition[] | null,
-): Vorgang<string> {
+  pfandVorgang: PfandVorgang,
+): { kassieren: Vorgang<string>; wohlGebucht: boolean } {
   const unbezahlteMengen = toMengen(unbezahlt ?? [])
   const kassieren = useVorgang<string>(
     { art: 'zahlung', tischId },
@@ -100,12 +102,23 @@ function useKassierVorgang(
     unbezahlt === null
       ? null
       : deckeleAuswahl(kassieren.steuerung.mengen, unbezahlteMengen)
-  if (gedeckelteAuswahl) {
-    // Schrumpft sie nach einem Versuch ohne Antwort, ist er wohl gebucht. Der Rest
-    // wäre eine neue Zahlung; ein Tipp auf „Kassieren" darf sie nicht auslösen.
-    kassieren.steuerung.setAll(kassieren.versuchOffen ? {} : gedeckelteAuswahl)
+  const [wohlGebucht, setWohlGebucht] = useState(false)
+  const { zustand } = kassieren
+  if (gedeckelteAuswahl && zustand === 'frei') {
+    kassieren.steuerung.setAll(gedeckelteAuswahl)
+  } else if (gedeckelteAuswahl && zustand === 'ungeklaert') {
+    // Schrumpft sie nach einem Versuch ohne Antwort, ist er wohl gebucht, samt dem
+    // verrechneten Pfand. Der Rest wäre eine neue Zahlung oder Auszahlung.
+    kassieren.steuerung.reset()
+    pfandVorgang.steuerung.reset()
+    setWohlGebucht(true)
+  } else if (
+    wohlGebucht &&
+    Object.values(kassieren.steuerung.mengen).some((menge) => menge > 0)
+  ) {
+    setWohlGebucht(false)
   }
-  return kassieren
+  return { kassieren, wohlGebucht }
 }
 
 // Der key gibt jedem Tisch eigenen Zustand: Korb, Auswahl und Kommentar kommen
@@ -154,11 +167,12 @@ function TischSeite({ tischId }: { tischId: number }) {
   // Aus- und Wiedereinhängen der Radix-Tab-Inhalte überstehen; ein Tab-Wechsel
   // verlöre sie sonst, und ein Retry nach verlorener Antwort buchte doppelt.
   const bestellung = useVorgang<number>({ art: 'bestellung', tischId })
-  const kassieren = useKassierVorgang(
+  const pfandVorgang = useVorgang<number>({ art: 'pfand', tischId })
+  const { kassieren, wohlGebucht } = useKassierVorgang(
     tischId,
     stateLoading || stateError ? null : state.unbezahltePositionen,
+    pfandVorgang,
   )
-  const pfandVorgang = useVorgang<number>({ art: 'pfand', tischId })
 
   // Expliziter Fehlerzustand statt der Leer-Defaults (Saldo 0,00 €) — sonst
   // wirkt der Tisch bei Netzabbruch abgerechnet.
@@ -266,6 +280,7 @@ function TischSeite({ tischId }: { tischId: number }) {
       tisch={tisch}
       positionen={state.unbezahltePositionen}
       vorgang={kassieren}
+      wohlGebucht={wohlGebucht}
       onErfolg={zeigeErfolg}
     />
   )

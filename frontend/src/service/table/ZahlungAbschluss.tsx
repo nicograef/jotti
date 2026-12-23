@@ -22,12 +22,10 @@ interface ZahlungAbschlussProps {
   vorgang: Vorgang<string>
   zahlungKassiert: () => void
   pfandAusgezahlt: () => void
+  hinweis: string | null
   variant: 'sheet' | 'spalte'
 }
 
-// Die zahlungId hängt an Positionen und Pfand, nicht am Kommentar: wer ihn nach
-// einer verlorenen Antwort ändert, wiederholt dieselbe Zahlung, statt eine
-// Teilzahlung doppelt zu buchen.
 export function ZahlungAbschluss(props: ZahlungAbschlussProps) {
   return (
     <KassierAbschluss
@@ -43,18 +41,20 @@ export function ZahlungAbschluss(props: ZahlungAbschlussProps) {
       totalCents={props.totalCents}
       kommentar={props.vorgang.kommentar}
       setKommentar={props.vorgang.setKommentar}
-      kassieren={(eingabe) => {
-        const positionen = toPositionRefs(props.positionenToPay)
-        return tischBackend.zahlungKassieren({
-          zahlungId: props.vorgang.schluesselFuer({
-            positionen,
-            pfand: eingabe.pfand,
-          }),
-          tischId: props.tisch.id,
-          positionen,
-          ...eingabe,
-        })
-      }}
+      kassieren={({ kommentar, ...eingabe }) =>
+        props.vorgang.absenden(
+          { positionen: toPositionRefs(props.positionenToPay), ...eingabe },
+          (zahlungId, inhalt) =>
+            tischBackend.zahlungKassieren({
+              zahlungId,
+              tischId: props.tisch.id,
+              ...inhalt,
+              kommentar,
+            }),
+        )
+      }
+      zustand={props.vorgang.zustand}
+      hinweis={props.hinweis}
       kassiert={props.zahlungKassiert}
       pfandProdukte={props.pfandProdukte}
       pfandVorgang={props.pfandVorgang}

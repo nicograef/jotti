@@ -1,31 +1,40 @@
 import { useEffect, useRef, useState } from 'react'
 
+import { istAusgangUnklar, istVorDerPruefungAbgewiesen } from '@/lib/Backend'
 import {
   type AbgelegterVorgang,
   leseVorgang,
   loescheVorgang,
   schreibeVorgang,
+  speicherSchluessel,
   type VorgangsSchluessel,
 } from '@/lib/vorgangsAblage'
 
 import { type MengenSteuerung, useMengen } from './use-mengen'
 
+/**
+ * `laeuft`: ein Versuch ist unterwegs.
+ * `ungeklaert`: der letzte blieb ohne verwertbare Antwort und kann gebucht sein.
+ */
+export type VorgangsZustand = 'frei' | 'laeuft' | 'ungeklaert'
+
 // Eine Auswahl samt Kommentaren und Idempotenz-Schlüssel des logischen Vorgangs;
 // zurückgesetzt wird je Vorgang, nie beim Schließen. Die Seite hält alles, damit es das Aus- und Einhängen der
-// Tab-Inhalte übersteht: ein Retry trägt so denselben Inhalt und Schlüssel. Die
-// Ablage im sessionStorage trägt dasselbe über ein Neuladen und einen Tischwechsel.
+// Tab-Inhalte übersteht. Die Ablage im sessionStorage trägt dasselbe über ein Neuladen und einen Tischwechsel.
 export interface Vorgang<K extends string | number> {
+  // Außer in `frei` ändern nur `reset` und der Ausgang des Versuchs die Auswahl.
   steuerung: MengenSteuerung<K>
-  // Neu, sobald die Auswahl leer wird oder sich wieder füllt; ein Retry behält ihn.
+  zustand: VorgangsZustand
+  // Ruft `senden` mit Schlüssel und Inhalt. In `ungeklaert` sind es die des
+  // letzten Versuchs, der übergebene Inhalt gilt dann nicht. Wirft den Fehler weiter.
+  absenden: <T>(
+    inhalt: T,
+    senden: (vorgangId: string, inhalt: T) => Promise<void>,
+  ) => Promise<void>
+  // Neu mit jeder neuen Auswahl und nach jeder klaren Abweisung.
   vorgangId: string
-  // Schlüssel für einen Absendeversuch mit diesem Inhalt. Nach einem Fehlversuch
-  // mit anderem Inhalt ist der alte verbraucht: das Backend verwürfe die geänderte
-  // Buchung stillschweigend als Duplikat (Bestellung, Direktverkauf) oder wiese
-  // sie mit vorgang_abweichend ab (Zahlung).
-  schluesselFuer: (inhalt: unknown) => string
-  // Ein Versuch lief, und sein Ausgang ist offen: Er kann gebucht sein.
-  versuchOffen: boolean
-  // Leer, sobald die Auswahl leer wird oder sich wieder füllt.
+  // Leer, sobald die Auswahl leer wird oder sich wieder füllt. Er gehört nicht zum
+  // Inhalt des Versuchs und bleibt deshalb änderbar.
   kommentar: string
   setKommentar: (kommentar: string) => void
   // Je Schlüssel der Auswahl; fällt dessen Menge auf null, ist sein Kommentar weg.
@@ -38,7 +47,8 @@ export function useVorgang<K extends string | number>(
   { art, tischId }: VorgangsSchluessel,
   max?: (key: K) => number,
 ): Vorgang<K> {
-  const [abgelegt] = useState(() => leseVorgang({ art, tischId }))
+  const [speicher] = useState(() => speicherSchluessel({ art, tischId }))
+  const [abgelegt] = useState(() => leseVorgang(speicher))
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- JSON turns the numeric ids of a selection into strings, as every object key
   const start = abgelegt?.mengen as Record<K, number> | undefined
   const steuerung = useMengen<K>(max, start)
@@ -66,43 +76,70 @@ export function useVorgang<K extends string | number>(
       return
     }
     if (leer) {
-      loescheVorgang({ art, tischId })
+      loescheVorgang(speicher)
       return
     }
-    schreibeVorgang(
-      { art, tischId },
-      {
-        mengen: ohneLuecken(mengen),
-        vorgangId: stand.vorgangId,
-        letzterVersuch: stand.letzterVersuch,
-        kommentar: stand.kommentar,
-        positionsKommentare: ohneLuecken<string>(stand.positionsKommentare),
-      },
-    )
-  }, [art, tischId, leer, mengen, stand])
+    schreibeVorgang(speicher, {
+      mengen: ohneLuecken(mengen),
+      vorgangId: stand.vorgangId,
+      letzterVersuch: stand.letzterVersuch,
+      kommentar: stand.kommentar,
+      positionsKommentare: ohneLuecken<string>(stand.positionsKommentare),
+    })
+  }, [speicher, leer, mengen, stand])
 
   // Kommt die Antwort erst nach dem Verlassen der Seite, läuft kein Effekt mehr;
-  // die gebuchte Auswahl läge sonst beim nächsten Öffnen wieder im Korb.
+  // die gebuchte Auswahl läge sonst beim nächsten Öffnen wieder im Korb. Ein
+  // inzwischen begonnener neuer Vorgang bleibt liegen.
   const reset = () => {
-    loescheVorgang({ art, tischId })
+    const liegt = leseVorgang(speicher)?.vorgangId
+    if (liegt === stand.vorgangId || liegt === abgelegt?.vorgangId) {
+      loescheVorgang(speicher)
+    }
     steuerung.reset()
   }
 
-  const schluesselFuer = (inhalt: unknown): string => {
-    const versuch = JSON.stringify(inhalt)
-    const vorgangId =
-      stand.letzterVersuch === null || stand.letzterVersuch === versuch
-        ? stand.vorgangId
-        : crypto.randomUUID()
-    setStand((vorher) => ({ ...vorher, vorgangId, letzterVersuch: versuch }))
-    return vorgangId
+  const absenden = async <T>(
+    inhalt: T,
+    senden: (vorgangId: string, inhalt: T) => Promise<void>,
+  ) => {
+    const { vorgangId, letzterVersuch: offen } = stand
+    const versuch = offen ?? JSON.stringify(inhalt)
+    const setzeAusgang = (geklaert: boolean) => {
+      setStand((vorher) => {
+        if (vorher.vorgangId !== vorgangId) return vorher
+        return geklaert
+          ? {
+              ...vorher,
+              vorgangId: crypto.randomUUID(),
+              letzterVersuch: null,
+              laeuft: false,
+            }
+          : { ...vorher, laeuft: false }
+      })
+    }
+
+    setStand((vorher) => ({ ...vorher, letzterVersuch: versuch, laeuft: true }))
+    try {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an earlier call of the same Abschluss wrote it; the backend class validates the request
+      await senden(vorgangId, JSON.parse(versuch) as T)
+    } catch (error: unknown) {
+      setzeAusgang(
+        !istAusgangUnklar(error) &&
+          !(offen !== null && istVorDerPruefungAbgewiesen(error)),
+      )
+      throw error
+    }
+    setzeAusgang(true)
   }
 
   const setKommentar = (kommentar: string) => {
     setStand((vorher) => ({ ...vorher, kommentar }))
   }
 
+  const gesperrt = stand.letzterVersuch !== null
   const setPositionsKommentar = (key: K, kommentar: string) => {
+    if (gesperrt) return
     setStand((vorher) => ({
       ...vorher,
       positionsKommentare: { ...vorher.positionsKommentare, [key]: kommentar },
@@ -110,10 +147,12 @@ export function useVorgang<K extends string | number>(
   }
 
   return {
-    steuerung: { ...steuerung, reset },
+    steuerung: gesperrt
+      ? { mengen: steuerung.mengen, reset, ...GESPERRT }
+      : { ...steuerung, reset },
+    zustand: bestimmeZustand(gesperrt, stand.laeuft),
+    absenden,
     vorgangId: stand.vorgangId,
-    schluesselFuer,
-    versuchOffen: stand.letzterVersuch !== null,
     kommentar: stand.kommentar,
     setKommentar,
     positionsKommentare: stand.positionsKommentare,
@@ -121,22 +160,42 @@ export function useVorgang<K extends string | number>(
   }
 }
 
+const GESPERRT = {
+  add: () => undefined,
+  remove: () => undefined,
+  setAll: () => undefined,
+}
+
+function bestimmeZustand(gesperrt: boolean, laeuft: boolean): VorgangsZustand {
+  if (!gesperrt) return 'frei'
+  return laeuft ? 'laeuft' : 'ungeklaert'
+}
+
 interface VorgangsStand<K extends string | number> {
   leer: boolean
   vorgangId: string
+  // Inhalt eines Versuchs als JSON, bis sein Ausgang feststeht.
   letzterVersuch: string | null
+  laeuft: boolean
   kommentar: string
   positionsKommentare: Partial<Record<K, string>>
 }
 
+// Den abgelegten Schlüssel braucht nur ein ungeklärter Versuch. Ohne Versuch trüge
+// ein duplizierter Tab denselben, und eine der beiden Buchungen ginge verloren.
 function anfangsStand<K extends string | number>(
   leer: boolean,
   abgelegt: AbgelegterVorgang | null,
 ): VorgangsStand<K> {
+  const letzterVersuch = abgelegt?.letzterVersuch ?? null
   return {
     leer,
-    vorgangId: abgelegt?.vorgangId ?? crypto.randomUUID(),
-    letzterVersuch: abgelegt?.letzterVersuch ?? null,
+    vorgangId:
+      abgelegt === null || letzterVersuch === null
+        ? crypto.randomUUID()
+        : abgelegt.vorgangId,
+    letzterVersuch,
+    laeuft: false,
     kommentar: abgelegt?.kommentar ?? '',
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the keys are the ids of the stored selection
     positionsKommentare: (abgelegt?.positionsKommentare ?? {}) as Partial<

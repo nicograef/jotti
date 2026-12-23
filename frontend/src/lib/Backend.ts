@@ -47,6 +47,23 @@ export class VerbindungsFehler extends Error {
   }
 }
 
+/** The booking may have succeeded although no usable answer arrived. */
+export function istAusgangUnklar(error: unknown): boolean {
+  return (
+    error instanceof VerbindungsFehler ||
+    error instanceof ResponseBodyError ||
+    (error instanceof BackendError && error.status >= 500)
+  )
+}
+
+/** Rejected before the server looks up the idempotency key, so it says nothing about an earlier attempt. */
+export function istVorDerPruefungAbgewiesen(error: unknown): boolean {
+  return (
+    error instanceof BackendError &&
+    ([401, 403, 429].includes(error.status) || error.code.startsWith('kasse_'))
+  )
+}
+
 const ZEITLIMIT_MS = 10_000
 
 // Admin calls such as the TSE setup and the export may take longer.

@@ -5,7 +5,6 @@ import { useActionSubmit } from '@/hooks/use-action-submit'
 import type { Vorgang } from '@/hooks/use-vorgang'
 
 import { AbschlussContainer } from '../AbschlussContainer'
-import { AbschlussFehler } from '../AbschlussFehler'
 import { AbschlussHeader } from '../AbschlussHeader'
 import { AbschlussLeer } from '../AbschlussLeer'
 import { KommentarField } from '../CommentField'
@@ -13,6 +12,8 @@ import { GesamtZeile } from '../GesamtZeile'
 import type { ReceiptPosition } from '../Receipt'
 import { Receipt } from '../Receipt'
 import type { KommentiertePositionInput } from '../schemas'
+import { VersuchsMeldung } from '../VersuchsHinweis'
+import { versuchsHinweis } from '../versuchsSperre'
 import { tischBackend } from './hooks'
 import type { Tisch } from './Tisch'
 
@@ -30,31 +31,28 @@ interface BestellungAbschlussProps {
 export function BestellungAbschluss(props: BestellungAbschlussProps) {
   const { kommentar, setKommentar, setPositionsKommentar } = props.vorgang
   const noPositionenSelected = props.positionen.length === 0
+  const frei = props.vorgang.zustand === 'frei'
 
   const { loading, fehler, verwerfeFehler, run } = useActionSubmit({
     actionLabel: 'Bestellung aufnehmen',
     fehlerImBlatt: true,
     onSuccess: props.bestellungAufgenommen,
   })
-  if (noPositionenSelected && fehler !== null) {
+  if (noPositionenSelected && frei && fehler !== null) {
     verwerfeFehler()
   }
 
   const onSubmit = async () => {
-    // Der Bestellkommentar gehört nicht zum Schlüssel: wer ihn nach einer
-    // verlorenen Antwort ändert, wiederholt dieselbe Bestellung. Die
-    // Positionskommentare stehen in den Positionen und gehören dazu.
-    const bestellungId = props.vorgang.schluesselFuer({
-      positionen: props.positionen,
-    })
-    await run(async () => {
-      await tischBackend.bestellungAufnehmen({
-        bestellungId,
-        tischId: props.tisch.id,
-        positionen: props.positionen,
-        kommentar,
-      })
-    })
+    await run(() =>
+      props.vorgang.absenden(props.positionen, (bestellungId, positionen) =>
+        tischBackend.bestellungAufnehmen({
+          bestellungId,
+          tischId: props.tisch.id,
+          positionen,
+          kommentar,
+        }),
+      ),
+    )
   }
 
   const inhalt = (
@@ -72,9 +70,13 @@ export function BestellungAbschluss(props: BestellungAbschlussProps) {
           <>
             <Receipt
               positionen={props.receiptItems}
-              kommentarBearbeiten={(id, text) => {
-                setPositionsKommentar(Number(id), text)
-              }}
+              kommentarBearbeiten={
+                frei
+                  ? (id, text) => {
+                      setPositionsKommentar(Number(id), text)
+                    }
+                  : undefined
+              }
             />
             <div className="px-4">
               <KommentarField value={kommentar} onChange={setKommentar} />
@@ -84,9 +86,12 @@ export function BestellungAbschluss(props: BestellungAbschlussProps) {
       </DrawerBody>
       <DrawerFooter className="mx-auto w-full max-w-sm">
         <GesamtZeile label="Gesamt" betrag={props.totalCents} />
-        <AbschlussFehler text={fehler} />
+        <VersuchsMeldung
+          fehler={fehler}
+          hinweis={versuchsHinweis(props.vorgang)}
+        />
         <Button
-          disabled={loading || noPositionenSelected}
+          disabled={loading || (noPositionenSelected && frei)}
           onClick={() => {
             void onSubmit()
           }}

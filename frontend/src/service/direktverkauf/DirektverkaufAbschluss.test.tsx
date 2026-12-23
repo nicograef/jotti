@@ -5,6 +5,7 @@ import type { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { useVorgang } from '@/hooks/use-vorgang'
+import { VerbindungsFehler } from '@/lib/Backend'
 import type { Produkt } from '@/lib/produktSchemas'
 import { at, erste } from '@/test/at'
 import { FakeBackend } from '@/test/FakeBackend'
@@ -270,7 +271,7 @@ describe('DirektverkaufAbschluss (Spalte)', () => {
     const { fake } = renderSpalte(
       new FakeBackend().fail(
         'service/direktverkauf-taetigen',
-        new Error('kaputt'),
+        new VerbindungsFehler('keine-antwort'),
       ),
     )
     const verkaeufe = () =>

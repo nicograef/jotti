@@ -50,6 +50,7 @@ function renderDrawer(antwort: unknown = {}) {
   renderWithBackend(
     <ServiceDock leiste={null}>
       <ZahlungDrawerHarness
+        hinweis={null}
         pfandProdukte={[]}
         pfandAusgezahlt={vi.fn<() => void>()}
         tisch={tisch}

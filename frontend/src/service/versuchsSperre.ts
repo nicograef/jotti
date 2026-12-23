@@ -1,0 +1,29 @@
+import type { Vorgang, VorgangsZustand } from '@/hooks/use-vorgang'
+
+type Zustandstraeger = Pick<Vorgang<never>, 'zustand'>
+
+/** `null` = kein ungeklärter Versuch; mehrere Vorgänge gehören zu demselben Abschluss. */
+export function versuchsHinweis(
+  ...vorgaenge: Zustandstraeger[]
+): string | null {
+  return vorgaenge.some(({ zustand }) => zustand === 'ungeklaert')
+    ? 'Letzter Versuch ohne Antwort. Erst nochmal tippen.'
+    : null
+}
+
+/** Ein Versuch ohne klaren Ausgang bestimmt, was der Knopf wiederholt, auch wenn seine Artikel inzwischen fehlen. */
+export function kassierSperre({
+  leer,
+  mitPfand,
+  zustand,
+  pfandZustand,
+}: {
+  leer: boolean
+  mitPfand: boolean
+  zustand: VorgangsZustand
+  pfandZustand: VorgangsZustand
+}) {
+  const frei = zustand === 'frei' && pfandZustand === 'frei'
+  const nurPfand = pfandZustand !== 'frei' || (leer && mitPfand && frei)
+  return { gesperrt: !frei, nurPfand, nichtsZuTun: leer && frei && !nurPfand }
+}

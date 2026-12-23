@@ -226,7 +226,7 @@ describe('Backend Zeitlimit', () => {
     ['ohne Antwort', false],
     ['bei hängendem Inhalt', true],
   ])(
-    'bricht nur Service-Aufrufe und die Erreichbarkeitsprüfung nach 10 s ab (%s)',
+    'bricht nur Service-Aufrufe nach 10 s ab, dazu die Erreichbarkeitsprüfung (%s)',
     async (_fall, sofortKopf) => {
       vi.useFakeTimers()
       vi.stubGlobal('fetch', haengenderFetch(sofortKopf))

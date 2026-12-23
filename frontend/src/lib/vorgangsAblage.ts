@@ -26,8 +26,9 @@ const EintragSchema = AbgelegterVorgangSchema.extend({
   zeitpunkt: z.number().int(),
 })
 
-// Die Benutzer-ID im Schlüssel trennt die Helfer auf einem geteilten Gerät.
-function speicherSchluessel({
+// Die Benutzer-ID im Schlüssel trennt die Helfer auf einem geteilten Gerät. Der
+// Aufrufer hält ihn fest: Nach einem Benutzerwechsel träfe ein neuer den Falschen.
+export function speicherSchluessel({
   art,
   tischId,
 }: VorgangsSchluessel): string | null {
@@ -47,8 +48,7 @@ function versuche<T>(zugriff: () => T): T | null {
   }
 }
 
-export function loescheVorgang(schluessel: VorgangsSchluessel): void {
-  const key = speicherSchluessel(schluessel)
+export function loescheVorgang(key: string | null): void {
   if (key === null) return
   versuche(() => {
     sessionStorage.removeItem(key)
@@ -56,10 +56,7 @@ export function loescheVorgang(schluessel: VorgangsSchluessel): void {
 }
 
 /** Liefert den abgelegten Vorgang; ungültige und über 12 Stunden alte Einträge löscht das Lesen. */
-export function leseVorgang(
-  schluessel: VorgangsSchluessel,
-): AbgelegterVorgang | null {
-  const key = speicherSchluessel(schluessel)
+export function leseVorgang(key: string | null): AbgelegterVorgang | null {
   if (key === null) return null
   const text = versuche(() => sessionStorage.getItem(key))
   if (text === null) return null
@@ -71,7 +68,7 @@ export function leseVorgang(
     !eintrag.success ||
     Date.now() - eintrag.data.zeitpunkt > HALTBARKEIT_MS
   ) {
-    loescheVorgang(schluessel)
+    loescheVorgang(key)
     return null
   }
   const { zeitpunkt: _, ...vorgang } = eintrag.data
@@ -79,13 +76,12 @@ export function leseVorgang(
 }
 
 export function schreibeVorgang(
-  schluessel: VorgangsSchluessel,
+  key: string | null,
   vorgang: AbgelegterVorgang,
 ): void {
-  const key = speicherSchluessel(schluessel)
   if (key === null) return
   // Scheitert das Schreiben, bliebe sonst ein älterer Stand mit demselben Idempotenz-Schlüssel liegen.
-  loescheVorgang(schluessel)
+  loescheVorgang(key)
   versuche(() => {
     sessionStorage.setItem(
       key,

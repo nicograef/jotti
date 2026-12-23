@@ -2,6 +2,7 @@ import { useIsMobile } from '@/hooks/use-mobile'
 import type { Vorgang } from '@/hooks/use-vorgang'
 import type { Produkt } from '@/lib/produktSchemas'
 
+import { AuswahlSperre } from '../AuswahlSperre'
 import {
   calculateAnzahl,
   calculateTotalPrice,
@@ -50,16 +51,18 @@ export function BestellungTab({
   }
 
   const productList = (
-    <ProductList
-      products={products}
-      variantMengen={mengen}
-      onAdd={(id) => {
-        setAll((vorher) => mitPfand(vorher, id, 'plus', verknuepfungen))
-      }}
-      onRemove={(id) => {
-        setAll((vorher) => mitPfand(vorher, id, 'minus', verknuepfungen))
-      }}
-    />
+    <AuswahlSperre gesperrt={vorgang.zustand !== 'frei'}>
+      <ProductList
+        products={products}
+        variantMengen={mengen}
+        onAdd={(id) => {
+          setAll((vorher) => mitPfand(vorher, id, 'plus', verknuepfungen))
+        }}
+        onRemove={(id) => {
+          setAll((vorher) => mitPfand(vorher, id, 'minus', verknuepfungen))
+        }}
+      />
+    </AuswahlSperre>
   )
 
   // Ab lg feste Abschluss-Spalte: der Abschluss-Inhalt mountet genau einmal.

@@ -5,6 +5,7 @@ import type { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { useVorgang } from '@/hooks/use-vorgang'
+import { VerbindungsFehler } from '@/lib/Backend'
 import type { Produkt } from '@/lib/produktSchemas'
 import { at, erste } from '@/test/at'
 import { FakeBackend } from '@/test/FakeBackend'
@@ -126,7 +127,10 @@ describe('BestellungAbschluss (Spalte)', () => {
     const { fake } = renderSpalte(
       new FakeBackend().respond(
         'service/bestellung-aufnehmen',
-        vi.fn().mockRejectedValueOnce(new Error('kaputt')).mockReturnValue({}),
+        vi
+          .fn()
+          .mockRejectedValueOnce(new VerbindungsFehler('keine-antwort'))
+          .mockReturnValue({}),
       ),
     )
     const bestellungen = () =>
@@ -167,11 +171,15 @@ const pommes: Produkt = {
 
 // Die Positionskommentare laufen vom Abschluss über den Vorgang zurück in die
 // Positionen, die der Tab baut; der Harness nimmt deshalb den ganzen Tab.
-function TabHarness() {
+function TabHarness({
+  products = [testProdukt, pommes],
+}: {
+  products?: Produkt[]
+}) {
   return (
     <BestellungTab
       tisch={tisch}
-      products={[testProdukt, pommes]}
+      products={products}
       productsLoading={false}
       vorgang={useVorgang<number>({ art: 'bestellung', tischId: 1 })}
       onErfolg={vi.fn<(nachricht: string) => void>()}
@@ -224,42 +232,64 @@ describe('BestellungAbschluss (Positionskommentar)', () => {
     ])
   })
 
-  // Ein geänderter Positionskommentar ändert die Bestellung: der Retry darf sie
-  // nicht als Duplikat der verlorenen verlieren.
-  it('erneuert den bestellungId, wenn sich ein Positionskommentar nach einem Fehlversuch ändert', async () => {
+  // Die Bestellung kann gebucht sein: Bis der alte Versuch beantwortet ist, darf
+  // sie sich nicht ändern, sonst bucht die geänderte ein zweites Mal.
+  it('sperrt nach einem Versuch ohne Antwort Mengen und Positionskommentare bis zum Erfolg', async () => {
     const user = userEvent.setup()
     const fake = new FakeBackend().respond(
       'service/bestellung-aufnehmen',
-      vi.fn().mockRejectedValueOnce(new Error('kaputt')).mockReturnValue({}),
+      vi
+        .fn()
+        .mockRejectedValueOnce(new VerbindungsFehler('keine-antwort'))
+        .mockReturnValue({}),
     )
     renderWithBackend(<TabHarness />, fake)
-    const bestellungen = () =>
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- FakeBackend records request bodies untyped
-      fake.bodies('service/bestellung-aufnehmen') as BestellungAufnehmen[]
 
     await waehleBratwurstUndPommes(user)
     await user.click(aufnehmen())
-    await waitFor(() => {
-      expect(bestellungen()).toHaveLength(1)
-    })
+    await screen.findByText(/Keine Antwort von der Kasse/)
 
-    await user.click(
-      at(screen.getAllByRole('button', { name: 'Kommentar' }), 1),
-    )
-    await user.type(
-      screen.getByPlaceholderText('Kommentar zur Position'),
-      'ohne Ketchup',
-    )
+    for (const knopf of screen.getAllByRole('button', { name: /Variante / })) {
+      expect(knopf).toBeDisabled()
+    }
+    expect(
+      screen.queryByRole('button', { name: 'Kommentar' }),
+    ).not.toBeInTheDocument()
+
     await user.click(aufnehmen())
     await waitFor(() => {
-      expect(bestellungen()).toHaveLength(2)
+      expect(aufnehmen()).toBeDisabled()
     })
+    const [original, zweite] = fake.bodies('service/bestellung-aufnehmen')
+    expect(zweite).toEqual(original)
+    expect(
+      at(screen.getAllByRole('button', { name: 'Variante hinzufügen' }), 0),
+    ).toBeEnabled()
+  })
 
-    expect(at(bestellungen(), 1).bestellungId).not.toBe(
-      at(bestellungen(), 0).bestellungId,
+  // Der Artikel ist nach der verlorenen Antwort aus dem Sortiment gefallen.
+  it('wiederholt einen Versuch auch ohne seinen Artikel in der Liste', async () => {
+    const user = userEvent.setup()
+    const fake = new FakeBackend().fail(
+      'service/bestellung-aufnehmen',
+      new VerbindungsFehler('keine-antwort'),
     )
-    expect(at(at(bestellungen(), 1).positionen, 1).kommentar).toBe(
-      'ohne Ketchup',
+    const { rerender } = renderWithBackend(
+      <TabHarness products={[testProdukt]} />,
+      fake,
     )
+    await user.click(
+      screen.getByRole('button', { name: 'Variante hinzufügen' }),
+    )
+    await user.click(aufnehmen())
+    await screen.findByText(/Keine Antwort von der Kasse/)
+
+    rerender(<TabHarness products={[pommes]} />)
+    await user.click(aufnehmen())
+    await waitFor(() => {
+      expect(fake.bodies('service/bestellung-aufnehmen')).toHaveLength(2)
+    })
+    const [original, zweite] = fake.bodies('service/bestellung-aufnehmen')
+    expect(zweite).toEqual(original)
   })
 })

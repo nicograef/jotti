@@ -16,6 +16,7 @@ import type { Vorgang } from '@/hooks/use-vorgang'
 import type { Produkt } from '@/lib/produktSchemas'
 import { cn, formatEuro, formatPositionName } from '@/lib/utils'
 
+import { AuswahlSperre } from '../AuswahlSperre'
 import {
   calculateAnzahl,
   calculateTotalPrice,
@@ -24,6 +25,7 @@ import {
 import type { PfandVorgang } from '../pfand/pfandAuswahl'
 import { ServiceSplitLayout } from '../ServiceSplitLayout'
 import { Stepper } from '../Stepper'
+import { versuchsHinweis } from '../versuchsSperre'
 import { AlleAuswaehlenButton } from './AlleAuswaehlenButton'
 import type { Position } from './Bestellung'
 import type { Tisch, UnbezahltePosition } from './Tisch'
@@ -39,6 +41,8 @@ interface ZahlungTabProps {
   // Kassieren-Auswahl (Position-ID → Menge, gedeckelt auf die unbezahlte
   // Menge) samt Kommentar, von TablePage gehoben, damit sie den Tab-Wechsel überlebt.
   vorgang: Vorgang<string>
+  // Die Seite hat einen ungeklärten Versuch als gebucht erkannt und geleert.
+  wohlGebucht: boolean
   onErfolg: (nachricht: string) => void
 }
 
@@ -48,6 +52,7 @@ export function ZahlungTab({
   pfandVorgang,
   positionen,
   vorgang,
+  wohlGebucht,
   onErfolg,
 }: ZahlungTabProps) {
   const isMobile = useIsMobile()
@@ -108,60 +113,68 @@ export function ZahlungTab({
     onErfolg('Pfand ausgezahlt.')
   }
 
+  const hinweis = wohlGebucht
+    ? 'Letzte Zahlung wohl gebucht. Sieh in der Historie nach.'
+    : versuchsHinweis(vorgang, pfandVorgang)
+
   const auswahl = (
-    <div className="my-4 space-y-3">
-      {meinePositionen.length > 0 && (
-        <AlleAuswaehlenButton
-          positionen={meinePositionen}
-          steuerung={vorgang.steuerung}
-          variante="meine"
-        />
-      )}
-      <ItemGroup className="grid grid-cols-1 gap-2 lg:grid-cols-2 2xl:grid-cols-3">
-        {meinePositionen.map((position, index) =>
-          renderPosition(position, false, erstAufbau ? index : undefined),
+    <AuswahlSperre
+      gesperrt={vorgang.zustand !== 'frei' || pfandVorgang.zustand !== 'frei'}
+    >
+      <div className="my-4 space-y-3">
+        {meinePositionen.length > 0 && (
+          <AlleAuswaehlenButton
+            positionen={meinePositionen}
+            steuerung={vorgang.steuerung}
+            variante="meine"
+          />
         )}
-      </ItemGroup>
-      {anderePositionen.length > 0 && (
-        <div className="space-y-2">
-          <button
-            type="button"
-            onClick={() => {
-              setAndereOffen((offen) => !offen)
-            }}
-            className="flex w-full items-center justify-between gap-2 py-1 text-left"
-            aria-expanded={andereOffen}
-          >
-            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Von anderen · {anderePositionen.length}
-            </span>
-            <ChevronDown
-              className={cn(
-                'size-4 text-muted-foreground transition-transform',
-                andereOffen && 'rotate-180',
-              )}
-            />
-          </button>
-          {andereOffen ? (
-            <ItemGroup className="grid grid-cols-1 gap-2 lg:grid-cols-2 2xl:grid-cols-3">
-              {anderePositionen.map((position) =>
-                renderPosition(position, true),
-              )}
-            </ItemGroup>
-          ) : andereAusgewaehlt.length > 0 ? (
-            <p className="text-[13px] font-medium text-primary/80">
-              {calculateAnzahl(andereAusgewaehlt)} ausgewählt ·{' '}
-              {formatEuro(calculateTotalPrice(andereAusgewaehlt))}
-            </p>
-          ) : (
-            <p className="text-[13px] text-muted-foreground">
-              {anderePositionenNamen} ·{' '}
-              {formatEuro(calculateTotalPrice(anderePositionen))}
-            </p>
+        <ItemGroup className="grid grid-cols-1 gap-2 lg:grid-cols-2 2xl:grid-cols-3">
+          {meinePositionen.map((position, index) =>
+            renderPosition(position, false, erstAufbau ? index : undefined),
           )}
-        </div>
-      )}
-    </div>
+        </ItemGroup>
+        {anderePositionen.length > 0 && (
+          <div className="space-y-2">
+            <button
+              type="button"
+              onClick={() => {
+                setAndereOffen((offen) => !offen)
+              }}
+              className="flex w-full items-center justify-between gap-2 py-1 text-left"
+              aria-expanded={andereOffen}
+            >
+              <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                Von anderen · {anderePositionen.length}
+              </span>
+              <ChevronDown
+                className={cn(
+                  'size-4 text-muted-foreground transition-transform',
+                  andereOffen && 'rotate-180',
+                )}
+              />
+            </button>
+            {andereOffen ? (
+              <ItemGroup className="grid grid-cols-1 gap-2 lg:grid-cols-2 2xl:grid-cols-3">
+                {anderePositionen.map((position) =>
+                  renderPosition(position, true),
+                )}
+              </ItemGroup>
+            ) : andereAusgewaehlt.length > 0 ? (
+              <p className="text-[13px] font-medium text-primary/80">
+                {calculateAnzahl(andereAusgewaehlt)} ausgewählt ·{' '}
+                {formatEuro(calculateTotalPrice(andereAusgewaehlt))}
+              </p>
+            ) : (
+              <p className="text-[13px] text-muted-foreground">
+                {anderePositionenNamen} ·{' '}
+                {formatEuro(calculateTotalPrice(anderePositionen))}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+    </AuswahlSperre>
   )
 
   // Ab lg: offene Positionen links, Abschluss-Spalte rechts; der Abschluss-Inhalt
@@ -180,6 +193,7 @@ export function ZahlungTab({
             totalCents={auswahlSumme}
             restNachZahlungCents={restNachZahlung}
             vorgang={vorgang}
+            hinweis={hinweis}
             zahlungKassiert={zahlungKassiert}
             pfandAusgezahlt={pfandAusgezahlt}
           />
@@ -199,6 +213,7 @@ export function ZahlungTab({
         anzahl={auswahlAnzahl}
         restNachZahlungCents={restNachZahlung}
         vorgang={vorgang}
+        hinweis={hinweis}
         zahlungKassiert={zahlungKassiert}
         pfandAusgezahlt={pfandAusgezahlt}
       />

@@ -5,7 +5,7 @@ import type { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { useVorgang } from '@/hooks/use-vorgang'
-import { BackendError } from '@/lib/Backend'
+import { BackendError, VerbindungsFehler } from '@/lib/Backend'
 import type { Produkt } from '@/lib/produktSchemas'
 import { erste } from '@/test/at'
 import { FakeBackend } from '@/test/FakeBackend'
@@ -85,6 +85,7 @@ function renderSpalte(fake = backend()) {
   const zahlungKassiert = vi.fn<() => void>()
   renderWithBackend(
     <ZahlungAbschlussHarness
+      hinweis={null}
       pfandProdukte={[]}
       pfandAusgezahlt={vi.fn<() => void>()}
       variant="spalte"
@@ -103,6 +104,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
   it('zeigt im Leerzustand einen Hinweis und deaktiviert den Aktionsbutton', () => {
     renderWithBackend(
       <ZahlungAbschlussHarness
+        hinweis={null}
         pfandProdukte={[]}
         pfandAusgezahlt={vi.fn<() => void>()}
         variant="spalte"
@@ -126,6 +128,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
     renderWithBackend(
       <ZahlungAbschlussHarness
         variant="spalte"
+        hinweis={null}
         pfandProdukte={[pfandProdukt]}
         tisch={tisch}
         positionenToPay={[]}
@@ -168,6 +171,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
     renderWithBackend(
       <ZahlungAbschlussHarness
         variant="spalte"
+        hinweis={null}
         pfandProdukte={[pfandProdukt]}
         tisch={tisch}
         positionenToPay={[{ ...position, menge: 2 }]}
@@ -215,17 +219,17 @@ describe('ZahlungAbschluss (Spalte)', () => {
     })
   })
 
-  // Zahlung und Rückgabe sind gebucht, die Antwort geht verloren; der Refetch
-  // nimmt die bezahlten Positionen aus der Auswahl. Erst die alte rueckgabeId
-  // lässt den Server die Wiederholung als verrechnet abweisen.
-  it('keeps the rueckgabeId when a refetch prunes the paid positions', async () => {
+  // Zahlung und Rückgabe können gebucht sein. Der Knopf wiederholt genau sie, auch
+  // wenn die bezahlten Positionen schon fehlen; Pfand allein zahlte es doppelt aus.
+  it('wiederholt Zahlung samt Pfand, wenn die bezahlten Positionen schon fehlen', async () => {
     const user = userEvent.setup()
     const fake = backend().fail(
       'service/zahlung-kassieren',
-      new Error('Netzwerkfehler'),
+      new VerbindungsFehler('keine-antwort'),
     )
     const props = {
       variant: 'spalte' as const,
+      hinweis: null,
       pfandProdukte: [pfandProdukt],
       tisch,
       restNachZahlungCents: 200,
@@ -256,26 +260,30 @@ describe('ZahlungAbschluss (Spalte)', () => {
         totalCents={0}
       />,
     )
-    await user.click(screen.getByRole('button', { name: 'Pfand auszahlen' }))
+    expect(
+      screen.getByRole('button', { name: 'Variante hinzufügen' }),
+    ).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Kassieren' }))
     await waitFor(() => {
-      expect(rueckgaben(fake)).toHaveLength(1)
+      expect(zahlungen(fake)).toHaveLength(2)
     })
 
-    const [zahlung] = erste(zahlungen(fake), 1)
-    const [rueckgabe] = erste(rueckgaben(fake), 1)
+    const [zahlung, wiederholung] = erste(zahlungen(fake), 2)
     expect(zahlung.pfand?.rueckgabeId).toMatch(UUID)
-    expect(rueckgabe.rueckgabeId).toBe(zahlung.pfand?.rueckgabeId)
+    expect(wiederholung).toEqual(zahlung)
+    expect(rueckgaben(fake)).toEqual([])
   })
 
   it('keeps the rueckgabeId across Pfand quantities and payment selections and renews it with an empty Pfand selection', async () => {
     const user = userEvent.setup()
-    // Jede Antwort geht verloren: Auswahl und rueckgabeId bleiben stehen.
+    // Jede Zahlung wird klar abgewiesen: Auswahl und rueckgabeId bleiben stehen.
     const fake = backend().fail(
       'service/zahlung-kassieren',
-      new Error('Netzwerkfehler'),
+      new BackendError(409, 'conflict'),
     )
     const props = {
       variant: 'spalte' as const,
+      hinweis: null,
       pfandProdukte: [pfandProdukt],
       tisch,
       restNachZahlungCents: 200,
@@ -350,6 +358,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
     renderWithBackend(
       <ZahlungAbschlussHarness
         variant="spalte"
+        hinweis={null}
         pfandProdukte={[pfandProdukt]}
         tisch={tisch}
         positionenToPay={[]}
@@ -437,7 +446,10 @@ describe('ZahlungAbschluss (Spalte)', () => {
   it('keeps the zahlungId for a retry of the same payment', async () => {
     const user = userEvent.setup()
     const { fake } = renderSpalte(
-      backend().fail('service/zahlung-kassieren', new Error('Netzwerkfehler')),
+      backend().fail(
+        'service/zahlung-kassieren',
+        new VerbindungsFehler('keine-antwort'),
+      ),
     )
     const kassieren = async (aufrufe: number) => {
       await user.click(screen.getByRole('button', { name: 'Kassieren' }))

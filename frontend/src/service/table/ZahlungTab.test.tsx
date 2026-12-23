@@ -85,6 +85,7 @@ function renderZahlung(positionen: UnbezahltePosition[] = [position]) {
   renderWithBackend(
     <ServiceDock leiste={null}>
       <ZahlungHarness
+        wohlGebucht={false}
         pfandProdukte={[]}
         tisch={tisch}
         positionen={positionen}
@@ -102,6 +103,7 @@ describe('ZahlungTab feste Spalte (ab lg)', () => {
     // Kein ServiceDock: die feste Spalte trägt Aktionsbutton und Restbetrag.
     renderWithBackend(
       <ZahlungHarness
+        wohlGebucht={false}
         pfandProdukte={[]}
         tisch={tisch}
         positionen={[position]}

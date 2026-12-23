@@ -5,6 +5,7 @@ import { KassierAbschluss } from '../kassieren/KassierAbschluss'
 import type { PfandVorgang } from '../pfand/pfandAuswahl'
 import type { ReceiptPosition } from '../Receipt'
 import type { KommentiertePositionInput } from '../schemas'
+import { versuchsHinweis } from '../versuchsSperre'
 import { direktverkaufBackend } from './hooks'
 
 interface DirektverkaufAbschlussProps {
@@ -38,20 +39,26 @@ export function DirektverkaufAbschluss(props: DirektverkaufAbschlussProps) {
       }}
       receiptItems={props.receiptItems}
       totalCents={props.totalCents}
-      kommentarBearbeiten={(id, text) => {
-        props.vorgang.setPositionsKommentar(Number(id), text)
-      }}
-      kassieren={({ kommentar, ...eingabe }) => {
-        // Der Kommentar gehört nicht zum Schlüssel: wer ihn nach einer verlorenen
-        // Antwort ändert, wiederholt denselben Verkauf. Die Positionskommentare
-        // stehen in den Positionen und gehören dazu.
-        const inhalt = { positionen: props.positionen, ...eingabe }
-        return direktverkaufBackend.direktverkaufTaetigen({
-          verkaufId: props.vorgang.schluesselFuer(inhalt),
-          ...inhalt,
-          kommentar,
-        })
-      }}
+      kommentarBearbeiten={
+        props.vorgang.zustand === 'frei'
+          ? (id, text) => {
+              props.vorgang.setPositionsKommentar(Number(id), text)
+            }
+          : undefined
+      }
+      kassieren={({ kommentar, ...eingabe }) =>
+        props.vorgang.absenden(
+          { positionen: props.positionen, ...eingabe },
+          (verkaufId, inhalt) =>
+            direktverkaufBackend.direktverkaufTaetigen({
+              verkaufId,
+              ...inhalt,
+              kommentar,
+            }),
+        )
+      }
+      zustand={props.vorgang.zustand}
+      hinweis={versuchsHinweis(props.vorgang, props.pfandVorgang)}
       kommentar={props.vorgang.kommentar}
       setKommentar={props.vorgang.setKommentar}
       kassiert={props.verkaufAbgeschlossen}

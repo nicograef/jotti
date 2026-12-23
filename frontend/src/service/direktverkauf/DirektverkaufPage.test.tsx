@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import type { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { BackendError } from '@/lib/Backend'
+import { BackendError, VerbindungsFehler } from '@/lib/Backend'
 import type { Produkt } from '@/lib/produktSchemas'
 import { signIn, signOut } from '@/test/auth'
 import type { Handler } from '@/test/FakeBackend'
@@ -196,7 +196,7 @@ describe('DirektverkaufPage', () => {
     const direktverkaufTaetigen = vi
       .fn<Handler>()
       .mockImplementationOnce(() => {
-        throw new Error('Netzwerkfehler')
+        throw new VerbindungsFehler('keine-antwort')
       })
       .mockReturnValue({})
     const fake = backend([], [testProdukt]).respond(
@@ -219,6 +219,12 @@ describe('DirektverkaufPage', () => {
 
     await user.click(screen.getByRole('tab', { name: 'Historie' }))
     await user.click(screen.getByRole('tab', { name: 'Verkaufen' }))
+    expect(
+      screen.getByRole('button', { name: 'Variante hinzufügen' }),
+    ).toBeDisabled()
+    expect(
+      screen.getByText('Letzter Versuch ohne Antwort. Erst nochmal tippen.'),
+    ).toBeVisible()
     await user.click(
       screen.getByRole('button', { name: 'Verkauf abschließen' }),
     )
@@ -246,7 +252,7 @@ describe('DirektverkaufPage', () => {
     const pfandZurueckgeben = vi
       .fn<Handler>()
       .mockImplementationOnce(() => {
-        throw new Error('Netzwerkfehler')
+        throw new VerbindungsFehler('keine-antwort')
       })
       .mockReturnValue({})
     const fake = backend([pfandProdukt]).respond(
@@ -266,6 +272,12 @@ describe('DirektverkaufPage', () => {
 
     await user.click(screen.getByRole('tab', { name: 'Historie' }))
     await user.click(screen.getByRole('tab', { name: 'Verkaufen' }))
+    expect(
+      screen.getByRole('button', { name: 'Variante hinzufügen' }),
+    ).toBeDisabled()
+    expect(
+      screen.getByText('Letzter Versuch ohne Antwort. Erst nochmal tippen.'),
+    ).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Pfand auszahlen' }))
     await waitFor(() => {
       expect(pfandZurueckgeben).toHaveBeenCalledTimes(2)
