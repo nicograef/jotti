@@ -14,6 +14,7 @@ import (
 	"github.com/nicograef/jotti/backend/bootstrap"
 	"github.com/nicograef/jotti/backend/config"
 	dbpkg "github.com/nicograef/jotti/backend/db"
+	"github.com/nicograef/jotti/backend/dsfinvkpruefung"
 	"github.com/nicograef/jotti/backend/internal/logging"
 	"github.com/nicograef/jotti/backend/repository/user_repo"
 	"github.com/nicograef/jotti/backend/seed"
@@ -29,6 +30,11 @@ var befehle = map[string]func(db *sql.DB, args []string){
 }
 
 func main() {
+	// Runs before config.Load: the checker needs neither environment nor database.
+	if len(os.Args) > 1 && os.Args[1] == "dsfinvk-pruefen" {
+		os.Exit(dsfinvkpruefung.Befehl(os.Args[2:], os.Stdin, os.Stdout, os.Stderr))
+	}
+
 	slog.SetDefault(logging.New(os.Stdout))
 
 	subcommand, err := parseSubcommand(os.Args[1:])
