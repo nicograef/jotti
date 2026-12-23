@@ -8,11 +8,11 @@ Vor einem Release prüft kein Mensch mehr DSFinV-K-Export, fiskaly-Anbindung ode
 Jeder Push prüft Format, Inhalt und Signaturverfahren ohne Konto.
 Ein eigener Workflow signiert wöchentlich und vor jedem Release gegen fiskaly TEST, exportiert und vergleicht mit dem TAR-Export der TSE.
 
-Phasen 1 bis 3, 8 bis 10, 13 und 14 brauchen kein Konto. Phasen 4 bis 7 brauchen den TEST-Schlüssel, Phase 11 einen Server-Anbieter, Phase 12 einen Prüfdienst.
+Phasen 1 bis 3, 8 bis 10, 13 und 14 brauchen kein Konto. Phasen 4 bis 7 und 15 brauchen den TEST-Schlüssel, Phase 11 einen Server-Anbieter, Phase 12 einen Prüfdienst.
 
 ## Architectural decisions
 
-- **Vier Schichten.** Eigener Prüfer, kryptografische Signaturprüfung, Vergleich mit dem TAR-Export, externer Prüfer. Jede findet Fehler, die die vorige nicht sehen kann.
+- **Fünf Schichten.** Eigener Prüfer, kryptografische Signaturprüfung, Vergleich mit dem TAR-Export, Gegenprobe mit dem Export von fiskaly, externer Prüfer. Jede findet Fehler, die die vorige nicht sehen kann.
 - **Prüfer als Unterbefehl.** `jotti dsfinvk-pruefen` steckt im Backend-Binary wie `jotti seed`. So läuft er auf jedem Server und im E2E-Stack, ohne Go.
 - **Signaturprüfung getrennt.** `backend/seed/faketse.go` erfindet Signaturen und Schlüssel. Die Prüfung ist deshalb eine eigene Funktion mit eigenem Schalter und nie Teil von `PruefenBytes()`.
 - **Kurven.** Die Go-Standardbibliothek kennt keine Brainpool-Kurven. Eine Verifikation mit `math/big` ersetzt eine Abhängigkeit; sie verarbeitet nur öffentliche Werte.
@@ -59,6 +59,7 @@ Kein Rest hält v1.0.0 auf. Meldet ein Verein einen Fehler, behebt ihn die näch
 | LIVE-TSS und ihre Zertifikatskette                       | API und URL sind dieselben wie in TEST                                                            |
 | Echtes Papier: Schnitt, Vorschub, Druckbild              | Emulatoren mit mehreren Geräteprofilen (Phase 13) und Abgleich mit der Herstellerdoku             |
 | Echtes WLAN mit vielen Handys, Bedienung durch Erstnutzer | Rückmeldung nach dem Release                                                                      |
+| Zweite Meinung zu einem gedruckten Beleg                 | freiwillig: Die kostenlose App fiskalcheck von fiskaly prüft Signatur, Zertifikat und Felder des QR-Codes |
 | Konten, Schlüssel und Verträge                           | Nico, je einmal                                                                                   |
 
 ## Inventory
@@ -97,7 +98,8 @@ Offen, die Empfehlung gilt bis zu Nicos Einspruch:
 1. **Server-Anbieter (Phase 11).** Empfehlung: Hetzner Cloud mit eigenem Projekt, abgerechnet nach Stunden. Ohne Token prüft Nico `scripts/ops-smoke.sh release` von Hand auf einem frischen Server.
 2. **Externer Prüfer (Phase 12).** Entschieden: Nico fragt bei LINA / Gastro-MIS nach Preis, Testschlüssel, aktueller API und DSFinV-K-Version.
    AmadeusVerify ist der einzige gefundene Dienst, der einen fremden Export per API mit Schlüssel prüft.
-   fiskaly bietet das nicht: Seine DSFinV-K-API prüft nur dort eingereichte Abschlüsse, seine App fiskalcheck nur einzelne QR-Codes.
+   fiskaly bietet das nicht: Seine DSFinV-K-API nimmt keinen fertigen Export an und prüft laut Leistungsbeschreibung keine steuerliche Richtigkeit.
+   Sie erzeugt aber aus denselben Daten einen eigenen Export; den nutzt Phase 15.
    Passt der Preis nicht, bleiben einmalige Prüfungen im Browser: Caseware nennt kostenlos die Zahl kritischer Fehler, Fiskal-Check (Kassensysteme Nord-Ost) zusätzlich Details für 50 € netto.
    Ohne Schlüssel entfällt Phase 12, und kein Release wartet darauf.
 3. **Release hängt an fremden Diensten.** Empfehlung: Fällt fiskaly TEST aus, wartet der Release. Steht Phase 12, gilt dasselbe für den Prüfdienst.
@@ -557,3 +559,32 @@ Abgleich mit den Vorgaben:
 
 - [ ] Löschen und Leeren scheitern auf beiden Tabellen: `TEST_PG_CONTAINER=jotti-pg-qa TEST_PG_PORT=5461 TEST_RUN='^TestTSETabellen_KeinLoeschen$' make check-integration | grep -- '--- PASS: TestTSETabellen_KeinLoeschen '`
 - [ ] Alle Integrationstests bleiben grün: `TEST_PG_CONTAINER=jotti-pg-qa TEST_PG_PORT=5461 make check-integration`
+
+## Phase 15: Gegenprobe mit dem Export von fiskaly
+
+**Depends on**: 6
+
+**Files**: `backend/api/fiskal/tse_live/tse_live_gegenprobe_integration_test.go` (neu), `backend/repository/tse_repo/fiskaly_dsfinvk_testbetrieb.go` (neu), `scripts/test-tse-live.sh`, `docs/compliance.md`
+
+### Context
+
+- DSFINVK DE erzeugt aus eingereichten Kassenabschlüssen einen eigenen DSFinV-K-Export. In der TEST-Umgebung ist das kostenlos. Spezifikation: `https://workspace.fiskaly.com/specs/spec-dsfinvk.json`, Basis-URL `https://dsfinvk.fiskaly.com/api/v1`.
+- Ablauf: `PUT /cash_registers/{client_id}`, `PUT /cash_point_closings/{closing_id}` bis `COMPLETED`, `GET …/reports`, `PUT /exports/{export_id}` bis `COMPLETED`, dann `GET …/download`.
+- Beim Einreichen prüft fiskaly Schema und Stammdaten, danach im Hintergrund. Eine Prüfung von Summen ist nicht dokumentiert.
+- Die Gegenprobe findet Fehler in Spaltenformat, Feldnamen, Schlüsseln und Summen des eigenen Exports. Eine falsche Zuordnung von Geschäftsvorfall oder Steuersatz findet sie nicht, denn beide Wege bekommen sie von jotti.
+- Vor dem Bau mit einem Aufruf prüfen: Der Schlüssel aus Phase 4 meldet sich auch an `POST /auth` dieser API an.
+
+### What to build
+
+- `fiskaly_dsfinvk_testbetrieb.go` mit Build-Tag `integration`: Anmelden, Kasse und Abschluss einreichen, Export laden. Das Programm selbst nutzt die API nie.
+- Die Live-Suite bekommt den Untertest `Gegenprobe`. Er baut den Abschluss aus der Kassensitzung in der Datenbank, nicht aus dem eigenen ZIP; sonst vergliche er den Export mit sich selbst.
+- `ERROR` bricht mit dem Grund ab. Jeder Eintrag vom Typ `WARNING` aus `/reports` ist ein Fehler, bis ihn eine begründete Liste im Test ausnimmt.
+- Verglichen werden je Beleg Zeilen und Werte aus `transactions.csv`, `transactions_vat.csv`, `datapayment.csv` und `lines.csv`, dazu die Summen aus `businesscases.csv` und `payment.csv`.
+  Zahlen vergleicht der Test als Cent-Beträge. Kennungen, die jedes System selbst vergibt, nimmt er aus.
+- `docs/compliance.md` §6.1 nennt die Gegenprobe und ihre Grenze.
+
+### Acceptance criteria
+
+- [ ] fiskaly nimmt den Abschluss an, und beide Exporte stimmen überein: `make test-tse-live >/tmp/tse-live.log 2>&1 && grep -qE -- '--- PASS: TestTSELiveSuite_GeschaeftsvorfaelleUndStammdaten/Gegenprobe ' /tmp/tse-live.log`
+- [ ] Die API kommt im Programm nicht vor: `! grep -rln 'dsfinvk.fiskaly.com' backend --include='*.go' | xargs -r grep -L '^//go:build integration' | grep .`
+- [ ] Der Lauf in Actions ist grün: `lauf_gruen release.yml 'tse-live / suite'`
