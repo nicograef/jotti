@@ -58,10 +58,11 @@ COPY website/package.json website/pnpm-lock.yaml website/pnpm-workspace.yaml ./
 RUN npm install -g "corepack@${COREPACK_VERSION}" && corepack enable \
   && pnpm install --frozen-lockfile
 
-# Astro reads ../docs and ../TERMS.md relative to the project root (/app).
+# Astro reads ../docs, ../TERMS.md and the Bon rasters relative to the project root (/app).
 COPY website/ ./
 COPY docs/ /docs/
 COPY TERMS.md /
+COPY backend/api/druck/bondruck/application/escpos/testdata/ /backend/api/druck/bondruck/application/escpos/testdata/
 RUN pnpm build
 
 FROM caddy:2.11.9 AS app
