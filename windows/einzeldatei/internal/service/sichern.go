@@ -330,7 +330,7 @@ func (s Stack) raeumeAuf(ctx context.Context) error {
 	if err := sicherung.LoescheUpdate(s.Paths); err != nil {
 		return err
 	}
-	return uebernahme.LoescheZettel(s.Paths)
+	return uebernahme.Schliesse(ctx, s.Paths)
 }
 
 // pruefeDatenbankDa verweigert den Start, wenn zu einer gelaufenen Installation pgdata fehlt:

@@ -37,6 +37,10 @@ const (
 // ErrOffeneSitzung heißt: Die Kasse in der Docker-Installation ist nicht abgeschlossen.
 var ErrOffeneSitzung = errors.New("in der Docker-Installation ist noch eine Kassensitzung offen")
 
+// ErrContainerFehlt heißt: docker compose down hat die Installation seit dem Halt entfernt; ihre Volumes bleiben.
+var ErrContainerFehlt = errors.New("die Docker-Installation wurde inzwischen mit jotti-stop.cmd beendet. " +
+	"Ihre Daten liegen unveraendert in Docker, und jotti-start.exe startet sie wieder")
+
 // Ablage nennt, wohin Hole schreibt.
 type Ablage struct {
 	Dump         string // Datei, im Format von pg_dump -Fc
@@ -44,7 +48,7 @@ type Ablage struct {
 	InstallState string // Datei mit den Zugangsdaten der grünen Adresse; bleibt weg, wenn die Quelle keine hat
 }
 
-// Laufende liefert die laufenden Container der Installation in der Reihenfolge ihres Starts.
+// Laufende liefert die laufenden Container der Installation in der Reihenfolge ihrer Erstellung.
 func (d *Docker) Laufende(ctx context.Context) ([]string, error) {
 	out, err := d.lauf(ctx, "ps", "--filter", "label=com.docker.compose.project="+projekt, "--format", "{{.Names}}")
 	if err != nil {
@@ -83,6 +87,9 @@ func (d *Docker) Starte(ctx context.Context, namen []string) error {
 		return nil
 	}
 	if _, err := d.lauf(ctx, append([]string{"start"}, namen...)...); err != nil {
+		if keinContainer(err) {
+			return fmt.Errorf("%w (%w)", ErrContainerFehlt, err)
+		}
 		return err
 	}
 	laufen, err := d.Laufende(ctx)
@@ -97,9 +104,17 @@ func (d *Docker) Starte(ctx context.Context, namen []string) error {
 	return nil
 }
 
-// PruefeOffeneSitzung verlangt vom laufenden Wegwerf-Container, dass jede Kassensitzung abgeschlossen ist.
-func (d *Docker) PruefeOffeneSitzung(ctx context.Context) error {
-	offen, err := d.psql(ctx, sqlOffen)
+// PruefeOffeneSitzung verlangt, dass jede Kassensitzung abgeschlossen ist. Steht die Datenbank in
+// container still, prüft es erst Hole auf der Kopie.
+func (d *Docker) PruefeOffeneSitzung(ctx context.Context, container []string) error {
+	if !slices.Contains(container, postgresContainer) {
+		return nil
+	}
+	return pruefeOffeneSitzung(ctx, d.psql(postgresContainer))
+}
+
+func pruefeOffeneSitzung(ctx context.Context, frage abfrage) error {
+	offen, err := frage(ctx, sqlOffen)
 	if err != nil {
 		return err
 	}
@@ -120,10 +135,11 @@ func (d *Docker) Hole(ctx context.Context, z Ablage) (k Kennzahlen, err error) {
 	if err := d.starteKopie(ctx, image); err != nil {
 		return k, err
 	}
-	if err := d.PruefeOffeneSitzung(ctx); err != nil {
+	// Seit der Prüfung vor dem Halt kann jemand die Kasse geöffnet haben.
+	if err := pruefeOffeneSitzung(ctx, d.psql(helfer)); err != nil {
 		return k, err
 	}
-	if k, err = liesKennzahlen(ctx, d.psql); err != nil {
+	if k, err = liesKennzahlen(ctx, d.psql(helfer)); err != nil {
 		return k, err
 	}
 	if err := d.inDatei(ctx, z.Dump, "exec", helfer, "pg_dump", "-Fc", "-U", rolle, "-d", datenbank); err != nil {
@@ -149,7 +165,7 @@ func (d *Docker) holeDateien(ctx context.Context, image string, z Ablage) error 
 	if zustand.Len() == 0 {
 		return nil
 	}
-	return os.WriteFile(z.InstallState, zustand.Bytes(), 0o600)
+	return schreibeDatei(z.InstallState, &zustand)
 }
 
 // liesVolume führt skript im Wurzelordner von volume aus. Fehlt das Volume, bleibt out leer.
@@ -220,27 +236,33 @@ func (d *Docker) image(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	// Nur dieselbe Hauptversion öffnet den Cluster.
+	// Nur dieselbe Hauptversion öffnet den Cluster, und in Alpine hat postgres eine andere UID.
 	haupt, _, _ := strings.Cut(ersatzImage, ".")
 	for _, image := range strings.Fields(out) {
-		if strings.HasPrefix(image, haupt) {
+		if strings.HasPrefix(image, haupt) && !strings.Contains(image, "alpine") {
 			return image, nil
 		}
 	}
 	return ersatzImage, nil
 }
 
-func (d *Docker) psql(ctx context.Context, sql string) (string, error) {
-	return d.lauf(ctx, "exec", helfer, "psql", "-X", "-U", rolle, "-d", datenbank, "-v", "ON_ERROR_STOP=1", "-tAc", sql)
+func (d *Docker) psql(container string) abfrage {
+	return func(ctx context.Context, sql string) (string, error) {
+		return d.lauf(ctx, "exec", container, "psql", "-X", "-U", rolle, "-d", datenbank, "-v", "ON_ERROR_STOP=1", "-tAc", sql)
+	}
 }
 
 // raeumeHelfer löscht nur den eigenen Container; ohne -v bleibt jedes Volume stehen.
 func (d *Docker) raeumeHelfer(ctx context.Context) error {
 	_, err := d.lauf(ctx, "rm", "--force", helfer)
-	if err != nil && strings.Contains(strings.ToLower(err.Error()), "no such container") {
+	if keinContainer(err) {
 		return nil
 	}
 	return err
+}
+
+func keinContainer(err error) bool {
+	return err != nil && strings.Contains(strings.ToLower(err.Error()), "no such container")
 }
 
 func (d *Docker) lauf(ctx context.Context, args ...string) (string, error) {
@@ -307,5 +329,5 @@ func schreibeDatei(ziel string, inhalt io.Reader) error {
 		return err
 	}
 	_, err = io.Copy(out, inhalt)
-	return errors.Join(err, out.Close())
+	return errors.Join(err, out.Sync(), out.Close())
 }

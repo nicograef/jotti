@@ -115,6 +115,9 @@ func TestHole_DockerInstallation(t *testing.T) {
 	volumes := docker(t, "volume", "ls", "--quiet")
 
 	// Das Demo-Szenario lässt eine Kassensitzung offen.
+	if err := d.PruefeOffeneSitzung(t.Context(), laufen); !errors.Is(err, ErrOffeneSitzung) {
+		t.Fatalf("PruefeOffeneSitzung = %v, want ErrOffeneSitzung", err)
+	}
 	ok(t, d.Stoppe(t.Context(), laufen))
 	summen := pruefsummen(t)
 	_, err := d.Hole(t.Context(), ablage(t.TempDir()))
@@ -154,10 +157,21 @@ func TestHole_DockerInstallation(t *testing.T) {
 	ok(t, d.Starte(t.Context(), laufen))
 	pruefeLaufende(t, d, laufen)
 
-	// Nach jotti-stop.cmd gibt es keine Container mehr, nur die Volumes.
+	pruefeOhneContainer(t, d, alle, laufen, k)
+	if got := docker(t, "volume", "ls", "--quiet"); got != volumes {
+		t.Errorf("Volumes danach:\n%s\nvorher:\n%s", got, volumes)
+	}
+}
+
+// Nach jotti-stop.cmd gibt es keine Container mehr, nur die Volumes.
+func pruefeOhneContainer(t *testing.T, d *Docker, alle, laufen []string, k Kennzahlen) {
+	t.Helper()
 	ok(t, d.Stoppe(t.Context(), laufen))
-	summen = pruefsummen(t)
+	summen := pruefsummen(t)
 	docker(t, append([]string{"rm"}, alle...)...)
+	if err := d.Starte(t.Context(), laufen); !errors.Is(err, ErrContainerFehlt) {
+		t.Errorf("Starte = %v, want ErrContainerFehlt", err)
+	}
 	ohne, err := d.Hole(t.Context(), ablage(t.TempDir()))
 	ok(t, err)
 	if a := Abgleich(k, ohne); len(a) != 0 {
@@ -165,9 +179,6 @@ func TestHole_DockerInstallation(t *testing.T) {
 	}
 	if got := pruefsummen(t); got != summen {
 		t.Error("die Volumes haben sich beim Lesen geaendert")
-	}
-	if got := docker(t, "volume", "ls", "--quiet"); got != volumes {
-		t.Errorf("Volumes danach:\n%s\nvorher:\n%s", got, volumes)
 	}
 }
 

@@ -34,6 +34,12 @@ func uebernehmen(ctx context.Context, ein *eingabe, paths layout.Paths, docker *
 	if slices.ContainsFunc(container, func(name string) bool { return strings.Contains(name, "migrate") }) {
 		return errors.New("Die Docker-Installation startet gerade. Bitte warten, bis sie laeuft, und jotti.exe noch einmal doppelklicken") //nolint:staticcheck // Konsolentext
 	}
+	if err := docker.PruefeOffeneSitzung(ctx, container); err != nil {
+		if errors.Is(err, uebernahme.ErrOffeneSitzung) {
+			return fmt.Errorf("%w. Nichts geaendert", errOffeneSitzung)
+		}
+		return fmt.Errorf("Die Daten der Docker-Installation lassen sich nicht lesen: %w", err) //nolint:staticcheck // Konsolentext
+	}
 	// last-version gehört noch der Docker-Installation und nennt deren Version.
 	fremd := slices.DeleteFunc(eigeneDateien(paths), func(path string) bool { return path == paths.LastVersion })
 	if err := datenverzeichnis(paths, fremd); err != nil {
@@ -52,6 +58,8 @@ func uebernehmen(ctx context.Context, ein *eingabe, paths layout.Paths, docker *
 	return nil
 }
 
+var errOffeneSitzung = errors.New("In der Docker-Installation ist noch eine Kassensitzung offen. Bitte dort zuerst die Kasse abschliessen") //nolint:staticcheck // Konsolentext
+
 func uebertrage(ctx context.Context, ein *eingabe, paths layout.Paths, docker *uebernahme.Docker, zettel uebernahme.Zettel) error {
 	if err := pruefeDowngrade(paths); err != nil {
 		return err
@@ -60,18 +68,22 @@ func uebertrage(ctx context.Context, ein *eingabe, paths layout.Paths, docker *u
 	if err := programmordner(ctx, ein, paths); err != nil {
 		return err
 	}
+	fmt.Println("Bitte dieses Fenster offen lassen, bis hier steht, dass eure Daten uebernommen sind.")
 	fmt.Println("Die Docker-Installation wird angehalten, ihre Daten werden gelesen ...")
 	if err := docker.Stoppe(ctx, zettel.Container); err != nil {
 		return fmt.Errorf("Die Docker-Installation laesst sich nicht anhalten: %w", err) //nolint:staticcheck // Konsolentext
 	}
 	dump := filepath.Join(paths.Backups, sicherung.UebernahmeName(time.Now(), zettel.LetzteVersion))
+	if err := sicherung.RaeumeTeile(paths.Backups); err != nil {
+		return err
+	}
 	teil := dump + sicherung.TeilEndung
 	defer os.Remove(teil) //nolint:errcheck // liegt nur nach einem Fehler noch da
 	kennzahlen, err := docker.Hole(ctx, uebernahme.Ablage{
 		Dump: teil, Caddy: paths.Caddy, InstallState: paths.InstallState,
 	})
 	if errors.Is(err, uebernahme.ErrOffeneSitzung) {
-		return errors.New("In der Docker-Installation ist noch eine Kassensitzung offen. Bitte dort zuerst die Kasse abschliessen") //nolint:staticcheck // Konsolentext
+		return errOffeneSitzung
 	}
 	if err != nil {
 		return fmt.Errorf("Die Daten der Docker-Installation lassen sich nicht lesen: %w", err) //nolint:staticcheck // Konsolentext
@@ -105,9 +117,9 @@ func brichUebernahmeAb(ctx context.Context, paths layout.Paths, ursache error) e
 // Nach einem Abbruch beginnt der nächste Doppelklick hier von vorn. fertig heißt: Es gab nichts mehr
 // zurückzunehmen, jotti läuft mit den übernommenen Daten.
 func nimmUebernahmeZurueck(ctx context.Context, paths layout.Paths) (fertig bool, err error) {
-	// Ein geschlossenes Fenster darf die Container nicht angehalten zurücklassen.
+	// Windows lässt einem geschlossenen Fenster einige Sekunden; so weit wie möglich nutzt der Rückweg sie.
 	ctx = context.WithoutCancel(ctx)
-	zustand, _, err := service.Status()
+	zustand, exe, err := service.Status()
 	if err != nil {
 		return false, ratlos("Der Zustand von jotti ist nicht lesbar: %w", err)
 	}
@@ -124,36 +136,56 @@ func nimmUebernahmeZurueck(ctx context.Context, paths layout.Paths) (fertig bool
 	if zettel == nil {
 		return true, nil
 	}
-	if da, err := vorhanden(paths.PGData); err != nil {
-		return false, err
-	} else if da {
+	// Zuerst die Kasse in Docker: Kein Fehler beim Aufräumen darf sie angehalten lassen.
+	dockerErr := starteContainer(ctx, paths, zettel.Container)
+	if dockerErr != nil && !errors.Is(dockerErr, uebernahme.ErrContainerFehlt) {
+		return false, fmt.Errorf("Die Docker-Installation startet nicht: %w\n"+ //nolint:staticcheck // Konsolentext
+			"  Eure Daten liegen unveraendert in Docker. Bitte Docker Desktop starten und jotti.exe noch einmal doppelklicken", dockerErr)
+	}
+	if err := raeumeUebernahmeWeg(ctx, paths, *zettel, zustand, paths.VersionOf(exe)); err != nil {
+		return false, fmt.Errorf("Die angefangene Uebernahme laesst sich nicht aufraeumen: %w\n"+ //nolint:staticcheck // Konsolentext
+			"  Die Kasse in Docker betrifft das nicht. Bitte jotti.exe nach der Veranstaltung noch einmal doppelklicken", err)
+	}
+	gibZurueck(paths)
+	return false, dockerErr
+}
+
+func starteContainer(ctx context.Context, paths layout.Paths, container []string) error {
+	docker, err := findeDocker(ctx, paths)
+	if err != nil {
+		return err
+	}
+	defer docker.Schliesse()
+	return docker.Starte(ctx, container)
+}
+
+// raeumeUebernahmeWeg entfernt, was die Übernahme mit der Version eigene angelegt hat, zuletzt den Merkzettel.
+func raeumeUebernahmeWeg(ctx context.Context, paths layout.Paths, zettel uebernahme.Zettel, zustand service.Zustand, eigene string) error {
+	da, err := vorhanden(paths.PGData)
+	if err != nil {
+		return err
+	}
+	if da {
 		if err := sicherung.Verwirf(ctx, paths, paths.PGData); err != nil {
-			return false, err
+			return err
 		}
 	}
+	if err := sicherung.RaeumeTeile(paths.Backups); err != nil {
+		return err
+	}
 	if zustand != service.NichtEingerichtet {
+		// Ein Update der Docker-Installation seit dem Abbruch schreibt last-version selbst; das bleibt.
+		if service.ReadLastVersion(paths.LastVersion) == eigene {
+			if err := sicherung.SchreibeLetzteVersion(ctx, paths, zettel.LetzteVersion); err != nil {
+				return err
+			}
+		}
 		if err := service.Remove(); err != nil {
-			return false, ratlos("Der Windows-Dienst jotti laesst sich nicht entfernen: %w", err)
+			return fmt.Errorf("der Windows-Dienst jotti laesst sich nicht entfernen: %w", err)
 		}
 		host.RemoveFirewallRule(ctx, firewallRule)
 	}
-	if err := sicherung.SchreibeLetzteVersion(ctx, paths, zettel.LetzteVersion); err != nil {
-		return false, err
-	}
-	docker, err := findeDocker(ctx, paths)
-	if err != nil {
-		return false, err
-	}
-	defer docker.Schliesse()
-	if err := docker.Starte(ctx, zettel.Container); err != nil {
-		return false, fmt.Errorf("Die Docker-Installation startet nicht: %w\n"+ //nolint:staticcheck // Konsolentext
-			"  Eure Daten liegen unveraendert in Docker. Bitte Docker Desktop starten und jotti.exe noch einmal doppelklicken", err)
-	}
-	if err := uebernahme.LoescheZettel(paths); err != nil {
-		return false, err
-	}
-	gibZurueck(paths)
-	return false, nil
+	return uebernahme.LoescheZettel(paths)
 }
 
 // gibZurueck gibt dem angemeldeten Benutzer das Datenverzeichnis wieder: jotti-relay.exe liest dort
@@ -164,8 +196,15 @@ func gibZurueck(paths layout.Paths) {
 	}
 }
 
-func meldeUebernahme() {
+// meldeUebernahme sagt einmal, was nach einer Übernahme gilt.
+func meldeUebernahme(paths layout.Paths) error {
+	neu, err := uebernahme.Meldenswert(paths)
+	if err != nil || !neu {
+		return err
+	}
 	fmt.Println("\nEure Daten sind uebernommen. Die Adresse fuer die Handys ist dieselbe; alle melden sich dort einmal neu an.")
 	fmt.Println("jotti-start.exe und jotti-relay.exe bitte nicht mehr starten: jotti.exe druckt selbst.")
 	fmt.Println("Docker Desktop koennt ihr nach dem naechsten Fest entfernen.")
+	fmt.Println("Ein Weg zurueck zu Docker verliert alle Verkaeufe, die ihr ab jetzt mit jotti.exe bucht.")
+	return nil
 }

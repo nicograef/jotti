@@ -345,6 +345,11 @@ func TestStack_Uebernahme(t *testing.T) {
 		if n := len(c.backups()); n != 0 || verworfen(t, c) != 0 {
 			t.Fatalf("%d Backups, %d verworfene Datenbanken; want keine", n, verworfen(t, c))
 		}
+		for _, want := range []bool{true, false} { // Die Konsole meldet die Übernahme genau einmal.
+			if got, err := uebernahme.Meldenswert(c.pfade); err != nil || got != want {
+				t.Fatalf("Meldenswert = %v, %v; want %v", got, err, want)
+			}
+		}
 	})
 	t.Run("Docker antwortet auf Port 443", func(t *testing.T) {
 		c := uebernehme(t, nil)

@@ -71,24 +71,28 @@ func konsole(ctx context.Context, ein *eingabe) error {
 	}
 
 	warneVorRelay(ctx)
+	if err := bringeAufStand(ctx, ein, paths, zustand, installiert, plan); err != nil {
+		return err
+	}
+	if err := meldeUebernahme(paths); err != nil {
+		return err
+	}
+	return menue(ctx, ein)
+}
+
+func bringeAufStand(ctx context.Context, ein *eingabe, paths layout.Paths, zustand service.Zustand, installiert string, plan layout.UpdateAction) error {
 	switch plan {
 	case layout.Ablehnen:
 		return fmt.Errorf("Start verweigert: Installiert ist Version %s, diese Datei ist %s.\n"+ //nolint:staticcheck // Konsolentext
 			"  Bitte die Datei der installierten oder einer neueren Version nutzen: %s", installiert, version, downloadURL)
 	case layout.Einrichten:
-		if err := einrichtenUndStarten(ctx, ein, paths, zustand); err != nil {
-			return err
-		}
+		return einrichtenUndStarten(ctx, ein, paths, zustand)
 	case layout.Update:
-		if err := aktualisieren(ctx, ein, paths, installiert); err != nil {
-			return err
-		}
+		return aktualisieren(ctx, ein, paths, installiert)
 	case layout.Menue:
-		if err := pruefeInstallation(ctx, ein, paths, zustand); err != nil {
-			return err
-		}
+		return pruefeInstallation(ctx, ein, paths, zustand)
 	}
-	return menue(ctx, ein)
+	return nil
 }
 
 // pruefeInstallation wartet auf einen laufenden Dienst und repariert einen stehenden, dem Dateien fehlen.
@@ -116,17 +120,7 @@ func einrichtenUndStarten(ctx context.Context, ein *eingabe, paths layout.Paths,
 	if err := einrichten(ctx, ein, paths, zustand); err != nil {
 		return err
 	}
-	zettel, err := uebernahme.LiesZettel(paths)
-	if err != nil {
-		return err
-	}
-	if err := starten(ctx, paths); err != nil {
-		return err
-	}
-	if zettel != nil {
-		meldeUebernahme()
-	}
-	return nil
+	return starten(ctx, paths)
 }
 
 // beendeUebernahme bringt eine unterbrochene Übernahme zu einem klaren Ende, bevor irgendetwas anderes
@@ -144,6 +138,10 @@ func beendeUebernahme(ctx context.Context, paths layout.Paths, zustand service.Z
 	}
 	fmt.Println("Eine Uebernahme aus Docker wurde unterbrochen. Sie wird zurueckgenommen ...")
 	fertig, err := nimmUebernahmeZurueck(ctx, paths)
+	if errors.Is(err, uebernahme.ErrContainerFehlt) {
+		fmt.Printf("Hinweis: %v.\n", err)
+		err = nil
+	}
 	if err != nil || fertig {
 		return zustand, exe, err
 	}
