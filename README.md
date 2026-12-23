@@ -9,7 +9,7 @@ Servicekräfte nehmen auf ihren eigenen Smartphones Bestellungen auf, kassieren 
 
 ## Was jotti kann
 
-- **Kassenbetrieb:** Bestellungen auf Tische buchen (Produkte, Varianten, Steuersätze, Kommentare). Zahlungen kassieren (Teilzahlungen, Rückgeldberechnung). Stornieren (Admin und Serviceleitung, mit Pflichtkommentar) und auf einen anderen Tisch umbuchen. Tisch-Übersicht mit offenem Saldo, Positionen und Bestellhistorie. Favoriten-Tische auf dem Dashboard, Direktverkauf ohne Tisch, Pfandrückgabe und automatisches Pfand.
+- **Kassenbetrieb:** Bestellungen auf Tische buchen (Produkte, Varianten, Steuersätze, Kommentare). Zahlungen kassieren (Teilzahlungen, Rückgeldberechnung). Stornieren (Admin und Serviceleitung, mit Pflichtkommentar) und auf einen anderen Tisch umbuchen. Tisch-Übersicht mit offenem Saldo, Positionen und Bestellhistorie. Alle Tische auf einen Blick, eigene offene zuerst. Direktverkauf ohne Tisch, Pfandrückgabe und automatisches Pfand.
 - **Küche:** Bestell- und Küchenbons automatisch an zugeordnete Bondrucker, pro Kategorie und für einzelne Produkte konfigurierbar.
 - **Kassenführung:** fortlaufend nummerierte Kassensitzungen, Anfangsbestand, Soll-Bestand nach Komponenten, Einlagen und Entnahmen (Geldtransit). Kassensturz mit automatisch gebuchter Differenz. Tagesabschluss (Z-Bon) mit fortlaufender Nummer und Umsatzaggregation.
 - **Abrechnung und Reporting:** Tagesabrechnung nach Steuersatz, Abrechnung je Servicekraft, Produktumsatz-Reporting, DSFinV-K-Export als ZIP-Archiv (v2.4).

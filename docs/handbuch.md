@@ -294,7 +294,7 @@ WHERE status = 'fehlgeschlagen';
 
 ## 4. Stammdaten
 
-Produkte, Varianten, Tische und Benutzer verwenden Soft-Delete via `status = 'deleted'`. Sie werden nie physisch gelöscht, weil referenzielle Integrität und Nachvollziehbarkeit (Fat Events im Kassenjournal) das erfordern. Zusatzdrucker und Tisch-Favoriten sind Konfiguration und werden physisch gelöscht.
+Produkte, Varianten, Tische und Benutzer verwenden Soft-Delete via `status = 'deleted'`. Sie werden nie physisch gelöscht, weil referenzielle Integrität und Nachvollziehbarkeit (Fat Events im Kassenjournal) das erfordern. Zusatzdrucker sind Konfiguration und werden physisch gelöscht.
 
 ### 4.1 Produkt-Aggregat
 
@@ -318,7 +318,7 @@ Ein inaktives Ziel bleibt erlaubt. `admin/get-all-produkte` liefert den gespeich
 
 ### 4.2 Tisch-Stammdaten
 
-Tisch-Stammdaten sind Name + Status. Nur aktive Tische (`active`) erscheinen in der Tischübersicht der Servicekräfte; der Name hat 3–100 Zeichen (getrimmt).
+Tisch-Stammdaten sind Name + Status. Der Name hat 3–100 Zeichen (getrimmt). Nur aktive Tische (`active`) erscheinen in der Tischübersicht der Servicekräfte. `POST /service/get-aktive-tische` sortiert sie: zuerst Tische mit eigenen offenen Positionen, dann die übrigen, beide nach Name mit natürlicher Zahlenfolge.
 
 **Abgrenzung zum Kasse-Kontext:** In den Stammdaten ist der Tisch eine CRUD-Entität; im Kasse-Kontext eine Event-Sourced Tisch-Session (Abrechnungskreis, → [3.4](#34-tisch-session-abrechnungskreis-aggregat)). Beide teilen `tisch_id`.
 
@@ -327,10 +327,6 @@ Tisch-Stammdaten sind Name + Status. Nur aktive Tische (`active`) erscheinen in 
 Das Benutzer-Aggregat verwaltet Zugangsdaten und Rollen (`admin`, `serviceleitung`, `service`) der Helfer und Admins.
 
 **Invarianten:** Benutzername systemweit eindeutig; Rolle gültig; Passwörter nur als Argon2id-Hash persistiert, Klartext nie. Deaktivierte (`inactive`) und entfernte (`deleted`) Benutzer können sich nicht anmelden. Neue Benutzer starten mit Status `active` und einem Einmalpasswort aus 6 Ziffern (→ [5.2](#52-onboarding-ablauf)).
-
-### 4.4 Tisch-Favoriten
-
-Tisch-Favoriten sind eine CRUD-Relation Benutzer ↔ Tisch und steuern, welche Tische auf dem Service-Dashboard als „Meine Tische" angezeigt werden. Kein Aggregat, keine Events; Operationen idempotent (`ON CONFLICT DO NOTHING`), nur aktive Tische erlaubt.
 
 ### 4.5 Bondruck: Arbeitsbon und Kassenbeleg (K-12)
 
@@ -398,7 +394,6 @@ Die Autorisierung liest die Rolle live aus dem Benutzer-Datensatz, nicht aus dem
 | Bestellung umbuchen            |   ✔   |       ✔        |      ✔       |
 | Tischübersicht einsehen        |   ✔   |       ✔        |      ✔       |
 | Kassenjournal einsehen         |   ✔   |       ✔        |      ✔       |
-| Tisch-Favoriten setzen         |   ✔   |       ✔        |      ✔       |
 | _Kasse: Direktverkauf_         |       |                |              |
 | Direktverkauf tätigen          |   ✔   |       ✔        |      ✔       |
 | Direktverkauf stornieren       |   ✔   |       ✔        |              |
@@ -528,7 +523,7 @@ Frontend und Backend werden gemeinsam ausgeliefert; ein Client mit altem Bundle 
 
 | Name             | ID   | Quelle                                           | Inhalt (Kurzfassung)                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ---------------- | ---- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tischübersicht   | K-06 | `tisch_sessions` + Stammdaten                    | Pro aktivem Tisch: Name, Saldo, Anzahl unbezahlter Positionen. Startseite des Service-Bereichs. JOIN auf `kassensitzung_nr`.                                                                                                                                                                                                                                                                                                 |
+| Tischübersicht   | K-06 | `tisch_sessions` + Stammdaten                    | Pro aktivem Tisch: Name, Saldo, Anzahl eigener offener Positionen. Startseite des Service-Bereichs. JOIN auf `kassensitzung_nr`.                                                                                                                                                                                                                                                                                             |
 | Tischdetails     | K-06 | `tisch_sessions`                                 | Alle Positionen mit Status, gruppiert nach Bestellung. Tabs: Bestellen, Kassieren, Historie.                                                                                                                                                                                                                                                                                                                                 |
 | Produktkatalog   | —    | Produkt-Stammdaten                               | Aktive Produkte und Varianten, nach Kategorie gruppiert und darin nach der Admin-Reihenfolge sortiert (→ [4.1](#41-produkt-aggregat)). Im Bestellvorgang geladen (kein eigenes Navigationsziel).                                                                                                                                                                                                                             |
 | Kassenjournal    | K-07 | Kassenjournal (Event Stream, Replay per Subject) | Chronologische Liste aller Vorgänge am Tisch: Zeitstempel, Typ, Positionen, Betrag, Servicekraft, Kommentar. Unveränderlich.                                                                                                                                                                                                                                                                                                 |
