@@ -52,7 +52,9 @@ const ZEITLIMIT_MS = 10_000
 // Admin calls such as the TSE setup and the export may take longer.
 function hatZeitlimit(endpoint: string): boolean {
   return (
-    endpoint.startsWith('service/') || endpoint.startsWith('serviceleitung/')
+    endpoint === 'health' ||
+    endpoint.startsWith('service/') ||
+    endpoint.startsWith('serviceleitung/')
   )
 }
 

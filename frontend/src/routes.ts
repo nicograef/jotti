@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 import { getArbeitsmodus, setArbeitsmodus } from '@/lib/arbeitsmodus'
 import { AuthSingleton } from '@/lib/Auth'
 import { leseEinladung } from '@/lib/einladung'
+import { seite } from '@/lib/seitencode'
 
 import App from './App'
 import { ErrorPage, NotFoundPage } from './pages/ErrorPage'
@@ -70,6 +71,19 @@ export function ServiceDirektverkaufLoader() {
   return null
 }
 
+const tischauswahl = seite(
+  async () =>
+    (await import('./service/table/TableSelectionPage')).TableSelectionPage,
+)
+const direktverkauf = seite(
+  async () =>
+    (await import('./service/direktverkauf/DirektverkaufPage'))
+      .DirektverkaufPage,
+)
+const tischseite = seite(
+  async () => (await import('./service/table/TablePage')).TablePage,
+)
+
 export const router = createBrowserRouter([
   {
     path: '/',
@@ -82,82 +96,95 @@ export const router = createBrowserRouter([
       { path: 'set-password', Component: PasswordPage, loader: AuthRedirect },
       {
         path: 'admin',
-        lazy: async () => ({
-          Component: (await import('./admin/AdminLayout')).AdminLayout,
-        }),
+        lazy: seite(
+          async () => (await import('./admin/AdminLayout')).AdminLayout,
+        ),
         loader: AdminGuard,
         children: [
           { index: true, loader: () => redirect('auswertung') },
           {
             path: 'auswertung',
-            lazy: async () => ({
-              Component: (await import('./admin/reporting/AdminDashboardPage'))
-                .AdminDashboardPage,
-            }),
+            lazy: seite(
+              async () =>
+                (await import('./admin/reporting/AdminDashboardPage'))
+                  .AdminDashboardPage,
+            ),
           },
           {
             path: 'kassenberichte',
-            lazy: async () => ({
-              Component: (await import('./admin/reporting/KassenberichtePage'))
-                .KassenberichtePage,
-            }),
+            lazy: seite(
+              async () =>
+                (await import('./admin/reporting/KassenberichtePage'))
+                  .KassenberichtePage,
+            ),
           },
           {
             path: 'produkte',
-            lazy: async () => ({
-              Component: (await import('./admin/products/AdminProductsPage'))
-                .AdminProductsPage,
-            }),
+            lazy: seite(
+              async () =>
+                (await import('./admin/products/AdminProductsPage'))
+                  .AdminProductsPage,
+            ),
           },
           {
             path: 'tische',
-            lazy: async () => ({
-              Component: (await import('./admin/tables/AdminTablesPage'))
-                .AdminTablesPage,
-            }),
+            lazy: seite(
+              async () =>
+                (await import('./admin/tables/AdminTablesPage'))
+                  .AdminTablesPage,
+            ),
           },
           {
             path: 'benutzer',
-            lazy: async () => ({
-              Component: (await import('./admin/users/AdminUsersPage'))
-                .AdminUsersPage,
-            }),
+            lazy: seite(
+              async () =>
+                (await import('./admin/users/AdminUsersPage')).AdminUsersPage,
+            ),
           },
           {
             path: 'kasse',
-            lazy: async () => ({
-              Component: (await import('./admin/kasse/KassensitzungPage'))
-                .KassensitzungPage,
-            }),
+            lazy: seite(
+              async () =>
+                (await import('./admin/kasse/KassensitzungPage'))
+                  .KassensitzungPage,
+            ),
           },
           {
             path: 'druckstationen',
-            lazy: async () => ({
-              Component: (
-                await import('./admin/settings/DruckstationConfigPage')
-              ).DruckstationConfigPage,
-            }),
+            lazy: seite(
+              async () =>
+                (await import('./admin/settings/DruckstationConfigPage'))
+                  .DruckstationConfigPage,
+            ),
           },
           {
             path: 'finanzamt',
-            lazy: async () => ({
-              Component: (await import('./admin/finanzamt/FinanzamtPage'))
-                .FinanzamtPage,
-            }),
+            lazy: seite(
+              async () =>
+                (await import('./admin/finanzamt/FinanzamtPage')).FinanzamtPage,
+            ),
           },
           {
             path: 'tse-einrichtung',
-            lazy: async () => ({
-              Component: (await import('./admin/tse/TSEEinrichtungPage'))
-                .TSEEinrichtungPage,
-            }),
+            lazy: seite(
+              async () =>
+                (await import('./admin/tse/TSEEinrichtungPage'))
+                  .TSEEinrichtungPage,
+            ),
           },
         ],
       },
       {
         path: 'service',
-        lazy: async () => ({
-          Component: (await import('./service/ServiceLayout')).ServiceLayout,
+        lazy: seite(async () => {
+          // Alle Service-Seiten gleich mitladen, damit ein Funkloch später keinen
+          // Seitenwechsel bricht. Ein Fehlschlag zählt erst beim Öffnen der Seite.
+          void Promise.allSettled([
+            tischauswahl(),
+            direktverkauf(),
+            tischseite(),
+          ])
+          return (await import('./service/ServiceLayout')).ServiceLayout
         }),
         loader: ServiceGuard,
         children: [
@@ -165,25 +192,16 @@ export const router = createBrowserRouter([
           {
             path: 'tische',
             loader: ServiceTischauswahlLoader,
-            lazy: async () => ({
-              Component: (await import('./service/table/TableSelectionPage'))
-                .TableSelectionPage,
-            }),
+            lazy: tischauswahl,
           },
           {
             path: 'direktverkauf',
             loader: ServiceDirektverkaufLoader,
-            lazy: async () => ({
-              Component: (
-                await import('./service/direktverkauf/DirektverkaufPage')
-              ).DirektverkaufPage,
-            }),
+            lazy: direktverkauf,
           },
           {
             path: 'tische/:tischId',
-            lazy: async () => ({
-              Component: (await import('./service/table/TablePage')).TablePage,
-            }),
+            lazy: tischseite,
             loader: ServiceTableGuard,
           },
         ],

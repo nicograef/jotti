@@ -4,6 +4,7 @@ import { anmelden } from '../support/anmelden'
 import { resetAndSeed } from '../support/seed'
 import {
   oeffneTisch,
+  tippeTisch,
   tischSaldo,
   waehleVariante,
 } from '../support/servicekraft'
@@ -12,6 +13,8 @@ import {
 // doppelt. „Tisch 3" ist im Demo-Drehbuch des laufenden Tages unbenutzt.
 
 const TISCH = 'Tisch 3'
+// Eigene Datei: Der Browser lädt den Code der Tischseite getrennt vom Einstieg.
+const TISCHSEITE_CODE = /\/assets\/TablePage-[^/]+\.js$/
 
 // Wasser zu 2,00 € im offenen Prüf-Blatt, noch nicht abgeschickt.
 async function pruefeWasser(page: Page) {
@@ -148,5 +151,39 @@ test.describe('Verbindungsabbruch am Tisch', () => {
     await page.reload()
     await expect(tischSaldo(page)).toHaveText('2,00 €')
     await expect(pruefen).toBeDisabled()
+  })
+
+  test('Seitencode: Nach der Anmeldung öffnet sich ein Tisch auch im Funkloch', async ({
+    page,
+  }) => {
+    const vorabGeladen = page.waitForResponse(TISCHSEITE_CODE)
+    await page.goto('/service/tische')
+    await vorabGeladen
+    await page.route(TISCHSEITE_CODE, (route) => route.abort())
+
+    await tippeTisch(page, TISCH)
+    await expect(page.getByRole('tab', { name: 'Bestellen' })).toBeVisible()
+  })
+
+  test('Seitencode fehlt: „Erneut versuchen" führt mit Korb zurück an den Tisch', async ({
+    page,
+  }) => {
+    await waehleVariante(page, 'Wasser', 'Still 0,5l')
+    await page.route(TISCHSEITE_CODE, (route) => route.abort())
+    await page.goto('/service/tische')
+    await tippeTisch(page, TISCH)
+
+    await expect(
+      page.getByRole('heading', { name: 'Keine Verbindung zur Kasse' }),
+    ).toBeVisible()
+    await expect(
+      page.getByText('Prüfe das WLAN und tippe nochmal.'),
+    ).toBeVisible()
+    const erneut = page.getByRole('button', { name: 'Erneut versuchen' })
+    await page.unroute(TISCHSEITE_CODE)
+    await erneut.click()
+    await expect(
+      page.getByRole('button', { name: /Bestellung überprüfen/ }),
+    ).toContainText('2,00')
   })
 })

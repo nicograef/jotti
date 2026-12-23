@@ -226,12 +226,17 @@ describe('Backend Zeitlimit', () => {
     ['ohne Antwort', false],
     ['bei hängendem Inhalt', true],
   ])(
-    'bricht nur Service-Aufrufe nach 10 s ab (%s)',
+    'bricht nur Service-Aufrufe und die Erreichbarkeitsprüfung nach 10 s ab (%s)',
     async (_fall, sofortKopf) => {
       vi.useFakeTimers()
       vi.stubGlobal('fetch', haengenderFetch(sofortKopf))
       const ausgang = new Map<string, unknown>()
-      for (const endpoint of ['service/a', 'serviceleitung/b', 'admin/c']) {
+      for (const endpoint of [
+        'service/a',
+        'serviceleitung/b',
+        'health',
+        'admin/c',
+      ]) {
         createClient()
           .post(endpoint, {}, z.object({}))
           .catch((error: unknown) => ausgang.set(endpoint, error))
@@ -241,7 +246,11 @@ describe('Backend Zeitlimit', () => {
       expect(ausgang.size).toBe(0)
 
       await vi.advanceTimersByTimeAsync(1)
-      expect([...ausgang.keys()]).toEqual(['service/a', 'serviceleitung/b'])
+      expect([...ausgang.keys()]).toEqual([
+        'service/a',
+        'serviceleitung/b',
+        'health',
+      ])
       for (const fehler of ausgang.values()) {
         expect(fehler).toBeInstanceOf(VerbindungsFehler)
         expect(fehler).toMatchObject({ art: 'keine-antwort' })

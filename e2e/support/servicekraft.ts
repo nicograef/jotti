@@ -37,11 +37,16 @@ export async function oeffneHistorienDetail(
 // der Tisch schon in „Meine Tische" steht.
 export async function oeffneTisch(page: Page, tisch: string): Promise<void> {
   await page.goto('/service/tische')
+  await tippeTisch(page, tisch)
+  await expect(page.getByRole('tab', { name: 'Bestellen' })).toBeVisible()
+}
+
+// Auf der schon geladenen Tischauswahl, ohne die Seite neu zu laden.
+export async function tippeTisch(page: Page, tisch: string): Promise<void> {
   await page.getByPlaceholder('Tisch suchen').fill(tisch)
   await page
     .getByRole('button', { name: new RegExp(`^${tisch}\\b.*€`) })
     .click()
-  await expect(page.getByRole('tab', { name: 'Bestellen' })).toBeVisible()
 }
 
 // Nur die aktive Kategorie steht im DOM; Essen ist per Default aktiv. Die Chips
