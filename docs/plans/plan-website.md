@@ -160,13 +160,13 @@ Nur Text und Entfernen; Aufbau und Gestaltung bleiben.
 
 ### Acceptance criteria
 
-- [ ] Die Bedingungen stehen auf der Website, mit lebenden Links: `make website-build && grep -q 'Gewährleistung, Haftung und Freistellung' website/dist/nutzungsbedingungen/index.html && grep -q 'blob/main/SERVICE.md' website/dist/nutzungsbedingungen/index.html`
-- [ ] Alte Adressen leiten weiter: `grep -q 'url=/docs/leitfaden/pflichten/' website/dist/docs/compliance/index.html && grep -q 'url=/nutzungsbedingungen/' website/dist/docs/lizenzmodell/index.html && grep -q 'url=/docs/leitfaden/was-ist-jotti/' website/dist/docs/produktbeschreibung/index.html`
-- [ ] `TERMS.md` führt auf die Seite, `compliance.md` auf GitHub: `cd website && pnpm exec vitest run src/lib/link-rewriter.test.ts && grep -q "'/nutzungsbedingungen/'" src/lib/link-rewriter.test.ts`
-- [ ] Keine Beschreibung über 155 Zeichen: `make website-build && ! grep -rhoP '<meta name="description" content="[^"]{156,}' website/dist --include=index.html`
-- [ ] Linkprüfung ohne Treffer
-- [ ] Der Bau im Container findet `TERMS.md`: `docker build -f reverse-proxy/Dockerfile --target website-builder .`
-- [ ] Gates sind grün: `make check-website check-repo check-format`
+- [x] Die Bedingungen stehen auf der Website, mit lebenden Links: `make website-build && grep -q 'Gewährleistung, Haftung und Freistellung' website/dist/nutzungsbedingungen/index.html && grep -q 'blob/main/SERVICE.md' website/dist/nutzungsbedingungen/index.html`
+- [x] Alte Adressen leiten weiter: `grep -q 'url=/docs/leitfaden/pflichten/' website/dist/docs/compliance/index.html && grep -q 'url=/nutzungsbedingungen/' website/dist/docs/lizenzmodell/index.html && grep -q 'url=/docs/leitfaden/was-ist-jotti/' website/dist/docs/produktbeschreibung/index.html`
+- [x] `TERMS.md` führt auf die Seite, `compliance.md` auf GitHub: `cd website && pnpm exec vitest run src/lib/link-rewriter.test.ts && grep -q "'/nutzungsbedingungen/'" src/lib/link-rewriter.test.ts`
+- [x] Keine Beschreibung über 155 Zeichen: `make website-build && ! grep -rhoP '<meta name="description" content="[^"]{156,}' website/dist --include=index.html`
+- [x] Linkprüfung ohne Treffer
+- [x] Der Bau im Container findet `TERMS.md`: `docker build -f reverse-proxy/Dockerfile --target website-builder .`
+- [x] Gates sind grün: `make check-website check-repo check-format`
 
 ## Phase 3: Bilder aus der fertigen App
 
