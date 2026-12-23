@@ -253,8 +253,8 @@ Offen, die Empfehlung gilt bis zu Nicos Einspruch:
 
 ### Acceptance criteria
 
-- [ ] Ein Admin mit Passwort bekommt ein Einmalpasswort, bei zwei Admins ohne Namen nennt der Fehler beide: `cd backend && go test -count=1 -run '^TestResetAdmin$' -v ./bootstrap/ | grep -- '--- PASS: TestResetAdmin '`
-- [ ] Backend und Starter bestehen ihre Gates: `make check-backend check-starter`
+- [x] Ein Admin mit Passwort bekommt ein Einmalpasswort, bei zwei Admins ohne Namen nennt der Fehler beide: `cd backend && go test -count=1 -run '^TestResetAdmin$' -v ./bootstrap/ | grep -- '--- PASS: TestResetAdmin '`
+- [x] Backend und Starter bestehen ihre Gates: `make check-backend check-starter`
 
 ## Phase 8: Grüne Adresse, Status-Seite und Firewall in der Einzeldatei
 
