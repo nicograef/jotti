@@ -16,7 +16,8 @@ import type {
 
 const reportingBackend = new ReportingBackend(BackendSingleton)
 
-const ABGESCHLOSSENE_KASSENSITZUNGEN_KEY = 'abgeschlossene-kassensitzungen'
+export const ABGESCHLOSSENE_KASSENSITZUNGEN_KEY =
+  'abgeschlossene-kassensitzungen'
 const REPORT_KEY = 'report'
 export const LIVE_REPORTING_KEY = 'live-reporting'
 

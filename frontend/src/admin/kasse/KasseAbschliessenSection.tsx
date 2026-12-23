@@ -17,7 +17,10 @@ import {
   type KassenabschlussErgebnis,
   SignaturenAusstehendDetailsSchema,
 } from '@/admin/components/kasse/KasseBackend'
-import { useLiveReporting } from '@/admin/components/reporting/hooks'
+import {
+  ABGESCHLOSSENE_KASSENSITZUNGEN_KEY,
+  useLiveReporting,
+} from '@/admin/components/reporting/hooks'
 import type { LiveReportingData } from '@/admin/components/reporting/types'
 import { WarnKarte } from '@/admin/components/WarnKarte'
 import { EuroField } from '@/components/common/FormFields'
@@ -345,8 +348,12 @@ export function KasseAbschliessenSection({
     setZaehlung(null)
   }
 
+  // Ohne den Abschluss im Cache zeigte die Übersicht kurz die Erststart-Liste.
   const abgeschlossen = () => {
     verwirfZaehlung()
+    queryClient.removeQueries({
+      queryKey: [ABGESCHLOSSENE_KASSENSITZUNGEN_KEY],
+    })
     onSuccess()
   }
 
