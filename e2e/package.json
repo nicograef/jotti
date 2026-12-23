@@ -31,6 +31,12 @@
     "entry": [
       "website/screenshots.mjs"
     ],
+    "playwright": {
+      "config": [
+        "playwright.config.ts",
+        "playwright.live.config.ts"
+      ]
+    },
     "ignoreBinaries": [
       "make"
     ]

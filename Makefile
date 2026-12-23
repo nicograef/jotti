@@ -3,7 +3,7 @@
 # Every documented target stands in exactly one CLASS_* list, and `make help` prints the
 # lists as its sections. A target in none prints under UNCLASSIFIED. Every listed target is phony.
 CLASS_developer := init hooks up up-attached down restart logs status \
-	test test-frontend server-vm-test test-tse-live test-e2e fuzz \
+	test test-frontend server-vm-test test-tse-live test-tse-wizard test-e2e fuzz \
 	lint-backend lint-frontend lint-e2e lint-website lint fmt-backend fmt-frontend fmt-repo fmt \
 	build-relay build-starter-windows build-relay-windows \
 	build-einzeldatei-windows starter-syso einzeldatei-syso release-windows sqlc \
@@ -68,6 +68,10 @@ test-frontend: ## Frontend Tests ausführen
 
 test-tse-live: ## TSE-Live-Suite gegen fiskaly TEST (eigene TSS je Lauf, danach deaktiviert; Wegwerf-Postgres)
 	./scripts/test-tse-live.sh
+
+test-tse-wizard: ## Geführte TSE-Einrichtung im Browser gegen fiskaly TEST (eigener e2e-Stack, TSS danach deaktiviert)
+	cd e2e && pnpm install --frozen-lockfile && pnpm exec playwright install chromium
+	./scripts/test-tse-live.sh wizard
 
 test-e2e: ## E2E-Tests (Playwright) gegen E2E_BASE_URL oder einen eigenen docker-compose.e2e.yml-Stack
 	@# Nur der e2e-Stack setzt JOTTI_ENABLE_TEST_API=1, das der Seed jeder Spec braucht.

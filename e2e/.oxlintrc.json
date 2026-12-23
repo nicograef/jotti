@@ -16,7 +16,7 @@
       }
     },
     {
-      "files": ["tests/**/*.ts", "support/**/*.ts"],
+      "files": ["tests/**/*.ts", "live/**/*.ts", "support/**/*.ts"],
       "rules": {
         "playwright/consistent-spacing-between-blocks": "warn",
         "playwright/expect-expect": [

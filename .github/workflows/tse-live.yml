@@ -1,6 +1,7 @@
 name: TSE live
 
-# Signs against fiskaly TEST with a TSS of its own (`make test-tse-live`). Weekly, because fiskaly can
+# Signs against fiskaly TEST with a TSS of its own (`make test-tse-live`), then sets one up in the
+# browser (`make test-tse-wizard`). Weekly, because fiskaly can
 # change without a commit here, and before every release through release.yml. Never on push or for
 # contributed branches: those must not reach the secrets of the environment fiskaly-test.
 on:
@@ -88,3 +89,54 @@ jobs:
           [ -s "$TSE_TSS_FILE" ] || exit 0
           cd backend
           go run -tags=integration ./cmd/fiskaly-test abbauen "$(cat "$TSE_TSS_FILE")"
+
+  # Uploads nothing: PUK and PIN of the new TSS are no stored secrets, so GitHub would not mask them.
+  wizard:
+    needs: suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: fiskaly-test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: e2e/package.json
+          run_install: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: 'pnpm'
+          cache-dependency-path: e2e/pnpm-lock.yaml
+
+      - name: Install Playwright Chromium
+        working-directory: ./e2e
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+
+      # Shorter than the job, so a hung run leaves time for the step below.
+      - name: Set up a TSE in the browser
+        timeout-minutes: 17
+        env:
+          JOTTI_TSE_GEHEIMNISSE: ${{ runner.temp }}/tse-geheimnisse
+          FISKALY_TEST_API_KEY: ${{ secrets.FISKALY_TEST_API_KEY }}
+          FISKALY_TEST_API_SECRET: ${{ secrets.FISKALY_TEST_API_SECRET }}
+        run: make test-tse-wizard
+
+      # The PIN exists only in this file, so no later run could disable the TSS.
+      - name: Disable a TSS left active
+        if: ${{ always() }}
+        env:
+          JOTTI_TSE_GEHEIMNISSE: ${{ runner.temp }}/tse-geheimnisse
+          FISKALY_TEST_API_KEY: ${{ secrets.FISKALY_TEST_API_KEY }}
+          FISKALY_TEST_API_SECRET: ${{ secrets.FISKALY_TEST_API_SECRET }}
+        run: |
+          [ -s "$JOTTI_TSE_GEHEIMNISSE" ] || exit 0
+          wert() { sed -n "s/^$1=//p" "$JOTTI_TSE_GEHEIMNISSE"; }
+          { wert adminPin; wert puk; } | go -C backend run -tags=integration ./cmd/fiskaly-test abbauen "$(wert tssId)" -

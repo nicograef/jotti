@@ -17,5 +17,5 @@
     "forceConsistentCasingInFileNames": true,
     "noEmit": true
   },
-  "include": ["*.ts", "tests/**/*.ts", "support/**/*.ts"]
+  "include": ["*.ts", "tests/**/*.ts", "live/**/*.ts", "support/**/*.ts"]
 }

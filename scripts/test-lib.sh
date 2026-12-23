@@ -7,6 +7,7 @@
 # What it does:
 #   1. Writes .env fixtures into a throwaway directory.
 #   2. Asserts read_env's value for each (quotes, CRLF, "=" in the value, last line wins).
+#   3. Asserts that schwaerze replaces made-up secrets and reports it.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -45,8 +46,29 @@ expect_read_env "missing key" 'OTHER=x\n' KEY ''
 expect_read_env "prefix key not matched" 'KEYX=y\nKEY=x\n' KEY x
 expect_read_env "last line wins" 'KEY=old\nKEY=new\n' KEY new
 
+# expect_schwaerze NAME INPUT WANT WANT_STATUS VALUE...
+expect_schwaerze() {
+  local name="$1" input="$2" want="$3" want_status="$4" got status=0
+  shift 4
+  got="$(printf '%s' "$input" | schwaerze "$@")" || status=$?
+  if [[ "$got" != "$want" || "$status" != "$want_status" ]]; then
+    error "schwaerze $name: want '$want' ($want_status), got '$got' ($status)"
+    failures=$((failures + 1))
+  fi
+}
+
+expect_schwaerze "mid-line" 'fill("4711-PUK") failed' 'fill("***") failed' 1 4711-PUK
+expect_schwaerze "every occurrence and value" $'a=x1 b=y2 x1\nx1' $'a=*** b=*** ***\n***' 1 x1 y2
+# shellcheck disable=SC2016 # the value is literal
+expect_schwaerze "special characters" 'k=$a*[b]?\/&.^"'"'"'| end' 'k=*** end' 1 '$a*[b]?\/&.^"'"'"'|'
+expect_schwaerze "glob matches only itself" 'abc a*c' 'abc ***' 1 'a*c'
+expect_schwaerze "blanks and umlauts" 'PIN: ü 1  2.' 'PIN: ***.' 1 'ü 1  2'
+expect_schwaerze "value inside a longer one" 'k=1234567890' 'k=***' 1 345 1234567890
+expect_schwaerze "no secret in the text" $'ok\n  12 passed' $'ok\n  12 passed' 0 4711-PUK
+expect_schwaerze "empty value" 'ok' 'ok' 0 '' 4711-PUK
+
 if ((failures > 0)); then
   fatal "$failures lib.sh fixture(s) failed."
 fi
 
-info "lib.sh fixtures pass: read_env strips blanks, CRLF and one pair of quotes."
+info "lib.sh fixtures pass: read_env strips blanks, CRLF and one pair of quotes; schwaerze hides every value."

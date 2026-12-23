@@ -29,6 +29,26 @@ read_env() {
   printf '%s\n' "$value"
 }
 
+# schwaerze VALUE... — copies stdin to stdout with every VALUE replaced by ***; returns 1 if it
+# replaced one. Pure bash, so no VALUE reaches a process list. Empty values are ignored.
+schwaerze() {
+  local LC_ALL=C wert zeile ersetzt=0
+  local -a werte=()
+  # Longest first: a value inside another one would leave the rest of it readable.
+  while IFS= read -r wert; do
+    [[ -n "$wert" ]] && werte+=("${wert#* }")
+  done < <(for wert in "$@"; do [[ -z "$wert" ]] || printf '%d %s\n' "${#wert}" "$wert"; done | sort -rn)
+  while IFS= read -r zeile || [[ -n "$zeile" ]]; do
+    for wert in "${werte[@]}"; do
+      [[ "$zeile" == *"$wert"* ]] || continue
+      zeile="${zeile//"$wert"/***}"
+      ersetzt=1
+    done
+    printf '%s\n' "$zeile"
+  done
+  return "$ersetzt"
+}
+
 # parse_semver "v1.2.3" — echoes "1 2 3"; returns 1 for a non-semver value
 # ("latest", "dev"), a pre-release or build suffix is trimmed first. Mirrors
 # core.parseSemver (windows/starter/core/update.go).
