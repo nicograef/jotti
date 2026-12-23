@@ -68,8 +68,8 @@ func migrationen(t *testing.T, weitere map[string]string) fs.FS {
 }
 
 var (
-	gut    = map[string]string{"98_neu.up.sql": "CREATE TABLE neu98 (id int);"}
-	kaputt = map[string]string{"98_neu.up.sql": "CREATE TABLE neu98 (id int);", "99_kaputt.up.sql": "SELECT gibt_es_nicht;"}
+	gut    = map[string]string{"98_tabelle.up.sql": "CREATE TABLE tabelle98 (id int);"}
+	kaputt = map[string]string{"98_tabelle.up.sql": "CREATE TABLE tabelle98 (id int);", "99_kaputt.up.sql": "SELECT gibt_es_nicht;"}
 )
 
 // starte lässt version laufen, bis sie gesund ist, ruft dann pruefe und beendet sie. Der Fehler ist der des Dienstes.
