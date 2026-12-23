@@ -12,8 +12,7 @@ export interface Tisch {
   saldoCents: number
 }
 
-// eigene und anzahlEigeneOffen beziehen sich auf die anfragende Servicekraft;
-// was „meine Position" heißt, entscheidet das Backend.
+// `eigene` bezieht sich auf die anfragende Servicekraft; was „meine Position" heißt, entscheidet das Backend.
 const UnbezahltePositionSchema = PositionSchema.extend({
   eigene: z.boolean(),
 })
@@ -24,7 +23,6 @@ export const TischSessionSchema = z.object({
   tischName: z.string(),
   saldoCents: z.number().int(),
   unbezahltePositionen: z.array(UnbezahltePositionSchema),
-  anzahlEigeneOffen: z.number().int(),
 })
 export type TischSession = z.infer<typeof TischSessionSchema>
 

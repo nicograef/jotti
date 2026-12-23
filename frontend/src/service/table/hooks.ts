@@ -40,7 +40,6 @@ const DEFAULT_TISCH_STATE: TischSession & { ueberholt?: true } = {
   tischName: '',
   saldoCents: 0,
   unbezahltePositionen: [],
-  anzahlEigeneOffen: 0,
 }
 
 const tischStateKey = (tischId: number) => ['tisch-state', tischId]

@@ -45,17 +45,17 @@ func TestGetTischState(t *testing.T) {
 		t.Errorf("expected besteller Anna, got %q", state.UnbezahltePositionen[0].BestellerName)
 	}
 	// Anna hat eigene offene Positionen an diesem Tisch.
-	if state.AnzahlEigeneOffen != 1 || !state.UnbezahltePositionen[0].Eigene {
-		t.Errorf("expected Anna's position to count as her own, got %d / %+v", state.AnzahlEigeneOffen, state.UnbezahltePositionen[0])
+	if !state.UnbezahltePositionen[0].Eigene {
+		t.Errorf("expected Anna's position to count as her own, got %+v", state.UnbezahltePositionen[0])
 	}
 
-	// Eine andere Servicekraft (ohne eigene Positionen) sieht den Tisch als erledigt.
+	// Eine andere Servicekraft (ohne eigene Positionen) sieht keine eigene.
 	stateAndere, err := query.GetTischState(context.Background(), 1, 99)
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
-	if stateAndere.AnzahlEigeneOffen != 0 || stateAndere.UnbezahltePositionen[0].Eigene {
-		t.Errorf("expected no own positions for another servicekraft, got %d / %+v", stateAndere.AnzahlEigeneOffen, stateAndere.UnbezahltePositionen[0])
+	if stateAndere.UnbezahltePositionen[0].Eigene {
+		t.Errorf("expected no own positions for another servicekraft, got %+v", stateAndere.UnbezahltePositionen[0])
 	}
 }
 

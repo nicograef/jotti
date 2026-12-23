@@ -271,7 +271,6 @@ type tischState struct {
 	TischName            string               `json:"tischName"`
 	SaldoCents           int                  `json:"saldoCents"`
 	UnbezahltePositionen []unbezahltePosition `json:"unbezahltePositionen"`
-	AnzahlEigeneOffen    int                  `json:"anzahlEigeneOffen"`
 }
 
 func toTischState(s application.TischStateView) tischState {
@@ -284,7 +283,6 @@ func toTischState(s application.TischStateView) tischState {
 		TischName:            s.TischName,
 		SaldoCents:           s.SaldoCents,
 		UnbezahltePositionen: positionen,
-		AnzahlEigeneOffen:    s.AnzahlEigeneOffen,
 	}
 }
 

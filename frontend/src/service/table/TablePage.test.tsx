@@ -76,7 +76,6 @@ const stammtisch: TischSession = {
   tischName: 'Stammtisch',
   saldoCents: 1250,
   unbezahltePositionen: [],
-  anzahlEigeneOffen: 0,
 }
 
 beforeEach(() => {

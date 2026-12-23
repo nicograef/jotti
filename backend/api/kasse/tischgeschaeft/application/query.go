@@ -14,17 +14,16 @@ import (
 	"golang.org/x/text/language"
 )
 
-// TischStateView is the Tisch as the requesting Servicekraft sees it: Eigene and AnzahlEigeneOffen
-// follow kasse.IstEigenePosition, so the frontend needs no notion of "mine".
+// TischStateView is the Tisch as the requesting Servicekraft sees it: Eigene
+// follows kasse.IstEigenePosition, so the frontend needs no notion of "mine".
 type TischStateView struct {
 	TischID              int
 	TischName            string
 	SaldoCents           int
 	UnbezahltePositionen []UnbezahltePosition
-	AnzahlEigeneOffen    int
 }
 
-// AktiverTisch is a tile of the Tischübersicht; AnzahlEigeneOffen counts as in TischStateView.
+// AktiverTisch is a tile of the Tischübersicht; AnzahlEigeneOffen counts the positions that are Eigene in TischStateView.
 type AktiverTisch struct {
 	ID                int
 	Name              string
@@ -100,7 +99,6 @@ func (q Query) GetTischState(ctx context.Context, tischID int, userID int) (Tisc
 		TischName:            gefunden.Name,
 		SaldoCents:           state.SaldoCents,
 		UnbezahltePositionen: unbezahltePositionenFuer(state, userID),
-		AnzahlEigeneOffen:    kasse.AnzahlEigeneOffenePositionen(state, userID),
 	}, nil
 }
 

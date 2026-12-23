@@ -139,7 +139,6 @@ describe('TablePage lädt nach einer Buchung die Tischübersicht nach', () => {
         tischName: 'Stammtisch',
         saldoCents: 350,
         unbezahltePositionen: [testUnbezahltePosition()],
-        anzahlEigeneOffen: 1,
       })
       .respond('service/get-tisch-historie', { historie: [bestellung] })
       .respond('service/get-aktive-produkte', {
@@ -184,7 +183,6 @@ describe('TablePage bietet am Handy nur den aktuellen Stand zum Kassieren an', (
     tischName: 'Stammtisch',
     saldoCents: 350,
     unbezahltePositionen: [eigene],
-    anzahlEigeneOffen: 1,
   }
   // Ein anderes Handy hat eine zweite Bratwurst bestellt.
   const mitZweiter: TischSession = {
@@ -199,7 +197,6 @@ describe('TablePage bietet am Handy nur den aktuellen Stand zum Kassieren an', (
     ...offen,
     saldoCents: 0,
     unbezahltePositionen: [],
-    anzahlEigeneOffen: 0,
   }
 
   async function oeffneKassieren(pfandProdukte: Produkt[] = []) {
