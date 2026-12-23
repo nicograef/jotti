@@ -5,12 +5,11 @@ Offene Produktentscheidungen und Folgekandidaten. Die Reihenfolge bis v1.0.0 ste
 
 ## Eingeplant bis v1.0.0
 
-| Punkt                                                                              | Plan                                             |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------ |
-| Bondrucker hängt mitten im Bon oder kennt keine Statusabfrage: Relay meldet nichts | [QA](plans/plan-qa-automatisierung.md)           |
-| Eigenes Backup unter Windows zurückspielen                                         | [Einzeldatei](plans/plan-windows-einzeldatei.md) |
-| Bons auf Druckern mit 42 Zeichen je Zeile                                          | [QA](plans/plan-qa-automatisierung.md)           |
-| Englische Domänennamen im Frontend                                                 | [Roadmap](plans/plan-release-v1.0.0.md)          |
+| Punkt                                      | Plan                                             |
+| ------------------------------------------ | ------------------------------------------------ |
+| Eigenes Backup unter Windows zurückspielen | [Einzeldatei](plans/plan-windows-einzeldatei.md) |
+| Bons auf Druckern mit 42 Zeichen je Zeile  | [QA](plans/plan-qa-automatisierung.md)           |
+| Englische Domänennamen im Frontend         | [Roadmap](plans/plan-release-v1.0.0.md)          |
 
 ## Produktentscheidungen
 
@@ -34,6 +33,9 @@ Offene Produktentscheidungen und Folgekandidaten. Die Reihenfolge bis v1.0.0 ste
       lässt den Proxy nur mit der internen CA weiterlaufen. Die Status-Seite rät dann zu einem
       Neustart, der nichts ändert. Der Fall ist theoretisch, weil acme-dns Kleinbuchstaben-UUIDs
       vergibt.
+- [ ] Bondrucker ohne Statusantwort: Manche Drucker antworten nie auf `DLE EOT`. Dann erkennt das Relay
+      weder leeres Papier noch einen Hänger und meldet jeden Bon als gedruckt. Kein Verein hat so ein
+      Modell gemeldet. Trifft es einen: Modell im Leitfaden ausschließen.
 - [ ] Umlaute auf Epson-Bondruckern (#144): jotti druckt in PC437 (`ESC t 0`), der Testbon zeigt
       eine Umlautzeile. Offen: Druckprobe auf Epson TM-T20IV und Sam4s Hcube. Danach #144 schließen.
 - [ ] Migration vorab gegen eine Kopie prüfen: `make prod-update` sichert vor der Migration und nennt
