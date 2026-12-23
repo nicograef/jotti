@@ -41,7 +41,7 @@ export function AufrundenChips(props: AufrundenChipsProps) {
   return (
     <div className="flex flex-col gap-2">
       <div role="group" aria-label="Aufrunden fürs Trinkgeld">
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <Chip aktiv={genauAktiv} onClick={waehleGenau}>
             {formatEuro(props.gesamtCents)} genau
           </Chip>

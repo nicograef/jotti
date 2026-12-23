@@ -207,9 +207,9 @@ describe('DirektverkaufAbschluss (Spalte)', () => {
     }
 
     expect(screen.getByText('Auszahlen').nextElementSibling).toHaveTextContent(
-      '1,00',
+      /^1,00 €$/,
     )
-    expect(screen.queryByLabelText('Erhalten')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Erhalten')).not.toBeVisible()
 
     await user.click(
       screen.getByRole('button', { name: 'Verkauf abschließen' }),

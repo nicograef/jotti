@@ -287,6 +287,91 @@ describe('ZahlungAbschluss (Spalte)', () => {
       'aria-pressed',
       'true',
     )
+    const hinweis = 'Betrag geändert – Trinkgeld neu wählen'
+    expect(screen.getByText(hinweis)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /^6,00/ }))
+    expect(screen.queryByText(hinweis)).not.toBeInTheDocument()
+  })
+
+  it('übernimmt weder Bargeld noch Trinkgeld in eine andere Auswahl', async () => {
+    const user = userEvent.setup()
+    const props = {
+      variant: 'spalte' as const,
+      hinweis: null,
+      pfandProdukte: [],
+      tisch,
+      restNachZahlungCents: 0,
+      zahlungKassiert: vi.fn<() => void>(),
+      pfandAusgezahlt: vi.fn<() => void>(),
+    }
+    const a = testPosition({ positionId: 'aaa-001', menge: 1 })
+    const b = testPosition({ positionId: 'bbb-001', menge: 1 })
+    const { rerender } = renderWithBackend(
+      <ZahlungAbschlussHarness
+        {...props}
+        positionenToPay={[a]}
+        totalCents={350}
+      />,
+      backend(),
+    )
+    await user.click(screen.getByRole('button', { name: /^50/ }))
+    expect(screen.getByLabelText('Erhalten')).toHaveValue('50,00')
+
+    // Gleiche Summe, anderer Gast: Die Auswahl war dazwischen nie leer.
+    rerender(
+      <ZahlungAbschlussHarness
+        {...props}
+        positionenToPay={[b]}
+        totalCents={350}
+      />,
+    )
+    expect(screen.getByLabelText('Erhalten')).toHaveValue('')
+  })
+
+  it('hält den Fokus beim Öffnen von Trinkgeld mit der Tastatur', async () => {
+    const user = userEvent.setup()
+    renderSpalte()
+
+    screen.getByRole('button', { name: 'Trinkgeld' }).focus()
+    await user.keyboard('{Enter}')
+    expect(screen.getByRole('heading', { name: 'Trinkgeld' })).toHaveFocus()
+  })
+
+  it('lässt mitgebrachtes Pfand nach dem letzten Minus offen', async () => {
+    const user = userEvent.setup()
+    const props = {
+      variant: 'spalte' as const,
+      hinweis: null,
+      pfandProdukte: [pfandProdukt],
+      tisch,
+      restNachZahlungCents: 200,
+      zahlungKassiert: vi.fn<() => void>(),
+      pfandAusgezahlt: vi.fn<() => void>(),
+    }
+    const { rerender } = renderWithBackend(
+      <ZahlungAbschlussHarness
+        {...props}
+        positionenToPay={[]}
+        totalCents={0}
+      />,
+      backend(),
+    )
+    await user.click(
+      screen.getByRole('button', { name: 'Variante hinzufügen' }),
+    )
+    // Der Abschnitt entsteht mit den Positionen neu, das Pfand ist schon gewählt.
+    rerender(
+      <ZahlungAbschlussHarness
+        {...props}
+        positionenToPay={[{ ...position, menge: 2 }]}
+        totalCents={700}
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: 'Variante entfernen' }))
+    expect(
+      screen.getByRole('button', { name: 'Variante hinzufügen' }),
+    ).toBeInTheDocument()
   })
 
   // Zahlung und Rückgabe können gebucht sein. Der Knopf wiederholt genau sie, auch

@@ -19,8 +19,8 @@ interface BarzahlungFelderProps {
   onAndererAktivChange: (aktiv: boolean) => void
 }
 
-// Geteilt von Tisch-Kassieren und Direktverkauf; der Zustand liegt beim
-// jeweiligen Abschluss.
+// Geteilt von Tisch-Kassieren und Direktverkauf; der Zustand liegt beim jeweiligen Abschluss.
+// Darunter steht das Pfand: Keine Zeile hier kommt oder geht mit Betrag oder „Erhalten".
 export function BarzahlungFelder({
   gesamtCents,
   erhaltenEuro,
@@ -30,10 +30,10 @@ export function BarzahlungFelder({
   andererAktiv,
   onAndererAktivChange,
 }: BarzahlungFelderProps) {
-  const [trinkgeldGeoeffnet, setTrinkgeldGeoeffnet] = useState(false)
   // Die Eingaben überstehen ein geschlossenes Blatt; ein gewähltes Trinkgeld bleibt danach sichtbar.
-  const trinkgeldOffen =
-    trinkgeldGeoeffnet || andererAktiv || zielbetragEuro !== ''
+  const [trinkgeldOffen, setTrinkgeldOffen] = useState(
+    andererAktiv || zielbetragEuro !== '',
+  )
   const zielbetragCents = parseCents(zielbetragEuro)
   const { rueckgeldCents, trinkgeldCents } = calculateZahlungsbetraege(
     gesamtCents,
@@ -57,44 +57,41 @@ export function BarzahlungFelder({
           className="w-28"
         />
       </div>
-      {rueckgeldCents !== null && (
-        <div className="flex items-baseline justify-between">
-          <div className="text-[15px] font-semibold">Rückgeld</div>
-          <div className="text-xl font-bold tabular-nums">
-            {formatEuro(rueckgeldCents)}
-          </div>
+      <div className="flex items-baseline justify-between">
+        <div className="text-[15px] font-semibold">Rückgeld</div>
+        <div className="text-xl font-bold tabular-nums">
+          {rueckgeldCents === null ? '–' : formatEuro(rueckgeldCents)}
         </div>
-      )}
-      {trinkgeldOffen ? (
-        <section aria-labelledby="trinkgeld" className="flex flex-col gap-2">
-          <div className="flex items-baseline justify-between text-sm font-semibold">
-            <h3 id="trinkgeld">Trinkgeld</h3>
-            {trinkgeldCents !== null && (
-              <div className="tabular-nums">{formatEuro(trinkgeldCents)}</div>
-            )}
-          </div>
-          <AufrundenChips
-            gesamtCents={gesamtCents}
-            zielbetragEuro={zielbetragEuro}
-            onZielbetragEuroChange={onZielbetragEuroChange}
-            andererAktiv={andererAktiv}
-            onAndererAktivChange={onAndererAktivChange}
-          />
-          {trinkgeldCents !== null && (
+      </div>
+      <section
+        aria-labelledby={trinkgeldOffen ? 'trinkgeld' : undefined}
+        className="flex flex-col gap-2"
+      >
+        <AufklappZeile
+          id="trinkgeld"
+          label="Trinkgeld"
+          offen={trinkgeldOffen}
+          onOeffnen={() => {
+            setTrinkgeldOffen(true)
+          }}
+          wert={trinkgeldCents !== null && formatEuro(trinkgeldCents)}
+        />
+        {trinkgeldOffen && (
+          <>
+            <AufrundenChips
+              gesamtCents={gesamtCents}
+              zielbetragEuro={zielbetragEuro}
+              onZielbetragEuroChange={onZielbetragEuroChange}
+              andererAktiv={andererAktiv}
+              onAndererAktivChange={onAndererAktivChange}
+            />
             <p className="text-xs text-muted-foreground">
               Trinkgeld wird nicht als Kasseneinnahme gebucht und gehört nicht
               in die Kassenlade.
             </p>
-          )}
-        </section>
-      ) : (
-        <AufklappZeile
-          label="Trinkgeld"
-          onOeffnen={() => {
-            setTrinkgeldGeoeffnet(true)
-          }}
-        />
-      )}
+          </>
+        )}
+      </section>
     </div>
   )
 }

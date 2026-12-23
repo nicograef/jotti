@@ -20,7 +20,7 @@ export function ScheinChips(props: ScheinChipsProps) {
     <div
       role="group"
       aria-label="Schein vom Gast"
-      className="grid grid-cols-2 gap-2"
+      className="grid grid-cols-2 grid-rows-[repeat(2,minmax(2.75rem,auto))] gap-2"
     >
       <Chip
         className="px-1"

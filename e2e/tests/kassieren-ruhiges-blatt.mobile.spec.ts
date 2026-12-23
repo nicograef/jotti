@@ -1,0 +1,215 @@
+import type { Locator, Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+
+import { anmelden } from '../support/anmelden'
+import { resetAndSeed } from '../support/seed'
+import {
+  abmelden,
+  bestellePosition,
+  oeffneTisch,
+  waehleAlleVollAus,
+  zeileMit,
+} from '../support/servicekraft'
+
+// Schnelle Tipps auf dieselbe Stelle müssen dasselbe Ziel treffen. Deshalb klicken
+// die Tests auf feste Koordinaten: Playwrights click() liefe dem Knopf hinterher.
+
+const GROESSEN = [
+  { name: '360x640', width: 360, height: 640 },
+  { name: '412x915', width: 412, height: 915 },
+  { name: 'Desktop', width: 1280, height: 800 },
+]
+
+async function legePfandVarianteAn(
+  page: Page,
+  name: string,
+  preis: string,
+): Promise<void> {
+  await page
+    .locator('div')
+    .filter({ has: page.getByRole('button', { name: 'Produkt bearbeiten' }) })
+    .filter({ hasText: 'Glas' })
+    .last()
+    .getByRole('button', { name: 'Variante', exact: true })
+    .click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Name').fill(name)
+  await dialog.getByLabel('Preis').fill(preis)
+  await dialog.getByRole('button', { name: 'Variante anlegen' }).click()
+  await expect(
+    page.getByText(`Variante "${name}" wurde angelegt.`),
+  ).toBeVisible()
+}
+
+function istSpalte(page: Page): boolean {
+  return (page.viewportSize()?.width ?? 0) >= 1024
+}
+
+// Das Blatt am Handy, die Abschluss-Spalte ab 1024 px.
+async function oeffneZahlung(page: Page): Promise<Locator> {
+  if (istSpalte(page)) {
+    return page.getByRole('complementary')
+  }
+  await page.getByRole('button', { name: /Kassieren|Pfand zurück/ }).click()
+  const blatt = page.getByRole('dialog')
+  // Die Einfahr-Animation verschöbe den gemessenen Punkt.
+  await blatt.evaluate((el) =>
+    Promise.all(el.getAnimations().map((animation) => animation.finished)),
+  )
+  return blatt
+}
+
+async function schliesseZahlung(page: Page, blatt: Locator): Promise<void> {
+  if (istSpalte(page)) return
+  await blatt.getByRole('button', { name: 'Abbrechen' }).click()
+  await expect(blatt).toHaveCount(0)
+}
+
+// Der große Betrag im Kopf steht neben seiner Beschriftung.
+function betrag(blatt: Locator, beschriftung: string): Locator {
+  return blatt
+    .getByText(beschriftung, { exact: true })
+    .locator('xpath=following-sibling::*')
+}
+
+function plus(blatt: Locator, variante: string): Locator {
+  return zeileMit(blatt, variante, 'Variante hinzufügen').getByRole('button', {
+    name: 'Variante hinzufügen',
+  })
+}
+
+async function tippeAufFestenPunkt(
+  page: Page,
+  ziel: Locator,
+  anzahl: number,
+): Promise<void> {
+  await ziel.scrollIntoViewIfNeeded()
+  const box = await ziel.boundingBox()
+  if (box === null) throw new Error('Ziel nicht im Bild')
+  for (let i = 0; i < anzahl; i++) {
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  }
+}
+
+for (const { name, ...groesse } of GROESSEN) {
+  test(`Tipps auf eine Stelle treffen dasselbe Ziel (${name})`, async ({
+    page,
+    request,
+  }) => {
+    const zugangsdaten = await resetAndSeed(request)
+    await anmelden(page, zugangsdaten.admin)
+    await page.goto('/admin/produkte')
+    await legePfandVarianteAn(page, 'Krug', '3,00')
+    await legePfandVarianteAn(page, 'Teller', '1,00')
+    await abmelden(page)
+
+    await anmelden(page, zugangsdaten.service)
+    await oeffneTisch(page, 'Tisch 13')
+    await bestellePosition(page, 'Bratwurst', 'Normal', 2)
+    await page.setViewportSize(groesse)
+    await page.getByRole('tab', { name: 'Kassieren' }).click()
+
+    // Nur Pfand: Der erste Tipp macht aus der leeren Ansicht eine Auszahlung.
+    let blatt = await oeffneZahlung(page)
+    await tippeAufFestenPunkt(page, plus(blatt, 'Krug'), 3)
+    await expect(betrag(blatt, 'Auszahlen')).toHaveText('9,00 €')
+    await tippeAufFestenPunkt(
+      page,
+      blatt.getByRole('button', { name: 'Variante entfernen' }),
+      3,
+    )
+    await expect(
+      blatt.getByRole('button', { name: 'Variante entfernen' }),
+    ).toHaveCount(0)
+    await schliesseZahlung(page, blatt)
+
+    await waehleAlleVollAus(page)
+    blatt = await oeffneZahlung(page)
+    const erhalten = blatt.getByLabel('Erhalten')
+
+    await tippeAufFestenPunkt(
+      page,
+      blatt.getByRole('button', { name: 'Passend' }),
+      2,
+    )
+    await expect(erhalten).toHaveValue('7,00')
+
+    await blatt.getByRole('button', { name: /^10/ }).click()
+    await tippeAufFestenPunkt(
+      page,
+      blatt.getByRole('button', { name: 'Trinkgeld' }),
+      2,
+    )
+    await expect(blatt.getByRole('button', { name: /genau/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(erhalten).toHaveValue('10,00')
+
+    // Kaufsumme 7,00 €: Der erste Krug verwirft das Trinkgeld, der dritte dreht
+    // die Zahlung in eine Auszahlung.
+    await blatt.getByRole('button', { name: /^8,00/ }).click()
+    await blatt.getByRole('button', { name: 'Pfand zurücknehmen' }).click()
+    await tippeAufFestenPunkt(page, plus(blatt, 'Krug'), 3)
+    await expect(betrag(blatt, 'Auszahlen')).toHaveText('2,00 €')
+    await expect(blatt.getByText('-9,00 €').first()).toBeVisible()
+    await expect(
+      blatt.getByRole('button', { name: 'Variante entfernen' }),
+    ).toHaveCount(1)
+
+    await tippeAufFestenPunkt(
+      page,
+      blatt.getByRole('button', { name: 'Variante entfernen' }),
+      3,
+    )
+    await expect(
+      blatt.getByRole('button', { name: 'Variante entfernen' }),
+    ).toHaveCount(0)
+    await expect(betrag(blatt, 'Zu kassieren')).toHaveText('7,00 €')
+  })
+}
+
+// Die Höhen lassen neben einer offenen Tastatur so viel Platz wie ein echtes Gerät.
+for (const { name, voll, mitTastatur } of [
+  {
+    name: '320x568',
+    voll: { width: 320, height: 568 },
+    mitTastatur: { width: 320, height: 308 },
+  },
+  {
+    name: '360x640',
+    voll: { width: 360, height: 640 },
+    mitTastatur: { width: 360, height: 350 },
+  },
+]) {
+  test(`„Erhalten" bleibt beim Tippen im Bild, auch mit Fehlertext (${name})`, async ({
+    page,
+    request,
+  }) => {
+    const zugangsdaten = await resetAndSeed(request)
+    await anmelden(page, zugangsdaten.service)
+    await oeffneTisch(page, 'Tisch 13')
+    await bestellePosition(page, 'Bratwurst', 'Normal', 2)
+    await page.setViewportSize(voll)
+    await page.getByRole('tab', { name: 'Kassieren' }).click()
+    await waehleAlleVollAus(page)
+    const blatt = await oeffneZahlung(page)
+
+    await page.route('**/api/service/zahlung-kassieren', (route) =>
+      route.abort(),
+    )
+    const kassieren = blatt.getByRole('button', { name: 'Kassieren' })
+    await kassieren.click()
+    await expect(blatt.getByRole('alert')).toBeVisible()
+
+    const erhalten = blatt.getByLabel('Erhalten')
+    await erhalten.click()
+    await page.keyboard.type('20')
+    await page.setViewportSize(mitTastatur)
+    await expect(erhalten).toHaveValue('20')
+    await expect(erhalten).toBeInViewport({ ratio: 1 })
+    await expect(betrag(blatt, 'Zu kassieren')).toBeInViewport({ ratio: 1 })
+    await expect(kassieren).toBeInViewport({ ratio: 1 })
+    await expect(blatt.getByRole('alert')).toBeInViewport({ ratio: 1 })
+  })
+}

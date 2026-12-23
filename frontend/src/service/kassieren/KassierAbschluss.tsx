@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -9,7 +9,7 @@ import type { VorgangsZustand } from '@/hooks/use-vorgang'
 import type { BackendError } from '@/lib/Backend'
 import { getActionErrorMessage } from '@/lib/errorMessages'
 import type { Produkt } from '@/lib/produktSchemas'
-import { formatEuro } from '@/lib/utils'
+import { cn, formatEuro } from '@/lib/utils'
 
 import { AbschlussContainer } from '../AbschlussContainer'
 import { AbschlussHeader } from '../AbschlussHeader'
@@ -23,7 +23,6 @@ import {
   pfandAuswahl,
   type PfandVorgang,
 } from '../pfand/pfandAuswahl'
-import { PfandVerrechnung } from '../pfand/PfandVerrechnung'
 import { Receipt, type ReceiptPosition } from '../Receipt'
 import type { PfandVerrechnung as PfandVerrechnungEingabe } from '../schemas'
 import { VersuchsMeldung } from '../VersuchsHinweis'
@@ -67,26 +66,50 @@ interface KassierAbschlussProps {
   variant: 'sheet' | 'spalte'
 }
 
-function useBarzahlungEingaben() {
+// Bargeld gehört zu einer Auswahl: Andere Positionen sind ein anderer Gast, seine Eingaben
+// starten leer. Ein Pfandabzug behält das erhaltene Geld und verwirft nur den Zielbetrag,
+// sonst stiege still das Trinkgeld statt des Rückgelds.
+function useBarzahlungEingaben(auswahl: string, zuZahlenCents: number) {
   const [erhaltenEuro, setErhaltenEuro] = useState('')
   const [zielbetragEuro, setZielbetragEuro] = useState('')
   const [andererAktiv, setAndererAktiv] = useState(false)
-  const trinkgeldVerwerfen = useCallback(() => {
+  const [trinkgeldVerworfen, setTrinkgeldVerworfen] = useState(false)
+  const [stand, setStand] = useState({ auswahl, zuZahlenCents })
+  const zuruecksetzen = () => {
+    setErhaltenEuro('')
     setZielbetragEuro('')
     setAndererAktiv(false)
-  }, [])
-  const zuruecksetzen = useCallback(() => {
-    setErhaltenEuro('')
-    trinkgeldVerwerfen()
-  }, [trinkgeldVerwerfen])
+    setTrinkgeldVerworfen(false)
+  }
+  if (stand.auswahl !== auswahl) {
+    setStand({ auswahl, zuZahlenCents })
+    zuruecksetzen()
+  } else if (stand.zuZahlenCents !== zuZahlenCents) {
+    setStand({ auswahl, zuZahlenCents })
+    if (zielbetragEuro !== '') {
+      // `andererAktiv` bleibt: Sein Feld steht über dem Pfand und darf nicht verschwinden.
+      setZielbetragEuro('')
+      setTrinkgeldVerworfen(true)
+    }
+  }
   return {
     erhaltenEuro,
-    setErhaltenEuro,
+    setErhaltenEuro: (wert: string) => {
+      // Der Blur des Felds meldet auch einen unveränderten Wert.
+      if (wert !== erhaltenEuro) setTrinkgeldVerworfen(false)
+      setErhaltenEuro(wert)
+    },
     zielbetragEuro,
-    setZielbetragEuro,
+    setZielbetragEuro: (wert: string) => {
+      if (wert !== zielbetragEuro) setTrinkgeldVerworfen(false)
+      setZielbetragEuro(wert)
+    },
     andererAktiv,
-    setAndererAktiv,
-    trinkgeldVerwerfen,
+    setAndererAktiv: (aktiv: boolean) => {
+      setTrinkgeldVerworfen(false)
+      setAndererAktiv(aktiv)
+    },
+    trinkgeldVerworfen,
     zuruecksetzen,
   }
 }
@@ -186,13 +209,30 @@ function useKassierAktionen({
 }
 
 // Steht außerhalb des Scrollbereichs, damit der Betrag bei jeder Beleglänge sichtbar bleibt.
-function Zahlbetrag({ label, cents }: { label: string; cents: number }) {
+// Die Hinweiszeile ist immer reserviert: Ein Hinweis verschiebt nichts unter dem Finger.
+function Zahlbetrag({
+  label,
+  cents,
+  hinweis,
+}: {
+  label: string
+  cents: number
+  hinweis: string | null
+}) {
   return (
-    <div className="mx-auto flex w-full max-w-sm items-baseline justify-between gap-3 px-4 pb-3">
-      <div className="text-[15px] font-semibold">{label}</div>
-      <div className="text-[32px] leading-none font-bold tabular-nums">
-        {formatEuro(cents)}
+    <div className="mx-auto w-full max-w-sm px-4 pb-1">
+      <div className="flex items-baseline justify-between gap-3">
+        <div className="text-[15px] font-semibold">{label}</div>
+        <div className="text-[32px] leading-none font-bold tabular-nums">
+          {formatEuro(cents)}
+        </div>
       </div>
+      <p
+        role="status"
+        className="mt-1 h-5 text-[13px] leading-5 font-medium max-[359px]:h-8 max-[359px]:leading-4"
+      >
+        {hinweis}
+      </p>
     </div>
   )
 }
@@ -232,6 +272,7 @@ function KassierInhalt({
   props,
   pfand,
   eingaben,
+  auswahl,
   zuZahlenCents,
   mitAbschluss,
   gesperrt,
@@ -239,6 +280,7 @@ function KassierInhalt({
   props: KassierAbschlussProps
   pfand: PfandAuswahl
   eingaben: ReturnType<typeof useBarzahlungEingaben>
+  auswahl: string
   zuZahlenCents: number
   mitAbschluss: boolean
   gesperrt: boolean
@@ -246,27 +288,54 @@ function KassierInhalt({
   const noPositionenSelected = props.receiptItems.length === 0
   const pfandAngebot = props.pfandProdukte.length > 0
   const mitPfand = pfand.summeCents > 0
-  // Mit Pfand ist nur die positive Differenz bar zu kassieren.
+  // Mit Pfand ist nur die positive Differenz bar zu kassieren. Der Platz bleibt, weil das Pfand darunter steht.
   const barzahlung = !mitPfand || zuZahlenCents > 0
 
+  // Tastatur und Fehlertext verkleinern den Scrollbereich erst nach dem Fokus. Das
+  // resize-Ereignis des Fensters käme zu früh: Dann gilt noch die alte Höhe.
+  const bodyRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const body = bodyRef.current
+    if (body === null) return undefined
+    const beobachter = new ResizeObserver(() => {
+      const feld = document.activeElement
+      if (feld instanceof HTMLInputElement && body.contains(feld)) {
+        feld.scrollIntoView({ block: 'nearest' })
+      }
+    })
+    beobachter.observe(body)
+    return () => {
+      beobachter.disconnect()
+    }
+  }, [])
+
   return (
-    <DrawerBody className="mx-auto w-full max-w-sm">
+    <DrawerBody ref={bodyRef} className="mx-auto w-full max-w-sm">
       {noPositionenSelected && !pfandAngebot && (
         <AbschlussLeer>{props.leerHinweis}</AbschlussLeer>
       )}
       {!noPositionenSelected && (
         <>
-          {barzahlung && (
-            <BarzahlungFelder
-              gesamtCents={zuZahlenCents}
-              erhaltenEuro={eingaben.erhaltenEuro}
-              onErhaltenEuroChange={eingaben.setErhaltenEuro}
-              zielbetragEuro={eingaben.zielbetragEuro}
-              onZielbetragEuroChange={eingaben.setZielbetragEuro}
-              andererAktiv={eingaben.andererAktiv}
-              onAndererAktivChange={eingaben.setAndererAktiv}
-            />
-          )}
+          <div className="relative">
+            <div style={{ visibility: barzahlung ? undefined : 'hidden' }}>
+              <BarzahlungFelder
+                // Eine andere Auswahl startet mit zugeklapptem Trinkgeld.
+                key={auswahl}
+                gesamtCents={zuZahlenCents}
+                erhaltenEuro={eingaben.erhaltenEuro}
+                onErhaltenEuroChange={eingaben.setErhaltenEuro}
+                zielbetragEuro={eingaben.zielbetragEuro}
+                onZielbetragEuroChange={eingaben.setZielbetragEuro}
+                andererAktiv={eingaben.andererAktiv}
+                onAndererAktivChange={eingaben.setAndererAktiv}
+              />
+            </div>
+            {!barzahlung && (
+              <p className="absolute inset-0 flex items-center justify-center px-6 text-center text-balance text-muted-foreground">
+                Das Pfand deckt den Kauf. Der Gast zahlt nichts.
+              </p>
+            )}
+          </div>
           <Receipt
             positionen={props.receiptItems}
             kommentarBearbeiten={props.kommentarBearbeiten}
@@ -281,19 +350,14 @@ function KassierInhalt({
           steuerung={pfand.steuerung}
           summeCents={pfand.summeCents}
           disabled={gesperrt}
-          immerOffen={noPositionenSelected}
-        />
-      )}
-      {!noPositionenSelected && mitPfand && (
-        <PfandVerrechnung
-          kaufsummeCents={props.totalCents}
-          pfandCents={pfand.summeCents}
+          kaufsummeCents={noPositionenSelected ? null : props.totalCents}
         />
       )}
       {mitAbschluss && (
         <div className="px-4 pt-3">
           {props.kommentarAufTipp ? (
             <KommentarAufTipp
+              key={String(noPositionenSelected)}
               value={props.kommentar}
               onChange={props.setKommentar}
             />
@@ -312,33 +376,16 @@ function KassierInhalt({
 // Gemeinsamer Abschluss von Zahlung und Direktverkauf: Barzahlung mit Rückgeld
 // und Trinkgeld, Pfand verrechnet oder allein ausgezahlt.
 export function KassierAbschluss(props: KassierAbschlussProps) {
-  const eingaben = useBarzahlungEingaben()
-
   const noPositionenSelected = props.receiptItems.length === 0
   const pfand = pfandAuswahl(props.pfandProdukte, props.pfandVorgang)
   const mitPfand = pfand.summeCents > 0
   const zuZahlenCents = props.totalCents - pfand.summeCents
 
-  // In der dauerhaften Spalte überlebt der Eingabe-State sonst einen
-  // Auswahl-Reset; eine neue Zusammenstellung startet mit leeren Eingaben.
-  const warLeerRef = useRef(noPositionenSelected)
-  const { trinkgeldVerwerfen, zuruecksetzen } = eingaben
-  useEffect(() => {
-    if (warLeerRef.current && !noPositionenSelected) {
-      zuruecksetzen()
-    }
-    warLeerRef.current = noPositionenSelected
-  }, [noPositionenSelected, zuruecksetzen])
-
-  // Der Zielbetrag gilt für die Summe, zu der er gewählt wurde: Nach einem Pfandabzug
-  // stiege sonst still das Trinkgeld statt des Rückgelds.
-  const letzteSummeRef = useRef(zuZahlenCents)
-  useEffect(() => {
-    if (letzteSummeRef.current !== zuZahlenCents) {
-      trinkgeldVerwerfen()
-    }
-    letzteSummeRef.current = zuZahlenCents
-  }, [zuZahlenCents, trinkgeldVerwerfen])
+  // Ohne Positionskommentare: Sie ändern weder Gast noch Betrag.
+  const auswahl = props.receiptItems
+    .map((position) => `${position.id}:${String(position.menge)}`)
+    .join()
+  const eingaben = useBarzahlungEingaben(auswahl, zuZahlenCents)
 
   const { gesperrt, nurPfand, nichtsZuTun } = kassierSperre({
     leer: noPositionenSelected,
@@ -350,16 +397,20 @@ export function KassierAbschluss(props: KassierAbschlussProps) {
     props,
     pfand,
     nurPfand,
-    eingabenZuruecksetzen: zuruecksetzen,
+    eingabenZuruecksetzen: eingaben.zuruecksetzen,
   })
 
-  // Im Blatt stehen Betrag und Kommentar schon vor dem ersten Pfand: Sonst verschiebt
-  // der erste Tipp die Zeile, und der zweite trifft den Kommentar statt des Plus.
-  const mitAbschluss =
-    !noPositionenSelected || mitPfand || props.variant === 'sheet'
+  // Betrag und Kommentar stehen schon vor dem ersten Pfand: Sonst verschiebt der erste
+  // Tipp die Zeile, und der zweite trifft ein anderes Ziel.
+  const mitAbschluss = !noPositionenSelected || props.pfandProdukte.length > 0
 
   return (
-    <AbschlussContainer variant={props.variant} pending={loading}>
+    <AbschlussContainer
+      variant={props.variant}
+      pending={loading}
+      // Feste Höhe: Ein unten verankertes Blatt schöbe mit jeder neuen Zeile alles nach oben.
+      sheetClassName="h-[85dvh] flach:h-dvh flach:max-h-dvh"
+    >
       <AbschlussHeader variant={props.variant} {...props.kopf} />
       {mitAbschluss && (
         <Zahlbetrag
@@ -369,17 +420,29 @@ export function KassierAbschluss(props: KassierAbschlussProps) {
               : 'Zu kassieren'
           }
           cents={Math.abs(zuZahlenCents)}
+          hinweis={
+            eingaben.trinkgeldVerworfen && zuZahlenCents > 0
+              ? 'Betrag geändert – Trinkgeld neu wählen'
+              : null
+          }
         />
       )}
       <KassierInhalt
         props={props}
         pfand={pfand}
         eingaben={eingaben}
+        auswahl={auswahl}
         zuZahlenCents={zuZahlenCents}
         mitAbschluss={mitAbschluss}
         gesperrt={loading || gesperrt}
       />
-      <DrawerFooter className="mx-auto w-full max-w-sm">
+      <DrawerFooter
+        className={cn(
+          'mx-auto w-full max-w-sm',
+          props.variant === 'sheet' &&
+            'flach:grid flach:grid-cols-2 flach:py-2 flach:[&>[role=alert]]:col-span-2',
+        )}
+      >
         {props.variant === 'spalte' && props.spaltenFuss}
         <VersuchsMeldung fehler={fehler} hinweis={props.hinweis} />
         <Button
