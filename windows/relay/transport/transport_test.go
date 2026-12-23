@@ -489,7 +489,7 @@ func TestRun_EndetMitKontext(t *testing.T) {
 }
 
 // spieleDrucker prints one Bon over net.Pipe. The printer answers one status query per entry of
-// antworten, nil stands for silence, and takes everything after that as print data.
+// antworten, nil stands for silence, takes everything after that as print data and confirms a query behind it.
 func spieleDrucker(t *testing.T, flotte *druckerflotte, antworten [][]byte) (abfragen [][]byte, gedruckt []byte, druckErr error) {
 	t.Helper()
 	relaySeite, druckerSeite := net.Pipe()
@@ -511,9 +511,19 @@ func spieleDrucker(t *testing.T, flotte *druckerflotte, antworten [][]byte) (abf
 				return
 			}
 		}
-		var err error
-		gedruckt, err = io.ReadAll(druckerSeite)
-		fertig <- err
+		puffer := make([]byte, 16)
+		for {
+			n, err := druckerSeite.Read(puffer)
+			gedruckt = append(gedruckt, puffer[:n]...)
+			if ohne, ok := bytes.CutSuffix(gedruckt, []byte{0x10, 0x04, 0x01}); ok {
+				gedruckt = ohne
+				_, _ = druckerSeite.Write([]byte{0x12})
+			}
+			if err != nil {
+				fertig <- nil
+				return
+			}
+		}
 	}()
 
 	druckErr = flotte.druckeUeber(relaySeite, "10.0.0.5", []byte{0x1B, 0x40})

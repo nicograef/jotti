@@ -4,6 +4,7 @@ package transport
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/tls"
 	"encoding/json"
@@ -28,10 +29,13 @@ type Config struct {
 	Token         string
 	PollSeconds   int
 	TLSSkipVerify bool
+
+	druckerPort string // set by tests only
 }
 
 const defaultBackendURL = "https://localhost/api"
 const defaultPollSeconds = 2
+const defaultDruckerPort = "9100"
 
 // druckFunc stellt einen einzelnen Auftrag zu; injizierbar, damit die Zyklus-Logik
 // ohne echte Drucker testbar ist.
@@ -131,7 +135,7 @@ func Run(ctx context.Context, cfg Config) error {
 
 	defer client.CloseIdleConnections()
 
-	drucker := &druckerflotte{}
+	drucker := &druckerflotte{port: cmp.Or(cfg.druckerPort, defaultDruckerPort)}
 	lastStatusLog := time.Now()
 
 	for {
