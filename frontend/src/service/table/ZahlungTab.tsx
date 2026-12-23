@@ -246,6 +246,7 @@ function PositionItem({
   return (
     <Item
       key={position.positionId}
+      role="listitem"
       variant="outline"
       style={eintritt.style}
       className={cn(
@@ -260,7 +261,7 @@ function PositionItem({
         <ItemDescription
           className={cn(
             'text-[13px]',
-            ausgewaehlt && 'font-medium text-primary/80',
+            ausgewaehlt && 'font-medium text-primary',
           )}
         >
           {ausgewaehlt

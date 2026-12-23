@@ -149,13 +149,14 @@ export function TischHistorie({
       ) : (
         <ItemGroup className="grid grid-cols-1 gap-2 lg:grid-cols-2 2xl:grid-cols-3 my-4">
           {historie.map((item) => (
-            <HistoryRow
-              key={item.id}
-              {...zeilenmodell(item)}
-              onClick={() => {
-                setDetail(item)
-              }}
-            />
+            <div key={item.id} role="listitem">
+              <HistoryRow
+                {...zeilenmodell(item)}
+                onClick={() => {
+                  setDetail(item)
+                }}
+              />
+            </div>
           ))}
         </ItemGroup>
       )}
@@ -287,7 +288,7 @@ function HistorieDetail({
 }
 
 const betragKlassen: Record<Betragsfarbe, string> = {
-  zugang: 'text-emerald-600',
+  zugang: 'text-primary',
   storno: 'text-destructive',
   neutral: 'text-foreground',
 }
@@ -307,7 +308,7 @@ function HistoryRow({
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full items-center gap-3 rounded-md border bg-card px-3 py-3 text-left transition-colors hover:bg-muted/50"
+      className="flex h-full w-full items-center gap-3 rounded-md border bg-card px-3 py-3 text-left transition-colors hover:bg-muted/50"
     >
       <span
         className={cn(
