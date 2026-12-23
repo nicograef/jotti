@@ -3,6 +3,10 @@ import { useState } from 'react'
 import { NavLink } from 'react-router'
 import { toast } from 'sonner'
 
+import {
+  useBetreiber,
+  useKassenidentitaet,
+} from '@/admin/components/betreiber/hooks'
 import { StatusDot } from '@/admin/components/StatusDot'
 import { useTSEStatus } from '@/admin/components/tse/hooks'
 import {
@@ -17,7 +21,6 @@ import { useActionSubmit } from '@/hooks/use-action-submit'
 import { formatDatum } from '@/lib/utils'
 
 import { BetreiberForm } from './BetreiberForm'
-import { useBetreiber, useKassenidentitaet } from './hooks'
 
 const LEITFADEN_URL = 'https://jotti.rocks/docs/leitfaden/finanzamt-anmelden/'
 

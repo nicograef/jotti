@@ -4,6 +4,10 @@ import type { ReactNode } from 'react'
 import type { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import type {
+  Betreiber,
+  Kassenidentitaet,
+} from '@/admin/components/betreiber/BetreiberBackend'
 import { TSE_TEST_WARNUNG } from '@/admin/components/tse/tseAmpel'
 import type {
   TSESignaturQueue,
@@ -15,7 +19,6 @@ import type { Handler } from '@/test/FakeBackend'
 import { FakeBackend } from '@/test/FakeBackend'
 import { renderWithBackend } from '@/test/render'
 
-import type { Betreiber, Kassenidentitaet } from './BetreiberBackend'
 import { FinanzamtPage } from './FinanzamtPage'
 
 vi.mock('sonner', () => ({

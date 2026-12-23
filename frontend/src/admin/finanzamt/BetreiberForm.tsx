@@ -2,14 +2,13 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
-import { TextField } from '@/components/common/FormFields'
-import { Button } from '@/components/ui/button'
-import { useFormActionSubmit } from '@/hooks/use-form-action-submit'
-
 import {
   type BetreiberEingabe,
   BetreiberEingabeSchema,
-} from './BetreiberBackend'
+} from '@/admin/components/betreiber/BetreiberBackend'
+import { TextField } from '@/components/common/FormFields'
+import { Button } from '@/components/ui/button'
+import { useFormActionSubmit } from '@/hooks/use-form-action-submit'
 
 export function BetreiberForm({
   initial,
