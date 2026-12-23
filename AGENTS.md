@@ -1,6 +1,6 @@
 # AGENTS.md
 
-jotti: a free mobile point-of-sale system (mPOS) for non-profits at temporary catering events. It serves German e.V., gGmbH, gUG, foundations and their branches, and foreign non-profit associations. Typical use: club festivals, Christmas markets, concerts; 2–3 times a year, 5–50 tables, 5–30 volunteer helpers. Service staff take orders, collect payment and cancel per table in the browser of their own smartphones (BYOD). Admins manage products, tables and users. Self-hosted via Docker Compose, mobile-first, under a proprietary source-available licence (non-commercial, usage agreement required).
+jotti: a free mobile point-of-sale system (mPOS) for non-profits at temporary catering events. It serves German e.V., gGmbH, gUG, foundations and their branches, and foreign non-profit associations. Typical use: club festivals, Christmas markets, concerts; 2–3 times a year, 5–50 tables, 5–30 volunteer helpers. Service staff take orders, collect payment and cancel per table in the browser of their own smartphones (BYOD). Admins manage products, tables and users. Self-hosted via Docker Compose, mobile-first, under a proprietary source-available licence (non-commercial, usage agreement required). `windows/einzeldatei` builds `jotti.exe`, one Windows file without Docker; no release ships it yet (`docs/plans/plan-windows-einzeldatei.md`).
 
 Non-goals: `docs/produktbeschreibung.md` (product scope) and `docs/anforderungen.md` (excluded features, each with its reason).
 
@@ -62,4 +62,6 @@ make up                           # dev stack via docker compose, frontend on ht
 - `make check` per change: the repo gates plus the areas `scripts/areas` maps the change to.
 - `make check-all` before landing executable code, build, CI or settings. It checks every area plus the vulnerability scans, which need the network.
 - `make verify`: `check-all` plus integration tests on their own Postgres, port 5432; with the dev stack up, set `TEST_PG_PORT`.
+- `make test-e2e`: the Playwright suite against `E2E_BASE_URL` or its own `docker-compose.e2e.yml` stack; CI runs it as job `e2e`. `make verify` does not run it.
+- `make test-tse-live`: the live suite against the fiskaly TEST TSS. `make test-tse-live-setup` creates a TSS in the TEST account, which allows five active ones; run it only on request.
 - Each Go module keeps its own `check-<module>` target and never `check-%`. In CI it runs in `go-modules-ci` or in its own job. Every Compose file sets `name:`.
