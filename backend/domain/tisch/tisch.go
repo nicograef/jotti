@@ -73,7 +73,7 @@ func NewTisch(name string) (Tisch, error) {
 
 	tisch := Tisch{
 		Name:      name,
-		Status:    InactiveStatus,
+		Status:    ActiveStatus,
 		CreatedAt: time.Now().UTC(),
 		UpdatedAt: time.Now().UTC(),
 	}

@@ -39,6 +39,23 @@ func TestTischErstellen(t *testing.T) {
 	}
 }
 
+func TestTischErstellen_IstAktiv(t *testing.T) {
+	ctx := context.Background()
+	command := newTestCommand(nil)
+
+	tischID, err := command.TischErstellen(ctx, "Tisch 1")
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+	tbl, err := command.TischRepo.GetTisch(ctx, tischID)
+	if err != nil {
+		t.Fatalf("expected no error retrieving tisch, got %v", err)
+	}
+	if tbl.Status != tisch.ActiveStatus {
+		t.Errorf("expected new tisch to be active, got %v", tbl.Status)
+	}
+}
+
 func TestTischErstellen_Error(t *testing.T) {
 	repo := repotest.NewTischRepo([]tisch.Tisch{}, db.ErrAlreadyExists)
 	command := Command{TischRepo: repo}
