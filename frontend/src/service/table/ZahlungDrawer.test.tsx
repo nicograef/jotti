@@ -54,6 +54,7 @@ function renderDrawer(antwort: unknown = {}) {
         pfandProdukte={[]}
         pfandAusgezahlt={vi.fn<() => void>()}
         tisch={tisch}
+        positionen={[position]}
         positionenToPay={[{ ...position, menge: 1 }]}
         totalCents={350}
         anzahl={1}

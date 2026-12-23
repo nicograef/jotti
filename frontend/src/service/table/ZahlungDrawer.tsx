@@ -5,9 +5,12 @@ import type { Vorgang } from '@/hooks/use-vorgang'
 import type { Produkt } from '@/lib/produktSchemas'
 
 import { DockActionButton } from '../DockActionButton'
+import { calculateTotalPrice, toMengen } from '../drawerUtils'
 import type { PfandVorgang } from '../pfand/pfandAuswahl'
+import { PfandZurueckKnopf } from '../PfandZurueckKnopf'
 import { DockActionSlot } from '../ServiceDock'
 import { VersuchsHinweis } from '../VersuchsHinweis'
+import { dockKnoepfe } from '../versuchsSperre'
 import type { Position } from './Bestellung'
 import { RestbetragZeile } from './RestbetragZeile'
 import type { Tisch } from './Tisch'
@@ -17,6 +20,8 @@ interface ZahlungDrawerProps {
   pfandProdukte: Produkt[]
   pfandVorgang: PfandVorgang
   tisch: Tisch
+  // Alle offenen Positionen; ohne Auswahl kassiert der große Knopf genau diese.
+  positionen: Position[]
   // Von ZahlungTab einmal abgeleitet, wie für die Spalte.
   positionenToPay: Position[]
   totalCents: number
@@ -33,33 +38,51 @@ interface ZahlungDrawerProps {
 export function ZahlungDrawer(props: ZahlungDrawerProps) {
   const [open, setOpen] = useState(false)
   const noPositionenSelected = props.positionenToPay.length === 0
-  // Ohne Auswahl öffnet der Drawer nur für die Pfandrückgabe.
-  const nurPfand = noPositionenSelected && props.pfandProdukte.length > 0
-  // Ein ungeklärter Versuch öffnet immer: Seine Positionen können inzwischen fehlen.
-  const gesperrt =
-    noPositionenSelected &&
-    !nurPfand &&
-    props.vorgang.zustand === 'frei' &&
-    props.pfandVorgang.zustand === 'frei'
+  const knoepfe = dockKnoepfe({
+    leer: noPositionenSelected,
+    pfandAngebot: props.pfandProdukte.length > 0,
+    zustand: props.vorgang.zustand,
+    pfandZustand: props.pfandVorgang.zustand,
+  })
+  const allesKassieren = !knoepfe.kassieren && props.positionen.length > 0
 
   const onOpenChange = (isOpen: boolean) => {
-    setOpen(gesperrt ? false : isOpen)
+    if (isOpen && allesKassieren) {
+      props.vorgang.steuerung.setAll(toMengen(props.positionen))
+    }
+    setOpen(isOpen)
   }
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DockActionSlot>
         <VersuchsHinweis text={props.hinweis} />
-        <RestbetragZeile cents={props.restNachZahlungCents} />
+        {!noPositionenSelected && (
+          <RestbetragZeile cents={props.restNachZahlungCents} />
+        )}
+        {knoepfe.pfandZurueck && (
+          <PfandZurueckKnopf
+            onOeffnen={() => {
+              setOpen(true)
+            }}
+          />
+        )}
       </DockActionSlot>
-      <DrawerTrigger asChild>
-        <DockActionButton
-          label={nurPfand ? 'Pfand zurück' : 'Kassieren'}
-          anzahl={props.anzahl}
-          summeCents={props.totalCents}
-          disabled={gesperrt}
-        />
-      </DrawerTrigger>
+      {(knoepfe.kassieren || allesKassieren) && (
+        <DrawerTrigger asChild>
+          <DockActionButton
+            label={allesKassieren ? 'Alles kassieren' : 'Kassieren'}
+            anzahl={allesKassieren ? undefined : props.anzahl}
+            summeCents={
+              allesKassieren
+                ? calculateTotalPrice(props.positionen)
+                : props.totalCents
+            }
+            // Ein ungeklärtes Pfand geht vor; „Pfand zurück" führt zu ihm.
+            disabled={allesKassieren && props.pfandVorgang.zustand !== 'frei'}
+          />
+        </DrawerTrigger>
+      )}
       <ZahlungAbschluss
         variant="sheet"
         pfandProdukte={props.pfandProdukte}

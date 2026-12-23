@@ -1,5 +1,4 @@
-import { ChevronDown } from 'lucide-react'
-import { useState } from 'react'
+import type { ReactNode } from 'react'
 
 import {
   Item,
@@ -56,18 +55,20 @@ export function ZahlungTab({
   onErfolg,
 }: ZahlungTabProps) {
   const isMobile = useIsMobile()
-  const [andereOffen, setAndereOffen] = useState(false)
   const erstAufbau = useErstAufbau(true)
 
   const { mengen, add, remove, reset } = vorgang.steuerung
 
   const meinePositionen: Position[] = []
-  const anderePositionen: Position[] = []
+  // Je Servicekraft in der Reihenfolge ihrer ersten offenen Position.
+  const fremdeGruppen = new Map<number, Position[]>()
   for (const position of positionen) {
     if (position.eigene) {
       meinePositionen.push(position)
     } else {
-      anderePositionen.push(position)
+      const gruppe = fremdeGruppen.get(position.bestellerUserId) ?? []
+      gruppe.push(position)
+      fremdeGruppen.set(position.bestellerUserId, gruppe)
     }
   }
 
@@ -76,25 +77,17 @@ export function ZahlungTab({
   const auswahlAnzahl = calculateAnzahl(positionenToPay)
   const restNachZahlung = tisch.saldoCents - auswahlSumme
 
-  const anderePositionenNamen = anderePositionen
-    .map((position) =>
-      formatPositionName(position.produktName, position.varianteName),
-    )
-    .join(', ')
-  const andereAusgewaehlt = selectPositionen(anderePositionen, mengen)
-
-  const renderPosition = (
-    position: Position,
-    showBesteller: boolean,
-    eintrittIndex?: number,
-  ) => (
+  const renderPosition = (position: Position) => (
     <PositionItem
       key={position.positionId}
       position={position}
-      showBesteller={showBesteller}
       menge={mengen[position.positionId] ?? 0}
       unbezahlteMenge={position.menge}
-      eintrittIndex={eintrittIndex}
+      eintrittIndex={
+        erstAufbau
+          ? positionen.findIndex((p) => p.positionId === position.positionId)
+          : undefined
+      }
       onAdd={() => {
         add(position.positionId)
       }}
@@ -122,57 +115,44 @@ export function ZahlungTab({
       gesperrt={vorgang.zustand !== 'frei' || pfandVorgang.zustand !== 'frei'}
     >
       <div className="my-4 space-y-3">
-        {meinePositionen.length > 0 && (
+        {positionen.length === 0 && (
+          <p className="py-10 text-center text-muted-foreground">
+            Alles bezahlt. Hier ist nichts offen.
+          </p>
+        )}
+        {/* Am Handy übernimmt das der große Knopf im Dock. */}
+        {!isMobile && positionen.length > 0 && (
+          <AlleAuswaehlenButton
+            positionen={positionen}
+            steuerung={vorgang.steuerung}
+            variante="alle"
+          />
+        )}
+        {meinePositionen.length > 0 && fremdeGruppen.size > 0 && (
           <AlleAuswaehlenButton
             positionen={meinePositionen}
             steuerung={vorgang.steuerung}
             variante="meine"
           />
         )}
-        <ItemGroup className="grid grid-cols-1 gap-2 lg:grid-cols-2 2xl:grid-cols-3">
-          {meinePositionen.map((position, index) =>
-            renderPosition(position, false, erstAufbau ? index : undefined),
-          )}
-        </ItemGroup>
-        {anderePositionen.length > 0 && (
-          <div className="space-y-2">
-            <button
-              type="button"
-              onClick={() => {
-                setAndereOffen((offen) => !offen)
-              }}
-              className="flex w-full items-center justify-between gap-2 py-1 text-left"
-              aria-expanded={andereOffen}
-            >
-              <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Von anderen · {anderePositionen.length}
-              </span>
-              <ChevronDown
-                className={cn(
-                  'size-4 text-muted-foreground transition-transform',
-                  andereOffen && 'rotate-180',
-                )}
-              />
-            </button>
-            {andereOffen ? (
-              <ItemGroup className="grid grid-cols-1 gap-2 lg:grid-cols-2 2xl:grid-cols-3">
-                {anderePositionen.map((position) =>
-                  renderPosition(position, true),
-                )}
-              </ItemGroup>
-            ) : andereAusgewaehlt.length > 0 ? (
-              <p className="text-[13px] font-medium text-primary/80">
-                {calculateAnzahl(andereAusgewaehlt)} ausgewählt ·{' '}
-                {formatEuro(calculateTotalPrice(andereAusgewaehlt))}
-              </p>
-            ) : (
-              <p className="text-[13px] text-muted-foreground">
-                {anderePositionenNamen} ·{' '}
-                {formatEuro(calculateTotalPrice(anderePositionen))}
-              </p>
-            )}
-          </div>
+        {meinePositionen.length > 0 && (
+          <PositionsListe>{meinePositionen.map(renderPosition)}</PositionsListe>
         )}
+        {[...fremdeGruppen].map(([bestellerUserId, gruppe]) => (
+          <section
+            key={bestellerUserId}
+            aria-labelledby={`besteller-${bestellerUserId.toString()}`}
+            className="space-y-2 pt-1"
+          >
+            <h2
+              id={`besteller-${bestellerUserId.toString()}`}
+              className="text-sm font-semibold break-words"
+            >
+              Von {gruppe[0]?.bestellerName}
+            </h2>
+            <PositionsListe>{gruppe.map(renderPosition)}</PositionsListe>
+          </section>
+        ))}
       </div>
     </AuswahlSperre>
   )
@@ -208,6 +188,7 @@ export function ZahlungTab({
         pfandProdukte={pfandProdukte}
         pfandVorgang={pfandVorgang}
         tisch={tisch}
+        positionen={positionen}
         positionenToPay={positionenToPay}
         totalCents={auswahlSumme}
         anzahl={auswahlAnzahl}
@@ -222,11 +203,18 @@ export function ZahlungTab({
   )
 }
 
+function PositionsListe({ children }: { children: ReactNode }) {
+  return (
+    <ItemGroup className="grid grid-cols-1 gap-2 lg:grid-cols-2 2xl:grid-cols-3">
+      {children}
+    </ItemGroup>
+  )
+}
+
 interface PositionItemProps {
   position: Position
   menge: number
   unbezahlteMenge: number
-  showBesteller: boolean
   // Position in der Eintritts-Staffelung; `undefined` = kein animierter Eintritt.
   eintrittIndex?: number | undefined
   onAdd: () => void
@@ -237,7 +225,6 @@ function PositionItem({
   position,
   menge,
   unbezahlteMenge,
-  showBesteller,
   eintrittIndex,
   onAdd,
   onRemove,
@@ -270,11 +257,6 @@ function PositionItem({
           {ausgewaehlt
             ? `${menge.toString()} von ${unbezahlteMenge.toString()} ausgewählt · ${formatEuro(zeilenSumme)}`
             : `${unbezahlteMenge.toString()} unbezahlt · ${formatEuro(unbezahltSumme)}`}
-          {showBesteller && (
-            <span className="block text-muted-foreground">
-              von {position.bestellerName}
-            </span>
-          )}
         </ItemDescription>
       </ItemContent>
       <ItemActions>

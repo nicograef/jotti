@@ -27,3 +27,22 @@ export function kassierSperre({
   const nurPfand = pfandZustand !== 'frei' || (leer && mitPfand && frei)
   return { gesperrt: !frei, nurPfand, nichtsZuTun: leer && frei && !nurPfand }
 }
+
+/** Welcher Dock-Knopf das Blatt öffnet: Ein ungeklärter Versuch bleibt immer erreichbar, auch wenn seine Artikel inzwischen fehlen. */
+export function dockKnoepfe({
+  leer,
+  pfandAngebot,
+  zustand,
+  pfandZustand,
+}: {
+  leer: boolean
+  pfandAngebot: boolean
+  zustand: VorgangsZustand
+  pfandZustand: VorgangsZustand
+}) {
+  const kassieren = !leer || zustand !== 'frei'
+  return {
+    kassieren,
+    pfandZurueck: !kassieren && (pfandAngebot || pfandZustand !== 'frei'),
+  }
+}

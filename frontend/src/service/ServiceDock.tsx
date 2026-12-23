@@ -10,12 +10,17 @@ const DockSlotContext = createContext<HTMLElement | null>(null)
 export function DockActionSlot({ children }: { children: React.ReactNode }) {
   const slot = use(DockSlotContext)
   if (slot === null) return null
-  return createPortal(children, slot)
+  // Der eigene Rahmen hält die Reihenfolge: React hängt spätere Portal-Kinder sonst hinten an.
+  return createPortal(
+    <div className="flex flex-col gap-2 empty:hidden">{children}</div>,
+    slot,
+  )
 }
 
 // Unterer Freiraum der Tab-Inhalte in Dock-Höhe, damit die letzte Zeile über dem
-// fixierten Dock endet und antippbar bleibt. Nur unter lg relevant.
-export const dockFreiraum = 'pb-[calc(9rem+env(safe-area-inset-bottom,0px))]'
+// fixierten Dock endet und antippbar bleibt, auch mit Zweitknopf. Nur unter lg relevant.
+export const dockFreiraum =
+  'pb-[calc(12.25rem+env(safe-area-inset-bottom,0px))]'
 
 interface ServiceDockProps {
   // Seiteninhalt oberhalb des Docks (Tab-Inhalte). Er muss innerhalb des

@@ -1,13 +1,19 @@
-import { cleanup, screen, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentProps } from 'react'
 import type { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useVorgang } from '@/hooks/use-vorgang'
+import { VerbindungsFehler } from '@/lib/Backend'
+import type { Produkt } from '@/lib/produktSchemas'
 import { signIn, signOut } from '@/test/auth'
 import { FakeBackend } from '@/test/FakeBackend'
-import { testUnbezahltePosition } from '@/test/fixtures'
+import {
+  testProdukt,
+  testUnbezahltePosition,
+  testVariante,
+} from '@/test/fixtures'
 import { renderWithBackend, setViewportWidth } from '@/test/render'
 
 import { ServiceDock } from '../ServiceDock'
@@ -81,19 +87,50 @@ const fremdePosition: UnbezahltePosition = {
   eigene: false,
 }
 
-function renderZahlung(positionen: UnbezahltePosition[] = [position]) {
-  renderWithBackend(
+const pfandProdukt: Produkt = {
+  ...testProdukt,
+  id: 9,
+  name: 'Pfand',
+  kategorie: 'sonstiges',
+  steuersatz: 'regel',
+  pfand: true,
+  varianten: [{ ...testVariante, id: 19, name: 'Glas', preisCents: 200 }],
+}
+
+function zahlung(
+  positionen: UnbezahltePosition[],
+  pfandProdukte: Produkt[] = [],
+) {
+  return (
     <ServiceDock leiste={null}>
       <ZahlungHarness
         wohlGebucht={false}
-        pfandProdukte={[]}
+        pfandProdukte={pfandProdukte}
         tisch={tisch}
         positionen={positionen}
         onErfolg={vi.fn<(nachricht: string) => void>()}
       />
-    </ServiceDock>,
-    backend(),
+    </ServiceDock>
   )
+}
+
+function renderZahlung(
+  positionen: UnbezahltePosition[] = [position],
+  pfandProdukte: Produkt[] = [],
+  fake = backend(),
+) {
+  return {
+    fake,
+    ...renderWithBackend(zahlung(positionen, pfandProdukte), fake),
+  }
+}
+
+function pluszeichen(gruppe: HTMLElement = document.body) {
+  return within(gruppe).getByRole('button', { name: 'Produkt hinzufügen' })
+}
+
+function vonKollegin() {
+  return screen.getByRole('region', { name: 'Von Kollegin' })
 }
 
 describe('ZahlungTab feste Spalte (ab lg)', () => {
@@ -117,123 +154,224 @@ describe('ZahlungTab feste Spalte (ab lg)', () => {
     const button = screen.getByRole('button', { name: 'Kassieren' })
     expect(button).toBeDisabled()
 
-    await user.click(screen.getByRole('button', { name: 'Produkt hinzufügen' }))
-    expect(screen.getByRole('button', { name: 'Kassieren' })).toBeEnabled()
-  })
-})
-
-describe('ZahlungTab Aktionsleiste', () => {
-  it('ist ohne Auswahl deaktiviert und zeigt nach Auswahl Anzahl und Summe', async () => {
-    const user = userEvent.setup()
-    renderZahlung()
-
-    expect(screen.getByRole('button', { name: /Kassieren/ })).toBeDisabled()
-
-    await user.click(screen.getByRole('button', { name: 'Produkt hinzufügen' }))
-
-    const bar = screen.getByRole('button', { name: /Kassieren/ })
-    expect(bar).toBeEnabled()
-    expect(bar).toHaveTextContent('3,50')
-  })
-})
-
-describe('ZahlungTab Positionsgruppen', () => {
-  it('zeigt eigene Positionen direkt und fremde erst nach dem Aufklappen von „Von anderen"', async () => {
-    const user = userEvent.setup()
-    renderZahlung([position, fremdePosition])
-
-    expect(screen.getByText('Bratwurst Normal')).toBeInTheDocument()
-    expect(screen.getByText(/Pommes Normal · 2,50/)).toBeInTheDocument()
-    expect(screen.queryByText('von Kollegin')).not.toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: /Von anderen · 1/ }))
-
-    expect(screen.getByText('von Kollegin')).toBeInTheDocument()
-  })
-
-  it('zeigt eine getroffene Fremd-Auswahl auch in der eingeklappten Summenzeile', async () => {
-    const user = userEvent.setup()
-    renderZahlung([position, fremdePosition])
-
-    // Aufklappen, fremde Position wählen, wieder einklappen. Der „+"-Button der
-    // fremden Zeile wird über ihre Item-Zeile (enthält „von Kollegin")
-    // eingegrenzt, um ihn vom „+" der eigenen Zeile zu trennen.
-    await user.click(screen.getByRole('button', { name: /Von anderen · 1/ }))
-    const fremdeZeile = screen
-      .getByText('von Kollegin')
-      .closest<HTMLElement>('[data-slot="item"]')
-    if (fremdeZeile === null) throw new Error('Fremd-Zeile nicht gefunden')
     await user.click(
-      within(fremdeZeile).getByRole('button', { name: 'Produkt hinzufügen' }),
+      screen.getByRole('button', { name: /^1 Position auswählen · 7,00/ }),
     )
-    await user.click(screen.getByRole('button', { name: /Von anderen · 1/ }))
+    expect(button).toBeEnabled()
+    expect(screen.getByText('2 von 2 ausgewählt · 7,00 €')).toBeInTheDocument()
+  })
+})
 
-    // Eingeklappt spiegelt die Auswahl statt der vollen Fremd-Summe wider,
-    // deckungsgleich mit dem, was Kassieren/Restbetrag verrechnen.
-    expect(screen.getByText('1 ausgewählt · 2,50 €')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Kassieren/ })).toHaveTextContent(
-      '2,50',
+describe('ZahlungTab ohne Auswahl', () => {
+  it('kassiert ohne Auswahl alle offenen Positionen', async () => {
+    const user = userEvent.setup()
+    const { fake, rerender } = renderZahlung([position, fremdePosition])
+
+    await user.click(
+      screen.getByRole('button', { name: /^Alles kassieren · 9,50/ }),
     )
+
+    const blatt = await screen.findByRole('dialog')
+    expect(
+      within(blatt).getByText('Zu kassieren').nextElementSibling,
+    ).toHaveTextContent('9,50 €')
+
+    // Bucht ein anderes Handy etwas dazu, bleibt das offene Blatt bei seiner Summe.
+    rerender(
+      zahlung([
+        { ...position, positionId: '00000000-0000-4000-8000-000000000003' },
+        position,
+        fremdePosition,
+      ]),
+    )
+    expect(
+      within(blatt).getByText('Zu kassieren').nextElementSibling,
+    ).toHaveTextContent('9,50 €')
+
+    await user.click(within(blatt).getByRole('button', { name: 'Kassieren' }))
+    await waitFor(() => {
+      expect(fake.bodies('service/zahlung-kassieren')).toEqual([
+        expect.objectContaining({
+          positionen: [
+            { positionId: position.positionId, menge: 2 },
+            { positionId: fremdePosition.positionId, menge: 1 },
+          ],
+        }),
+      ])
+    })
   })
 
-  it('ohne fremde Positionen gibt es keine „Von anderen"-Gruppe', () => {
-    renderZahlung([position])
+  it('zeigt mit Auswahl Anzahl und Summe statt „Alles kassieren"', async () => {
+    const user = userEvent.setup()
+    renderZahlung([position], [pfandProdukt])
 
-    expect(screen.getByText('Bratwurst Normal')).toBeInTheDocument()
+    await user.click(pluszeichen())
+
+    const kassieren = screen.getByRole('button', {
+      name: /1.*Kassieren.*3,50/,
+    })
+    expect(kassieren).toBeEnabled()
     expect(
-      screen.queryByRole('button', { name: /Von anderen/ }),
+      screen
+        .getByText('Nach dieser Zahlung noch offen')
+        .compareDocumentPosition(kassieren),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(
+      screen.queryByRole('button', { name: /Alles kassieren/ }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Pfand zurück' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('öffnet mit „Pfand zurück" nur das Pfand und wählt nichts aus', async () => {
+    const user = userEvent.setup()
+    renderZahlung([position], [pfandProdukt])
+
+    await user.click(screen.getByRole('button', { name: 'Pfand zurück' }))
+
+    const blatt = await screen.findByRole('dialog')
+    expect(
+      within(blatt).getByRole('button', { name: 'Variante hinzufügen' }),
+    ).toBeVisible()
+    expect(within(blatt).queryByText('Zu kassieren')).not.toBeInTheDocument()
+    await user.click(within(blatt).getByRole('button', { name: 'Abbrechen' }))
+    expect(screen.getByText('2 unbezahlt · 7,00 €')).toBeInTheDocument()
+  })
+
+  it('zeigt am beglichenen Tisch nur die Pfandrückgabe', () => {
+    renderZahlung([], [pfandProdukt])
+
+    expect(
+      screen.getByText('Alles bezahlt. Hier ist nichts offen.'),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: /kassieren/i }),
+    ).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Pfand zurück' })).toBeEnabled()
+  })
+
+  it('wählt nach einer Pfandauszahlung ohne Antwort nichts dazu', async () => {
+    const user = userEvent.setup()
+    renderZahlung(
+      [position],
+      [pfandProdukt],
+      new FakeBackend().respond('service/pfand-zurueckgeben', () => {
+        throw new VerbindungsFehler('keine-antwort')
+      }),
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Pfand zurück' }))
+    const blatt = await screen.findByRole('dialog')
+    await user.click(
+      within(blatt).getByRole('button', { name: 'Variante hinzufügen' }),
+    )
+    await user.click(
+      within(blatt).getByRole('button', { name: 'Pfand auszahlen' }),
+    )
+    await within(blatt).findByRole('alert')
+    await user.click(within(blatt).getByRole('button', { name: 'Abbrechen' }))
+
+    expect(
+      screen.getByRole('button', { name: /^Alles kassieren · 7,00/ }),
+    ).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Pfand zurück' }))
+    expect(
+      within(await screen.findByRole('dialog')).getByRole('button', {
+        name: 'Pfand auszahlen',
+      }),
+    ).toBeEnabled()
+  })
+
+  it('öffnet nach einer Zahlung ohne Antwort die Auswahl unverändert', async () => {
+    const user = userEvent.setup()
+    const { fake } = renderZahlung(
+      [position, fremdePosition],
+      [pfandProdukt],
+      new FakeBackend().respond('service/zahlung-kassieren', () => {
+        throw new VerbindungsFehler('keine-antwort')
+      }),
+    )
+
+    await user.click(pluszeichen(vonKollegin()))
+    for (const versuch of [1, 2]) {
+      await user.click(screen.getByRole('button', { name: /Kassieren.*2,50/ }))
+      const blatt = await screen.findByRole('dialog')
+      await user.click(within(blatt).getByRole('button', { name: 'Kassieren' }))
+      await within(blatt).findByRole('alert')
+      await user.click(within(blatt).getByRole('button', { name: 'Abbrechen' }))
+      expect(fake.bodies('service/zahlung-kassieren')).toHaveLength(versuch)
+    }
+
+    const [erster, zweiter] = fake.bodies('service/zahlung-kassieren')
+    expect(zweiter).toEqual(erster)
+    expect(
+      screen.queryByRole('button', { name: 'Pfand zurück' }),
     ).not.toBeInTheDocument()
   })
 })
 
+describe('ZahlungTab Positionsgruppen', () => {
+  it('zeigt fremde Positionen offen mit Namen', () => {
+    const vonAnna: UnbezahltePosition = {
+      ...fremdePosition,
+      positionId: '00000000-0000-4000-8000-000000000004',
+      produktName: 'Brezel',
+      bestellerUserId: 3,
+      bestellerName: 'Anna',
+    }
+    const zweiteVonKollegin: UnbezahltePosition = {
+      ...fremdePosition,
+      positionId: '00000000-0000-4000-8000-000000000005',
+      produktName: 'Cola',
+    }
+    renderZahlung([fremdePosition, vonAnna, position, zweiteVonKollegin])
+
+    expect(
+      screen
+        .getAllByText(/^(Von |Bratwurst|Pommes|Brezel|Cola)/)
+        .map((element) => element.textContent),
+    ).toEqual([
+      'Bratwurst Normal',
+      'Von Kollegin',
+      'Pommes Normal',
+      'Cola Normal',
+      'Von Anna',
+      'Brezel Normal',
+    ])
+  })
+})
+
 describe('ZahlungTab „Meine auswählen"', () => {
-  it('wählt nur eigene Positionen voll aus und leert die Auswahl beim zweiten Tap', async () => {
+  it('wählt nur eigene Positionen und lässt eine Fremd-Auswahl stehen', async () => {
     const user = userEvent.setup()
     renderZahlung([position, fremdePosition])
-
-    expect(screen.getByText('2 unbezahlt · 7,00 €')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Kassieren/ })).toBeDisabled()
+    await user.click(pluszeichen(vonKollegin()))
 
     // Genau eine eigene Position → Singular „Meine Position auswählen".
     await user.click(
-      screen.getByRole('button', {
-        name: /^Meine Position auswählen · 7,00/,
-      }),
+      screen.getByRole('button', { name: /^Meine Position auswählen · 7,00/ }),
     )
     expect(screen.getByText('2 von 2 ausgewählt · 7,00 €')).toBeInTheDocument()
-    const bar = screen.getByRole('button', { name: /Kassieren/ })
-    expect(bar).toBeEnabled()
-    expect(bar).toHaveTextContent('7,00')
-
-    await user.click(screen.getByRole('button', { name: 'Auswahl aufheben' }))
-    expect(screen.getByText('2 unbezahlt · 7,00 €')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Kassieren/ })).toBeDisabled()
-  })
-
-  it('lässt eine Fremd-Auswahl beim Aus- und Abwählen der eigenen stehen', async () => {
-    const user = userEvent.setup()
-    renderZahlung([position, fremdePosition])
-
-    await user.click(screen.getByRole('button', { name: /Von anderen · 1/ }))
-    const fremdeZeile = screen
-      .getByText('von Kollegin')
-      .closest<HTMLElement>('[data-slot="item"]')
-    if (fremdeZeile === null) throw new Error('Fremd-Zeile nicht gefunden')
-    await user.click(
-      within(fremdeZeile).getByRole('button', { name: 'Produkt hinzufügen' }),
-    )
-
-    await user.click(
-      screen.getByRole('button', { name: /^Meine Position auswählen/ }),
-    )
     expect(screen.getByRole('button', { name: /Kassieren/ })).toHaveTextContent(
       '9,50',
     )
 
-    await user.click(screen.getByRole('button', { name: 'Auswahl aufheben' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Meine Auswahl aufheben' }),
+    )
+    expect(screen.getByText('2 unbezahlt · 7,00 €')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Kassieren/ })).toHaveTextContent(
       '2,50',
     )
+  })
+
+  it('entfällt, wenn alle offenen Positionen eigene sind', () => {
+    renderZahlung([position])
+
+    expect(
+      screen.queryByRole('button', { name: /^Meine/ }),
+    ).not.toBeInTheDocument()
   })
 })
 
@@ -243,7 +381,10 @@ describe('ZahlungTab Restbetrag', () => {
     // Saldo 9,00 €; volle eigene Auswahl 7,00 € → Rest 2,00 €.
     renderZahlung([position, fremdePosition])
 
-    expect(screen.getByText('9,00 €')).toBeInTheDocument()
+    // Neben „Alles kassieren" widerspräche ein Restbetrag dem Knopf.
+    expect(
+      screen.queryByText('Nach dieser Zahlung noch offen'),
+    ).not.toBeInTheDocument()
 
     await user.click(
       screen.getByRole('button', { name: /^Meine Position auswählen/ }),
@@ -261,7 +402,7 @@ describe('ZahlungTab Restbetrag', () => {
       einzelpreisCents: 200,
       menge: 1,
     }
-    renderZahlung([position, zweite])
+    renderZahlung([position, zweite, fremdePosition])
 
     expect(
       screen.getByRole('button', { name: /^Meine 2 Positionen auswählen/ }),

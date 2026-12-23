@@ -6,8 +6,7 @@ import { formatEuro } from '@/lib/utils'
 import { calculateTotalPrice, toMengen } from '../drawerUtils'
 
 /**
- * `'alle'` — Umbuchung (every position), `'meine'` — Kassieren (only the
- * caller's own). Both with the correct grammatical number and the selection sum.
+ * `'alle'` — every position, `'meine'` — Kassieren (only the caller's own). Both with the correct grammatical number and the selection sum.
  */
 function formatAlleAuswaehlenLabel(
   anzahl: number,
@@ -65,7 +64,9 @@ export function AlleAuswaehlenButton({
     >
       <CircleCheck className="size-5" />
       {alleVollAusgewaehlt
-        ? 'Auswahl aufheben'
+        ? variante === 'meine'
+          ? 'Meine Auswahl aufheben'
+          : 'Auswahl aufheben'
         : formatAlleAuswaehlenLabel(
             positionen.length,
             calculateTotalPrice(positionen),
