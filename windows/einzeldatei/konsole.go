@@ -431,10 +431,7 @@ func starteDienst(ctx context.Context, paths layout.Paths) error {
 	if zustand == service.Laeuft { // Die belegten Ports sind die eigenen.
 		return warteAufKasse(ctx, paths)
 	}
-	msg := host.CheckPorts(ctx, []string{
-		":80", ":443", service.LoopbackAddr(service.StatusPort), service.LoopbackAddr(service.BackendPort),
-	})
-	if msg != "" {
+	if msg := host.CheckPorts(ctx, service.Ports()); msg != "" {
 		return errors.New(msg)
 	}
 	fmt.Println("jotti startet ...")
@@ -450,27 +447,16 @@ func backupLiegt(paths layout.Paths) bool {
 	return err == nil && update != nil && update.Nach == paths.Version && update.Dump != ""
 }
 
-// zettelOffen meldet, dass der Dienst Update, Einspielen oder Übernahme noch nicht abgeschlossen hat.
-// Eine unlesbare Datei zählt mit: Windows verweigert sie, während der Dienst sie löscht.
-func zettelOffen(paths layout.Paths) bool {
-	update, errUpdate := sicherung.LiesUpdate(paths)
-	auftrag, errAuftrag := sicherung.LiesAuftrag(paths)
-	zettel, errZettel := uebernahme.LiesZettel(paths)
-	return update != nil || auftrag != nil || zettel != nil || errors.Join(errUpdate, errAuftrag, errZettel) != nil
-}
-
 func warteAufKasse(ctx context.Context, paths layout.Paths) error {
 	ctx, cancel := context.WithTimeout(ctx, startTimeout)
 	defer cancel()
 	gesund := make(chan struct{})
 	go func() {
 		for ctx.Err() == nil {
-			// Erst ohne Merkzettel ist der Start abgeschlossen: Ein Halt davor führte zum vorigen Stand zurück.
-			if service.WaitHealthy(ctx, paths.Caddy) == nil && !zettelOffen(paths) {
+			if service.WaitReady(ctx, paths) == nil {
 				close(gesund)
 				return
 			}
-			time.Sleep(200 * time.Millisecond)
 		}
 	}()
 	var updateFrist <-chan time.Time

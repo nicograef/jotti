@@ -4,10 +4,18 @@ package service
 
 import (
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
 	"database/sql"
 	"fmt"
 	"io/fs"
 	"maps"
+	"math/big"
+	"net"
+	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
@@ -107,18 +115,22 @@ func (c club) starte(version string, weitere map[string]string, pruefe func(db *
 }
 
 func (c club) fertig(version string) bool {
+	ctx, cancel := context.WithTimeout(c.t.Context(), time.Second)
+	defer cancel()
+	if WaitReady(ctx, c.pfade) != nil {
+		return false
+	}
+	// Was die Konsole jetzt als Erfolg meldet, muss auch ein Stromausfall nicht mehr zurücknehmen.
 	update, err := sicherung.LiesUpdate(c.pfade)
 	ok(c.t, err)
 	auftrag, err := sicherung.LiesAuftrag(c.pfade)
 	ok(c.t, err)
 	zettel, err := uebernahme.LiesZettel(c.pfade)
 	ok(c.t, err)
-	if ReadLastVersion(c.pfade.LastVersion) != version || update != nil || auftrag != nil || zettel != nil {
-		return false
+	if got := ReadLastVersion(c.pfade.LastVersion); got != version || update != nil || auftrag != nil || zettel != nil {
+		c.t.Fatalf("fertig mit last-version %q, %v, %v, %v; want %s ohne Merkzettel", got, update, auftrag, zettel, version)
 	}
-	ctx, cancel := context.WithTimeout(c.t.Context(), time.Second)
-	defer cancel()
-	return WaitHealthy(ctx, c.pfade.Caddy) == nil
+	return true
 }
 
 func (c club) db() *sql.DB {
@@ -334,6 +346,17 @@ func TestStack_Uebernahme(t *testing.T) {
 			t.Fatalf("%d Backups, %d verworfene Datenbanken; want keine", n, verworfen(t, c))
 		}
 	})
+	t.Run("Docker antwortet auf Port 443", func(t *testing.T) {
+		c := uebernehme(t, nil)
+		ok(t, os.CopyFS(c.pfade.Caddy, os.DirFS(quelle.pfade.Caddy)))
+		stoppe := dockerProxy(t, c.pfade.Caddy)
+		c.scheitert(neu, gut, "caddy")
+		if offen, err := uebernahme.LiesZettel(c.pfade); err != nil || offen == nil {
+			t.Fatalf("Merkzettel = %v, %v; die Antwort von Docker schloss die Uebernahme ab", offen, err)
+		}
+		stoppe()
+		ok(t, c.starte(neu, gut, vollstaendig(c)))
+	})
 	t.Run("abweichender Inhalt", func(t *testing.T) {
 		c := uebernehme(t, func(z *uebernahme.Zettel) { z.Kennzahlen.Journal++ })
 		c.scheitert(alt, nil, "hoechste Journal-ID")
@@ -346,4 +369,27 @@ func TestStack_Uebernahme(t *testing.T) {
 		c.scheitert(neu, kaputt, "gibt_es_nicht")
 		ok(t, c.starte(neu, gut, vollstaendig(c)))
 	})
+}
+
+// dockerProxy antwortet auf 443 wie der Proxy der Docker-Installation: gesund und mit derselben CA.
+func dockerProxy(t *testing.T, caddy string) (stoppe func()) {
+	t.Helper()
+	root := filepath.Join(caddy, "pki", "authorities", "local", "root")
+	ca, err := tls.LoadX509KeyPair(root+".crt", root+".key")
+	ok(t, err)
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	ok(t, err)
+	der, err := x509.CreateCertificate(rand.Reader, &x509.Certificate{
+		SerialNumber: big.NewInt(1), NotAfter: time.Now().Add(time.Hour), IPAddresses: []net.IP{net.IPv4(127, 0, 0, 1)},
+	}, ca.Leaf, key.Public(), ca.PrivateKey)
+	ok(t, err)
+	ln, err := tls.Listen("tcp", "127.0.0.1:443", &tls.Config{
+		MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{{Certificate: [][]byte{der}, PrivateKey: key}},
+	})
+	ok(t, err)
+	server := &http.Server{ReadHeaderTimeout: time.Second, Handler: http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})}
+	go func() { _ = server.Serve(ln) }()
+	stoppe = func() { _ = server.Close() }
+	t.Cleanup(stoppe)
+	return stoppe
 }

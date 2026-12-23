@@ -187,9 +187,19 @@ func (s Stack) betreiben(ctx context.Context, cfg config.Config, db *sql.DB, clu
 	}
 
 	teile := context.WithoutCancel(ctx)
+	// Seit der Prüfung der Konsole kann beim Einspielen eine Minute vergangen sein.
+	if msg := host.CheckPorts(teile, Ports()); msg != "" {
+		return errors.New(msg)
+	}
+	lauf, err := neuerLauf(ctx, s.Paths, s.Version)
+	if err != nil {
+		return err
+	}
+	geladen := make(chan struct{})
+
 	b := &betrieb{
 		backend:      starte(teile, "backend", func(ctx context.Context) error { return app.Serve(ctx, cfg, db, s.Version) }),
-		caddy:        starte(teile, "caddy", func(ctx context.Context) error { return s.caddy(ctx, code) }),
+		caddy:        starte(teile, "caddy", func(ctx context.Context) error { return s.caddy(ctx, code, lauf.Wert, func() { close(geladen) }) }),
 		relay:        &teil{},
 		gesund:       make(chan error, 1),
 		postgresEnde: postgresEnde,
@@ -197,7 +207,13 @@ func (s Stack) betreiben(ctx context.Context, cfg config.Config, db *sql.DB, clu
 	}
 	healthCtx, stopHealth := context.WithCancel(ctx)
 	defer stopHealth()
-	go func() { b.gesund <- WaitHealthy(healthCtx, s.Paths.Caddy) }()
+	go func() {
+		select {
+		case <-geladen:
+			b.gesund <- WaitHealthy(healthCtx, s.Paths)
+		case <-healthCtx.Done():
+		}
+	}()
 
 	err = b.beaufsichtigen(ctx, func() error {
 		slog.Info("jotti antwortet")
@@ -289,7 +305,7 @@ func (b *betrieb) neuStarten(ctx context.Context) error {
 	}
 }
 
-func (s Stack) caddy(ctx context.Context, code *anmeldeCode) error {
+func (s Stack) caddy(ctx context.Context, code *anmeldeCode, lauf string, geladen func()) error {
 	logFile := filepath.Join(s.Paths.Logs, "caddy.log")
 	return lan.Run(ctx, lan.Options{
 		StatePath:   s.Paths.InstallState,
@@ -302,8 +318,13 @@ func (s Stack) caddy(ctx context.Context, code *anmeldeCode) error {
 		StorageRoot: s.Paths.Caddy,
 		AnmeldeCode: code.zeigen,
 	}, func(ctx context.Context, caddyfile string) error {
-		return proxy.Run(ctx, caddyfile, logFile)
+		return proxy.Run(ctx, caddyfile, logFile, lauf, geladen)
 	})
+}
+
+// Ports sind die Adressen, die der Dienst neben der Datenbank belegt.
+func Ports() []string {
+	return []string{":80", ":443", LoopbackAddr(StatusPort), LoopbackAddr(BackendPort)}
 }
 
 // LoopbackAddr ist die Adresse eines Ports, den nur dieser Rechner erreicht.
