@@ -264,8 +264,8 @@ Risiken:
 
 ### Acceptance criteria
 
-- [ ] Der Workflow besteht die Prüfungen und kennt keinen Pull Request: `test -f .github/workflows/tse-live.yml && ! grep -n 'pull_request' .github/workflows/tse-live.yml && make check-ci && pipx run zizmor==1.33.1 .github/workflows`
-- [ ] Der Probelauf des Release signiert gegen fiskaly: `lauf_gruen release.yml 'tse-live / suite'`
+- [x] Der Workflow besteht die Prüfungen und kennt keinen Pull Request: `test -f .github/workflows/tse-live.yml && ! grep -n 'pull_request' .github/workflows/tse-live.yml && make check-ci && pipx run zizmor==1.33.1 .github/workflows`
+- [x] Der Probelauf des Release signiert gegen fiskaly: `lauf_gruen release.yml 'tse-live / suite'`
 
 ## Phase 6: Live-Lauf exportiert, prüft Signaturen und vergleicht mit dem TAR
 
