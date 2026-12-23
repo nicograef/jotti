@@ -5,6 +5,7 @@ import { useActionSubmit } from '@/hooks/use-action-submit'
 import type { Vorgang } from '@/hooks/use-vorgang'
 
 import { AbschlussContainer } from '../AbschlussContainer'
+import { AbschlussFehler } from '../AbschlussFehler'
 import { AbschlussHeader } from '../AbschlussHeader'
 import { AbschlussLeer } from '../AbschlussLeer'
 import { KommentarField } from '../CommentField'
@@ -30,10 +31,14 @@ export function BestellungAbschluss(props: BestellungAbschlussProps) {
   const { kommentar, setKommentar, setPositionsKommentar } = props.vorgang
   const noPositionenSelected = props.positionen.length === 0
 
-  const { loading, run } = useActionSubmit({
+  const { loading, fehler, verwerfeFehler, run } = useActionSubmit({
     actionLabel: 'Bestellung aufnehmen',
+    fehlerImBlatt: true,
     onSuccess: props.bestellungAufgenommen,
   })
+  if (noPositionenSelected && fehler !== null) {
+    verwerfeFehler()
+  }
 
   const onSubmit = async () => {
     // Der Bestellkommentar gehört nicht zum Schlüssel: wer ihn nach einer
@@ -79,6 +84,7 @@ export function BestellungAbschluss(props: BestellungAbschlussProps) {
       </DrawerBody>
       <DrawerFooter className="mx-auto w-full max-w-sm">
         <GesamtZeile label="Gesamt" betrag={props.totalCents} />
+        <AbschlussFehler text={fehler} />
         <Button
           disabled={loading || noPositionenSelected}
           onClick={() => {

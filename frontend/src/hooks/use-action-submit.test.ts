@@ -124,6 +124,30 @@ describe('useActionSubmit mit onCode', () => {
   })
 })
 
+describe('useActionSubmit mit fehlerImBlatt', () => {
+  it('liefert den Text statt eines Toasts und leert ihn beim nächsten Versuch', async () => {
+    const { result } = renderHook(() =>
+      useActionSubmit({
+        actionLabel: 'Zahlung kassieren',
+        fehlerImBlatt: true,
+      }),
+    )
+
+    await act(async () => {
+      await result.current.run(() => Promise.reject(new Error('kaputt')))
+    })
+    expect(result.current.fehler).toBe(
+      'Zahlung kassieren fehlgeschlagen. Bitte erneut versuchen.',
+    )
+    expect(toast.error).not.toHaveBeenCalled()
+
+    await act(async () => {
+      await result.current.run(() => Promise.resolve())
+    })
+    expect(result.current.fehler).toBeNull()
+  })
+})
+
 describe('useActionSubmit meldet den Ausgang', () => {
   it('liefert true nach Erfolg und false nach einem Fehler', async () => {
     const { result } = renderHook(() =>

@@ -7,7 +7,7 @@ import {
 
 interface UseFormActionSubmitOptions<
   TFieldValues extends FieldValues,
-> extends Omit<UseActionSubmitOptions, 'onCode' | 'onError'> {
+> extends Omit<UseActionSubmitOptions, 'onCode' | 'onError' | 'fehlerImBlatt'> {
   form: UseFormReturn<TFieldValues>
   fieldErrorsByCode?: Partial<
     Record<string, Partial<Record<Path<TFieldValues>, string>>>

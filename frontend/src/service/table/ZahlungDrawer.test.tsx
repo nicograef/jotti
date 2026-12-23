@@ -1,10 +1,11 @@
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentProps } from 'react'
 import type { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { useVorgang } from '@/hooks/use-vorgang'
+import { VerbindungsFehler } from '@/lib/Backend'
 import { FakeBackend } from '@/test/FakeBackend'
 import { testPosition } from '@/test/fixtures'
 import { renderWithBackend } from '@/test/render'
@@ -177,20 +178,36 @@ describe('ZahlungDrawer', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('bleibt im Fehlerfall offen und wieder bedienbar', async () => {
+  it('zeigt den Fehler über dem Knopf bis zum nächsten Versuch', async () => {
     const { toast } = await import('sonner')
     const user = userEvent.setup()
-    renderDrawer(vi.fn().mockRejectedValue(new Error('kaputt')))
+    renderDrawer(
+      vi
+        .fn()
+        .mockRejectedValueOnce(new VerbindungsFehler('keine-antwort'))
+        .mockReturnValue(
+          new Promise<never>(() => {
+            /* bleibt pending */
+          }),
+        ),
+    )
 
     const dialog = await openDrawer(user)
     await user.click(screen.getByRole('button', { name: 'Kassieren' }))
 
-    await waitFor(() => {
-      expect(toast.error).toHaveBeenCalled()
-    })
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    const meldung = await within(dialog).findByRole('alert')
+    expect(meldung).toHaveTextContent(
+      'Keine Antwort von der Kasse. Tippe nochmal – es wird nicht doppelt gebucht.',
+    )
+    expect(meldung.nextElementSibling).toBe(
+      screen.getByRole('button', { name: 'Kassieren' }),
+    )
+    expect(toast.error).not.toHaveBeenCalled()
     expect(dialog).not.toHaveAttribute('data-pending')
     expect(screen.getByRole('button', { name: 'Kassieren' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Abbrechen' })).toBeEnabled()
+
+    await user.click(screen.getByRole('button', { name: 'Kassieren' }))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

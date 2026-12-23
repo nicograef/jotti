@@ -1,17 +1,16 @@
 import { describe, expect, it } from 'vitest'
 
-import { BackendError } from './Backend'
+import { BackendError, VerbindungsFehler } from './Backend'
 import { getActionErrorMessage } from './errorMessages'
 
-const serverErrorMessage =
-  'Es ist ein unerwarteter Serverfehler aufgetreten. Bitte Seite neu laden oder den Administrator kontaktieren.'
+const serverErrorMessage = 'Die Kasse meldet einen Fehler. Tippe nochmal.'
 
 describe('getActionErrorMessage', () => {
   // Literal rows pin the wording of messages a volunteer must act on.
   it.each([
     [
       'position_nicht_bezahlbar',
-      'Mindestens eine Position ist nicht mehr bezahlbar. Bitte Tischstatus aktualisieren und erneut versuchen.',
+      'Mindestens eine Position ist nicht mehr bezahlbar. Bitte die Ansicht neu öffnen.',
     ],
     ['validation_error', 'Bitte die Eingaben prüfen und erneut versuchen.'],
     [
@@ -105,9 +104,35 @@ describe('getActionErrorMessage', () => {
           'a1b2c3d4',
         ),
       },
-      'Das Produkt wurde nicht gefunden. Bitte neu laden und erneut versuchen.',
+      'Das Produkt wurde nicht gefunden. Bitte die Ansicht neu öffnen.',
     ],
   ])('returns %s', (_, options, expected) => {
     expect(getActionErrorMessage(options)).toBe(expected)
+  })
+  it('trennt keine Verbindung, keine Antwort und Serverfehler', () => {
+    const faelle = [
+      new VerbindungsFehler('keine-verbindung'),
+      new VerbindungsFehler('keine-antwort'),
+      new BackendError(500, 'internal_server_error', undefined, 'a1b2'),
+    ]
+    const texte = (doppeltGesichert: boolean) =>
+      faelle.map((error) =>
+        getActionErrorMessage({
+          actionLabel: 'Bestellung aufnehmen',
+          error,
+          doppeltGesichert,
+        }),
+      )
+
+    expect(texte(true)).toEqual([
+      'Keine Verbindung zur Kasse. Prüfe das WLAN und tippe nochmal.',
+      'Keine Antwort von der Kasse. Tippe nochmal – es wird nicht doppelt gebucht.',
+      'Die Kasse meldet einen Fehler. Tippe nochmal – es wird nicht doppelt gebucht. Referenz: a1b2',
+    ])
+    expect(texte(false)).toEqual([
+      'Keine Verbindung zur Kasse. Prüfe das WLAN und tippe nochmal.',
+      'Keine Antwort von der Kasse. Tippe nochmal.',
+      'Die Kasse meldet einen Fehler. Tippe nochmal. Referenz: a1b2',
+    ])
   })
 })

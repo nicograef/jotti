@@ -1,7 +1,4 @@
-import { BackendError } from './Backend'
-
-const serverErrorMessage =
-  'Es ist ein unerwarteter Serverfehler aufgetreten. Bitte Seite neu laden oder den Administrator kontaktieren.'
+import { BackendError, VerbindungsFehler } from './Backend'
 
 // Die Korrelations-ID der Backend-Antwort macht einen gemeldeten Fehler im
 // Server-Log auffindbar; ohne Referenz bleibt die Meldung unverändert.
@@ -28,7 +25,7 @@ const commonErrorMessages: Record<string, string> = {
   druckstation_nicht_konfiguriert:
     'Für diese Station ist kein Drucker konfiguriert. Bitte zuerst eine Drucker-IP eintragen, dann den Testbon senden.',
   conflict:
-    'Die Daten wurden gerade von jemand anderem geändert. Bitte aktualisieren und erneut versuchen.',
+    'Die Daten wurden gerade von jemand anderem geändert. Bitte die Ansicht neu öffnen.',
   invalid_json:
     'Die Anfrage konnte nicht verarbeitet werden. Bitte Eingaben prüfen und erneut versuchen.',
   invalid_produkt_data:
@@ -52,7 +49,7 @@ const commonErrorMessages: Record<string, string> = {
   kassenbeleg_drucker_nicht_konfiguriert:
     'Für Kassenbelege ist kein Drucker konfiguriert. Bitte die Druckstation-Einstellungen prüfen.',
   kein_pfand_produkt:
-    'Dieses Produkt ist kein Pfand-Produkt mehr. Bitte Seite neu laden.',
+    'Dieses Produkt ist kein Pfand-Produkt mehr. Bitte die Ansicht neu öffnen.',
   login_throttled:
     'Zu viele Fehlversuche. Bitte kurz warten und dann erneut anmelden.',
   password_too_weak:
@@ -64,27 +61,27 @@ const commonErrorMessages: Record<string, string> = {
   pfand_verkettet:
     'Ein Pfand-Produkt bringt selbst kein Pfand mit. Bitte zuerst die Pfand-Verknüpfungen seiner Varianten entfernen.',
   pfand_ziel_ungueltig:
-    'Das gewählte Pfand ist keine Pfand-Variante mehr. Bitte neu laden und erneut wählen.',
+    'Das gewählte Pfand ist keine Pfand-Variante mehr. Bitte die Ansicht neu öffnen.',
   pfandrueckgabe_abweichend:
     'Diese Pfandrückgabe wurde mit anderer Auswahl schon gebucht. Bitte Historie prüfen und neu erfassen.',
   position_nicht_bezahlbar:
-    'Mindestens eine Position ist nicht mehr bezahlbar. Bitte Tischstatus aktualisieren und erneut versuchen.',
+    'Mindestens eine Position ist nicht mehr bezahlbar. Bitte die Ansicht neu öffnen.',
   // Kontextneutral: Den Code liefert auch der Direktverkauf, der keinen Tisch hat.
   position_nicht_stornierbar:
-    'Mindestens eine Position kann nicht storniert werden. Bitte Ansicht aktualisieren und erneut versuchen.',
+    'Mindestens eine Position kann nicht storniert werden. Bitte die Ansicht neu öffnen.',
   position_nicht_umbuchbar:
-    'Mindestens eine Position kann nicht umgebucht werden. Bitte Tischstatus aktualisieren und erneut versuchen.',
+    'Mindestens eine Position kann nicht umgebucht werden. Bitte die Ansicht neu öffnen.',
   produkt_already_exists:
     'Ein Produkt mit diesem Namen existiert bereits. Bitte einen anderen Namen verwenden.',
   produkt_not_found:
-    'Das Produkt wurde nicht gefunden. Bitte neu laden und erneut versuchen.',
+    'Das Produkt wurde nicht gefunden. Bitte die Ansicht neu öffnen.',
   rate_limited:
     'Zu viele Anfragen in kurzer Zeit. Bitte einen Moment warten und erneut versuchen.',
   request_too_large:
     'Die Anfrage ist zu groß. Bitte weniger Daten auf einmal senden und erneut versuchen.',
   stornierung_not_found: 'Die Stornierung wurde nicht gefunden.',
   rueckgabe_not_found:
-    'Die Pfandrückgabe wurde nicht gefunden. Bitte neu laden und erneut versuchen.',
+    'Die Pfandrückgabe wurde nicht gefunden. Bitte die Ansicht neu öffnen.',
   tisch_saldo_offen:
     'Dieser Tisch hat noch einen offenen Saldo. Bitte zuerst abrechnen, dann lässt er sich deaktivieren oder löschen.',
   tische_saldo_offen:
@@ -100,40 +97,53 @@ const commonErrorMessages: Record<string, string> = {
   user_inactive:
     'Dieser Benutzer ist inaktiv. Bitte einen Administrator kontaktieren.',
   user_not_found:
-    'Der Benutzer wurde nicht gefunden. Bitte neu laden und erneut versuchen.',
+    'Der Benutzer wurde nicht gefunden. Bitte die Ansicht neu öffnen.',
   username_already_exists:
     'Dieser Benutzername ist bereits vergeben. Bitte einen anderen Benutzernamen wählen.',
   validation_error: 'Bitte die Eingaben prüfen und erneut versuchen.',
   variante_nicht_aktiv:
-    'Ein Artikel ist nicht mehr verfügbar. Bitte die Auswahl aktualisieren und erneut versuchen.',
+    'Ein Artikel ist nicht mehr verfügbar. Bitte die Ansicht neu öffnen.',
   variante_not_found:
-    'Die Variante wurde nicht gefunden. Bitte neu laden und erneut versuchen.',
+    'Die Variante wurde nicht gefunden. Bitte die Ansicht neu öffnen.',
   verkauf_not_found:
-    'Der Verkauf wurde nicht gefunden. Bitte neu laden und erneut versuchen.',
+    'Der Verkauf wurde nicht gefunden. Bitte die Ansicht neu öffnen.',
   // Derselbe Schlüssel mit anderem Inhalt: gebucht ist eine andere Fassung.
   vorgang_abweichend:
     'Dieser Vorgang wurde mit anderer Auswahl schon gebucht. Bitte Historie prüfen und neu erfassen.',
   zahlung_not_found:
-    'Die Zahlung wurde nicht gefunden. Bitte neu laden und erneut versuchen.',
+    'Die Zahlung wurde nicht gefunden. Bitte die Ansicht neu öffnen.',
   zuordnung_nicht_moeglich:
-    'Produkt oder Drucker gibt es nicht mehr. Bitte Seite neu laden.',
+    'Produkt oder Drucker gibt es nicht mehr. Bitte die Ansicht neu öffnen.',
   zusatzdrucker_nicht_konfiguriert:
     'Für diesen Drucker ist keine Drucker-IP eingetragen. Bitte zuerst eine Drucker-IP eintragen, dann den Testbon senden.',
   zusatzdrucker_not_found:
-    'Diesen Drucker gibt es nicht mehr. Bitte Seite neu laden.',
+    'Diesen Drucker gibt es nicht mehr. Bitte die Ansicht neu öffnen.',
 }
 
 interface ErrorMessageOptions {
   actionLabel: string
   error: unknown
   byCode?: Record<string, string> | undefined
+  // Only for Service bookings: they carry an idempotency key, so a retry is safe.
+  doppeltGesichert?: boolean
 }
 
 export function getActionErrorMessage({
   actionLabel,
   error,
   byCode = {},
+  doppeltGesichert = false,
 }: ErrorMessageOptions): string {
+  const nochmal = doppeltGesichert
+    ? 'Tippe nochmal – es wird nicht doppelt gebucht.'
+    : 'Tippe nochmal.'
+
+  if (error instanceof VerbindungsFehler) {
+    return error.art === 'keine-antwort'
+      ? `Keine Antwort von der Kasse. ${nochmal}`
+      : 'Keine Verbindung zur Kasse. Prüfe das WLAN und tippe nochmal.'
+  }
+
   const fallback = `${actionLabel} fehlgeschlagen. Bitte erneut versuchen.`
 
   if (error instanceof BackendError) {
@@ -149,7 +159,10 @@ export function getActionErrorMessage({
       error.code === 'internal_server_error' ||
       error.code === 'unknown'
     ) {
-      return appendReferenz(serverErrorMessage, error.referenz)
+      return appendReferenz(
+        `Die Kasse meldet einen Fehler. ${nochmal}`,
+        error.referenz,
+      )
     }
 
     const gemeinsame = Object.hasOwn(commonErrorMessages, error.code)

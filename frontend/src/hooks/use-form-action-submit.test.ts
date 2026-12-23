@@ -71,7 +71,7 @@ describe('useFormActionSubmit', () => {
 
     expect(form.setError).not.toHaveBeenCalled()
     expect(toast.error).toHaveBeenCalledWith(
-      'Die Daten wurden gerade von jemand anderem geändert. Bitte aktualisieren und erneut versuchen.',
+      'Die Daten wurden gerade von jemand anderem geändert. Bitte die Ansicht neu öffnen.',
     )
   })
 })

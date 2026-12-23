@@ -14,6 +14,9 @@ export interface UseActionSubmitOptions {
   onSuccess?: () => void
   // Läuft nach der Fehlermeldung, etwa um eine abgewiesene Auswahl zu verwerfen.
   onError?: (error: unknown) => void
+  // Der Aufrufer zeigt `fehler` im Blatt statt eines Toasts. Nur für Buchungen mit
+  // Idempotenz-Schlüssel: Der Text sagt zu, dass nichts doppelt gebucht wird.
+  fehlerImBlatt?: boolean
 }
 
 export function useActionSubmit({
@@ -22,12 +25,18 @@ export function useActionSubmit({
   onCode,
   onSuccess,
   onError,
+  fehlerImBlatt = false,
 }: UseActionSubmitOptions): {
   loading: boolean
+  // Text des letzten Fehlschlags bis zum nächsten Versuch; ohne `fehlerImBlatt` null.
+  fehler: string | null
+  // Eine neue Auswahl ist kein Versuch der alten: Der Aufrufer verwirft damit deren Text.
+  verwerfeFehler: () => void
   // Resolves true when fn succeeded, false after a handled error.
   run: (fn: () => Promise<void>) => Promise<boolean>
 } {
   const [loading, setLoading] = useState(false)
+  const [fehler, setFehler] = useState<string | null>(null)
 
   // Eine laufende Buchung ist ein offener Vorgang: Ein Reload mitten im Flug
   // ließe die Servicekraft ohne Antwort zurück.
@@ -35,6 +44,7 @@ export function useActionSubmit({
 
   const run = async (fn: () => Promise<void>) => {
     setLoading(true)
+    setFehler(null)
 
     try {
       await fn()
@@ -48,13 +58,17 @@ export function useActionSubmit({
         return false
       }
       console.error(error)
-      toast.error(
-        getActionErrorMessage({
-          actionLabel,
-          error,
-          byCode,
-        }),
-      )
+      const meldung = getActionErrorMessage({
+        actionLabel,
+        error,
+        byCode,
+        doppeltGesichert: fehlerImBlatt,
+      })
+      if (fehlerImBlatt) {
+        setFehler(meldung)
+      } else {
+        toast.error(meldung)
+      }
       onError?.(error)
       return false
     } finally {
@@ -62,5 +76,9 @@ export function useActionSubmit({
     }
   }
 
-  return { loading, run }
+  const verwerfeFehler = () => {
+    setFehler(null)
+  }
+
+  return { loading, fehler, verwerfeFehler, run }
 }

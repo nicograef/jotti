@@ -13,6 +13,7 @@ import { useActionSubmit } from '@/hooks/use-action-submit'
 import { useMengen } from '@/hooks/use-mengen'
 import { useOffenerVorgang } from '@/hooks/use-offener-vorgang'
 
+import { AbschlussFehler } from './AbschlussFehler'
 import { ActionHint } from './ActionHint'
 import { KommentarField } from './CommentField'
 import {
@@ -62,8 +63,9 @@ export function StornoDrawer({
   // bereits das KommentarField dauerhaft, ein zweiter Hinweis wäre redundant.
   const hinweisGrund = noPositionenSelected ? 'Positionen auswählen' : null
 
-  const { loading, run } = useActionSubmit({
+  const { loading, fehler, run } = useActionSubmit({
     actionLabel: 'Stornierung ausführen',
+    fehlerImBlatt: true,
     onSuccess: onStorniert,
   })
 
@@ -102,6 +104,7 @@ export function StornoDrawer({
             }}
           />
           <ActionHint reason={hinweisGrund} />
+          <AbschlussFehler text={fehler} />
           <Button
             variant="destructive"
             disabled={loading || noPositionenSelected || kommentarInvalid}

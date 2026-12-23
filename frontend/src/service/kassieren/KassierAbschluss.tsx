@@ -1,13 +1,17 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { DrawerBody, DrawerClose, DrawerFooter } from '@/components/ui/drawer'
 import { Spinner } from '@/components/ui/spinner'
 import { useActionSubmit } from '@/hooks/use-action-submit'
+import type { BackendError } from '@/lib/Backend'
+import { getActionErrorMessage } from '@/lib/errorMessages'
 import type { Produkt } from '@/lib/produktSchemas'
 import { parseCents } from '@/lib/utils'
 
 import { AbschlussContainer } from '../AbschlussContainer'
+import { AbschlussFehler } from '../AbschlussFehler'
 import { AbschlussHeader } from '../AbschlussHeader'
 import { AbschlussLeer } from '../AbschlussLeer'
 import { KommentarField } from '../CommentField'
@@ -15,7 +19,7 @@ import { calculateZahlungsbetraege } from '../drawerUtils'
 import { pfandBackend } from '../pfand/hooks'
 import { PfandAbschnitt } from '../pfand/PfandAbschnitt'
 import {
-  istPfandrueckgabeAbweichend,
+  type PfandAuswahl,
   pfandAuswahl,
   type PfandVorgang,
 } from '../pfand/pfandAuswahl'
@@ -76,60 +80,46 @@ function useBarzahlungEingaben() {
   }
 }
 
-// Gemeinsamer Abschluss von Zahlung und Direktverkauf: Barzahlung mit Rückgeld
-// und Trinkgeld, Pfand verrechnet oder allein ausgezahlt.
-export function KassierAbschluss(props: KassierAbschlussProps) {
-  const eingaben = useBarzahlungEingaben()
-
-  const noPositionenSelected = props.receiptItems.length === 0
-  const pfandAngebot = props.pfandProdukte.length > 0
-  const pfand = pfandAuswahl(props.pfandProdukte, props.pfandVorgang)
-  const mitPfand = pfand.summeCents > 0
-  const nurPfand = noPositionenSelected && mitPfand
-  // Mit Pfand ist nur die positive Differenz bar zu kassieren.
-  const zuZahlenCents = props.totalCents - pfand.summeCents
-  const barzahlung = !mitPfand || zuZahlenCents > 0
-
-  // In der dauerhaften Spalte überlebt der Eingabe-State sonst einen
-  // Auswahl-Reset; eine neue Zusammenstellung startet mit leeren Eingaben.
-  const warLeerRef = useRef(noPositionenSelected)
-  const { zuruecksetzen } = eingaben
-  useEffect(() => {
-    if (warLeerRef.current && !noPositionenSelected) {
-      zuruecksetzen()
-    }
-    warLeerRef.current = noPositionenSelected
-  }, [noPositionenSelected, zuruecksetzen])
-
-  const { rueckgeldCents, trinkgeldCents } = calculateZahlungsbetraege(
-    zuZahlenCents,
-    parseCents(eingaben.erhaltenEuro),
-    parseCents(eingaben.zielbetragEuro),
-  )
-
+// Kauf und reine Pfandauszahlung mit gemeinsamem Lade- und Fehlerzustand.
+function useKassierAktionen({
+  props,
+  pfand,
+  nurPfand,
+  eingabenZuruecksetzen,
+}: {
+  props: KassierAbschlussProps
+  pfand: PfandAuswahl
+  nurPfand: boolean
+  eingabenZuruecksetzen: () => void
+}) {
   // Der Korb bleibt sonst stehen: mit demselben Schlüssel wiese der Server jeden Versuch erneut ab.
   // Schon gebuchte Ware steht in der Historie, ihr erneutes Erfassen ist eine bewusste Handlung.
+  // Der Direktverkauf schließt dabei das Blatt, deshalb bleibt die Meldung ein Toast.
+  const verwirfPfand =
+    (actionLabel: string, danach?: () => void) => (error: BackendError) => {
+      toast.error(getActionErrorMessage({ actionLabel, error }))
+      pfand.steuerung.reset()
+      danach?.()
+    }
   const kauf = useActionSubmit({
     actionLabel: props.aktion.fehlerLabel,
-    onError: (error) => {
-      if (istPfandrueckgabeAbweichend(error)) {
-        pfand.steuerung.reset()
-        props.kaufVerworfen?.()
-      }
+    fehlerImBlatt: true,
+    onCode: {
+      pfandrueckgabe_abweichend: verwirfPfand(
+        props.aktion.fehlerLabel,
+        props.kaufVerworfen,
+      ),
     },
     onSuccess: () => {
-      eingaben.zuruecksetzen()
+      eingabenZuruecksetzen()
       pfand.steuerung.reset()
       props.kassiert()
     },
   })
   const pfandAuszahlung = useActionSubmit({
     actionLabel: 'Pfand auszahlen',
-    onError: (error) => {
-      if (istPfandrueckgabeAbweichend(error)) {
-        pfand.steuerung.reset()
-      }
-    },
+    fehlerImBlatt: true,
+    onCode: { pfandrueckgabe_abweichend: verwirfPfand('Pfand auszahlen') },
     onSuccess: () => {
       pfand.steuerung.reset()
       props.setKommentar('')
@@ -137,12 +127,18 @@ export function KassierAbschluss(props: KassierAbschlussProps) {
     },
   })
   const loading = kauf.loading || pfandAuszahlung.loading
+  if (props.receiptItems.length === 0 && kauf.fehler !== null) {
+    kauf.verwerfeFehler()
+  }
+  if (!nurPfand && pfandAuszahlung.fehler !== null) {
+    pfandAuszahlung.verwerfeFehler()
+  }
 
   const onSubmit = async () => {
     await kauf.run(async () => {
       await props.kassieren({
         kommentar: props.kommentar,
-        ...(mitPfand
+        ...(pfand.summeCents > 0
           ? {
               pfand: {
                 rueckgabeId: pfand.rueckgabeId,
@@ -164,6 +160,51 @@ export function KassierAbschluss(props: KassierAbschlussProps) {
       })
     })
   }
+
+  return {
+    loading,
+    fehler: kauf.fehler ?? pfandAuszahlung.fehler,
+    absenden: nurPfand ? onPfandSubmit : onSubmit,
+  }
+}
+
+// Gemeinsamer Abschluss von Zahlung und Direktverkauf: Barzahlung mit Rückgeld
+// und Trinkgeld, Pfand verrechnet oder allein ausgezahlt.
+export function KassierAbschluss(props: KassierAbschlussProps) {
+  const eingaben = useBarzahlungEingaben()
+
+  const noPositionenSelected = props.receiptItems.length === 0
+  const pfandAngebot = props.pfandProdukte.length > 0
+  const pfand = pfandAuswahl(props.pfandProdukte, props.pfandVorgang)
+  const mitPfand = pfand.summeCents > 0
+  // Mit Pfand ist nur die positive Differenz bar zu kassieren.
+  const zuZahlenCents = props.totalCents - pfand.summeCents
+  const barzahlung = !mitPfand || zuZahlenCents > 0
+
+  // In der dauerhaften Spalte überlebt der Eingabe-State sonst einen
+  // Auswahl-Reset; eine neue Zusammenstellung startet mit leeren Eingaben.
+  const warLeerRef = useRef(noPositionenSelected)
+  const { zuruecksetzen } = eingaben
+  useEffect(() => {
+    if (warLeerRef.current && !noPositionenSelected) {
+      zuruecksetzen()
+    }
+    warLeerRef.current = noPositionenSelected
+  }, [noPositionenSelected, zuruecksetzen])
+
+  const { rueckgeldCents, trinkgeldCents } = calculateZahlungsbetraege(
+    zuZahlenCents,
+    parseCents(eingaben.erhaltenEuro),
+    parseCents(eingaben.zielbetragEuro),
+  )
+
+  const nurPfand = noPositionenSelected && mitPfand
+  const { loading, fehler, absenden } = useKassierAktionen({
+    props,
+    pfand,
+    nurPfand,
+    eingabenZuruecksetzen: zuruecksetzen,
+  })
 
   const kommentarFeld = (
     <div className="px-4 pt-3">
@@ -220,10 +261,11 @@ export function KassierAbschluss(props: KassierAbschlussProps) {
       </DrawerBody>
       <DrawerFooter className="mx-auto w-full max-w-sm">
         {props.variant === 'spalte' && props.spaltenFuss}
+        <AbschlussFehler text={fehler} />
         <Button
           disabled={loading || (noPositionenSelected && !nurPfand)}
           onClick={() => {
-            void (nurPfand ? onPfandSubmit() : onSubmit())
+            void absenden()
           }}
         >
           {loading ? <Spinner /> : null}{' '}

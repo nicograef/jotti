@@ -1,6 +1,5 @@
 import type { MengenSteuerung } from '@/hooks/use-mengen'
 import type { Vorgang } from '@/hooks/use-vorgang'
-import { BackendError } from '@/lib/Backend'
 import type { Produkt } from '@/lib/produktSchemas'
 
 import { calculateTotalPrice, toBestellungData } from '../drawerUtils'
@@ -32,12 +31,4 @@ export function pfandAuswahl(
     positionen: inputItems,
     summeCents: calculateTotalPrice(receiptItems),
   }
-}
-
-// Nach `pfandrueckgabe_abweichend` leert der Abschluss die Pfand-Auswahl: erst das gibt der neu
-// erfassten Rückgabe eine neue rueckgabeId.
-export function istPfandrueckgabeAbweichend(error: unknown): boolean {
-  return (
-    error instanceof BackendError && error.code === 'pfandrueckgabe_abweichend'
-  )
 }

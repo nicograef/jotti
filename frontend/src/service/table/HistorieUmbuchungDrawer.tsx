@@ -15,6 +15,7 @@ import { useActionSubmit } from '@/hooks/use-action-submit'
 import { useMengen } from '@/hooks/use-mengen'
 import { useOffenerVorgang } from '@/hooks/use-offener-vorgang'
 
+import { AbschlussFehler } from '../AbschlussFehler'
 import { ActionHint } from '../ActionHint'
 import { KommentarField } from '../CommentField'
 import {
@@ -88,8 +89,9 @@ export function HistorieUmbuchungDrawer({
         ? 'Ziel-Tisch wählen'
         : null
 
-  const { loading, run } = useActionSubmit({
+  const { loading, fehler, run } = useActionSubmit({
     actionLabel: 'Umbuchung ausführen',
+    fehlerImBlatt: true,
     onSuccess: () => {
       const zielName =
         zielTische.find((candidate) => candidate.id === zielTischId)?.name ?? ''
@@ -195,6 +197,7 @@ export function HistorieUmbuchungDrawer({
             )}
           </div>
           <ActionHint reason={disabledReason} />
+          <AbschlussFehler text={fehler} />
           <Button
             disabled={loading || noPositionenSelected || zielTischId === null}
             onClick={() => {
