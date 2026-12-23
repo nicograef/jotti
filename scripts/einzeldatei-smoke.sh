@@ -77,6 +77,11 @@ postgres_running() {
   tasklist //FI "IMAGENAME eq postgres.exe" //NH 2>/dev/null | grep -qi 'postgres.exe'
 }
 
+# postmaster_pid prints the process ID of the running Postgres; nothing without one.
+postmaster_pid() {
+  head -n1 "$(data_dir)/pgdata/postmaster.pid" 2>/dev/null | tr -d '\r' || true
+}
+
 healthy() {
   curl -kfsS -o /dev/null --max-time 5 "$API/health" 2>/dev/null
 }
@@ -299,7 +304,7 @@ no_secret_logged() {
 }
 
 mode_dienst() {
-  local exe="$1" code password second page binary started
+  local exe="$1" code password second page binary started postmaster timeout
   password="Smoke-$RANDOM-$RANDOM!"
   [[ "$(service_state)" == RUNNING ]] || fail "The service is not running without a console: $(service_state)"
   healthy || fail "jotti does not answer without a console."
@@ -330,10 +335,13 @@ mode_dienst() {
   no_secret_logged "$second" "The reset one-time code"
   info "Menu item 2 reset the admin."
 
-  taskkill //F //IM postgres.exe >/dev/null
+  # Children that end with their postmaster make taskkill complain; the new postmaster is the proof.
+  postmaster="$(postmaster_pid)"
+  [[ -n "$postmaster" ]] || fail "postmaster.pid names no process."
+  taskkill //F //IM postgres.exe >/dev/null || true
   started="$(now_s)"
   sleep 1
-  until healthy && postgres_running; do
+  until healthy && [[ -n "$(postmaster_pid)" && "$(postmaster_pid)" != "$postmaster" ]]; do
     ! expired "$started" 30 || fail "health is not back 30s after Postgres was killed."
     sleep 0.5
   done
@@ -343,7 +351,13 @@ mode_dienst() {
   [[ -n "$binary" ]] || fail "The service names no program."
   netsh advfirewall firewall show rule name=jotti-einzeldatei verbose | grep -iqF -- "$binary" \
     || fail "The firewall rule does not name $binary."
-  sc.exe qpreshutdowninfo jotti | grep -qw 180000 || fail "The preshutdown timeout is not 180000 ms."
+  # The service control manager keeps the value there; 0x2bf20 is 180000.
+  timeout="$(reg.exe query 'HKLM\SYSTEM\CurrentControlSet\Services\jotti' //v PreshutdownTimeout 2>&1 | tr -d '\r')" || true
+  if ! grep -qE 'REG_DWORD +0x2bf20$' <<<"$timeout"; then
+    error "$timeout"
+    sc.exe qpreshutdowninfo jotti >&2 || true
+    fail "The preshutdown timeout is not 180000 ms."
+  fi
   info "Firewall rule and service name $binary."
 
   stop_jotti "$exe"
