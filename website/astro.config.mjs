@@ -8,6 +8,7 @@ import { defineConfig } from 'astro/config'
 
 import { docGroups, docSlug } from './src/lib/published-docs.ts'
 import { remarkDocLinks } from './src/lib/remark-doc-links.ts'
+import { remarkStripComments } from './src/lib/remark-strip-comments.ts'
 import { externalizeInlineScripts } from './src/lib/externalize-inline-scripts.ts'
 
 const docsDir = fileURLToPath(new URL('../docs', import.meta.url))
@@ -22,7 +23,10 @@ export default defineConfig({
   },
   markdown: {
     processor: unified({
-      remarkPlugins: [[remarkDocLinks, { docsDir, repoBaseUrl }]],
+      remarkPlugins: [
+        remarkStripComments,
+        [remarkDocLinks, { docsDir, repoBaseUrl }],
+      ],
     }),
   },
   integrations: [
