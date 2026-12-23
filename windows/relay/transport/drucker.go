@@ -60,13 +60,27 @@ func (f *druckerflotte) druckeAuftrag(ctx context.Context, a DruckAuftrag) error
 
 // druckeUeber prüft den Drucker und sendet die Daten über dieselbe Verbindung.
 func (f *druckerflotte) druckeUeber(conn net.Conn, ip string, escposData []byte) error {
-	if err := f.checkPrinter(conn, ip); err != nil {
+	beantwortet, err := f.checkPrinter(conn, ip)
+	if err != nil {
 		return fmt.Errorf("drucker %s: %w", ip, err)
 	}
 	if err := sendToPrinter(conn, escposData); err != nil {
 		return fmt.Errorf("drucker %s: senden fehlgeschlagen: %w", ip, err)
 	}
+	if !beantwortet {
+		warteAufSpaeteAntwort(conn)
+	}
 	return nil
+}
+
+// warteAufSpaeteAntwort reads the one status byte still outstanding. Left unread, it turns the
+// close into a TCP reset, which discards the part of the Bon still in flight.
+func warteAufSpaeteAntwort(conn net.Conn) {
+	if tcp, ok := conn.(*net.TCPConn); ok {
+		_ = tcp.CloseWrite() // a printer that closes after the Bon ends the wait early
+	}
+	_ = conn.SetReadDeadline(time.Now().Add(readTimeout))
+	_, _ = conn.Read(make([]byte, 1))
 }
 
 // Bits of the DLE EOT replies (Epson ESC/POS Command Reference); the other bits are fixed or unused here.
@@ -77,34 +91,34 @@ const (
 )
 
 // checkPrinter asks for the offline status, then for the paper. Empty paper also takes a printer
-// offline, so the paper is the reported cause.
-func (f *druckerflotte) checkPrinter(conn net.Conn, ip string) error {
+// offline, so the paper is the reported cause. beantwortet is false when a query got no answer in time.
+func (f *druckerflotte) checkPrinter(conn net.Conn, ip string) (beantwortet bool, err error) {
 	status, ok, err := frageStatus(conn, 1)
 	if err != nil {
-		return err
+		return false, err
 	}
 	if !ok {
 		if f.hatGeantwortet(ip) {
-			return errors.New("antwortet nicht mehr")
+			return false, errors.New("antwortet nicht mehr")
 		}
-		return nil
+		return false, nil
 	}
 	f.merkeAntwort(ip)
 
 	papier, ok, err := frageStatus(conn, 4)
 	if err != nil {
-		return err
+		return false, err
 	}
 	if ok && papier&bitsPapierLeer != 0 {
-		return fmt.Errorf("papier leer (status=0x%02X)", papier)
+		return false, fmt.Errorf("papier leer (status=0x%02X)", papier)
 	}
 	if status&bitOffline != 0 {
-		return fmt.Errorf("offline (status=0x%02X)", status)
+		return false, fmt.Errorf("offline (status=0x%02X)", status)
 	}
 	if ok && papier&bitsPapierBaldAus != 0 {
 		log.Printf("WARNUNG: Drucker %s meldet Papier fast leer", ip)
 	}
-	return nil
+	return ok, nil
 }
 
 // frageStatus sends DLE EOT n; ok is false when no answer arrives within readTimeout.

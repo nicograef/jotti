@@ -558,3 +558,55 @@ func TestDruckeUeber(t *testing.T) {
 		})
 	}
 }
+
+// The printer answers the status query only after the Bon arrives. An unread answer turns the
+// close into a TCP reset, and the part of the Bon still in flight is lost.
+func TestDruckeUeber_SpaeteAntwortSchneidetBonNichtAb(t *testing.T) {
+	alt := readTimeout
+	readTimeout = 300 * time.Millisecond
+	t.Cleanup(func() { readTimeout = alt })
+
+	listener, err := net.ListenTCP("tcp", &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = listener.Close() }()
+
+	bon := bytes.Repeat([]byte{0x41}, 60000)
+	type empfang struct {
+		daten []byte
+		err   error
+	}
+	ergebnis := make(chan empfang, 1)
+	go func() {
+		conn, err := listener.AcceptTCP()
+		if err != nil {
+			ergebnis <- empfang{err: err}
+			return
+		}
+		defer func() { _ = conn.Close() }()
+		_ = conn.SetReadBuffer(2304)
+		// Three query bytes and the first byte of the Bon: the relay has given up on the answer.
+		anfang := make([]byte, 4)
+		if _, err := io.ReadFull(conn, anfang); err != nil {
+			ergebnis <- empfang{err: err}
+			return
+		}
+		_, _ = conn.Write([]byte{0x12})
+		time.Sleep(50 * time.Millisecond) // a relay that does not wait has closed by now
+		rest, err := io.ReadAll(conn)
+		ergebnis <- empfang{daten: append(anfang[3:], rest...), err: err}
+	}()
+
+	conn, err := net.Dial("tcp", listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	druckErr := (&druckerflotte{}).druckeUeber(conn, "127.0.0.1", bon)
+	_ = conn.Close()
+
+	got := <-ergebnis
+	if druckErr != nil || got.err != nil || !bytes.Equal(got.daten, bon) {
+		t.Errorf("Relay: %v; Drucker: %d von %d Bytes, Fehler %v", druckErr, len(got.daten), len(bon), got.err)
+	}
+}
