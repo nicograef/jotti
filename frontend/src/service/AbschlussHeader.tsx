@@ -21,13 +21,13 @@ export function AbschlussHeader({
   description,
 }: AbschlussHeaderProps) {
   return (
-    <DrawerHeader className="mx-auto w-full max-w-sm">
-      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+    <DrawerHeader className="mx-auto w-full max-w-sm flach:py-2">
+      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground flach:hidden">
         {eyebrow}
       </p>
       {variant === 'sheet' ? (
         <>
-          <DrawerTitle className="text-[22px] font-semibold">
+          <DrawerTitle className="text-[22px] font-semibold flach:text-base">
             {title}
           </DrawerTitle>
           <DrawerDescription className="sr-only">

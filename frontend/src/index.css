@@ -5,6 +5,8 @@
 @import '@fontsource-variable/space-grotesk';
 
 @custom-variant dark (&:is(.dark *));
+/* Handy mit offener Tastatur oder quer: Für Kopf und Fuß eines Blatts bleibt kaum Platz. */
+@custom-variant flach (@media (max-height: 430px));
 
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
