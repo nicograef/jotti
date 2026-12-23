@@ -205,9 +205,9 @@ Risiken:
 
 ### Acceptance criteria
 
-- [ ] Beide amtlichen Texte sind gültig, je ein geänderter Betrag, Zähler und Schlüssel nicht; ein selbst signierter Text mit `;` in processData ist gültig: `cd backend && go test -count=1 -run '^TestPruefeSignaturQR$' -v ./dsfinvkpruefung/ | grep -- '--- PASS: TestPruefeSignaturQR '`
-- [ ] Ein ZIP mit den Werten des Beispiels `AMA-2642` ist gültig, mit geändertem Umsatz ein Befund: `cd backend && go test -count=1 -run '^TestPruefeSignaturen$' -v ./dsfinvkpruefung/ | grep -- '--- PASS: TestPruefeSignaturen '`
-- [ ] Der Befehl endet mit `-signaturen` bei einer ungültigen Signatur mit 1: `cd backend && go test -count=1 -run '^TestBefehl_Signaturen$' -v ./dsfinvkpruefung/ | grep -- '--- PASS: TestBefehl_Signaturen '`
+- [x] Beide amtlichen Texte sind gültig, je ein geänderter Betrag, Zähler und Schlüssel nicht; ein selbst signierter Text mit `;` in processData ist gültig: `cd backend && go test -count=1 -run '^TestPruefeSignaturQR$' -v ./dsfinvkpruefung/ | grep -- '--- PASS: TestPruefeSignaturQR '`
+- [x] Ein ZIP mit den Werten des Beispiels `AMA-2642` ist gültig, mit geändertem Umsatz ein Befund: `cd backend && go test -count=1 -run '^TestPruefeSignaturen$' -v ./dsfinvkpruefung/ | grep -- '--- PASS: TestPruefeSignaturen '`
+- [x] Der Befehl endet mit `-signaturen` bei einer ungültigen Signatur mit 1: `cd backend && go test -count=1 -run '^TestBefehl_Signaturen$' -v ./dsfinvkpruefung/ | grep -- '--- PASS: TestBefehl_Signaturen '`
 
 ## Phase 4: Jeder Live-Lauf baut seine TSS auf und ab
 
