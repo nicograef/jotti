@@ -59,22 +59,32 @@ func ReferenzAnzeige(referenz string) string {
 	return label + " Nr. " + rest
 }
 
+const meldungAntwortetNicht = "Drucker antwortet nicht. Drucker getauscht? "
+
 // druckfehlerMeldungen matches the error texts of the print relay (windows/relay), in priority order.
 var druckfehlerMeldungen = []struct{ schluessel, meldung string }{
 	{"papier", "Papier leer"},
 	{"offline", "Drucker offline"},
-	{"antwortet nicht", "Drucker antwortet nicht. Drucker getauscht? jotti-relay.exe neu starten"},
+	{"antwortet nicht", meldungAntwortetNicht},
 	{"nicht erreichbar", "Drucker nicht erreichbar"},
 	{"senden fehlgeschlagen", "Übertragung fehlgeschlagen"},
 }
 
 // DruckfehlerMeldung turns a raw relay error chain into a short message; an unknown text becomes "Druckfehler".
-func DruckfehlerMeldung(fehler string) string {
+// Only a restarted relay forgets a swapped printer; relayImProzess says that it runs inside jotti.exe.
+func DruckfehlerMeldung(fehler string, relayImProzess bool) string {
 	text := strings.ToLower(fehler)
 	for _, m := range druckfehlerMeldungen {
-		if strings.Contains(text, m.schluessel) {
+		if !strings.Contains(text, m.schluessel) {
+			continue
+		}
+		if m.meldung != meldungAntwortetNicht {
 			return m.meldung
 		}
+		if relayImProzess {
+			return m.meldung + "jotti beenden und neu starten"
+		}
+		return m.meldung + "jotti-relay.exe neu starten"
 	}
 	return "Druckfehler"
 }

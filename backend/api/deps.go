@@ -27,6 +27,7 @@ import (
 type Deps struct {
 	// Version geht als KASSE_SW_VERSION in den DSFinV-K-Export.
 	Version             string
+	RelayImProzess      bool
 	UserRepo            user_repo.Repository
 	ProduktRepo         produkt_repo.Repository
 	TischRepo           tisch_repo.Repository
@@ -44,6 +45,7 @@ type Deps struct {
 
 func NewDeps(cfg config.Config, db *sql.DB) Deps {
 	return Deps{
+		RelayImProzess:      cfg.RelayImProzess,
 		UserRepo:            user_repo.NewRepository(db),
 		ProduktRepo:         produkt_repo.NewRepository(db),
 		TischRepo:           tisch_repo.NewRepository(db),

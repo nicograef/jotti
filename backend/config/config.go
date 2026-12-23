@@ -24,6 +24,10 @@ type Config struct {
 	RelayToken     string
 	FiskalyBaseURL string
 	EnableTestApi  bool
+	// OnInitialAdmin bekommt den Code des Initial-Admins statt des Logs; nil heißt: der Code steht im Log.
+	OnInitialAdmin func(code string)
+	// RelayImProzess heißt: Das Relay läuft in jotti.exe statt als jotti-relay.exe.
+	RelayImProzess bool
 }
 
 const MinSecretLength = 16

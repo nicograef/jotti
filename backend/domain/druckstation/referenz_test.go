@@ -36,8 +36,13 @@ func TestDruckfehlerMeldung(t *testing.T) {
 		{"ungueltiges Base64: illegal data", "Druckfehler"},
 	}
 	for _, tc := range cases {
-		if got := DruckfehlerMeldung(tc.fehler); got != tc.want {
+		if got := DruckfehlerMeldung(tc.fehler, false); got != tc.want {
 			t.Errorf("DruckfehlerMeldung(%q) = %q, want %q", tc.fehler, got, tc.want)
 		}
+	}
+
+	want := "Drucker antwortet nicht. Drucker getauscht? jotti beenden und neu starten"
+	if got := DruckfehlerMeldung("drucker 192.168.1.5: antwortet nicht mehr", true); got != want {
+		t.Errorf("DruckfehlerMeldung with the relay inside jotti.exe = %q, want %q", got, want)
 	}
 }

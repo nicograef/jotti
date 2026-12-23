@@ -132,7 +132,7 @@ func mountAdminDruck(r *routeMux, deps Deps) {
 	r.HandleFunc("/unassign-produkt-zusatzdrucker", zusatzdruckerCommandHandler.UnassignProduktHandler())
 
 	druckauftragCommandHandler := druckauftragHTTP.CommandHandler{Command: druckauftragApp.Command{DruckauftragRepo: deps.DruckauftragRepo}}
-	druckauftragQueryHandler := druckauftragHTTP.QueryHandler{Query: druckauftragApp.Query{DruckauftragRepo: deps.DruckauftragRepo}}
+	druckauftragQueryHandler := druckauftragHTTP.QueryHandler{Query: druckauftragApp.Query{DruckauftragRepo: deps.DruckauftragRepo}, RelayImProzess: deps.RelayImProzess}
 	r.HandleFunc("/get-fehlgeschlagene-druckauftraege", druckauftragQueryHandler.GetFehlgeschlageneDruckauftraegeHandler())
 	r.HandleFunc("/druckauftrag-erneut-versuchen", druckauftragCommandHandler.RetryDruckauftragHandler())
 	r.HandleFunc("/druckauftrag-verwerfen", druckauftragCommandHandler.DiscardDruckauftragHandler())

@@ -16,7 +16,8 @@ type druckauftragQuery interface {
 }
 
 type QueryHandler struct {
-	Query druckauftragQuery
+	Query          druckauftragQuery
+	RelayImProzess bool
 }
 
 // Referenz stays raw for the tooltip; ReferenzAnzeige and FehlerMeldung are the admin wording.
@@ -52,7 +53,7 @@ func (h *QueryHandler) GetFehlgeschlageneDruckauftraegeHandler() http.HandlerFun
 				Referenz:        a.Referenz,
 				ReferenzAnzeige: druckstation.ReferenzAnzeige(a.Referenz),
 				Versuche:        a.Versuche,
-				FehlerMeldung:   druckstation.DruckfehlerMeldung(a.LetzterFehler),
+				FehlerMeldung:   druckstation.DruckfehlerMeldung(a.LetzterFehler, h.RelayImProzess),
 				ErstelltAm:      a.ErstelltAm,
 			})
 		}

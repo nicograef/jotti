@@ -92,19 +92,27 @@ func EnsureInitialAdmin(ctx context.Context, repo Repository) (Result, error) {
 	return Result{Action: ActionSkip}, nil
 }
 
-// ResetAdmin gives an active admin a fresh one-time password and ends their sessions.
-// An empty username picks the only active admin; the returned name says which one that was.
-func ResetAdmin(ctx context.Context, repo Repository, username string) (name, code string, err error) {
+// ActiveAdmins lists the usernames ResetAdmin accepts.
+func ActiveAdmins(ctx context.Context, repo Repository) ([]string, error) {
 	users, err := repo.GetAllUsers(ctx)
 	if err != nil {
-		return "", "", err
+		return nil, err
 	}
-
 	var admins []string
 	for _, u := range users {
 		if u.Role == user.AdminRole && u.Status == user.ActiveStatus {
 			admins = append(admins, u.Username)
 		}
+	}
+	return admins, nil
+}
+
+// ResetAdmin gives an active admin a fresh one-time password and ends their sessions.
+// An empty username picks the only active admin; the returned name says which one that was.
+func ResetAdmin(ctx context.Context, repo Repository, username string) (name, code string, err error) {
+	admins, err := ActiveAdmins(ctx, repo)
+	if err != nil {
+		return "", "", err
 	}
 	name, err = waehleAdmin(admins, username)
 	if err != nil {

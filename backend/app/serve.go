@@ -22,12 +22,16 @@ func Serve(ctx context.Context, cfg config.Config, db *sql.DB, version string) e
 	}
 	slog.Info("Projections rebuilt", "subjects", count)
 
-	// Der Klartext-Code des Einmalpassworts landet im Log-Strom.
 	res, err := bootstrap.EnsureInitialAdmin(ctx, user_repo.NewRepository(db))
 	if err != nil {
 		return fmt.Errorf("bootstrap initial admin: %w", err)
 	}
-	res.Log(slog.Default())
+	if cfg.OnInitialAdmin == nil {
+		// Der Klartext-Code des Einmalpassworts landet im Log-Strom.
+		res.Log(slog.Default())
+	} else if res.Action != bootstrap.ActionSkip {
+		cfg.OnInitialAdmin(res.OnetimePassword)
+	}
 
 	return NewApp(cfg, db, version).Run(ctx)
 }
