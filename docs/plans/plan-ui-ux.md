@@ -505,12 +505,12 @@ Das Blatt zeigt von oben nach unten:
 
 ### Acceptance criteria
 
-- [ ] Fragment mit Name und Code wird gelesen, falsche Codes nicht: `pnpm --dir frontend exec vitest run src/lib/einladung.test.ts`
-- [ ] Felder sind vorbelegt, die Adresse ist danach ohne Code: `pnpm --dir frontend exec vitest run src/components/common/PasswordForm.test.tsx --reporter=verbose | grep '✓.*übernimmt die Einladung und löscht sie aus der Adresse'`
-- [ ] Wer noch kein Passwort hat, landet mit seinem Namen auf der richtigen Seite: `pnpm --dir frontend exec vitest run src/components/common/LoginForm.test.tsx --reporter=verbose | grep '✓.*führt ohne Passwort zum Festlegen'`
-- [ ] Zeilen haken sich ab, und die Liste verschwindet nach dem ersten Abschluss: `pnpm --dir frontend exec vitest run src/admin/reporting/ErststartListe.test.tsx`
-- [ ] Ohne Drucker meldet die Übersicht keinen bereiten Drucker: `pnpm --dir frontend exec vitest run src/admin/reporting/AdminDashboardPage.test.tsx --reporter=verbose | grep '✓.*nennt einen fehlenden Drucker beim Namen'`
-- [ ] Ein Helfer ist nach dem Setzen des Passworts angemeldet: `! grep -q "username: 'petra'" e2e/tests/admin-benutzer-verwalten.spec.ts && E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test admin-benutzer-verwalten`
+- [x] Fragment mit Name und Code wird gelesen, falsche Codes nicht: `pnpm --dir frontend exec vitest run src/lib/einladung.test.ts`
+- [x] Felder sind vorbelegt, die Adresse ist danach ohne Code: `pnpm --dir frontend exec vitest run src/components/common/PasswordForm.test.tsx --reporter=verbose | grep '✓.*übernimmt die Einladung und löscht sie aus der Adresse'`
+- [x] Wer noch kein Passwort hat, landet mit seinem Namen auf der richtigen Seite: `pnpm --dir frontend exec vitest run src/components/common/LoginForm.test.tsx --reporter=verbose | grep '✓.*führt ohne Passwort zum Festlegen'`
+- [x] Zeilen haken sich ab, und die Liste verschwindet nach dem ersten Abschluss: `pnpm --dir frontend exec vitest run src/admin/reporting/ErststartListe.test.tsx`
+- [x] Ohne Drucker meldet die Übersicht keinen bereiten Drucker: `pnpm --dir frontend exec vitest run src/admin/reporting/AdminDashboardPage.test.tsx --reporter=verbose | grep '✓.*nennt einen fehlenden Drucker beim Namen'`
+- [x] Ein Helfer ist nach dem Setzen des Passworts angemeldet: `! grep -q "username: 'petra'" e2e/tests/admin-benutzer-verwalten.spec.ts && E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test admin-benutzer-verwalten`
 
 ## Phase 14: Tische und Produkte in einem Zug
 
