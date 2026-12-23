@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "extends": ["../oxlintrc.base.json", "./oxlintrc.ratchet.json"],
+  "extends": ["../oxlintrc.base.json"],
   "jsPlugins": ["eslint-plugin-playwright"],
   "ignorePatterns": ["playwright-report", "test-results", "blob-report"],
   "overrides": [

@@ -1,12 +1,13 @@
-// App-Screenshots und OG-Bild für die Marketing-Website.
+// App-Bilder für Website und Leitfaden, dazu das Vorschaubild für geteilte Links.
 //
 // Modi (Standard: beide nacheinander):
-//   app  — gegen den e2e-Stack (JOTTI_ENABLE_TEST_API=1): Seed zurücksetzen,
-//          anmelden, jedes Motiv in Hell UND Dunkel aufnehmen. Ziel:
-//          `website/src/assets/screenshots/`.
+//   app  — gegen den e2e-Stack (JOTTI_ENABLE_TEST_API=1): Seed zurücksetzen und
+//          jedes Motiv aufnehmen. Startseite hell und dunkel nach
+//          `website/src/assets/screenshots/`, Leitfaden nur hell nach
+//          `docs/leitfaden/bilder/`.
 //   og   — `make website-build`, `dist/` hinter dem Static-Server aus
 //          `csp-server.mjs` servieren und den Hero (hell) als 1200×630-Bild
-//          aufnehmen. Ziel: `website/src/assets/og-startseite.png`.
+//          aufnehmen. Ziel: `website/public/og.png`.
 //
 // Die App folgt der Systempräferenz (Theme-Default „system"), daher genügt
 // Playwrights `emulateMedia({ colorScheme })` — kein Theme-Schalter-State.
@@ -18,17 +19,18 @@
 
 import { spawnSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { chromium, devices } from '@playwright/test'
 
 import { anmelden } from '../support/anmelden.ts'
+import { leseSollBestandCents } from '../support/kasse.ts'
 import { resetAndSeed } from '../support/seed.ts'
 import {
   bestellePosition,
-  oeffneHistorienDetail,
   oeffneTisch,
+  settleAlleOffenenTische,
   waehleAlleVollAus,
   waehleVariante,
   zeileMit,
@@ -37,15 +39,17 @@ import {
 const repoRoot = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 const BASE = process.env.E2E_BASE_URL ?? 'http://localhost:8080'
 const SHOT_OUT = join(repoRoot, 'website', 'src', 'assets', 'screenshots')
-const OG_OUT = join(repoRoot, 'website', 'src', 'assets', 'og-startseite.png')
+const LEITFADEN_OUT = join(repoRoot, 'docs', 'leitfaden', 'bilder')
+const OG_OUT = join(repoRoot, 'website', 'public', 'og.png')
 
 const mode = process.argv[2] ?? 'all'
 
-// Wartet auf Fonts und einen Repaint nach dem Theme-Wechsel und nimmt den Fokus
-// vom aktiven Element, damit kein Fokus-Ring in die Aufnahme gebrannt wird. Der
-// gestaffelte Eintritt der Kacheln läuft vorher aus; Endlosanimationen bleiben.
+// Wartet auf Fonts, Animationen und Toasts und nimmt den Fokus vom aktiven
+// Element und den Zeiger vom Knopf, damit nichts davon in die Aufnahme gerät.
+// Endlosanimationen bleiben.
 async function settle(page) {
   await page.evaluate(() => document.fonts.ready)
+  await page.locator('[data-sonner-toast]').first().waitFor({ state: 'hidden' })
   await page.evaluate(() =>
     Promise.allSettled(
       document
@@ -55,31 +59,70 @@ async function settle(page) {
     ).then(() => undefined),
   )
   await page.evaluate(() => document.activeElement?.blur?.())
+  await page.mouse.move(0, 0)
   await page.waitForTimeout(450)
 }
 
-// Gleicher DOM-Zustand, nur `prefers-color-scheme` gekippt.
-async function captureLightDark(page, name) {
-  for (const scheme of ['light', 'dark']) {
-    await page.emulateMedia({ colorScheme: scheme })
-    await settle(page)
-    await page.screenshot({ path: join(SHOT_OUT, `${name}-${scheme}.png`) })
-    console.log(`  ✓ ${name}-${scheme}.png`)
+// Rechteck um das Element, ringsum mit Rand, in Koordinaten der ganzen Seite.
+/**
+ * @param {import('@playwright/test').Page} page
+ * @param {{ element: import('@playwright/test').Locator, rand: number }} bereich
+ */
+async function ausschnitt(page, { element, rand }) {
+  const box = await element.boundingBox()
+  const scrollY = await page.evaluate(() => window.scrollY)
+  return {
+    x: box.x - rand,
+    y: box.y + scrollY - rand,
+    width: box.width + 2 * rand,
+    height: box.height + 2 * rand,
   }
 }
 
-async function login(context, zugangsdaten) {
-  const page = await context.newPage()
-  await anmelden(page, zugangsdaten)
-  return page
+async function capture(page, path, bereich) {
+  await settle(page)
+  const clip = bereich && (await ausschnitt(page, bereich))
+  await page.screenshot({ path, clip, fullPage: clip !== undefined })
+  console.log(`  ✓ ${relative(repoRoot, path)}`)
 }
 
-// Querformat-Tablet (≥ 1024 px): löst das zweispaltige Layout ab `lg` aus — den
-// Service-Split-Screen mit dauerhafter Abschluss-Spalte und das Sidebar-Layout der
-// Admin-Motive. `produkte` (Tablet) und `produktverwaltung` (Desktop) zeigen
-// deshalb bewusst dasselbe Design auf zwei Geräteklassen.
-const tabletLandscape = {
+// Gleicher DOM-Zustand, nur `prefers-color-scheme` gekippt.
+async function captureLightDark(page, name, bereich) {
+  for (const scheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme: scheme })
+    await capture(page, join(SHOT_OUT, `${name}-${scheme}.png`), bereich)
+  }
+}
+
+async function captureLeitfaden(page, name, bereich) {
+  await page.emulateMedia({ colorScheme: 'light' })
+  await capture(page, join(LEITFADEN_OUT, `${name}.png`), bereich)
+}
+
+// Scrollt den nächsten scrollbaren Vorfahren des Elements auf diese Höhe.
+async function scrolleSpalte(element, hoehe) {
+  await element.evaluate((start, top) => {
+    let spalte = start.parentElement
+    while (getComputedStyle(spalte).overflowY !== 'auto') {
+      spalte = spalte.parentElement
+    }
+    spalte.scrollTop = top
+  }, hoehe)
+}
+
+const handy = {
+  ...devices['Pixel 7'],
+  // Seitenverhältnis des Telefons im Hero (.hero-phone-screen), sonst schnitte es ab.
+  viewport: { width: 405, height: 860 },
+  deviceScaleFactor: 2,
+}
+// Querformat-Tablet (≥ 1024 px): zeigt den Direktverkauf im Split-Screen.
+const tablet = {
   viewport: { width: 1194, height: 834 },
+  deviceScaleFactor: 2,
+}
+const verwaltung = {
+  viewport: { width: 1024, height: 900 },
   deviceScaleFactor: 2,
 }
 
@@ -89,150 +132,171 @@ async function nimmEigeneBestellungenAuf(page) {
   await bestellePosition(page, 'Bratwurst', 'Normal', 2)
   await bestellePosition(page, 'Pommes', 'Groß')
   await oeffneTisch(page, 'Tisch 5')
-  await bestellePosition(page, 'Flammkuchen', 'Classic')
+  await bestellePosition(page, 'Flammkuchen', 'Classic', 2)
+}
+
+async function captureTischservice(page) {
+  await nimmEigeneBestellungenAuf(page)
+  await page.goto('/service/tische')
+  await page.getByText('Deine offenen Tische').waitFor()
+  await captureLightDark(page, 'tischuebersicht')
+
+  await page.getByRole('button', { name: 'Benutzermenü' }).click()
+  await page
+    .getByRole('menuitem', { name: 'Zu Direktverkauf wechseln' })
+    .waitFor()
+  await captureLeitfaden(page, 'modus-wechseln')
+  await page.keyboard.press('Escape')
+
+  // Lokaler Warenkorb, noch nicht abgeschickt. Die Bratwurst kommt zuletzt, damit
+  // die Kategorie „Essen" offen ist.
+  await oeffneTisch(page, 'Tisch 1')
+  await page.getByRole('tab', { name: 'Bestellen' }).click()
+  await waehleVariante(page, 'Hugo/Aperol', 'Hugo', 2)
+  await waehleVariante(page, 'Pommes', 'Groß', 2)
+  await waehleVariante(page, 'Bratwurst', 'Normal', 2)
+  await page.evaluate(() => {
+    window.scrollTo(0, 0)
+  })
+  await page.getByRole('button', { name: /Bestellung überprüfen/ }).waitFor()
+  await captureLightDark(page, 'bestellansicht')
+
+  await oeffneTisch(page, 'Tisch 5')
+  await page.getByRole('tab', { name: 'Kassieren' }).click()
+  await waehleAlleVollAus(page)
+  await page.getByRole('button', { name: /Kassieren/ }).click()
+  const zahlung = page.getByRole('dialog')
+  await zahlung.getByRole('button', { name: /Pfand zurücknehmen/ }).click()
+  await zeileMit(zahlung, 'Glas', 'Variante hinzufügen')
+    .getByRole('button', { name: 'Variante hinzufügen' })
+    .click()
+  await zahlung.getByLabel('Erhalten').fill('50,00')
+  // 50 px: So endet der Inhalt oben und unten an einer ganzen Zeile.
+  await scrolleSpalte(zahlung.getByLabel('Erhalten'), 50)
+  await captureLightDark(page, 'zahlung')
+}
+
+async function captureDirektverkauf(page) {
+  await page.goto('/service/direktverkauf')
+  await waehleVariante(page, 'Pommes', 'Groß')
+  await waehleVariante(page, 'Bratwurst', 'Currywurst', 2)
+  await page.getByRole('button', { name: 'Verkauf abschließen' }).waitFor()
+  // 18 px: So endet die Liste unten an einer ganzen Zeile.
+  await scrolleSpalte(
+    page.getByRole('heading', { name: 'Bratwurst', exact: true }),
+    18,
+  )
+  await captureLightDark(page, 'direktverkauf')
+}
+
+// Der Ausschnitt lässt Seitenleiste und Sitzungsnamen weg: Dort stünden die
+// Entwicklerversion und ein Wochentag, der nicht zum Datum passt.
+async function captureAuswertung(page) {
+  await page.goto('/admin/kassenberichte')
+  await page.getByText('Sommerfest 26 Samstag').first().click()
+  await captureLightDark(page, 'auswertung', {
+    element: page.getByText('Umsatz nach Steuersatz').locator('..'),
+    rand: 12,
+  })
+}
+
+async function captureVerwaltung(page) {
+  const inhalt = page.locator('main > div')
+
+  await page.goto('/admin/druckstationen')
+  // Das Drehbuch hinterlässt fehlgeschlagene Bons; ihre Warnung gehört nicht ins Bild.
+  await page.getByRole('button', { name: 'Alle verwerfen' }).click()
+  await page.getByRole('alertdialog').getByRole('button').last().click()
+  await page.getByText(/Aufträge verworfen/).waitFor()
+  await captureLeitfaden(page, 'bondrucker', { element: inhalt, rand: 0 })
+
+  await page.goto('/admin/tse-einrichtung')
+  await page.getByLabel('API-Key').waitFor()
+  await captureLeitfaden(page, 'tse-assistent', { element: inhalt, rand: 0 })
+
+  await page.goto('/admin/benutzer')
+  await page.getByRole('button', { name: 'Neuer Helfer' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Name', { exact: true }).fill('Petra Neumann')
+  await dialog.getByLabel('Benutzername').fill('petra')
+  await dialog.getByRole('button', { name: 'Helfer anlegen' }).click()
+  const code = await page.getByTestId('onetime-password').textContent()
+  // Nach innen beschnitten: An den runden Ecken schiene sonst der Hintergrund durch.
+  await captureLeitfaden(page, 'helfer-code', { element: dialog, rand: -8 })
+  return code
+}
+
+async function capturePasswort(page, code) {
+  await page.goto('/login')
+  await page.getByRole('link', { name: 'Neues Passwort festlegen' }).click()
+  await page.getByLabel('Einmalpasswort (6 Ziffern)').fill(code)
+  await page.getByPlaceholder('Benutzername').fill('petra')
+  await page.getByPlaceholder('Neues Passwort').fill('petra-passwort-42')
+  await captureLeitfaden(page, 'passwort-festlegen', {
+    element: page.locator('[data-slot="card"]'),
+    rand: 16,
+  })
+}
+
+// Zuletzt: Danach ist die Demo-Sitzung abgeschlossen. Alle Tische sind bezahlt.
+async function captureKassentag(page) {
+  const gezaehltCents = (await leseSollBestandCents(page)) - 250
+  const zaehlung = page.getByLabel('Gezählter Ist-Bestand')
+  await zaehlung.fill((gezaehltCents / 100).toFixed(2).replace('.', ','))
+  await captureLeitfaden(page, 'kasse-abschliessen', {
+    element: page.locator('[data-slot="card"]').filter({ has: zaehlung }),
+    rand: 12,
+  })
+  await page
+    .getByRole('button', { name: /Kasse endgültig abschließen/ })
+    .click()
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Kasse abschließen' })
+    .click()
+
+  await page.getByLabel('Bezeichnung').fill('Sommerfest Tag 1')
+  await page.getByLabel('Anfangsbestand').fill('150,00')
+  await captureLeitfaden(page, 'kasse-eroeffnen', {
+    element: page.locator('main > div'),
+    rand: 0,
+  })
 }
 
 async function captureApp() {
   mkdirSync(SHOT_OUT, { recursive: true })
+  mkdirSync(LEITFADEN_OUT, { recursive: true })
   const browser = await chromium.launch()
+  const neueSeite = async (geraet, zugangsdaten) => {
+    const context = await browser.newContext({
+      baseURL: BASE,
+      locale: 'de-DE',
+      timezoneId: 'Europe/Berlin',
+      ...geraet,
+    })
+    const page = await context.newPage()
+    if (zugangsdaten) await anmelden(page, zugangsdaten)
+    return page
+  }
   try {
     const apiContext = await browser.newContext({ baseURL: BASE })
-    const zugangsdaten = await resetAndSeed(apiContext.request)
-    await apiContext.close()
+    const { admin, service } = await resetAndSeed(apiContext.request)
 
-    // ---- Service-Motive (Handy, Servicekraft „maria") ----
-    const phone = await browser.newContext({
-      baseURL: BASE,
-      ...devices['Pixel 7'],
-    })
-    const phonePage = await login(phone, zugangsdaten.service)
+    await captureTischservice(await neueSeite(handy, service))
+    await captureDirektverkauf(await neueSeite(tablet, service))
 
-    await nimmEigeneBestellungenAuf(phonePage)
-    await phonePage.goto('/service/tische')
-    await phonePage.getByText('Deine offenen Tische').waitFor()
-    await captureLightDark(phonePage, 'tischuebersicht')
+    const adminPage = await neueSeite(verwaltung, admin)
+    await captureAuswertung(adminPage)
+    const code = await captureVerwaltung(adminPage)
+    await capturePasswort(await neueSeite(handy), code)
 
-    // Lokaler Warenkorb, noch nicht abgeschickt.
-    await oeffneTisch(phonePage, 'Tisch 1')
-    await phonePage.getByRole('tab', { name: 'Bestellen' }).click()
-    await waehleVariante(phonePage, 'Bratwurst', 'Normal', 2)
-    await waehleVariante(phonePage, 'Pommes', 'Groß', 2)
-    await phonePage
-      .getByRole('button', { name: /Bestellung überprüfen/ })
-      .waitFor()
-    await captureLightDark(phonePage, 'bestellansicht')
-
-    await oeffneTisch(phonePage, 'Tisch 2')
-    await phonePage.getByRole('tab', { name: 'Kassieren' }).click()
-    await waehleAlleVollAus(phonePage)
-    await phonePage.getByRole('button', { name: /Kassieren/ }).click()
-    const zahlungDrawer = phonePage.getByRole('dialog')
-    await zahlungDrawer.getByText(/€/).first().waitFor()
-    await captureLightDark(phonePage, 'zahlung')
-    await phonePage.keyboard.press('Escape')
-    await phone.close()
-
-    // ---- Direktverkauf (Querformat-Tablet, Split-Screen, Servicekraft „maria") ----
-    const tabletService = await browser.newContext({
-      baseURL: BASE,
-      ...tabletLandscape,
-    })
-    const tabletServicePage = await login(tabletService, zugangsdaten.service)
-    await tabletServicePage.goto('/service/direktverkauf')
-    await tabletServicePage.getByRole('tab', { name: 'Verkaufen' }).waitFor()
-    const dvZeile = zeileMit(
-      tabletServicePage,
-      'Currywurst',
-      'Variante hinzufügen',
-    )
-    await dvZeile.getByRole('button', { name: 'Variante hinzufügen' }).click()
-    await dvZeile.getByRole('button', { name: 'Variante hinzufügen' }).click()
-    await tabletServicePage
-      .getByRole('button', { name: 'Verkauf abschließen' })
-      .waitFor()
-    await captureLightDark(tabletServicePage, 'direktverkauf')
-    await tabletService.close()
-
-    // ---- Stornierung (Handy, Serviceleitung „felix") ----
-    const phoneSL = await browser.newContext({
-      baseURL: BASE,
-      ...devices['Pixel 7'],
-    })
-    const phoneSLPage = await login(phoneSL, zugangsdaten.serviceleitung)
-    // „Tisch 15" ist im Sonntags-Drehbuch unbenutzt (wie in der Storno-Spec).
-    await oeffneTisch(phoneSLPage, 'Tisch 15')
-    await bestellePosition(phoneSLPage, 'Pommes', 'Klein')
-    await phoneSLPage.getByRole('tab', { name: 'Historie' }).click()
-    const detail = await oeffneHistorienDetail(
-      phoneSLPage,
-      /Bestellung.*\+2,50/,
-    )
-    await detail.getByRole('button', { name: /Stornieren…/ }).click()
-    const stornoDrawer = phoneSLPage.getByRole('dialog')
-    await zeileMit(stornoDrawer, 'Pommes Klein', 'hinzufügen')
-      .getByRole('button', { name: /hinzufügen/ })
-      .click()
-    await stornoDrawer
-      .getByPlaceholder('Kommentar (erforderlich)')
-      .fill('Falsch bestellt, storniert')
-    // Den „Bestellung wurde aufgenommen."-Toast aus dem Bestellschritt abklingen
-    // lassen, damit er nicht über der Storno-Aufnahme hängt.
-    await phoneSLPage
-      .getByText('Bestellung wurde aufgenommen.')
-      .first()
-      .waitFor({ state: 'hidden' })
-      .catch(() => undefined)
-    await captureLightDark(phoneSLPage, 'stornierung')
-    await phoneSL.close()
-
-    // ---- Admin-Motive (Querformat-Tablet, Admin „thomas") ----
-    const tabletAdmin = await browser.newContext({
-      baseURL: BASE,
-      ...tabletLandscape,
-    })
-    const tabletAdminPage = await login(tabletAdmin, zugangsdaten.admin)
-
-    await tabletAdminPage.goto('/admin/produkte')
-    await tabletAdminPage.getByText('Produkte & Preise').first().waitFor()
-    await captureLightDark(tabletAdminPage, 'produkte')
-
-    await tabletAdminPage.goto('/admin/benutzer')
-    await tabletAdminPage.getByText('Helfer & Zugänge').first().waitFor()
-    await captureLightDark(tabletAdminPage, 'benutzer')
-
-    // Der Betrag ist Pflichtfeld: ausgefüllt, damit die Blur-Validierung in
-    // settle keinen Fehlerzustand in die Aufnahme brennt.
-    await tabletAdminPage.goto('/admin/kasse')
-    await tabletAdminPage.getByRole('button', { name: 'Geld einlegen' }).click()
-    await tabletAdminPage.getByRole('dialog').waitFor()
-    await tabletAdminPage.getByLabel('Betrag').fill('50,00')
-    await tabletAdminPage.getByLabel('Kommentar').fill('Wechselgeld Nachschub')
-    await captureLightDark(tabletAdminPage, 'geldtransit')
-    await tabletAdminPage.keyboard.press('Escape')
-    await tabletAdmin.close()
-
-    // ---- Desktop-Motive (Browser-Rahmen, Admin „thomas") ----
-    const desktop = await browser.newContext({
-      baseURL: BASE,
-      viewport: { width: 1360, height: 850 },
-      deviceScaleFactor: 2,
-    })
-    const desktopPage = await login(desktop, zugangsdaten.admin)
-    await desktopPage.goto('/admin/produkte')
-    await desktopPage.getByText('Produkte & Preise').first().waitFor()
-    await captureLightDark(desktopPage, 'produktverwaltung')
-
-    // Auswertung: historischer Tagesbericht (deterministisch Nr. 2 gewählt).
-    await desktopPage.goto('/admin/kassenberichte')
-    await desktopPage.getByText('Berichte & Export').first().waitFor()
-    await desktopPage.getByText('Sommerfest 26 Samstag').first().click()
-    await desktopPage.getByText('Umsatz nach Steuersatz').first().waitFor()
-    await captureLightDark(desktopPage, 'auswertung')
-    await desktop.close()
+    // Frisches Gerät: Auf dem ersten liegt an Tisch 5 noch eine Auswahl.
+    await settleAlleOffenenTische(await neueSeite(handy, service))
+    await captureKassentag(adminPage)
   } finally {
     await browser.close()
   }
-  console.log('App-Screenshots fertig →', SHOT_OUT)
+  console.log('App-Bilder fertig →', SHOT_OUT, LEITFADEN_OUT)
 }
 
 async function captureOg() {

@@ -413,11 +413,10 @@ check-website: ## Website prüfen (Lint, knip, Vitest, astro check, Build)
 # Port des selbst gestarteten Screenshot-Stacks (parametrierbar für parallele Läufe).
 E2E_SCREENSHOT_PORT ?= 8080
 
-website-screenshots: ## App-Screenshots + OG-Bild reproduzierbar neu erzeugen (e2e-Stack)
-	@# Erzeugt jedes Website-Motiv hell+dunkel (website/src/assets/screenshots/)
-	@# und das OG-Bild (website/src/assets/og-startseite.png) via
-	@# e2e/website/screenshots.mjs; ohne E2E_BASE_URL gegen einen eigenen
-	@# docker-compose.e2e.yml-Stack (JOTTI_ENABLE_TEST_API=1), der danach abgeräumt wird.
+website-screenshots: ## App-Bilder nach website/src/assets/screenshots/ und docs/leitfaden/bilder/, Vorschaubild nach website/public/ (e2e-Stack)
+	@# e2e/website/screenshots.mjs nimmt die Motive der Startseite hell und dunkel auf, die
+	@# des Leitfadens nur hell, danach das Vorschaubild og.png. Ohne E2E_BASE_URL gegen einen
+	@# eigenen docker-compose.e2e.yml-Stack (JOTTI_ENABLE_TEST_API=1), der danach abgeräumt wird.
 	cd e2e && pnpm install --frozen-lockfile && pnpm exec playwright install chromium
 	@if [ -n "$$E2E_BASE_URL" ]; then \
 	  echo "Nutze laufenden Stack: $$E2E_BASE_URL"; \
