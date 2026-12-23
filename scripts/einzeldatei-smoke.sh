@@ -935,9 +935,9 @@ mode_einrichten() {
 
 mode_link() {
   local link
-  link="$(curl -fsS --max-time 20 "$STATUS_PAGE" | sed -nE 's/.*href="(https:[^"]*\/set-password#[^"]*)".*/\1/p' | head -n1)"
+  link="$(curl -fsS --max-time 20 "$STATUS_PAGE" | sed -nE 's/.*href="(https:[^"]*\/set-password#[^"]*)".*/\1/p' | head -n1 | sed 's/&amp;/\&/g')"
   [[ -n "$link" ]] || fatal "The status page shows no setup link."
-  printf '%s\n' "${link//&amp;/&}"
+  printf '%s\n' "$link"
 }
 
 mode_auswerten() {

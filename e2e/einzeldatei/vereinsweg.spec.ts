@@ -56,23 +56,27 @@ const TEXT = {
 const KASSENTAG = 'Prüfstand Tag 1'
 
 // Playwright nennt in seiner Fehlermeldung den Wert, den es eintragen sollte, und
-// fotografiert danach die Seite. Schritte mit Code oder Passwort melden deshalb nur
-// ihren Namen und hinterlassen eine leere Seite.
+// fotografiert danach die Seite. Schritte mit Code oder Passwort schwärzen deshalb die
+// Meldung und hinterlassen eine leere Seite.
 async function vertraulich<T>(
   page: Page,
-  schritt: string,
+  geheimnisse: string[],
   ablauf: () => Promise<T>,
 ): Promise<T> {
-  let ergebnis: T
   try {
-    ergebnis = await ablauf()
-  } catch {
+    return await ablauf()
+  } catch (error: unknown) {
     const pfad = new URL(page.url()).pathname
     await page.goto('about:blank')
-    // Ohne cause, denn darin stehen Code oder Passwort.
-    throw new Error(`Gescheitert: ${schritt} (Seite ${pfad})`)
+    let meldung = error instanceof Error ? error.message : String(error)
+    for (const geheimnis of geheimnisse) {
+      meldung = meldung.replaceAll(geheimnis, '***')
+    }
+    // oxlint-disable-next-line preserve-caught-error -- the cause carries the message with the secret
+    throw new Error(
+      `Auf der Seite ${pfad}: ${meldung.replaceAll(/\d{6}/g, '***')}`,
+    )
   }
-  return ergebnis
 }
 
 function neuesPasswort(): string {
@@ -97,10 +101,12 @@ test('Verein richtet jotti ein, kassiert, schließt ab und exportiert', async ({
   const fragment = new URL(process.env.E2E_EINRICHTUNGSLINK ?? 'fehlt:').hash
   expect(fragment !== '', 'E2E_EINRICHTUNGSLINK fehlt').toBe(true)
 
-  await test.step('Einrichtungslink öffnen und Passwort setzen', () =>
-    vertraulich(page, 'Admin-Passwort setzen', () =>
-      setzePasswort(page, fragment, neuesPasswort()),
-    ))
+  await test.step('Einrichtungslink öffnen und Passwort setzen', () => {
+    const passwort = neuesPasswort()
+    return vertraulich(page, [passwort], () =>
+      setzePasswort(page, fragment, passwort),
+    )
+  })
 
   await test.step('Vereinsdaten eintragen', async () => {
     await page.goto('/admin/finanzamt')
@@ -145,7 +151,7 @@ test('Verein richtet jotti ein, kassiert, schließt ab und exportiert', async ({
     await neu.getByRole('combobox').click()
     await page.getByRole('option', { name: TEXT.serviceleitung }).click()
     await neu.getByRole('button', { name: TEXT.helferAnlegen }).click()
-    return vertraulich(page, 'Code des Helfers lesen', async () => {
+    return vertraulich(page, [], async () => {
       const code = page.getByTestId('onetime-password')
       await expect(code).toHaveText(/^\s*\d{6}\s*$/)
       return ((await code.textContent()) ?? '').trim()
@@ -171,7 +177,7 @@ test('Verein richtet jotti ein, kassiert, schließt ab und exportiert', async ({
   const handy = await kontext.newPage()
 
   await test.step('Helfer setzt sein Passwort und meldet sich neu an', () =>
-    vertraulich(handy, 'Anmeldung des Helfers', async () => {
+    vertraulich(handy, [helfer.password], async () => {
       await setzePasswort(
         handy,
         `#benutzer=${helfer.username}&code=${helferCode}`,
