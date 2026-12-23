@@ -4,6 +4,7 @@ import { rewriteDocLink } from './link-rewriter'
 import { publishedDocs } from './published-docs'
 
 // mdast-Adapter für `rewriteDocLink`: stellt Quellpfad und Link-Knoten bei.
+// Macht außerdem aus GitHub-Hinweisen (`> [!WARNING]`) Starlights Kästen.
 
 export interface RemarkDocLinksOptions {
   /** Absoluter Pfad zum top-level `docs/`-Verzeichnis. */
@@ -15,6 +16,8 @@ export interface RemarkDocLinksOptions {
 interface MdastNode {
   type: string
   url?: string
+  value?: string
+  name?: string
   children?: MdastNode[]
 }
 
@@ -44,7 +47,34 @@ export function remarkDocLinks({
         repoBaseUrl,
       })
     })
+    wandleHinweise(tree, sourcePath)
   }
+}
+
+const hinweisArten = new Map([
+  ['NOTE', 'note'],
+  ['TIP', 'tip'],
+  ['WARNING', 'caution'],
+  ['CAUTION', 'danger'],
+])
+
+function wandleHinweise(node: MdastNode, sourcePath: string): void {
+  for (const child of node.children ?? []) wandleHinweise(child, sourcePath)
+  const text = node.children?.[0]?.children?.[0]
+  if (node.type !== 'blockquote' || text?.value === undefined) return
+
+  const marke = /^\[!([^\]]*)\]\s*/.exec(text.value)
+  if (!marke) return
+
+  const art = hinweisArten.get(marke[1] ?? '')
+  if (art === undefined) {
+    throw new Error(
+      `docs/${sourcePath}: unbekannter Hinweis ${marke[0].trim()}`,
+    )
+  }
+  text.value = text.value.slice(marke[0].length)
+  node.type = 'containerDirective'
+  node.name = art
 }
 
 // Eigener Walk statt `unist-util-visit`: spart eine Abhängigkeit.

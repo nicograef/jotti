@@ -24,3 +24,8 @@
   --sl-color-accent-low: #063a2a;
   --sl-color-accent-high: #86efac;
 }
+
+/* Fließtext in der Größe der Startseite. */
+.sl-markdown-content {
+  font-size: 1.0625rem;
+}
