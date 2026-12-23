@@ -16,7 +16,6 @@ Erste stabile Version von jotti, dem kostenlosen Kassensystem für Vereinsfeste.
 - Bestellungen stornieren mit Pflichtkommentar; vorbehalten für Admin und Serviceleitung.
 - Bestellungen auf einen anderen Tisch umbuchen.
 - Tisch-Übersicht mit offenem Saldo, Positionen und Bestellhistorie.
-- „Meine Tische“: Favoriten als große Tischkarten auf dem Dashboard, Schnellsuche nach Name oder Nummer.
 - Direktverkauf ohne Tisch: bestellen und kassieren in einem Schritt, mit Historie und Storno.
 - Pfandrückgabe: Pfandgut bar auszahlen oder beim Kassieren und im Direktverkauf verrechnen. Admins kennzeichnen Pfand-Produkte, die Serviceleitung storniert Rückgaben positionsgenau.
 - Auto-Pfand: Admins verknüpfen eine Variante mit einem Pfand gleichen Steuersatzes. Beim Bestellen kommt das Pfand mit, am Tisch und im Direktverkauf. Abholbons lassen Pfand-Positionen weg.
@@ -38,8 +37,6 @@ Erste stabile Version von jotti, dem kostenlosen Kassensystem für Vereinsfeste.
 - Einlagen und Entnahmen (Geldtransit) buchen.
 - Kassensturz: Ist-Bestand eingeben, Differenz berechnen und die Abweichung automatisch verbuchen; die Differenz wird durchgängig als Ist minus Soll ausgewiesen.
 - Tagesabschluss (Z-Bon) mit fortlaufender, nie zurücksetzbarer Nummer.
-- Bleibt ein Kassenabschluss unterwegs stehen, zeigt die Kassentag-Seite „Abschluss unterbrochen“ und bietet den erneuten Abschluss an.
-- Wurde seit dem Kassensturz Geld bewegt, bricht der erneute Abschluss ab und verweist an den Administrator.
 
 ### Abrechnung und Reporting
 
@@ -80,3 +77,56 @@ Erste stabile Version von jotti, dem kostenlosen Kassensystem für Vereinsfeste.
 - Server-Stack: Schlägt ein Update wiederholt fehl, bleibt das Backup von vor dem ersten Versuch der Rückweg.
 - Server-Stack: Backups aus dem automatischen Lauf (cron, systemd) gehören dem Besitzer des Projektordners. Lesen, Einspielen und Kopieren klappen ohne root.
 - `make prod-harden` sperrt die root-Anmeldung per SSH. Vorher einen sudo-Benutzer mit SSH-Schlüssel anlegen.
+
+## [0.20.0]
+
+**Das ist die letzte Version mit Docker unter Windows.** Ab 1.0 ist jotti dort eine einzige Datei ohne Docker, und eure Daten ziehen mit um. Der Starter zeigt euch dann den Link zur Anleitung. Auf einem eigenen Server bleibt es bei Docker.
+
+Wer schon mit jotti arbeitet, sollte aktualisieren: Diese Version behebt Fehler, durch die Buchungen verloren gehen oder Bons abreißen konnten.
+
+### War fehlerhaft, ist jetzt sicher
+
+- Verlorene Stornos: Ging die Antwort auf ein Storno im WLAN verloren, buchte jotti ein zweites, gleiches Storno nicht. Es meldete trotzdem Erfolg. Jetzt bucht jotti beide. Dasselbe gilt für Umbuchungen.
+- Buchen bei schlechtem WLAN: Kommt keine Antwort, hält jotti Bestellung, Zahlung, Pfandrückgabe und Direktverkauf fest. Erst nochmal tippen, dann geht es weiter; doppelt gebucht wird nicht.
+- Neu laden: Auswahl und Kommentare bleiben nach dem Neuladen der Seite erhalten, bis zu 12 Stunden. Auch danach bucht ein zweiter Versuch nicht doppelt.
+- Deaktivierte Artikel: War eine Bestellung schon gebucht und der Artikel danach deaktiviert, meldete der zweite Versuch einen Fehler. Jetzt meldet er richtig, dass gebucht ist.
+- Kassenabschluss: Ein Verkauf während des Abschlusses konnte im Tagesabschluss fehlen oder als Fehlbetrag erscheinen. jotti bricht dann ab und bittet um eine neue Zählung.
+- Kassenabschluss: Wurde nach einem unterbrochenen Abschluss noch gebucht, ging es nicht weiter. Jetzt zählt ihr neu und schließt ab.
+- Kassenabschluss: Ohne eingetragene Zählung ließ sich die Kasse mit 0,00 € abschließen. Das Feld ist jetzt leer und muss ausgefüllt werden.
+- Kassenbericht: Bei mehreren Zählungen an einem Tag summiert der Bericht alle Differenzen.
+- Abgerissene Bons: Blieb ein Drucker mitten im Bon stehen, galt der Bon als gedruckt. Jetzt fragt jotti nach dem Bon beim Drucker nach und druckt ihn sonst erneut. Dabei kann ein Bon doppelt kommen.
+- Abgeschnittene Bons: Antwortete ein Drucker verspätet, konnte jotti den laufenden Bon abschneiden. Das passiert nur noch bei sehr langsamen Druckern.
+- Stumme Drucker: Meldet sich ein Drucker offline oder antwortet er nicht mehr, steht das im Admin-Bereich beim Bon. Drucker, die nie eine Rückmeldung geben, kann jotti nicht prüfen.
+- Schmale Drucker: Bons passen auch auf Drucker mit 42 Zeichen je Zeile, samt QR-Code. Lange Namen und große Beträge brechen um, statt abzureißen.
+
+### Service
+
+- Die Tischübersicht zeigt alle Tische auf einen Blick, eure eigenen offenen zuerst. Favoriten entfallen; die Suche erscheint ab 21 Tischen.
+- Beim Kassieren stehen Betrag und Rückgeld groß oben. „Passend“ und runde Beträge wie 20 € oder 50 € wählt ihr mit einem Tipp.
+- Trinkgeld, Pfand und Kommentar klappt ihr beim Kassieren am Tisch bei Bedarf auf. Das Blatt bleibt beim schnellen Tippen ruhig stehen.
+- Klappt eine Buchung nicht, steht der Grund direkt über dem Knopf und sagt, was zu tun ist. Nach 10 Sekunden ohne Antwort wartet jotti nicht länger.
+- Bei einem Funkloch bleibt der Bildschirm stehen, und ein Band nennt das Alter der Daten. Ein Tipp lädt neu.
+- Ist die Kasse noch geschlossen oder wird sie gerade abgeschlossen, steht das auf jeder Service-Seite.
+
+### Anmelden
+
+- Eine Anmeldung gilt 24 statt 12 Stunden. Danach landet ihr wieder auf der Seite, auf der ihr wart.
+- Wer sein eigenes Passwort festlegt, ist sofort angemeldet. Wer noch keins hat, kommt von der Anmeldung direkt dorthin.
+- Letzter Admin ausgesperrt: Unter Windows hilft ein Doppelklick auf `jotti-passwort.cmd`, auf dem Server `make prod-admin-zuruecksetzen`.
+
+### Einrichten und verwalten
+
+- Nach der Installation zeigt die Übersicht, was bis zum ersten Verkauf noch fehlt. Erledigtes hakt sich selbst ab.
+- Neue Helfer, Tische und Varianten sind sofort aktiv.
+- Ein neues Produkt bekommt seinen Preis gleich beim Anlegen.
+- Mehrere Tische legt ihr auf einmal an, fortlaufend nummeriert und bis zu 50 Stück.
+- Beim Kassenabschluss führt ein Tipp zu jedem noch offenen Tisch. Ab 20 € Differenz rät jotti, noch einmal zu zählen.
+- Beträge ab tausend Euro tragen einen Punkt: 1.290,00 €.
+- Die Übersicht sagt „Drucker bereit“ nur noch, wenn ein Drucker eingerichtet ist.
+
+### TSE und Finanzamt
+
+- Admin-PUK und Admin-PIN der TSE lassen sich kopieren oder als Blatt für den Vereinsordner drucken.
+- Die Einrichtung der TSE bricht an langsamen Tagen nicht mehr so leicht ab.
+- Der DSFinV-K-Export kennzeichnet einen Beleg als storniert, wenn ihr ihn mit einem Storno ganz zurücknehmt.
+- Die Datenbank verhindert, dass TSE-Aufträge und das Störungsprotokoll gelöscht werden.
