@@ -113,7 +113,11 @@ func gegenprobe(t *testing.T, u *liveTestUmgebung, credentials tse.Credentials, 
 		t.Fatalf("LadeExport: %v", err)
 	}
 	legeAb(t, "gegenprobe.zip", gegen)
-	vergleicheExporte(t, archiv, gegen)
+	var seriennummer string
+	if err := u.db.QueryRow("SELECT seriennummer FROM kassenidentitaet").Scan(&seriennummer); err != nil {
+		t.Fatalf("Seriennummer der Kasse: %v", err)
+	}
+	vergleicheExporte(t, archiv, gegen, seriennummer, credentials.ClientID)
 }
 
 func baueAbschluss(t *testing.T, u *liveTestUmgebung, clientID string, ksNr int) map[string]any {
@@ -361,6 +365,43 @@ func geldzeile(gvTyp string, cents int) []gegenZeile {
 	return []gegenZeile{z}
 }
 
+// TestAbweichungen pins the comparison itself, without fiskaly: a rule that accepts too much passes every live run.
+func TestAbweichungen(t *testing.T) {
+	kennungen := exportKennungen{seriennummer: "kasse-1", clientID: "client-1", bonTypen: map[string]string{"bestellung": "AVBestellung", "zahlung": "Beleg"}}
+	zeile := func(paare ...string) map[string]string {
+		z := map[string]string{}
+		for paar := range slices.Chunk(paare, 2) {
+			z[paar[0]] = paar[1]
+		}
+		return z
+	}
+	for _, tc := range []struct {
+		name           string
+		jotti, fiskaly map[string]string
+		want           string
+	}{
+		{"euro", zeile("UMS_BRUTTO", "5,00"), zeile("UMS_BRUTTO", "5.00000"), ""},
+		{"negativ", zeile("STK_BR", "-1,37"), zeile("STK_BR", "-1.37"), ""},
+		{"cent statt euro", zeile("UMS_BRUTTO", "500"), zeile("UMS_BRUTTO", "5.00000"), "UMS_BRUTTO"},
+		{"cent statt euro bei fiskaly", zeile("UMS_BRUTTO", "5,00"), zeile("UMS_BRUTTO", "500"), "UMS_BRUTTO"},
+		{"bruchteil eines cents", zeile("Z_UST", "0,56"), zeile("Z_UST", "0.56100"), "Z_UST"},
+		{"spalte fehlt", zeile(), zeile("Z_UST", "0.56"), "Z_UST"},
+		{"kasse", zeile("Z_KASSE_ID", "kasse-1"), zeile("Z_KASSE_ID", "client-1"), ""},
+		{"fremde kasse", zeile("Z_KASSE_ID", "kasse-2"), zeile("Z_KASSE_ID", "client-1"), "Z_KASSE_ID"},
+		{"fremder client", zeile("Z_KASSE_ID", "kasse-1"), zeile("Z_KASSE_ID", "client-2"), "Z_KASSE_ID"},
+		{"fremdwaehrung leer", zeile("ZAHLWAEH_BETRAG", "3,50", "BASISWAEH_BETRAG", "3,50"), zeile("ZAHLWAEH_BETRAG", "", "BASISWAEH_BETRAG", "3.50"), ""},
+		{"fremdwaehrung falsch", zeile("ZAHLWAEH_BETRAG", "3,51", "BASISWAEH_BETRAG", "3,50"), zeile("ZAHLWAEH_BETRAG", "", "BASISWAEH_BETRAG", "3.50"), "ZAHLWAEH_BETRAG"},
+		{"bestellung ohne gv-typ", zeile("BON_ID", "bestellung", "GV_TYP", ""), zeile("BON_ID", "bestellung", "GV_TYP", "Umsatz"), ""},
+		{"zahlung ohne gv-typ", zeile("BON_ID", "zahlung", "GV_TYP", ""), zeile("BON_ID", "zahlung", "GV_TYP", "Umsatz"), "GV_TYP"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := strings.Join(abweichungen(tc.jotti, tc.fiskaly, kennungen), " "); got != tc.want {
+				t.Errorf("abweichungen = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
 // betrag renders cents as the decimal number the API expects.
 func betrag(cents int) json.Number {
 	vorzeichen := ""
@@ -380,11 +421,11 @@ var vergleichsTabellen = map[string][]string{
 	"payment.csv":          {"ZAHLART_TYP"},
 }
 
-func vergleicheExporte(t *testing.T, archiv, gegen []byte) {
+func vergleicheExporte(t *testing.T, archiv, gegen []byte, seriennummer, clientID string) {
 	t.Helper()
-	bonTypen := map[string]string{}
+	kennungen := exportKennungen{seriennummer: seriennummer, clientID: clientID, bonTypen: map[string]string{}}
 	for _, zeile := range csvZeilen(t, archiv, "transactions.csv") {
-		bonTypen[zeile["BON_ID"]] = zeile["BON_TYP"]
+		kennungen.bonTypen[zeile["BON_ID"]] = zeile["BON_TYP"]
 	}
 	for _, datei := range slices.Sorted(maps.Keys(vergleichsTabellen)) {
 		jotti := zeilenJeSchluessel(t, archiv, datei)
@@ -398,7 +439,7 @@ func vergleicheExporte(t *testing.T, archiv, gegen []byte) {
 				t.Errorf("%s %s: fehlt bei fiskaly", datei, schluessel)
 				continue
 			}
-			for _, spalte := range abweichungen(zeile, andere, bonTypen) {
+			for _, spalte := range abweichungen(zeile, andere, kennungen) {
 				t.Errorf("%s %s: %s ist bei jotti %q, bei fiskaly %q", datei, schluessel, spalte, zeile[spalte], andere[spalte])
 			}
 		}
@@ -410,27 +451,34 @@ func vergleicheExporte(t *testing.T, archiv, gegen []byte) {
 	}
 }
 
-func abweichungen(jotti, fiskaly, bonTypen map[string]string) []string {
+// exportKennungen is what a row's exceptions depend on besides the row.
+type exportKennungen struct {
+	seriennummer string            // Z_KASSE_ID at jotti
+	clientID     string            // Z_KASSE_ID at fiskaly
+	bonTypen     map[string]string // BON_ID → BON_TYP
+}
+
+func abweichungen(jotti, fiskaly map[string]string, kennungen exportKennungen) []string {
 	spalten := maps.Clone(jotti)
 	maps.Copy(spalten, fiskaly)
 	return slices.DeleteFunc(slices.Sorted(maps.Keys(spalten)), func(spalte string) bool {
-		return zahlOderText(jotti[spalte]) == zahlOderText(fiskaly[spalte]) || istBegruendet(spalte, jotti, fiskaly, bonTypen)
+		return zahlOderText(jotti[spalte]) == zahlOderText(fiskaly[spalte]) || istBegruendet(spalte, jotti, fiskaly, kennungen)
 	})
 }
 
 // istBegruendet names the differences that follow from fiskaly's API and not from the data.
-func istBegruendet(spalte string, jotti, fiskaly map[string]string, bonTypen map[string]string) bool {
+func istBegruendet(spalte string, jotti, fiskaly map[string]string, kennungen exportKennungen) bool {
 	switch spalte {
 	case "Z_KASSE_ID": // jotti uses the serial number of the Kasse, fiskaly the client ID
-		return jotti[spalte] != "" && fiskaly[spalte] != ""
+		return jotti[spalte] == kennungen.seriennummer && fiskaly[spalte] == kennungen.clientID
 	case "ZAHLWAEH_BETRAG": // fiskaly fills it for a foreign currency only
-		return fiskaly[spalte] == ""
+		return fiskaly[spalte] == "" && jotti[spalte] == jotti["BASISWAEH_BETRAG"]
 	case "INHAUS": // fiskaly's default; jotti does not record it
 		return jotti[spalte] == "" && fiskaly[spalte] == "1"
 	case "ART_NR": // the API requires one, a cash movement has none
 		return jotti[spalte] == "" && fiskaly[spalte] == fiskaly["GV_TYP"]
 	case "GV_TYP": // the API requires one, an order has none
-		return jotti[spalte] == "" && bonTypen[jotti["BON_ID"]] == "AVBestellung"
+		return jotti[spalte] == "" && kennungen.bonTypen[jotti["BON_ID"]] == "AVBestellung"
 	}
 	return false
 }
@@ -454,12 +502,12 @@ func zeilenJeSchluessel(t *testing.T, archiv []byte, datei string) map[string]ma
 
 var dezimalzahl = regexp.MustCompile(`^(-?\d+)[.,](\d{2})(\d*)$`)
 
-// zahlOderText renders a decimal number as cents: fiskaly writes a point and up to five decimals.
-// Digits below a cent stay visible unless they are zero.
+// zahlOderText gives a decimal number one form: fiskaly writes a point and up to five decimals. The
+// separator stays, so 500 never equals 5,00, and digits below a cent stay unless they are zero.
 func zahlOderText(feld string) string {
 	teile := dezimalzahl.FindStringSubmatch(feld)
 	if teile == nil {
 		return feld
 	}
-	return teile[1] + teile[2] + strings.TrimRight(teile[3], "0")
+	return teile[1] + "." + teile[2] + strings.TrimRight(teile[3], "0")
 }
