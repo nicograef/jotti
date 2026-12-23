@@ -558,10 +558,10 @@ Das Blatt zeigt von oben nach unten:
 
 ### Acceptance criteria
 
-- [ ] Die Experten-Eingabe ist zu und während des Assistenten weg: `pnpm --dir frontend exec vitest run src/admin/tse/TSEEinrichtungPage.test.tsx --reporter=verbose | grep '✓.*blendet die manuelle Konfiguration während der Einrichtung aus'`
-- [ ] „Kopieren" legt PUK und PIN beschriftet ab: `pnpm --dir frontend exec vitest run src/admin/tse/TSEEinrichtungWizard.test.tsx --reporter=verbose | grep '✓.*kopiert PUK und PIN mit Beschriftung'`
-- [ ] „Blatt drucken" druckt Vereinsname, PUK und PIN: `pnpm --dir frontend exec vitest run src/admin/tse/TSEEinrichtungWizard.test.tsx --reporter=verbose | grep '✓.*druckt das Blatt mit Vereinsname, PUK und PIN'`
-- [ ] Zitate im Leitfaden stimmen: `grep -q 'Klappt den Kasten' docs/leitfaden/tse-sonderfaelle.md && make check-repo`
+- [x] Die Experten-Eingabe ist zu und während des Assistenten weg: `pnpm --dir frontend exec vitest run src/admin/tse/TSEEinrichtungPage.test.tsx --reporter=verbose | grep '✓.*blendet die manuelle Konfiguration während der Einrichtung aus'`
+- [x] „Kopieren" legt PUK und PIN beschriftet ab: `pnpm --dir frontend exec vitest run src/admin/tse/TSEEinrichtungWizard.test.tsx --reporter=verbose | grep '✓.*kopiert PUK und PIN mit Beschriftung'`
+- [x] „Blatt drucken" druckt Vereinsname, PUK und PIN: `pnpm --dir frontend exec vitest run src/admin/tse/TSEEinrichtungWizard.test.tsx --reporter=verbose | grep '✓.*druckt das Blatt mit Vereinsname, PUK und PIN'`
+- [x] Zitate im Leitfaden stimmen: `grep -q 'Klappt den Kasten' docs/leitfaden/tse-sonderfaelle.md && make check-repo`
 
 ## Phase 16: Schmale Bildschirme und Kontrast
 
