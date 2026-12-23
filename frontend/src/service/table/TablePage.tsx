@@ -169,17 +169,12 @@ function TischKopf({
               {state.tischName}
             </h1>
             <div
-              className="mt-1.5 flex flex-wrap items-center gap-2"
+              className="mt-1.5 flex"
               style={{ visibility: ueberholt ? 'hidden' : undefined }}
             >
               <TischStatusBadge
                 anzahlUnbezahlt={state.unbezahltePositionen.length}
               />
-              <span className="text-sm text-muted-foreground">
-                {state.anzahlEigeneOffen === 0
-                  ? 'Für dich erledigt'
-                  : 'Für dich noch offen'}
-              </span>
             </div>
           </>
         )}

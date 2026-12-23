@@ -58,7 +58,7 @@ export function PfandrueckgabenAbschnitt({
         }))}
         loading={false}
         bezeichnung="Pfandrückgabe"
-        leerHinweis="Noch keine Pfandrückgaben in dieser Kassensitzung."
+        leerHinweis="Noch keine Pfandrückgaben an diesem Kassentag."
         stornieren={stornieren}
         belegDrucken={(rueckgabeId, stornierungId) =>
           pfandBackend.pfandbelegDrucken({ rueckgabeId, stornierungId })

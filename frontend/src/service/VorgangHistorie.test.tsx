@@ -54,7 +54,7 @@ function renderHistorie(
       eintraege={eintraege}
       loading={false}
       bezeichnung="Verkauf"
-      leerHinweis="Noch keine Direktverkäufe in dieser Kassensitzung."
+      leerHinweis="Noch keine Direktverkäufe an diesem Kassentag."
       stornieren={aktion.stornieren}
       belegDrucken={aktion.belegDrucken}
       onErfolg={onErfolg}

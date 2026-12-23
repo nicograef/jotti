@@ -93,7 +93,7 @@ export function DirektverkaufPage() {
         }))}
         loading={historieLoading}
         bezeichnung="Verkauf"
-        leerHinweis="Noch keine Direktverkäufe in dieser Kassensitzung."
+        leerHinweis="Noch keine Direktverkäufe an diesem Kassentag."
         stornieren={(verkaufId, stornierungId, positionen, kommentar) =>
           direktverkaufBackend.direktverkaufStornieren({
             stornierungId,
