@@ -62,6 +62,8 @@ func ReferenzAnzeige(referenz string) string {
 // druckfehlerMeldungen matches the error texts of the print relay (windows/relay), in priority order.
 var druckfehlerMeldungen = []struct{ schluessel, meldung string }{
 	{"papier", "Papier leer"},
+	{"offline", "Drucker offline"},
+	{"antwortet nicht", "Drucker antwortet nicht"},
 	{"nicht erreichbar", "Drucker nicht erreichbar"},
 	{"senden fehlgeschlagen", "Übertragung fehlgeschlagen"},
 }
