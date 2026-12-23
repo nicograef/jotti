@@ -65,10 +65,13 @@ func (m *TischRepo) GetTisch(ctx context.Context, id int) (tisch.Tisch, error) {
 	return t, nil
 }
 
+// GetAlleTische mirrors the query: deleted Tische drop out.
 func (m *TischRepo) GetAlleTische(ctx context.Context) ([]tisch.Tisch, error) {
 	var result []tisch.Tisch
 	for _, t := range m.tische {
-		result = append(result, t)
+		if t.Status != tisch.DeletedStatus {
+			result = append(result, t)
+		}
 	}
 	return result, m.err
 }
@@ -78,6 +81,21 @@ func (m *TischRepo) CreateTisch(ctx context.Context, t tisch.Tisch) (int, error)
 	t.ID = newID
 	m.tische[newID] = t
 	return newID, m.err
+}
+
+func (m *TischRepo) CreateTische(ctx context.Context, tische []tisch.Tisch) ([]int, error) {
+	if m.err != nil {
+		return nil, m.err
+	}
+	ids := make([]int, 0, len(tische))
+	for _, t := range tische {
+		id, err := m.CreateTisch(ctx, t)
+		if err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, nil
 }
 
 func (m *TischRepo) UpdateTisch(ctx context.Context, t tisch.Tisch) error {

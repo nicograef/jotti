@@ -13,6 +13,7 @@ import (
 
 type command interface {
 	TischErstellen(ctx context.Context, name string) (int, error)
+	TischeErstellen(ctx context.Context, basis string, anzahl int) ([]int, error)
 	TischAktualisieren(ctx context.Context, id int, name string) error
 	TischAktivieren(ctx context.Context, id int) error
 	TischDeaktivieren(ctx context.Context, id int) error
@@ -25,16 +26,19 @@ type CommandHandler struct {
 	Command command
 }
 
+// createTischRequest creates one Tisch named Name; with Anzahl it creates that many, named "<Name> <number>".
 type createTischRequest struct {
-	Name string `json:"name"`
+	Name   string `json:"name"`
+	Anzahl *int   `json:"anzahl"`
 }
 
 var createTischSchema = z.Struct(z.Shape{
-	"Name": tischDom.TischNameSchema.Required(),
+	"Name":   tischDom.TischNameSchema.Required(),
+	"Anzahl": z.Ptr(z.Int().GTE(1, z.Message("Mindestens 1 Tisch")).LTE(50, z.Message("Höchstens 50 Tische")).Required(z.Message("Mindestens 1 Tisch"))),
 })
 
 type createTischResponse struct {
-	ID int `json:"id"`
+	IDs []int `json:"ids"`
 }
 
 func (h *CommandHandler) TischErstellenHandler() http.HandlerFunc {
@@ -44,7 +48,7 @@ func (h *CommandHandler) TischErstellenHandler() http.HandlerFunc {
 			return
 		}
 
-		id, err := h.Command.TischErstellen(r.Context(), body.Name)
+		ids, err := h.erstelleTische(r.Context(), body)
 		if err != nil {
 			helper.MapError(w, err, []helper.ErrorCode{
 				{Err: application.ErrTischAlreadyExists, Code: "tisch_already_exists"},
@@ -53,8 +57,19 @@ func (h *CommandHandler) TischErstellenHandler() http.HandlerFunc {
 			return
 		}
 
-		helper.SendResponse(w, createTischResponse{ID: id})
+		helper.SendResponse(w, createTischResponse{IDs: ids})
 	}
+}
+
+func (h *CommandHandler) erstelleTische(ctx context.Context, body createTischRequest) ([]int, error) {
+	if body.Anzahl != nil {
+		return h.Command.TischeErstellen(ctx, body.Name, *body.Anzahl)
+	}
+	id, err := h.Command.TischErstellen(ctx, body.Name)
+	if err != nil {
+		return nil, err
+	}
+	return []int{id}, nil
 }
 
 type updateTischRequest struct {

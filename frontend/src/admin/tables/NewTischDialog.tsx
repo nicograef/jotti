@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Plus } from 'lucide-react'
-import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useId, useState } from 'react'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 
 import { NameField } from '@/components/common/FormFields'
@@ -17,24 +17,60 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
-import { FieldGroup } from '@/components/ui/field'
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
+import { Switch } from '@/components/ui/switch'
 import { useFormActionSubmit } from '@/hooks/use-form-action-submit'
 
 import { tischBackend } from './hooks'
-import { CreateTischSchema } from './TischBackend'
+import type { Tisch } from './Tisch'
+import { CreateTischSchema, TischAnzahlSchema } from './TischBackend'
 
-const FormDataSchema = CreateTischSchema
+// anzahl null: ein einzelner Tisch; NaN: Reihe gewählt, Anzahl noch leer.
+const FormDataSchema = CreateTischSchema.extend({
+  anzahl: TischAnzahlSchema.nullable(),
+})
 type FormData = z.infer<typeof FormDataSchema>
 
+// Nur Anzeige: Verbindlich nummeriert das Backend (NaechsteNamen in
+// domain/tisch/namen.go) nach derselben Regel.
+function reihenVorschau(
+  name: string,
+  anzahl: number | null,
+  tische: Tisch[],
+): string | null {
+  const basis = name.trim()
+  if (basis === '' || !TischAnzahlSchema.safeParse(anzahl).success) return null
+  const nummern = tische
+    .filter((t) => t.name.startsWith(`${basis} `))
+    .map((t) => t.name.slice(basis.length + 1))
+    .filter((rest) => /^\d+$/.test(rest) && Number(rest) < 2 ** 31)
+    .map(Number)
+  const erste = Math.max(0, ...nummern) + 1
+  const letzte = erste + Number(anzahl) - 1
+  return erste === letzte
+    ? `${basis} ${String(erste)}`
+    : `${basis} ${String(erste)} bis ${basis} ${String(letzte)}`
+}
+
 interface NewTischDialogProps {
+  tische: Tisch[]
   created: (tisch: FormData) => void
 }
 
 export function NewTischDialog(props: NewTischDialogProps) {
   const [open, setOpen] = useState(false)
+  const mehrereId = useId()
+  const anzahlId = useId()
   const form = useForm<FormData>({
-    defaultValues: { name: '' },
+    defaultValues: { name: '', anzahl: null },
     resolver: zodResolver(FormDataSchema),
     mode: 'onTouched',
   })
@@ -44,12 +80,23 @@ export function NewTischDialog(props: NewTischDialogProps) {
     actionLabel: 'Tisch anlegen',
     fieldErrorsByCode: {
       tisch_already_exists: { name: 'Dieser Name ist bereits vergeben.' },
+      invalid_tisch_data: { name: 'Der Name ist mit der Nummer zu lang.' },
     },
   })
 
+  const [name, anzahl] = useWatch({
+    control: form.control,
+    name: ['name', 'anzahl'],
+  })
+  const mehrere = anzahl !== null
+  const vorschau = reihenVorschau(name, anzahl, props.tische)
+
   const onSubmit = async (data: FormData) => {
     await run(async () => {
-      await tischBackend.createTisch(data)
+      await tischBackend.createTisch({
+        name: data.name,
+        ...(data.anzahl !== null && { anzahl: data.anzahl }),
+      })
       form.reset()
       setOpen(false)
       props.created(data)
@@ -85,7 +132,61 @@ export function NewTischDialog(props: NewTischDialogProps) {
             }}
           >
             <FieldGroup>
-              <NameField form={form} placeholder="z.B. Tisch 34" />
+              <NameField
+                form={form}
+                placeholder={mehrere ? 'z.B. Tisch' : 'z.B. Tisch 34'}
+              />
+              <Controller
+                name="anzahl"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <>
+                    <Field orientation="horizontal">
+                      <FieldLabel htmlFor={mehrereId}>
+                        Mehrere Tische
+                      </FieldLabel>
+                      <Switch
+                        id={mehrereId}
+                        checked={mehrere}
+                        onCheckedChange={(an) => {
+                          field.onChange(an ? NaN : null)
+                        }}
+                      />
+                    </Field>
+                    {mehrere && (
+                      <Field
+                        data-invalid={fieldState.invalid}
+                        className="gap-1"
+                      >
+                        <FieldLabel htmlFor={anzahlId}>Anzahl</FieldLabel>
+                        <Input
+                          id={anzahlId}
+                          ref={field.ref}
+                          name={field.name}
+                          onBlur={field.onBlur}
+                          value={Number.isNaN(anzahl) ? '' : String(anzahl)}
+                          onChange={(e) => {
+                            const ziffern = e.target.value.replace(/\D/g, '')
+                            field.onChange(
+                              ziffern === '' ? NaN : Number(ziffern),
+                            )
+                          }}
+                          inputMode="numeric"
+                          autoComplete="off"
+                          placeholder="z.B. 20"
+                          aria-invalid={fieldState.invalid}
+                        />
+                        {fieldState.invalid && (
+                          <FieldError errors={[fieldState.error]} />
+                        )}
+                        {vorschau !== null && (
+                          <FieldDescription>{vorschau}</FieldDescription>
+                        )}
+                      </Field>
+                    )}
+                  </>
+                )}
+              />
             </FieldGroup>
           </form>
         </DialogBody>
@@ -101,7 +202,8 @@ export function NewTischDialog(props: NewTischDialogProps) {
             form="table-form"
             disabled={loading || !form.formState.isValid}
           >
-            {loading ? <Spinner /> : null} Tisch anlegen
+            {loading ? <Spinner /> : null}{' '}
+            {mehrere ? 'Tische anlegen' : 'Tisch anlegen'}
           </Button>
         </DialogFooter>
       </DialogContent>

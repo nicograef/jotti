@@ -6,6 +6,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"slices"
 	"strconv"
 	"testing"
 	"time"
@@ -144,6 +145,52 @@ func TestAendereStatusDB_LoeschenEntferntFavoriten(t *testing.T) {
 	favoriten := favoritenVonUser(t, repo, userID)
 	if len(favoriten) != 1 || favoriten[0] != bleibtID {
 		t.Errorf("expected only tisch %d to stay marked, got %v", bleibtID, favoriten)
+	}
+}
+
+func TestCreateTische_AllesOderNichts(t *testing.T) {
+	repo, teardown := setup(t)
+	defer teardown(t)
+
+	ctx := context.Background()
+	neu := func(name string) tisch.Tisch {
+		now := time.Now().UTC()
+		return tisch.Tisch{Name: name, Status: tisch.ActiveStatus, CreatedAt: now, UpdatedAt: now}
+	}
+	namen := func() []string {
+		t.Helper()
+		alle, err := repo.GetAlleTische(ctx)
+		if err != nil {
+			t.Fatalf("GetAlleTische: %v", err)
+		}
+		result := make([]string, 0, len(alle))
+		for _, tbl := range alle {
+			result = append(result, tbl.Name)
+		}
+		return result
+	}
+
+	if _, err := repo.CreateTisch(ctx, neu("Tisch 2")); err != nil {
+		t.Fatalf("CreateTisch: %v", err)
+	}
+
+	_, err := repo.CreateTische(ctx, []tisch.Tisch{neu("Tisch 1"), neu("Tisch 2"), neu("Tisch 3")})
+	if !errors.Is(err, dbpkg.ErrAlreadyExists) {
+		t.Fatalf("expected ErrAlreadyExists, got %v", err)
+	}
+	if got, want := namen(), []string{"Tisch 2"}; !slices.Equal(got, want) {
+		t.Fatalf("after the failed batch: expected %v, got %v", want, got)
+	}
+
+	ids, err := repo.CreateTische(ctx, []tisch.Tisch{neu("Tisch 3"), neu("Tisch 4")})
+	if err != nil {
+		t.Fatalf("CreateTische: %v", err)
+	}
+	if len(ids) != 2 {
+		t.Errorf("expected 2 IDs, got %v", ids)
+	}
+	if got, want := namen(), []string{"Tisch 2", "Tisch 3", "Tisch 4"}; !slices.Equal(got, want) {
+		t.Errorf("expected %v, got %v", want, got)
 	}
 }
 

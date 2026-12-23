@@ -1,11 +1,13 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ComponentProps } from 'react'
 import type { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { FakeBackend } from '@/test/FakeBackend'
 import { renderWithBackend } from '@/test/render'
 
+import { NewTischDialog } from './NewTischDialog'
 import { type Tisch } from './Tisch'
 import { Tische } from './Tische'
 
@@ -115,5 +117,74 @@ describe('Tische', () => {
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the not-null expectation above guards it
       within(section as HTMLElement).getByText('Eingang'),
     ).toBeInTheDocument()
+  })
+})
+
+async function oeffneDialog(tische: Tisch[]) {
+  const user = userEvent.setup()
+  const fake = new FakeBackend().respond('admin/create-tisch', { ids: [9] })
+  renderWithBackend(
+    <NewTischDialog
+      tische={tische}
+      created={vi.fn<ComponentProps<typeof NewTischDialog>['created']>()}
+    />,
+    fake,
+  )
+  await user.click(screen.getByRole('button', { name: 'Neuer Tisch' }))
+  return { user, fake }
+}
+
+describe('NewTischDialog', () => {
+  it('sends only the name for a single tisch', async () => {
+    const { user, fake } = await oeffneDialog([])
+
+    await user.type(screen.getByLabelText('Name'), 'Biertisch')
+    await user.click(screen.getByRole('button', { name: 'Tisch anlegen' }))
+
+    await waitFor(() => {
+      expect(fake.bodies('admin/create-tisch')).toEqual([{ name: 'Biertisch' }])
+    })
+  })
+
+  it('previews the continued series and sends anzahl', async () => {
+    const { user, fake } = await oeffneDialog([
+      tisch({ id: 1, name: 'Tisch 20' }),
+      tisch({ id: 2, name: 'Tisch 3' }),
+      tisch({ id: 3, name: 'Tischlein 90' }),
+    ])
+
+    await user.type(screen.getByLabelText('Name'), 'Tisch')
+    await user.click(screen.getByRole('switch', { name: 'Mehrere Tische' }))
+    expect(
+      screen.getByRole('button', { name: 'Tische anlegen' }),
+    ).toBeDisabled()
+    await user.type(screen.getByLabelText('Anzahl'), '3')
+
+    expect(screen.getByText('Tisch 21 bis Tisch 23')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Tische anlegen' }))
+
+    await waitFor(() => {
+      expect(fake.bodies('admin/create-tisch')).toEqual([
+        { name: 'Tisch', anzahl: 3 },
+      ])
+    })
+  })
+
+  it('drops the anzahl when the switch goes off again', async () => {
+    const { user, fake } = await oeffneDialog([])
+
+    await user.type(screen.getByLabelText('Name'), 'Biertisch')
+    const schalter = screen.getByRole('switch', { name: 'Mehrere Tische' })
+    await user.click(schalter)
+    await user.type(screen.getByLabelText('Anzahl'), '51')
+    expect(
+      screen.getByRole('button', { name: 'Tische anlegen' }),
+    ).toBeDisabled()
+    await user.click(schalter)
+    await user.click(screen.getByRole('button', { name: 'Tisch anlegen' }))
+
+    await waitFor(() => {
+      expect(fake.bodies('admin/create-tisch')).toEqual([{ name: 'Biertisch' }])
+    })
   })
 })

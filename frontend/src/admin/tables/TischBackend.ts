@@ -4,9 +4,17 @@ import type { BackendClient } from '@/lib/Backend'
 
 import { type Tisch, TischIdSchema, TischSchema } from './Tisch'
 
+export const TischAnzahlSchema = z
+  .number({ error: 'Gib an, wie viele Tische du brauchst.' })
+  .int()
+  .min(1, { error: 'Mindestens 1 Tisch.' })
+  .max(50, { error: 'Höchstens 50 Tische auf einmal.' })
+
+// Mit anzahl legt das Backend eine nummerierte Reihe an, ohne sie genau einen
+// Tisch mit diesem Namen.
 export const CreateTischSchema = TischSchema.pick({
   name: true,
-})
+}).extend({ anzahl: TischAnzahlSchema.optional() })
 
 export const UpdateTischSchema = TischSchema.pick({
   id: true,
@@ -31,14 +39,14 @@ export class TischBackend {
 
   public async createTisch(
     newTisch: z.infer<typeof CreateTischSchema>,
-  ): Promise<number> {
+  ): Promise<number[]> {
     const body = CreateTischSchema.parse(newTisch)
-    const { id } = await this.backend.post(
+    const { ids } = await this.backend.post(
       'admin/create-tisch',
       body,
-      z.object({ id: TischIdSchema }),
+      z.object({ ids: z.array(TischIdSchema) }),
     )
-    return id
+    return ids
   }
 
   public async updateTisch(

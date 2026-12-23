@@ -54,9 +54,14 @@ export function AdminTablesPage() {
         unterzeile={unterzeile}
         aktionen={
           <NewTischDialog
-            created={(tisch) => {
+            tische={tische}
+            created={({ name, anzahl }) => {
               invalidateTische()
-              toast.success(`Tisch "${tisch.name}" wurde angelegt.`)
+              toast.success(
+                anzahl === null
+                  ? `Tisch "${name}" wurde angelegt.`
+                  : `${formatAnzahl(anzahl, 'Tisch', 'Tische')} angelegt.`,
+              )
             }}
           />
         }

@@ -3,6 +3,8 @@ package application
 import (
 	"context"
 	"errors"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -53,6 +55,49 @@ func TestTischErstellen_IstAktiv(t *testing.T) {
 	}
 	if tbl.Status != tisch.ActiveStatus {
 		t.Errorf("expected new tisch to be active, got %v", tbl.Status)
+	}
+}
+
+// A deleted Tisch does not count, although its row still exists.
+func TestTischeErstellen_SetztReiheFort(t *testing.T) {
+	ctx := context.Background()
+	command := newTestCommand([]tisch.Tisch{
+		{ID: 1, Name: "Tisch 20", Status: tisch.InactiveStatus},
+		{ID: 2, Name: "Tisch 30", Status: tisch.DeletedStatus},
+	})
+
+	ids, err := command.TischeErstellen(ctx, "Tisch", 2)
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+	namen := make([]string, 0, len(ids))
+	for _, id := range ids {
+		tbl, err := command.TischRepo.GetTisch(ctx, id)
+		if err != nil {
+			t.Fatalf("expected no error retrieving tisch, got %v", err)
+		}
+		namen = append(namen, tbl.Name)
+	}
+	if want := []string{"Tisch 21", "Tisch 22"}; !slices.Equal(namen, want) {
+		t.Errorf("expected %v, got %v", want, namen)
+	}
+}
+
+// The base fits TischNameSchema, "<base> 10" does not: the nine valid names stay out as well.
+func TestTischeErstellen_NameZuLang(t *testing.T) {
+	ctx := context.Background()
+	command := newTestCommand(nil)
+
+	_, err := command.TischeErstellen(ctx, strings.Repeat("a", 98), 10)
+	if !errors.Is(err, ErrInvalidTischData) {
+		t.Errorf("expected ErrInvalidTischData, got %v", err)
+	}
+	alle, err := command.TischRepo.GetAlleTische(ctx)
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+	if len(alle) != 0 {
+		t.Errorf("expected no tisch, got %d", len(alle))
 	}
 }
 

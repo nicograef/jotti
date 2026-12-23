@@ -10,7 +10,9 @@ import (
 
 type tischRepo interface {
 	GetTisch(ctx context.Context, id int) (tisch.Tisch, error)
+	GetAlleTische(ctx context.Context) ([]tisch.Tisch, error)
 	CreateTisch(ctx context.Context, t tisch.Tisch) (int, error)
+	CreateTische(ctx context.Context, tische []tisch.Tisch) ([]int, error)
 	UpdateTisch(ctx context.Context, t tisch.Tisch) error
 	AendereStatus(ctx context.Context, t tisch.Tisch, saldoSchutz bool) error
 }
@@ -75,6 +77,39 @@ func (c Command) TischErstellen(ctx context.Context, name string) (int, error) {
 
 	log.Info("Tisch created", "tisch_id", id)
 	return id, nil
+}
+
+// TischeErstellen creates anzahl numbered Tische, or none. The numbers continue the existing series;
+// a name taken in the meantime fails the whole batch with ErrTischAlreadyExists.
+func (c Command) TischeErstellen(ctx context.Context, basis string, anzahl int) ([]int, error) {
+	log := logging.FromContext(ctx)
+
+	alle, err := c.TischRepo.GetAlleTische(ctx)
+	if err != nil {
+		return nil, fromRepositoryError(err, log, 0)
+	}
+	vorhandene := make([]string, 0, len(alle))
+	for _, t := range alle {
+		vorhandene = append(vorhandene, t.Name)
+	}
+
+	tische := make([]tisch.Tisch, 0, anzahl)
+	for _, name := range tisch.NaechsteNamen(basis, anzahl, vorhandene) {
+		t, err := tisch.NewTisch(name)
+		if err != nil {
+			log.Warn("Invalid tisch data", "error", err, "tisch_name", name)
+			return nil, ErrInvalidTischData
+		}
+		tische = append(tische, t)
+	}
+
+	ids, err := c.TischRepo.CreateTische(ctx, tische)
+	if err != nil {
+		return nil, fromRepositoryError(err, log, 0)
+	}
+
+	log.Info("Tische created", "tisch_ids", ids)
+	return ids, nil
 }
 
 func (c Command) TischAktualisieren(ctx context.Context, id int, name string) error {

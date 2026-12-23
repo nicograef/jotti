@@ -85,7 +85,31 @@ func (r Repository) GetAktiveTischeMitFavoriten(ctx context.Context, userID int,
 }
 
 func (r Repository) CreateTisch(ctx context.Context, t tisch.Tisch) (int, error) {
-	id, err := r.q.CreateTisch(ctx, dbgen.CreateTischParams{
+	return createTisch(ctx, r.q, t)
+}
+
+// CreateTische inserts all tische in one transaction and returns their IDs in the given order.
+func (r Repository) CreateTische(ctx context.Context, tische []tisch.Tisch) ([]int, error) {
+	ids := make([]int, 0, len(tische))
+	err := db.WithTx(ctx, r.db, func(qtx *dbgen.Queries) error {
+		for _, t := range tische {
+			id, err := createTisch(ctx, qtx, t)
+			if err != nil {
+				return err
+			}
+			ids = append(ids, id)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return ids, nil
+}
+
+func createTisch(ctx context.Context, q *dbgen.Queries, t tisch.Tisch) (int, error) {
+	id, err := q.CreateTisch(ctx, dbgen.CreateTischParams{
 		Name:      t.Name,
 		Status:    dbgen.Entitystatus(t.Status),
 		CreatedAt: t.CreatedAt,

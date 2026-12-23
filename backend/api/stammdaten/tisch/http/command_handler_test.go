@@ -31,6 +31,8 @@ func TestCommandHandler_Abweisungen(t *testing.T) {
 		wantCode string
 	}{
 		{"erstellen: Name zu kurz", (*CommandHandler).TischErstellenHandler, nil, `{"name":"ab"}`, "validation_error"},
+		{"erstellen: Anzahl 0", (*CommandHandler).TischErstellenHandler, nil, `{"name":"Tisch","anzahl":0}`, "validation_error"},
+		{"erstellen: Anzahl über 50", (*CommandHandler).TischErstellenHandler, nil, `{"name":"Tisch","anzahl":51}`, "validation_error"},
 		{"aktualisieren: ungültige Werte", (*CommandHandler).TischAktualisierenHandler, nil, `{"id":0,"name":"ab"}`, "validation_error"},
 		{"aktualisieren: unbekannter Tisch", (*CommandHandler).TischAktualisierenHandler, nil, `{"id":999,"name":"Aktualisierter Tisch"}`, "tisch_not_found"},
 		{"aktualisieren: Name vergeben", (*CommandHandler).TischAktualisierenHandler, db.ErrAlreadyExists, `{"id":1,"name":"Bereits vergebener Name"}`, "tisch_already_exists"},
@@ -60,6 +62,42 @@ func TestCommandHandler_Abweisungen(t *testing.T) {
 			}
 			if body.Code != tt.wantCode {
 				t.Errorf("expected code %s, got %s", tt.wantCode, body.Code)
+			}
+		})
+	}
+}
+
+// Without anzahl the name stays as entered; with it, even for one Tisch, a number follows.
+func TestTischErstellenHandler_Anzahl(t *testing.T) {
+	tests := []struct {
+		name     string
+		body     string
+		wantBody string
+		wantName string
+	}{
+		{"ohne Anzahl", `{"name":"Biertisch"}`, `{"ids":[2]}`, "Biertisch"},
+		{"Anzahl 1", `{"name":"Biertisch","anzahl":1}`, `{"ids":[2]}`, "Biertisch 1"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			repo := newTischRepo(nil)
+			h := &CommandHandler{Command: application.Command{TischRepo: repo}}
+			rec := httptest.NewRecorder()
+
+			h.TischErstellenHandler().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/", strings.NewReader(tt.body)))
+
+			if rec.Code != http.StatusOK {
+				t.Fatalf("expected status 200, got %d: %s", rec.Code, rec.Body.String())
+			}
+			if got := strings.TrimSpace(rec.Body.String()); got != tt.wantBody {
+				t.Errorf("expected body %s, got %s", tt.wantBody, got)
+			}
+			created, err := repo.GetTisch(t.Context(), 2)
+			if err != nil {
+				t.Fatalf("expected the created tisch to be stored: %v", err)
+			}
+			if created.Name != tt.wantName {
+				t.Errorf("expected name %q, got %q", tt.wantName, created.Name)
 			}
 		})
 	}
