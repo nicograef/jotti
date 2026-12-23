@@ -163,3 +163,92 @@ func TestStatusPageWithoutGreenNameAsksForRestart(t *testing.T) {
 		t.Error("Fallback-Adresse fehlt")
 	}
 }
+
+func TestStatusSeite_FremderHost(t *testing.T) {
+	s := newTestStatusServer(t)
+	s.probeCert = func(context.Context, string) certState { return certNone }
+	s.checkRebind = func(context.Context, string, netip.Addr) bool { return true }
+	s.cfg.anmeldeCode = func() (string, bool) { return "482913", false }
+	handler := s.httpServer("127.0.0.1:8484").Handler
+
+	cases := []struct {
+		host string
+		want int
+	}{
+		{"localhost:8484", http.StatusOK},
+		{"127.0.0.1:8484", http.StatusOK},
+		{"localhost", http.StatusOK},
+		{"boese.example:8484", http.StatusForbidden},
+		{"localhost.boese.example:8484", http.StatusForbidden},
+		{"192.168.1.50:8484", http.StatusForbidden},
+		{"", http.StatusForbidden},
+	}
+	for _, tc := range cases {
+		req := httptest.NewRequest(http.MethodGet, "/", nil)
+		req.Host = tc.host
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		if rec.Code != tc.want {
+			t.Errorf("Host %q: Status-Code = %d, want %d", tc.host, rec.Code, tc.want)
+		}
+		if got := strings.Contains(rec.Body.String(), "482913"); got != (tc.want == http.StatusOK) {
+			t.Errorf("Host %q: Code auf der Seite = %v", tc.host, got)
+		}
+		if rec.Header().Get("Cache-Control") != "no-store" || rec.Header().Get("X-Frame-Options") != "DENY" {
+			t.Errorf("Host %q: Header = %v", tc.host, rec.Header())
+		}
+	}
+}
+
+func TestStatusSeite_AnmeldeCode(t *testing.T) {
+	const (
+		link     = `href="https://192-168-1-50.sub-1.lokal.jotti.rocks/set-password#benutzer=admin&amp;code=482913"`
+		refresh  = `http-equiv="refresh"`
+		konsole  = "Startkonsole"
+		menue    = "wählt im Menü <strong>2</strong>"
+		knopf    = "jotti einrichten"
+		codeText = "482913"
+	)
+	cases := []struct {
+		name        string
+		anmeldeCode func() (string, bool)
+		want        []string
+		wantNot     []string
+	}{
+		{"Container ohne AnmeldeCode", nil, []string{konsole}, []string{codeText, knopf, menue, refresh}},
+		{"Admin ohne Passwort", func() (string, bool) { return "482913", false }, []string{codeText, link, knopf, refresh}, []string{konsole, menue}},
+		{"Code gesperrt", func() (string, bool) { return "", true }, []string{menue}, []string{codeText, knopf, konsole, refresh}},
+		{"eingerichtet", func() (string, bool) { return "", false }, nil, []string{codeText, knopf, konsole, menue, refresh}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			s := newTestStatusServer(t)
+			s.probeCert = func(context.Context, string) certState { return certValid }
+			s.checkRebind = func(context.Context, string, netip.Addr) bool { return true }
+			s.cfg.anmeldeCode = tc.anmeldeCode
+
+			body := render(t, s)
+
+			for _, want := range tc.want {
+				if !strings.Contains(body, want) {
+					t.Errorf("Seite ohne %q", want)
+				}
+			}
+			for _, wantNot := range tc.wantNot {
+				if strings.Contains(body, wantNot) {
+					t.Errorf("Seite enthält %q", wantNot)
+				}
+			}
+		})
+	}
+}
+
+func TestStatusSeite_AnmeldeCodeOhneLANIP(t *testing.T) {
+	s := newTestStatusServer(t)
+	s.cfg.lanIP = func(context.Context) string { return "" }
+	s.cfg.anmeldeCode = func() (string, bool) { return "482913", false }
+
+	if body := render(t, s); !strings.Contains(body, `href="https://localhost/set-password#benutzer=admin&amp;code=482913"`) {
+		t.Errorf("Einrichtungslink für den Kassenrechner fehlt:\n%s", body)
+	}
+}

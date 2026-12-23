@@ -34,9 +34,10 @@ type Options struct {
 	Upstream    string // host:port des Backends
 	AppRoot     string // Verzeichnis des App-Builds
 	StorageRoot string // Caddys Speicherort; leer ⇒ Caddys Vorgabe
-	// AnmeldeCode liefert den Anmelde-Code des Admins, solange er kein Passwort hat; nil ⇒ kein Code.
-	// Die Status-Seite zeigt ihn noch nicht an.
-	AnmeldeCode func() string
+	// AnmeldeCode liefert den Anmelde-Code des Admins, solange er kein Passwort hat. gesperrt heißt:
+	// Der Admin hat kein Passwort, und einen gültigen Code gibt nur noch das Menü von jotti.exe aus.
+	// nil ⇒ der Code steht wie im Container in der Startkonsole.
+	AnmeldeCode func() (code string, gesperrt bool)
 }
 
 // Run lädt oder erzeugt den Install-State, startet die Status-Seite und übergibt die Caddyfile
@@ -89,6 +90,8 @@ func Run(ctx context.Context, opts Options, startCaddy func(ctx context.Context,
 		hasState:  hasState,
 		lanIP:     opts.LANIP,
 		leStaging: opts.LEStaging,
+
+		anmeldeCode: opts.AnmeldeCode,
 	}).httpServer(opts.StatusAddr)
 	defer status.Close() //nolint:errcheck // Caddy ist schon beendet
 	go func() {

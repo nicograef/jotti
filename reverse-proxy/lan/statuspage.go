@@ -5,8 +5,10 @@ import (
 	"encoding/base64"
 	"html/template"
 	"log"
+	"net"
 	"net/http"
 	"net/netip"
+	"net/url"
 	"time"
 
 	"rsc.io/qr"
@@ -15,6 +17,8 @@ import (
 const (
 	caddyHTTPSAddr = "127.0.0.1:443"
 	rebindGuideURL = "https://jotti.rocks/docs/leitfaden/fehlersuche/"
+	// localURL öffnet jotti am Kassenrechner selbst, wenn keine LAN-IP bekannt ist.
+	localURL = "https://localhost"
 )
 
 // statusConfig bündelt die Startwerte; lanIP liefert die aktuelle LAN-IP.
@@ -24,6 +28,8 @@ type statusConfig struct {
 	hasState  bool
 	lanIP     func(context.Context) string
 	leStaging bool
+
+	anmeldeCode func() (code string, gesperrt bool)
 }
 
 // statusServer serviert die lokale Status-Seite. LAN-IP, Zertifikat und Rebind werden
@@ -62,9 +68,27 @@ func (s *statusServer) httpServer(addr string) *http.Server {
 	mux.HandleFunc("/", s.handle)
 	return &http.Server{
 		Addr:              addr,
-		Handler:           mux,
+		Handler:           nurLokal(mux),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
+}
+
+// nurLokal weist jeden fremden Host-Header ab: Per DNS-Rebinding läse sonst eine fremde Webseite
+// im Browser des Kassenrechners den Anmelde-Code.
+func nurLokal(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Frame-Options", "DENY")
+		host := r.Host
+		if h, _, err := net.SplitHostPort(host); err == nil {
+			host = h
+		}
+		if host != "localhost" && host != "127.0.0.1" {
+			http.Error(w, "Diese Seite gibt es nur am Kassenrechner unter http://localhost:8484", http.StatusForbidden)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func (s *statusServer) adressen(ctx context.Context) adressen {
@@ -114,6 +138,11 @@ type pageData struct {
 	Refresh     bool
 	LEStaging   bool
 	RebindGuide string
+
+	CodeInKonsole bool   // Container: Der Code steht in der Startkonsole
+	AnmeldeCode   string // leer ⇒ kein Code
+	EinrichtenURL string
+	CodeGesperrt  bool
 }
 
 func (s *statusServer) pageData(a adressen, view statusView) pageData {
@@ -134,28 +163,46 @@ func (s *statusServer) pageData(a adressen, view statusView) pageData {
 	if green {
 		d.QR = qrDataURI(a.greenURL)
 	}
+	if s.cfg.anmeldeCode == nil {
+		d.CodeInKonsole = true
+		return d
+	}
+	d.AnmeldeCode, d.CodeGesperrt = s.cfg.anmeldeCode()
+	if d.AnmeldeCode != "" {
+		// Ein Neuladen nimmt den Code von der Seite, sobald der Admin sein Passwort gesetzt hat.
+		d.Refresh = true
+		d.EinrichtenURL = einrichtenURL(view.primaryURL, d.AnmeldeCode)
+	}
 	return d
+}
+
+// einrichtenURL trägt den Code im Fragment: Der Browser sendet es nicht, also steht es in keinem Log.
+func einrichtenURL(adresse, code string) string {
+	if adresse == "" {
+		adresse = localURL
+	}
+	return adresse + "/set-password#benutzer=admin&code=" + url.QueryEscape(code)
 }
 
 func noticeText(n notice) (headline, body string) {
 	switch n {
 	case noticeGreen:
 		return "Vertrauenswürdige Adresse aktiv ✓",
-			"Öffne die Adresse mit dem Smartphone oder scanne den QR-Code — grünes Schloss, keine Warnung."
+			"Öffnet die Adresse mit dem Smartphone oder scannt den QR-Code — grünes Schloss, keine Warnung."
 	case noticeIssuing:
 		return "Vertrauenswürdiges Zertifikat wird ausgestellt …",
-			"Das dauert wenige Sekunden bis Minuten und braucht Internet. Bis dahin die Fallback-Adresse nutzen und die einmalige Zertifikatswarnung im Browser bestätigen. Diese Seite aktualisiert sich automatisch."
+			"Das dauert wenige Sekunden bis Minuten und braucht Internet. Nutzt bis dahin die Fallback-Adresse und bestätigt die einmalige Zertifikatswarnung im Browser. Diese Seite aktualisiert sich automatisch."
 	case noticeRenewing:
 		return "Zertifikat wird erneuert …",
-			"Das Zertifikat ist abgelaufen (normal nach einer längeren Pause) und wird im Hintergrund erneuert. Solange die Fallback-Adresse nutzen. Diese Seite aktualisiert sich automatisch."
+			"Das Zertifikat ist abgelaufen (normal nach einer längeren Pause) und wird im Hintergrund erneuert. Nutzt solange die Fallback-Adresse. Diese Seite aktualisiert sich automatisch."
 	case noticeRebind:
 		return "DNS-Rebind-Schutz erkannt",
-			"Der Router beantwortet den Namen nicht mit der lokalen IP, deshalb ist die vertrauenswürdige Adresse im WLAN nicht erreichbar. Trage " + lanZone + " als Ausnahme im Rebind-Schutz des Routers ein oder nutze die Fallback-Adresse:"
+			"Der Router beantwortet den Namen nicht mit der lokalen IP, deshalb ist die vertrauenswürdige Adresse im WLAN nicht erreichbar. Tragt " + lanZone + " als Ausnahme im Rebind-Schutz des Routers ein oder nutzt die Fallback-Adresse:"
 	case noticeNoGreen:
 		fallthrough
 	default:
 		return "Vertrauenswürdige Adresse noch nicht verfügbar",
-			"Die einmalige Registrierung oder die LAN-IP fehlt; beide ermittelt jotti nur beim Start. Mit Internet und im Vereins-WLAN jotti neu starten; bis dahin die Fallback-Adresse nutzen."
+			"Die einmalige Registrierung oder die LAN-IP fehlt; beide ermittelt jotti nur beim Start. Verbindet den Kassenrechner mit Internet und Vereins-WLAN, dann jotti neu starten. Nutzt bis dahin die Fallback-Adresse."
 	}
 }
 
@@ -177,31 +224,65 @@ const statusHTML = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 {{if .Refresh}}<meta http-equiv="refresh" content="5">{{end}}
-<title>jotti — lokaler Status</title>
+<title>jotti — Status</title>
 <style>
-  :root { color-scheme: light dark; }
-  body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 2rem 1rem;
-         line-height: 1.5; background: #f5f5f5; color: #1a1a1a; }
+  /* Farben und Wortmarke wie frontend/src/index.css */
+  :root {
+    color-scheme: light dark;
+    --background: oklch(0.988 0.003 106.5); --card: oklch(1 0 0); --foreground: oklch(0.153 0.006 107.1);
+    --muted: oklch(0.53 0.031 107.3); --border: oklch(0.93 0.007 106.5);
+    --primary: oklch(0.508 0.118 165.612); --primary-foreground: oklch(0.979 0.021 166.113);
+    --spectral: linear-gradient(100deg, #d24a2a, #c8781e, #4f9636, #1f9b8a, #2f6fc4);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: oklch(0.153 0.006 107.1); --card: oklch(0.228 0.013 107.4); --foreground: oklch(0.988 0.003 106.5);
+      --muted: oklch(0.737 0.021 106.9); --border: oklch(1 0 0 / 10%);
+      --primary: oklch(0.696 0.17 162.48); --primary-foreground: oklch(0.262 0.051 172.552);
+      --spectral: linear-gradient(100deg, #e2603f, #c8781e, #5fb045, #28b8a3, #4b86dd);
+    }
+  }
+  body { font-family: 'Inter Variable', Inter, system-ui, -apple-system, sans-serif; margin: 0; padding: 2rem 1rem;
+         line-height: 1.5; background: var(--background); color: var(--foreground); }
   main { max-width: 40rem; margin: 0 auto; }
-  .card { background: #fff; border-radius: 12px; padding: 1.5rem; margin-bottom: 1.25rem;
-          box-shadow: 0 1px 3px rgba(0,0,0,.1); }
-  h1 { font-size: 1.4rem; margin: 0 0 1rem; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: .7rem; padding: 1.5rem;
+          margin-bottom: 1.25rem; }
+  .wortmarke { font-family: 'Space Grotesk Variable', 'Space Grotesk', 'Inter Variable', system-ui, sans-serif;
+               font-size: 2.25rem; font-weight: 700; line-height: 1.2; margin: 0 0 1rem; width: fit-content;
+               background: var(--spectral); background-clip: text; -webkit-background-clip: text; color: transparent; }
   .headline { font-size: 1.15rem; font-weight: 600; margin: 0 0 .5rem; }
-  .green .headline { color: #137333; }
+  .green .headline { color: var(--primary); }
   .addr { display: block; font-size: 1.1rem; font-weight: 600; word-break: break-all; margin: .5rem 0; }
+  .code { font-size: 2rem; font-weight: 700; letter-spacing: .15em; font-variant-numeric: tabular-nums; margin: .5rem 0 1rem; }
+  .button { display: inline-block; padding: .75rem 1.25rem; border-radius: .45rem; font-weight: 600; text-decoration: none;
+            background: var(--primary); color: var(--primary-foreground); }
   .qr { text-align: center; margin: 1rem 0; }
   .qr img { width: 240px; height: 240px; image-rendering: pixelated; background: #fff;
             padding: 8px; border-radius: 8px; }
-  .label { text-transform: uppercase; letter-spacing: .04em; font-size: .72rem; color: #5f6368;
-           margin-bottom: .25rem; }
-  .muted { color: #5f6368; font-size: .9rem; }
-  a { color: #1a73e8; }
-  .staging { background: #fff4e5; border: 1px solid #f0c36d; }
+  .label { text-transform: uppercase; letter-spacing: .04em; font-size: .72rem; color: var(--muted);
+           margin: 0 0 .25rem; }
+  .muted { color: var(--muted); font-size: .9rem; }
+  a { color: var(--primary); }
 </style>
 </head>
 <body>
 <main>
-  <h1>jotti — lokaler Status</h1>
+  <h1 class="wortmarke">jotti</h1>
+
+  {{if .AnmeldeCode}}
+  <section class="card">
+    <p class="headline">jotti einrichten</p>
+    <p>Legt das Passwort für den Benutzer <strong>admin</strong> fest. Dieser Anmelde-Code gilt einmal:</p>
+    <p class="code">{{.AnmeldeCode}}</p>
+    <a class="button" href="{{.EinrichtenURL}}" target="_blank" rel="noopener noreferrer">jotti einrichten</a>
+  </section>
+  {{else if .CodeGesperrt}}
+  <section class="card">
+    <p class="headline">Neuer Anmelde-Code nötig</p>
+    <p>Der Benutzer <strong>admin</strong> hat noch kein Passwort, und hier liegt kein gültiger Anmelde-Code vor.
+       Startet jotti.exe am Kassenrechner und wählt im Menü <strong>2</strong>: Das zeigt einen neuen Code.</p>
+  </section>
+  {{end}}
 
   <section class="card{{if .GreenActive}} green{{end}}">
     <p class="headline">{{.Headline}}</p>
@@ -212,8 +293,10 @@ const statusHTML = `<!doctype html>
       <p class="muted">Mit der Smartphone-Kamera scannen</p>
     </div>
     {{end}}
+    {{if .PrimaryURL}}
     <p class="label">Diese Adresse öffnen</p>
     <a class="addr" href="{{.PrimaryURL}}">{{.PrimaryURL}}</a>
+    {{end}}
   </section>
 
   {{if and .GreenURL .FallbackURL}}
@@ -233,15 +316,17 @@ const statusHTML = `<!doctype html>
        auf das Kassengerät).</p>
   </section>
 
+  {{if .CodeInKonsole}}
   <section class="card">
     <p class="label">Ersteinrichtung</p>
-    <p class="muted">Falls Sie jotti gerade zum ersten Mal einrichten: Der Anmelde-Code steht
-       in der Startkonsole. Konsole schon geschlossen? jotti neu starten, dann wird ein neuer
-       Code angezeigt.</p>
+    <p class="muted">Falls ihr jotti gerade zum ersten Mal einrichtet: Der Anmelde-Code steht
+       in der Startkonsole. Konsole schon geschlossen? Startet jotti neu, dann zeigt sie einen
+       neuen Code.</p>
   </section>
+  {{end}}
 
   {{if .LEStaging}}
-  <section class="card staging">
+  <section class="card">
     <p class="muted"><strong>Testmodus:</strong> Zertifikate stammen aus der
        Let's-Encrypt-Staging-CA und sind im Browser nicht vertrauenswürdig — die Anzeige bleibt
        deshalb beim Fallback.</p>
