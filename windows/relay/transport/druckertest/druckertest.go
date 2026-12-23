@@ -25,11 +25,18 @@ type Verhalten struct {
 	PapierFastLeer bool
 	PapierLeer     bool
 	Stumm          bool // prints, but answers no status query
+	StummNachDaten bool // answers no status query once print data has arrived
+	AutoStatus     bool // sends an Automatic Status Back (GS a) on every new connection
 	LehntAb        bool // refuses the connection
 
 	HaengtNach   int           // stops reading after this many bytes of the Bon until the next Setze
+	HaengtAbBon  int           // first Bon HaengtNach applies to, counted from 0
 	BrichtAbNach int           // resets the connection after this many bytes of the Bon
 	Pause        time.Duration // before every read of up to 1000 bytes
+}
+
+func (v Verhalten) schweigt(datenDa bool) bool {
+	return v.Stumm || v.StummNachDaten && datenDa
 }
 
 // Drucker listens on 127.0.0.1.
@@ -126,6 +133,9 @@ func (d *Drucker) lausche() {
 // bediene answers DLE EOT n as soon as it arrives, as a printer does, and collects the rest as print data.
 func (d *Drucker) bediene(conn *net.TCPConn, v Verhalten, geaendert <-chan struct{}) {
 	_ = conn.SetReadBuffer(empfangspuffer)
+	if v.AutoStatus {
+		_, _ = conn.Write([]byte{0x10, 0, 0, 0})
+	}
 	bon := -1
 	var offen []byte
 	puffer := make([]byte, 1000)
@@ -140,12 +150,12 @@ func (d *Drucker) bediene(conn *net.TCPConn, v Verhalten, geaendert <-chan struc
 			bon, laenge = d.sammle(bon, daten)
 		}
 		for _, abfrage := range abfragen {
-			if !v.Stumm {
+			if !v.schweigt(bon >= 0) {
 				_, _ = conn.Write([]byte{Status(abfrage, v)})
 			}
 		}
 		switch {
-		case v.HaengtNach > 0 && laenge >= v.HaengtNach:
+		case v.HaengtNach > 0 && laenge >= v.HaengtNach && bon >= v.HaengtAbBon:
 			select {
 			case <-geaendert:
 				v.HaengtNach = 0

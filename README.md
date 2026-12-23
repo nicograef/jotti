@@ -44,9 +44,9 @@ Optionale Umgebungsvariablen:
 - `RELAY_POLL_SECONDS` — Abfrageintervall, Standard `2`.
 - `RELAY_TLS_SKIP_VERIFY=1` — Zertifikatsprüfung überspringen. Ohne `RELAY_BACKEND_URL` nutzt das Relay `https://localhost/api` und überspringt die Zertifikatsprüfung automatisch (lokales, selbstsigniertes Setup); bei gültigem Zertifikat **nicht** setzen.
 
-Bei nicht erreichbarem Drucker:
+Bei nicht erreichbarem oder hängendem Drucker:
 
-- Pro Zyklus genau ein kurzer Zustellversuch (TCP-Timeout 2 s); den Fehlversuch meldet das Relay ans Backend.
+- Pro Zyklus genau ein Zustellversuch: 2 s für die Verbindung, bis zu 10 s für die Bestätigung des Bons. Den Fehlversuch meldet das Relay ans Backend.
 - Wartezeiten und Fehlversuchs-Grenze setzt das Backend ([Handbuch §4.5](docs/handbuch.md#45-bondruck-arbeitsbon-und-kassenbeleg-k-12)).
 - Fehlgeschlagene Aufträge stehen im Admin unter »Bondrucker«, dort erneut einreihbar oder verwerfbar.
 

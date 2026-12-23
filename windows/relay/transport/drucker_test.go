@@ -1,6 +1,7 @@
 package transport
 
 import (
+	"cmp"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -55,27 +56,23 @@ func (k *kasse) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+type flottenfall struct {
+	name         string
+	verhalten    druckertest.Verhalten
+	verstummt    bool
+	groesse      int      // bytes per Bon, 0 for more than the kernel buffers hold
+	wantGedruckt []int    // first report
+	wantFehler   string   // first report, always for the first Bon not printed
+	wantStueck   string   // start of the cut-off Bon on the paper
+	wantPapier   []string // starts of the whole Bons, nil for each exactly once
+}
+
 // Two Bons go to a printer with one fault. After the first report the printer works again, and the
 // relay runs until both Bons are reported as printed: by then each has been printed whole exactly once.
 func TestDruckerflotte(t *testing.T) {
-	altRead, altBestaetigung := readTimeout, bestaetigungsTimeout
-	readTimeout, bestaetigungsTimeout = 500*time.Millisecond, 3*time.Second
-	t.Cleanup(func() { readTimeout, bestaetigungsTimeout = altRead, altBestaetigung })
-
-	// More than the kernel buffers hold, so a printer that stops reading holds up the relay.
-	bon1 := strings.Repeat("Bon 1 ", 10000) + druckertest.Schnitt
-	bon2 := strings.Repeat("Bon 2 ", 10000) + druckertest.Schnitt
 	beide := []int{1, 2}
 	keine := []int{}
-
-	tests := []struct {
-		name         string
-		verhalten    druckertest.Verhalten
-		verstummt    bool
-		wantGedruckt []int  // first report
-		wantFehler   string // first report, always for the first Bon not printed
-		wantAnfang   string // cut-off Bon the paper shows before the repair
-	}{
+	spieleFlotte(t, []flottenfall{
 		{name: "bereit", wantGedruckt: beide},
 		{name: "Papier fast leer", verhalten: druckertest.Verhalten{PapierFastLeer: true}, wantGedruckt: beide},
 		{name: "Papier leer", verhalten: druckertest.Verhalten{PapierLeer: true}, wantGedruckt: keine, wantFehler: "drucker 127.0.0.1: papier leer (status=0x7E)"},
@@ -83,60 +80,97 @@ func TestDruckerflotte(t *testing.T) {
 		{name: "offline", verhalten: druckertest.Verhalten{Offline: true, PapierFastLeer: true}, wantGedruckt: keine, wantFehler: "drucker 127.0.0.1: offline (status=0x1A)"},
 		{name: "antwortet nie", verhalten: druckertest.Verhalten{Stumm: true}, wantGedruckt: beide},
 		{name: "verstummt", verstummt: true, wantGedruckt: []int{1}, wantFehler: "drucker 127.0.0.1: antwortet nicht mehr"},
-		{name: "haengt mitten im Bon", verhalten: druckertest.Verhalten{HaengtNach: 1000}, wantGedruckt: keine, wantFehler: "drucker 127.0.0.1: senden fehlgeschlagen: nicht bestaetigt", wantAnfang: "Bon 1 "},
+		{name: "haengt mitten im Bon", verhalten: druckertest.Verhalten{HaengtNach: 1000, HaengtAbBon: 1}, wantGedruckt: []int{1}, wantFehler: "drucker 127.0.0.1: senden fehlgeschlagen: nicht bestaetigt", wantStueck: "Bon 2 "},
 		{name: "langsam", verhalten: druckertest.Verhalten{Pause: 5 * time.Millisecond}, wantGedruckt: beide},
 		{name: "lehnt die Verbindung ab", verhalten: druckertest.Verhalten{LehntAb: true}, wantGedruckt: keine, wantFehler: "drucker 127.0.0.1: nicht erreichbar"},
-		{name: "bricht die Verbindung ab", verhalten: druckertest.Verhalten{BrichtAbNach: 1000}, wantGedruckt: keine, wantFehler: "drucker 127.0.0.1: senden fehlgeschlagen", wantAnfang: "Bon 1 "},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
+		{name: "bricht die Verbindung ab", verhalten: druckertest.Verhalten{BrichtAbNach: 1000}, wantGedruckt: keine, wantFehler: "drucker 127.0.0.1: senden fehlgeschlagen", wantStueck: "Bon 1 "},
+	})
+}
+
+// The answer behind a Bon: what it proves, and where the relay cannot know.
+func TestDruckerflotte_Bestaetigung(t *testing.T) {
+	const unbestaetigt = "drucker 127.0.0.1: senden fehlgeschlagen: nicht bestaetigt"
+	beide := []int{1, 2}
+	// The network stack of the printer already holds a Bon of this size, so no reset can recall it.
+	doppelt := []string{"Bon 1 ", "Bon 2 ", "Bon 2 "}
+	spieleFlotte(t, []flottenfall{
+		{name: "antwortet nur vor dem Bon", verhalten: druckertest.Verhalten{StummNachDaten: true}, groesse: 1500, wantGedruckt: beide},
+		{name: "haengt vor der ersten Bestaetigung", verhalten: druckertest.Verhalten{HaengtNach: 1000}, groesse: 1500, wantGedruckt: beide},
+		{name: "haengt, 1500 Bytes", verhalten: druckertest.Verhalten{HaengtNach: 1000, HaengtAbBon: 1}, groesse: 1500, wantGedruckt: []int{1}, wantFehler: unbestaetigt, wantPapier: doppelt},
+		{name: "haengt, 4000 Bytes", verhalten: druckertest.Verhalten{HaengtNach: 1000, HaengtAbBon: 1}, groesse: 4000, wantGedruckt: []int{1}, wantFehler: unbestaetigt, wantPapier: doppelt},
+		{name: "automatischer Status, bereit", verhalten: druckertest.Verhalten{AutoStatus: true}, wantGedruckt: beide},
+		{name: "automatischer Status, Papier leer", verhalten: druckertest.Verhalten{AutoStatus: true, PapierLeer: true}, wantGedruckt: []int{}, wantFehler: "drucker 127.0.0.1: papier leer (status=0x7E)"},
+		{name: "automatischer Status, haengt", verhalten: druckertest.Verhalten{AutoStatus: true, HaengtNach: 1000, HaengtAbBon: 1}, wantGedruckt: []int{1}, wantFehler: unbestaetigt, wantStueck: "Bon 2 "},
+	})
+}
+
+func spieleFlotte(t *testing.T, faelle []flottenfall) {
+	t.Helper()
+	altRead, altBestaetigung := readTimeout, bestaetigungsTimeout
+	readTimeout, bestaetigungsTimeout = 500*time.Millisecond, 3*time.Second
+	t.Cleanup(func() { readTimeout, bestaetigungsTimeout = altRead, altBestaetigung })
+	for _, fall := range faelle {
+		t.Run(fall.name, func(t *testing.T) {
 			t.Parallel()
-			ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
-			defer cancel()
-			drucker := druckertest.Neu(t, tt.verhalten)
-			if tt.verstummt {
-				drucker.VerstummeNachBon()
-			}
-			k := &kasse{
-				offen: []DruckAuftrag{
-					{ID: 1, ZielIP: "127.0.0.1", Payload: base64.StdEncoding.EncodeToString([]byte(bon1))},
-					{ID: 2, ZielIP: "127.0.0.1", Payload: base64.StdEncoding.EncodeToString([]byte(bon2))},
-				},
-				beiErst: func() { drucker.Setze(druckertest.Verhalten{}) },
-				fertig:  cancel,
-			}
-			srv := httptest.NewServer(k)
-			defer srv.Close()
-
-			if err := Run(ctx, Config{BackendURL: srv.URL, Token: "relay-secret", PollSeconds: 1, druckerPort: drucker.Port()}); err != nil {
-				t.Fatalf("Run: %v", err)
-			}
-
-			k.mu.Lock()
-			defer k.mu.Unlock()
-			if len(k.meldungen) == 0 {
-				t.Fatal("keine Meldung an die Kasse")
-			}
-			pruefeMeldung(t, k.meldungen[0], tt.wantGedruckt, tt.wantFehler)
-			if !slices.Equal(k.gedruckt, beide) {
-				t.Errorf("am Ende als gedruckt gemeldet: %v, want %v", k.gedruckt, beide)
-			}
-
-			pruefePapier(t, drucker.Bons(), tt.wantAnfang, bon1, bon2)
+			spieleFall(t, fall)
 		})
 	}
 }
 
-func pruefePapier(t *testing.T, papier []string, wantAnfang, bon1, bon2 string) {
+func spieleFall(t *testing.T, fall flottenfall) {
 	t.Helper()
-	if wantAnfang != "" && len(papier) > 0 {
-		if papier[0] == bon1 || !strings.HasPrefix(papier[0], wantAnfang) {
-			t.Errorf("abgebrochener Bon: %d von %d Bytes", len(papier[0]), len(bon1))
-		}
-		papier = papier[1:]
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	defer cancel()
+	drucker := druckertest.Neu(t, fall.verhalten)
+	if fall.verstummt {
+		drucker.VerstummeNachBon()
 	}
-	if !slices.Equal(papier, []string{bon1, bon2}) {
-		t.Errorf("%d Bons auf dem Papier, want beide ganz und je einmal", len(papier))
+	groesse := cmp.Or(fall.groesse, 60000)
+	bon1 := strings.Repeat("Bon 1 ", groesse/6) + druckertest.Schnitt
+	bon2 := strings.Repeat("Bon 2 ", groesse/6) + druckertest.Schnitt
+	k := &kasse{
+		offen: []DruckAuftrag{
+			{ID: 1, ZielIP: "127.0.0.1", Payload: base64.StdEncoding.EncodeToString([]byte(bon1))},
+			{ID: 2, ZielIP: "127.0.0.1", Payload: base64.StdEncoding.EncodeToString([]byte(bon2))},
+		},
+		beiErst: func() { drucker.Setze(druckertest.Verhalten{}) },
+		fertig:  cancel,
+	}
+	srv := httptest.NewServer(k)
+	defer srv.Close()
+
+	if err := Run(ctx, Config{BackendURL: srv.URL, Token: "relay-secret", PollSeconds: 1, druckerPort: drucker.Port()}); err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if len(k.meldungen) == 0 {
+		t.Fatal("keine Meldung an die Kasse")
+	}
+	pruefeMeldung(t, k.meldungen[0], fall.wantGedruckt, fall.wantFehler)
+	if !slices.Equal(k.gedruckt, []int{1, 2}) {
+		t.Errorf("am Ende als gedruckt gemeldet: %v, want [1 2]", k.gedruckt)
+	}
+
+	var ganz, stuecke []string
+	for _, bon := range drucker.Bons() {
+		anfang := bon[:min(len(bon), len("Bon 1 "))]
+		if bon == bon1 || bon == bon2 {
+			ganz = append(ganz, anfang)
+		} else {
+			stuecke = append(stuecke, anfang)
+		}
+	}
+	wantPapier := fall.wantPapier
+	if wantPapier == nil {
+		wantPapier = []string{"Bon 1 ", "Bon 2 "}
+	}
+	if !slices.Equal(ganz, wantPapier) {
+		t.Errorf("ganze Bons auf dem Papier: %q, want %q", ganz, wantPapier)
+	}
+	if got := strings.Join(stuecke, ","); got != fall.wantStueck {
+		t.Errorf("abgebrochene Bons auf dem Papier: %q, want %q", got, fall.wantStueck)
 	}
 }
 
