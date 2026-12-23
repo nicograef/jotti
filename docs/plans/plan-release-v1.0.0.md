@@ -37,16 +37,14 @@ Kein Mensch prüft vor dem Tag etwas von Hand; das erledigen Workflows, Emulator
 | 6. Release            | Phase 3 dieses Plans                                                                                                                                                                                                                                         | v1.0.0 ist „Latest"                                                                                             |
 
 Etappe 3 beginnt parallel zu Etappe 1, sobald Einzeldatei Phasen 15 und 7 stehen; ihre Phase 17 wartet auf UI und UX Phase 17. Beide laufen mit `/nico:implement-plan <Pläne>` als Programm paralleler Spuren.
-QA Phase 12 läuft, sobald ein Prüfdienst gebucht ist, und hält nichts auf.
+Der [externe Prüfer](plan-externer-pruefer.md) gehört zu keiner Etappe. Er läuft, sobald ein Schlüssel da ist, auch nach v1.0.0.
 Gemeinsame Engstellen sind `.github/workflows/ci.yml`, `Makefile` und `scripts/areas`; sie gehören je Welle einer Spur.
 
 ## Was Nico beisteuert
 
 Der fiskaly-TEST-Schlüssel liegt in der GitHub-Umgebung `fiskaly-test` und lokal in `.env.fiskaly-test`; `make test-tse-live-setup` lief damit grün.
 
-| Was                                                                                                                                                   | Wohin                                                                                                        | Schaltet frei                 | Ohne das                                                           |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------- | ------------------------------------------------------------------ |
-| Schlüssel für AmadeusVerify; die Anfrage bei Gastro-MIS läuft seit 23. Dezember 2026                                                                                              | API-Key in die Umgebung `dsfinvk-pruefer`                                                                    | QA Phase 12                   | eigene Prüfungen, einmal die kostenlose Prüfung von Caseware       |
+Mehr braucht die Roadmap von ihm nicht.
 
 ## Was keine Automatik prüft
 
@@ -126,7 +124,7 @@ Der Durchgang nimmt keine Funktion hinzu. Was ein Verein bemerken würde, wird e
 - Der Probelauf von `release.yml` baut die Datei aus dem Release-Commit. `make windows-vm-test` prüft genau sie: einmal frisch, einmal als Umzug von v0.20.0.
 - Danach `make prod-release VERSION=1.0.0`. Der Release-Text unten steht vor den git-cliff-Notes.
 - Direkt nach dem Tag rollt `git pull --ff-only && make rocks-up` die Website auf dem Server aus. Zwischen Einzeldatei Phase 13 und dem Tag läuft es nicht, weil der Leitfaden dann schon `jotti.exe` beschreibt.
-- Der Rauchtest prüft die Server-Images. Dieser Plan, die erledigten Pläne und das PRD der Einzeldatei entfallen samt Verweisen.
+- Der Rauchtest prüft die Server-Images. Dieser Plan, die erledigten Pläne und das PRD der Einzeldatei entfallen samt Verweisen. `plan-externer-pruefer.md` bleibt, solange er offen ist.
 
 ### Acceptance criteria
 

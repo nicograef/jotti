@@ -47,6 +47,8 @@ Offene Produktentscheidungen und Folgekandidaten. Die Reihenfolge bis v1.0.0 ste
 - [ ] IPv6 im Public-Stack: `app-network` hat kein IPv6. Alle Handys mit IPv6 erscheinen deshalb unter einer
       Adresse und teilen sich das Limit von 30 Anfragen pro Sekunde. Kein Verein hat das gemeldet.
       `enable_ipv6` braucht Docker 27 auf den Servern. Angehen, sobald ein Verein Fehler 429 meldet.
+- [ ] Externer Prüfer für den DSFinV-K-Export: freiwillig, wartet auf den Schlüssel von AmadeusVerify.
+      Kein Release hängt daran. [Plan](plans/plan-externer-pruefer.md).
 - [ ] Lasttest nach v1.0.0: Die FAQ legt jotti auf Teams bis 30 Helfer aus, der Self-Hosting-Leitfaden
       nennt einen kleinen VPS. Keine Messung stützt beides, das Repo hat keinen Lasttest. Ein Verein
       fragt nach der Grenze unter hoher Last. Einmal messen: 30 Servicekräfte buchen und kassieren

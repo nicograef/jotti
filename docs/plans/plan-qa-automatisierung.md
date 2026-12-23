@@ -8,11 +8,12 @@ Vor einem Release prüft kein Mensch mehr DSFinV-K-Export, fiskaly-Anbindung ode
 Jeder Push prüft Format, Inhalt und Signaturverfahren ohne Konto.
 Ein eigener Workflow signiert wöchentlich und vor jedem Release gegen fiskaly TEST, exportiert und vergleicht mit dem TAR-Export der TSE.
 
-Phasen 1 bis 3, 8 bis 10, 13 und 14 brauchen kein Konto. Phasen 4 bis 7 und 15 brauchen den TEST-Schlüssel, Phase 12 einen Prüfdienst. Phase 11 läuft in einer VM auf dem Entwicklungsrechner.
+Phasen 1 bis 3, 8 bis 10, 13 und 14 brauchen kein Konto. Phasen 4 bis 7 und 15 brauchen den TEST-Schlüssel. Phase 11 läuft in einer VM auf dem Entwicklungsrechner.
 
 ## Architectural decisions
 
-- **Fünf Schichten.** Eigener Prüfer, kryptografische Signaturprüfung, Vergleich mit dem TAR-Export, Gegenprobe mit dem Export von fiskaly, externer Prüfer. Jede findet Fehler, die die vorige nicht sehen kann.
+- **Vier Schichten.** Eigener Prüfer, kryptografische Signaturprüfung, Vergleich mit dem TAR-Export, Gegenprobe mit dem Export von fiskaly. Jede findet Fehler, die die vorige nicht sehen kann.
+  Ein fremder Prüfdienst ist freiwillig und steht in [plan-externer-pruefer.md](plan-externer-pruefer.md); Phase 12 gibt es hier nicht.
 - **Prüfer als Unterbefehl.** `jotti dsfinvk-pruefen` steckt im Backend-Binary wie `jotti seed`. So läuft er auf jedem Server und im E2E-Stack, ohne Go.
 - **Signaturprüfung getrennt.** `backend/seed/faketse.go` erfindet Signaturen und Schlüssel. Die Prüfung ist deshalb eine eigene Funktion mit eigenem Schalter und nie Teil von `PruefenBytes()`.
 - **Kurven.** Die Go-Standardbibliothek kennt keine Brainpool-Kurven. Eine Verifikation mit `math/big` ersetzt eine Abhängigkeit; sie verarbeitet nur öffentliche Werte.
@@ -42,15 +43,13 @@ fiskaly, für Phasen 4 bis 7 und 15, ist eingerichtet:
 - Die Umgebung `fiskaly-test` hält beide Secrets, ohne Branch-Regel, damit auch der Probelauf eines Branches prüft.
 - Lokal liegen dieselben Werte in `.env.fiskaly-test`. Die Datei ist gitignored; ein Agent liest sie nie, nur das Skript.
 
-Prüfdienst, für Phase 12: `gh api -X PUT repos/nicograef/jotti/environments/dsfinvk-pruefer`, dann `gh secret set AMADEUSVERIFY_API_KEY --env dsfinvk-pruefer`.
-
 ### Was ohne Automatik bleibt
 
 Kein Rest hält v1.0.0 auf. Meldet ein Verein einen Fehler, behebt ihn die nächste Version.
 
 | Rest                                                      | Umgang                                                                                                    |
 | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Amtliches Urteil „konform"                                | gibt es vorab nicht; Caseware nennt kostenlos die Zahl kritischer Fehler, der IDEA-Import kostet          |
+| Amtliches Urteil „konform"                                | gibt es vorab nicht; eine zweite Meinung holt der [externe Prüfer](plan-externer-pruefer.md)                                   |
 | Steuerliche Richtigkeit: Steuersatz und Geschäftsvorfall  | Referenztests nach den amtlichen Beispielen; im Zweifel ein Steuerberater                                 |
 | LIVE-TSS und ihre Zertifikatskette                        | API und URL sind dieselben wie in TEST                                                                    |
 | Echtes Papier: Schnitt, Vorschub, Druckbild               | Emulatoren mit mehreren Geräteprofilen (Phase 13) und Abgleich mit der Herstellerdoku                     |
@@ -93,13 +92,7 @@ Offen, die Empfehlung gilt bis zu Nicos Einspruch:
 
 1. **Server-Test (Phase 11).** Entschieden: Er läuft lokal in einer Ubuntu-VM, von Hand vor jedem Release. Ein eigener Testserver bei netcup steht im Backlog.
    Die VM prüft weder öffentliches DNS noch das echte Let's Encrypt.
-2. **Externer Prüfer (Phase 12).** Die Anfrage bei LINA / Gastro-MIS läuft seit 23. Dezember 2026: Preis, Testschlüssel, aktuelle API, DSFinV-K-Version.
-   AmadeusVerify ist der einzige gefundene Dienst, der einen fremden Export per API mit Schlüssel prüft.
-   fiskaly bietet das nicht: Seine DSFinV-K-API nimmt keinen fertigen Export an und prüft laut Leistungsbeschreibung keine steuerliche Richtigkeit.
-   Sie erzeugt aber aus denselben Daten einen eigenen Export; den nutzt Phase 15.
-   Passt der Preis nicht, bleiben einmalige Prüfungen im Browser: Caseware nennt kostenlos die Zahl kritischer Fehler, Fiskal-Check (Kassensysteme Nord-Ost) zusätzlich Details für 50 € netto.
-   Ohne Schlüssel entfällt Phase 12, und kein Release wartet darauf.
-3. **Release hängt an fremden Diensten.** Empfehlung: Fällt fiskaly TEST aus, wartet der Release. Steht Phase 12, gilt dasselbe für den Prüfdienst.
+2. **Release hängt an fiskaly.** Empfehlung: Fällt fiskaly TEST aus, wartet der Release.
    Ein Schalter zum Überspringen ist nicht geplant.
 
 Risiken:
@@ -460,32 +453,6 @@ Zwei Browser-Kontexte im Viewport des Projekts, einer als `service`, einer als `
 - [x] Der Proxy nutzt die eigene CA nur, wenn sie gesetzt ist: `cd reverse-proxy && go test -count=1 -run '^TestPublicMode_EigeneCA$' -v ./caddyconf/ | grep -- '--- PASS: TestPublicMode_EigeneCA '`
 - [x] Der Arbeitsstand besteht auf einem frischen Server: `make server-vm-test VERSION=lokal`
 - [x] Skripte, Proxy und Compose-Dateien bestehen ihre Prüfungen: `make check-scripts check-ci check-repo`
-
-## Phase 12: Externer Prüfer
-
-**Depends on**: 6, 7, Umgebung `dsfinvk-pruefer` mit `AMADEUSVERIFY_API_KEY`
-
-**Files**: `scripts/dsfinvk-extern-pruefen.sh` (neu), `.github/workflows/tse-live.yml`, `docs/compliance.md`
-
-### Context
-
-- `POST https://amadeusverify.de/verify/api/dsfinvk` und `/tar` nehmen die Datei im Feld `archive`, `/qrcode` nimmt den QR-Text. Kopfzeile `authorization: bearer <Key>`; ein TAR darf 5 MB groß sein.
-- `/addtse` meldet eine neue TSS an, und jeder Lauf hat eine neue. Die Dokumentation stammt von 2022; Felder und Antworten vor dem Bau gegen einen echten Aufruf prüfen.
-- Für eine TEST-TSS sind zwei Meldungen normal: 203 (keine PKI kennt die Seriennummer) und 204 (falsches Root-Zertifikat).
-
-### What to build
-
-- `scripts/dsfinvk-extern-pruefen.sh <Ordner>` (neu) schickt `export.zip`, `export.tar` und die Zeilen aus `qr.txt` an den Dienst.
-  - Bestanden ist nur „Signatur gültig" ohne andere Meldung als 203 und 204. Jede unbekannte Antwort ist ein Fehler.
-  - Ende mit 0 bei bestanden, 1 bei abgelehnt, 2 bei fehlender Datei, fehlendem oder falschem Schlüssel und unerreichbarem Dienst.
-  - Der Schlüssel geht über eine Datei an curl, nie über die Befehlszeile. Es gehen nur Testdaten hinaus.
-- Job `extern` in `tse-live.yml` läuft nach `suite`, lädt das Artefakt `tse-live-export` und nutzt nur die Umgebung `dsfinvk-pruefer`. So sieht er die fiskaly-Secrets nicht.
-- `docs/compliance.md` §6.1 nennt den Dienst.
-
-### Acceptance criteria
-
-- [ ] Der Dienst bestätigt Export, TAR und QR-Texte: `lauf_gruen release.yml 'tse-live / extern'`
-- [ ] Der Dienst lehnt verfälschte Dateien ab, mit dem Schlüssel in der Umgebung: `d="$(mktemp -d)" && for f in export.zip export.tar qr.txt; do printf 'kein Export' >"$d/$f"; done && { ./scripts/dsfinvk-extern-pruefen.sh "$d"; test $? -eq 1; }`
 
 ## Phase 13: Druckerflotte im Emulator
 
