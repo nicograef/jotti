@@ -562,8 +562,8 @@ Abgleich mit den Vorgaben:
 
 ### Acceptance criteria
 
-- [ ] Löschen und Leeren scheitern auf beiden Tabellen: `TEST_PG_CONTAINER=jotti-pg-qa TEST_PG_PORT=5461 TEST_RUN='^TestTSETabellen_KeinLoeschen$' make check-integration | grep -- '--- PASS: TestTSETabellen_KeinLoeschen '`
-- [ ] Alle Integrationstests bleiben grün: `TEST_PG_CONTAINER=jotti-pg-qa TEST_PG_PORT=5461 make check-integration`
+- [x] Löschen und Leeren scheitern auf beiden Tabellen: `TEST_PG_CONTAINER=jotti-pg-qa TEST_PG_PORT=5461 TEST_RUN='^TestTSETabellen_KeinLoeschen$' make check-integration | grep -- '--- PASS: TestTSETabellen_KeinLoeschen '`
+- [x] Alle Integrationstests bleiben grün: `TEST_PG_CONTAINER=jotti-pg-qa TEST_PG_PORT=5461 make check-integration`
 
 ## Phase 15: Gegenprobe mit dem Export von fiskaly
 
