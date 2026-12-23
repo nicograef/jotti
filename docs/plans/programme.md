@@ -11,7 +11,7 @@ QA steht für `plan-qa-automatisierung`, UI für `plan-ui-ux`, WEB für `plan-we
 | kasse       | UI 1, 2                  | keine                                            | 5462, 8091              | läuft  |
 | fiskal      | QA 1, 2, 3, 4, 5         | keine                                            | 5461, 8094              | läuft  |
 | windows     | EZ 15, 7; QA 10          | keine                                            | 5464, 8095              | läuft  |
-| website     | WEB 1, 2; UI 15          | keine                                            | 5467, 8093              | läuft  |
+| website     | WEB 1, 2; UI 15          | keine                                            | 5467, 8093              | fertig |
 | druck       | QA 8; EZ 9; QA 13        | QA 13 nach windows                               | 5465, 8096              | läuft  |
 | service     | UI 4, 5, 6, 7, 8         | kasse; 8 nach UI 3                               | 5462, 8091              | offen  |
 | verwaltung  | UI 3, 14, 13             | kasse; 13 nach UI 4                              | 5463, 8092              | offen  |
