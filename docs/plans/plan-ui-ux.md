@@ -464,9 +464,9 @@ Das Blatt zeigt von oben nach unten:
 
 ### Acceptance criteria
 
-- [ ] Kein Bedienelement im Service liegt unter 44 px: `grep -q 'erwarteTouchGroessen' e2e/tests/tischservice-viewport-ueberlauf.mobile.spec.ts && E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test tischservice-viewport-ueberlauf`
-- [ ] Ein Tipp auf den Variantennamen legt ein Stück in den Korb, Minus nimmt eines heraus: `E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test variantenname-umbruch -g 'Tipp auf den Namen'`
-- [ ] Zeilen springen nicht, die Kategorieleiste klebt weiter: `grep -q 'touch:' frontend/src/components/ui/button.tsx && E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test variantenname-umbruch produktliste-sticky-split drawer-tableiste-inert`
+- [x] Kein Bedienelement im Service liegt unter 44 px: `grep -q 'erwarteTouchGroessen' e2e/tests/tischservice-viewport-ueberlauf.mobile.spec.ts && E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test tischservice-viewport-ueberlauf`
+- [x] Ein Tipp auf den Variantennamen legt ein Stück in den Korb, Minus nimmt eines heraus: `E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test variantenname-umbruch -g 'Tipp auf den Namen'`
+- [x] Zeilen springen nicht, die Kategorieleiste klebt weiter: `grep -q 'touch:' frontend/src/components/ui/button.tsx && E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test variantenname-umbruch produktliste-sticky-split drawer-tableiste-inert`
 
 ## Phase 13: Erster Start
 
