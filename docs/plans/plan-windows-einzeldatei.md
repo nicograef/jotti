@@ -53,6 +53,8 @@ Phasennummern sind feste Kennungen, keine Reihenfolge. Es gilt `Depends on`:
   Die Einzeldatei nutzt nur die LAN-Konfiguration; Stufe 1 rendert sie ohne Install-State, also nur mit der Fallback-Site und interner CA.
 - **Dienst.** Der Windows-Dienst `jotti` startet manuell und läuft unter dem virtuellen Konto `NT SERVICE\jotti`.
   Sein Binary ist `<Programmordner>\jotti.exe dienst`. `golang.org/x/sys/windows/svc` und `svc/mgr` liefern Dienst und Registrierung.
+  Caddys `service_windows.go` meldet in jedem Dienstprozess Caddy selbst als Dienst an; der Handler von jotti käme dann nie zum Zug.
+  `scripts/einzeldatei-build.sh` baut deshalb jede `jotti.exe` mit einer Kopie des Moduls ohne diese Datei und bricht ab, wenn die Datei fehlt oder Caddys Anmeldung noch im Programm steckt.
 - **Konsole.** Der Doppelklick ohne Argument startet die Konsole: Einrichten, Update, Menü.
   Das Manifest bleibt bei `requireAdministrator`. Windows 11 mit aktiver UAC startet dieselbe Datei auch als Dienst unter `NT SERVICE\…`, in der VM geprüft.
   Konsolentexte sind ASCII (`scripts/check-patterns.sh`).

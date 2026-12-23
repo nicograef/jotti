@@ -144,7 +144,7 @@ build-relay-windows: ## Windows-Relay (jotti-relay.exe) cross-kompilieren (VERSI
 
 build-einzeldatei-windows: ## Windows-Einzeldatei (jotti.exe) mit Postgres, App und Migrationen cross-kompilieren (VERSION=…)
 	VERSION="$(VERSION)" ./scripts/einzeldatei-assets.sh
-	cd windows/einzeldatei && GOOS=windows GOARCH=amd64 go build -ldflags "-X main.version=$(VERSION)" -o jotti.exe .
+	VERSION="$(VERSION)" ./scripts/einzeldatei-build.sh
 
 starter-syso: ## Windows-Manifest (rsrc_windows_amd64.syso) aus jotti-start.manifest neu erzeugen (selten noetig)
 	cd windows/starter && go run github.com/akavel/rsrc@v0.10.2 -manifest jotti-start.manifest -arch amd64 -o rsrc_windows_amd64.syso

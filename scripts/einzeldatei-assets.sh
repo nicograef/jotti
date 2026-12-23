@@ -110,6 +110,10 @@ go_licences() {
   done < <(sort -u <<<"$packages")
   while read -r module version root file; do
     printf '\n\n=== %s %s: %s\n\n' "$module" "$version" "${file#"$root"/}"
+    # Apache-2.0 section 4(b): a changed module says so.
+    if [[ "$module" == github.com/caddyserver/caddy/v2 && "$file" == "$root/LICENSE" ]]; then
+      printf 'Changed for jotti.exe: the file service_windows.go is left out (scripts/einzeldatei-build.sh).\n\n'
+    fi
     cat "$file"
   done <<<"$files"
 }
