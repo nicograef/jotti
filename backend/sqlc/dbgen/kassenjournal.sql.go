@@ -170,6 +170,38 @@ func (q *Queries) GetPfandrueckgabeStornierung(ctx context.Context, stornierungI
 	return i, err
 }
 
+const istBestellungGebucht = `-- name: IstBestellungGebucht :one
+SELECT EXISTS (
+    SELECT 1 FROM kassenjournal
+    WHERE type = 'bestellung-aufgenommen:v1'
+      AND data->>'bestellungId' = $1::text
+) AS gebucht
+`
+
+// Vor jeder Bestellung: literaler JSON-Schlüssel und Typ, damit auch ein generischer Plan
+// idx_kassenjournal_bestellung_id nutzt.
+func (q *Queries) IstBestellungGebucht(ctx context.Context, bestellungID string) (bool, error) {
+	row := q.db.QueryRowContext(ctx, istBestellungGebucht, bestellungID)
+	var gebucht bool
+	err := row.Scan(&gebucht)
+	return gebucht, err
+}
+
+const istGeldtransitGebucht = `-- name: IstGeldtransitGebucht :one
+SELECT EXISTS (
+    SELECT 1 FROM kassenjournal
+    WHERE type = 'geldtransit-gebucht:v1'
+      AND data->>'geldtransitId' = $1::text
+) AS gebucht
+`
+
+func (q *Queries) IstGeldtransitGebucht(ctx context.Context, geldtransitID string) (bool, error) {
+	row := q.db.QueryRowContext(ctx, istGeldtransitGebucht, geldtransitID)
+	var gebucht bool
+	err := row.Scan(&gebucht)
+	return gebucht, err
+}
+
 const readDirektverkaufEvents = `-- name: ReadDirektverkaufEvents :many
 SELECT id, user_id, user_name, version, type, subject, data, timestamp
 FROM kassenjournal

@@ -24,7 +24,7 @@ type kassenjournalRepo interface {
 	GetKassenbestand(ctx context.Context, kassensitzungNr int) (kasse.Kassenbestand, error)
 	GetTischSessionsByKassensitzungNr(ctx context.Context, kassensitzungNr int) ([]kasse.TischSession, error)
 	ReadKassensitzungEvents(ctx context.Context, kassensitzungNr int) ([]event.Event, error)
-	EventExistsByTypeAndVorgangsID(ctx context.Context, eventType, vorgangsID, jsonKey string) (bool, error)
+	IstGeldtransitGebucht(ctx context.Context, geldtransitID string) (bool, error)
 }
 
 type kassensitzungenRepo interface {
@@ -221,7 +221,7 @@ func (c Command) GeldtransitBuchen(ctx context.Context, userID int, userName str
 
 	if err := c.writeKassensitzungEvent(ctx, evt, ks.ZNr, maxVersion); err != nil {
 		if errors.Is(err, ErrConflict) {
-			exists, lookupErr := c.KassenjournalRepo.EventExistsByTypeAndVorgangsID(ctx, string(kasse.EventTypeGeldtransitGebuchtV1), geldtransitID, "geldtransitId")
+			exists, lookupErr := c.KassenjournalRepo.IstGeldtransitGebucht(ctx, geldtransitID)
 			if lookupErr != nil {
 				log.Error("Failed to lookup geldtransit idempotency", "error", lookupErr, "geldtransit_id", geldtransitID)
 				return ErrDatabase

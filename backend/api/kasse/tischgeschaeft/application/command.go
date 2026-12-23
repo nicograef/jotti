@@ -27,7 +27,7 @@ type eventRepo interface {
 	ReadTischSession(ctx context.Context, subject string) (kasse.TischSession, error)
 	GetMaxVersion(ctx context.Context, subject string) (int, error)
 	ReadEventsBySubject(ctx context.Context, subject string) ([]event.Event, error)
-	EventExistsByTypeAndVorgangsID(ctx context.Context, eventType, vorgangsID, jsonKey string) (bool, error)
+	IstBestellungGebucht(ctx context.Context, bestellungID string) (bool, error)
 	GetPfandrueckgabe(ctx context.Context, rueckgabeID string) (event.Event, bool, error)
 	ReadPfandrueckgabeEvents(ctx context.Context, kassensitzungNr int, tischID int) ([]event.Event, error)
 }
@@ -168,7 +168,7 @@ func (c Command) BestellungAufnehmen(ctx context.Context, userID int, userName s
 func (c Command) bestellungGebucht(ctx context.Context, bestellungID string) (bool, error) {
 	log := logging.FromContext(ctx)
 
-	gebucht, err := c.EventRepo.EventExistsByTypeAndVorgangsID(ctx, string(kasse.EventTypeBestellungAufgenommenV1), bestellungID, "bestellungId")
+	gebucht, err := c.EventRepo.IstBestellungGebucht(ctx, bestellungID)
 	if err != nil {
 		log.Error("Failed to lookup bestellung idempotency", "error", err, "bestellung_id", bestellungID)
 		return false, ErrDatabase

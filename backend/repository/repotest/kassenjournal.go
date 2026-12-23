@@ -296,7 +296,15 @@ func (m *KassenjournalRepo) SetReadKassensitzungEventsErr(err error) {
 	m.kassensitzungEventsErr = err
 }
 
-func (m *KassenjournalRepo) EventExistsByTypeAndVorgangsID(_ context.Context, eventType, vorgangsID, jsonKey string) (bool, error) {
+func (m *KassenjournalRepo) IstBestellungGebucht(_ context.Context, bestellungID string) (bool, error) {
+	return m.istGebucht("bestellung-aufgenommen:v1", "bestellungId", bestellungID)
+}
+
+func (m *KassenjournalRepo) IstGeldtransitGebucht(_ context.Context, geldtransitID string) (bool, error) {
+	return m.istGebucht("geldtransit-gebucht:v1", "geldtransitId", geldtransitID)
+}
+
+func (m *KassenjournalRepo) istGebucht(eventType, jsonKey, vorgangsID string) (bool, error) {
 	if m.err != nil {
 		return false, m.err
 	}

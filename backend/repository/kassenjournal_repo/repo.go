@@ -179,21 +179,22 @@ func (r Repository) CountKassensitzungEvents(ctx context.Context, kassensitzungN
 	return anzahl, nil
 }
 
-// EventExistsByTypeAndVorgangsID wird nur auf dem Fehler-Pfad (nach UniqueViolation)
-// aufgerufen, um idempotente Einreichung von echtem OCC-Konflikt zu unterscheiden.
-func (r Repository) EventExistsByTypeAndVorgangsID(ctx context.Context, eventType, vorgangsID, jsonKey string) (bool, error) {
-	var dummy int
-	err := r.db.QueryRowContext(ctx,
-		`SELECT 1 FROM kassenjournal WHERE type = $1 AND data->>$2 = $3 LIMIT 1`,
-		eventType, jsonKey, vorgangsID,
-	).Scan(&dummy)
-	if errors.Is(err, sql.ErrNoRows) {
-		return false, nil
-	}
+// IstBestellungGebucht reports whether any Kassensitzung stores an order with bestellungID.
+func (r Repository) IstBestellungGebucht(ctx context.Context, bestellungID string) (bool, error) {
+	gebucht, err := r.q.IstBestellungGebucht(ctx, bestellungID)
 	if err != nil {
 		return false, db.Error(err)
 	}
-	return true, nil
+	return gebucht, nil
+}
+
+// IstGeldtransitGebucht reports whether any Kassensitzung stores a Geldtransit with geldtransitID.
+func (r Repository) IstGeldtransitGebucht(ctx context.Context, geldtransitID string) (bool, error) {
+	gebucht, err := r.q.IstGeldtransitGebucht(ctx, geldtransitID)
+	if err != nil {
+		return false, db.Error(err)
+	}
+	return gebucht, nil
 }
 
 func (r Repository) GetKassenbestand(ctx context.Context, kassensitzungNr int) (kasse.Kassenbestand, error) {

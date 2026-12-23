@@ -21,6 +21,22 @@ FROM kassenjournal
 WHERE type IN ('direktverkauf-getaetigt:v1', 'direktverkauf-getaetigt:v2')
   AND data->>'verkaufId' = sqlc.arg(verkauf_id)::text;
 
+-- name: IstBestellungGebucht :one
+-- Vor jeder Bestellung: literaler JSON-Schlüssel und Typ, damit auch ein generischer Plan
+-- idx_kassenjournal_bestellung_id nutzt.
+SELECT EXISTS (
+    SELECT 1 FROM kassenjournal
+    WHERE type = 'bestellung-aufgenommen:v1'
+      AND data->>'bestellungId' = sqlc.arg(bestellung_id)::text
+) AS gebucht;
+
+-- name: IstGeldtransitGebucht :one
+SELECT EXISTS (
+    SELECT 1 FROM kassenjournal
+    WHERE type = 'geldtransit-gebucht:v1'
+      AND data->>'geldtransitId' = sqlc.arg(geldtransit_id)::text
+) AS gebucht;
+
 -- name: ReadPfandrueckgabeEvents :many
 -- Rückgaben und ihre Stornierungen eines Tisches; tischId 0 ist der Direktverkauf.
 -- Beide Event-Typen tragen tischId selbst.
