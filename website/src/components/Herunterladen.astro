@@ -1,0 +1,59 @@
+---
+import { ArrowRight, Download } from '@lucide/astro'
+
+import { githubUrl, installationUrl, umzugUrl } from '../lib/links'
+
+// Der einzige Ort der Website, der sagt, was man unter Windows lädt.
+
+const groesse = '120 MB'
+---
+
+<div class="flex flex-col gap-6 nav:flex-row nav:items-start nav:gap-10">
+  <div class="min-w-0 flex-1">
+    <p class="mb-3 text-[15px] leading-relaxed font-semibold nav:hidden">
+      Ladet die Datei am Windows-Rechner. Öffnet dort jotti.rocks.
+    </p>
+    <a
+      href={`${githubUrl}/releases/latest/download/jotti.exe`}
+      class="btn btn-primary"
+    >
+      <Download size={20} aria-hidden="true" />
+      jotti.exe herunterladen
+    </a>
+    <p class="mt-3 text-[15px] leading-relaxed text-muted">
+      Rund {groesse}, für Windows 11.{' '}
+      <a
+        href={`${githubUrl}/releases/latest`}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="font-semibold whitespace-nowrap text-brand hover:underline">Was ist neu?</a
+      >
+    </p>
+
+    <p class="mt-6 text-[17px] font-semibold">
+      Doppelklicken, Hinweise von Windows bestätigen, fertig.
+    </p>
+    <p class="mt-2 text-[15px] leading-relaxed text-muted">
+      Windows meldet einen unbekannten Herausgeber, weil die Datei keine
+      Signatur trägt. Klickt auf „Weitere Informationen“ und dann auf „Trotzdem
+      ausführen“.
+    </p>
+    <p class="mt-2 text-[15px] leading-relaxed text-muted">
+      Startet sie gar nicht, hilft{' '}
+      <a
+        href={installationUrl}
+        class="font-semibold text-brand hover:underline"
+        >Installation und Start</a
+      >.
+    </p>
+
+    <p class="mt-6 text-[15px] leading-relaxed text-muted">
+      Ihr nutzt jotti schon mit Docker?{' '}
+      <a
+        href={umzugUrl}
+        class="inline-flex items-center gap-1 font-semibold text-brand hover:underline"
+        >So zieht ihr um. <ArrowRight size={16} aria-hidden="true" /></a
+      >
+    </p>
+  </div>
+</div>
