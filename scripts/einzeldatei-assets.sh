@@ -86,24 +86,32 @@ check_imports() {
   info "All imports of $checked EXEs and DLLs are provided."
 }
 
-# go_licences — prints the licence texts of Go and of every module jotti.exe links.
+# go_licences — prints the licence texts of Go and of every module jotti.exe links, including those of
+# foreign code copied into a module: each linked package's folder is searched up to the module root.
 go_licences() {
-  local modules module version dir file found
+  local packages module version root dir file files
   printf '=== Go\n\n'
   cat "$(go env GOROOT)/LICENSE"
   cd "$PROJECT_ROOT/windows/einzeldatei"
-  modules="$(GOWORK=off GOOS=windows GOARCH=amd64 go list -deps \
-    -f '{{with .Module}}{{if not (or .Main .Replace)}}{{.Path}} {{.Version}} {{.Dir}}{{end}}{{end}}' . | sort -u)"
-  while read -r module version dir; do
-    printf '\n\n=== %s %s\n' "$module" "$version"
-    found=0
-    while IFS= read -r file; do
-      printf '\n--- %s\n\n' "${file##*/}"
-      cat "$file"
-      found=1
-    done < <(find "$dir" -maxdepth 1 -type f \( -iname 'licen[cs]e*' -o -iname 'copying*' -o -iname 'notice*' \) | sort)
-    ((found == 1)) || fatal "No licence text in $dir."
-  done <<<"$modules"
+  # shellcheck disable=SC2016 # $dir belongs to the Go template
+  packages="$(GOWORK=off GOOS=windows GOARCH=amd64 go list -deps \
+    -f '{{$dir := .Dir}}{{with .Module}}{{if not (or .Main .Replace)}}{{.Path}} {{.Version}} {{.Dir}} {{$dir}}{{end}}{{end}}' .)"
+  files="$(while read -r module version root dir; do
+    while :; do
+      find "$dir" -maxdepth 1 -type f ! -name '*.go' \
+        \( -iname 'licen[cs]e*' -o -iname 'copying*' -o -iname 'notice*' -o -iname 'patents*' \) \
+        -printf "$module $version $root %p\n"
+      [[ "$dir" != "$root" ]] || break
+      dir="${dir%/*}"
+    done
+  done <<<"$packages" | sort -u)"
+  while read -r module version root _; do
+    grep -qF "$module $version $root $root/" <<<"$files" || fatal "No licence text in $root."
+  done < <(sort -u <<<"$packages")
+  while read -r module version root file; do
+    printf '\n\n=== %s %s: %s\n\n' "$module" "$version" "${file#"$root"/}"
+    cat "$file"
+  done <<<"$files"
 }
 
 # npm_licences — prints name, licence and licence texts of every npm package the app may bundle.
@@ -180,6 +188,8 @@ info "Collecting the licence texts ..."
 mkdir -p "$FILES_DIR/lizenzen"
 cp "$work/pgsql/server_license.txt" "$FILES_DIR/lizenzen/postgresql.txt"
 cp "$work/pgsql/commandlinetools_3rd_party_licenses.txt" "$FILES_DIR/lizenzen/postgresql-bibliotheken.txt"
+# libintl and libiconv are LGPL v3, which also asks for the text of the GPL v3 it refers to.
+cp "$PROJECT_ROOT/windows/einzeldatei/lizenzen/GPL-3.0.txt" "$FILES_DIR/lizenzen/"
 (go_licences) >"$FILES_DIR/lizenzen/go-module.txt"
 (npm_licences) >"$FILES_DIR/lizenzen/npm-pakete.txt"
 
