@@ -1,6 +1,6 @@
 ---
 title: Häufige Fragen
-description: 'Kurze Antworten auf häufige Fragen zum jotti-Betrieb: Internet, WLAN, Stromausfall, TSE-Pflicht, Österreich und Schweiz, Geräteanzahl, Trinkgeld, Helfer-Verzehr, Demo und Testen, Drucker, erster Login, Zugang, Version, mehrtägige Feste und Kosten.'
+description: 'Antworten für euer Fest mit jotti: Was kostet der Betrieb, was passiert ohne Internet, wozu braucht ihr einen Bondrucker?'
 ---
 
 **Brauchen wir beim Fest Internet?** Ja, durch die TSE braucht jotti eine Internetverbindung. Fällt sie kurzzeitig aus, läuft der Verkauf trotzdem weiter (siehe nächste Frage).
@@ -95,7 +95,7 @@ Fenster von `jotti-start.exe`. Dort steht ein 6-stelliger Code für den Benutzer
 
 **Wo bekommen wir Zugangsdaten, Freigabecode oder Lizenzschlüssel?** Nirgends,
 jotti braucht nichts davon. Die Nutzungsvereinbarung schließt ihr mit einer
-einzigen E-Mail ab (siehe [Lizenzmodell](../lizenzmodell.md)).
+einzigen E-Mail ab (siehe [Nutzungsbedingungen](../../TERMS.md)).
 
 Danach dürft ihr sofort installieren; auf eine Antwort müsst ihr nicht warten.
 jotti läuft auf eurem Rechner, ein Konto braucht ihr nur bei fiskaly für die TSE.

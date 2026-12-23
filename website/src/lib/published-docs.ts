@@ -48,7 +48,6 @@ export const docGroups: readonly DocGroup[] = [
         path: 'verfahrensdokumentation.md',
         label: 'Muster-Verfahrensdokumentation',
       },
-      { path: 'compliance.md', label: 'Compliance-Anforderungen' },
     ],
   },
   {
@@ -70,13 +69,6 @@ export const docGroups: readonly DocGroup[] = [
       { path: 'leitfaden/fehlersuche.md', label: 'Fehlersuche' },
       { path: 'leitfaden/tse-sonderfaelle.md', label: 'TSE-Sonderfälle' },
       { path: 'leitfaden/haeufige-fragen.md', label: 'Häufige Fragen' },
-    ],
-  },
-  {
-    label: 'Über jotti',
-    items: [
-      { path: 'produktbeschreibung.md', label: 'Produktbeschreibung' },
-      { path: 'lizenzmodell.md', label: 'Lizenzmodell' },
     ],
   },
 ]

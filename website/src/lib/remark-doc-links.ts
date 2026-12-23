@@ -1,4 +1,4 @@
-import { relative } from 'node:path'
+import { dirname, relative } from 'node:path'
 
 import { rewriteDocLink } from './link-rewriter'
 import { publishedDocs } from './published-docs'
@@ -32,8 +32,8 @@ export function remarkDocLinks({
     if (!filePath) return
 
     const sourcePath = relative(docsDir, filePath).split('\\').join('/')
-    // Nur Dateien innerhalb von docs/ verarbeiten.
-    if (sourcePath.startsWith('..')) return
+    // Nur docs/ und Markdown im Repo-Wurzelverzeichnis (TERMS.md).
+    if (sourcePath.startsWith('..') && dirname(sourcePath) !== '..') return
 
     visitLinks(tree, (node) => {
       if (node.url === undefined) return

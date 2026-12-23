@@ -1,6 +1,6 @@
 ---
 title: Was ist jotti?
-description: 'jotti ist eine gesetzliche Kasse: Was das für euren Verein bedeutet, welche fünf Dinge ihr selbst erledigt und was der Betrieb kostet.'
+description: 'Was eine gesetzliche Kasse für euren Verein bedeutet, welche fünf Dinge ihr selbst erledigt und was der Betrieb kostet.'
 ---
 
 jotti ist eine Kasse im Sinne des Gesetzes (ein „elektronisches
@@ -10,7 +10,7 @@ jotti kann bediente Tische und die Theke abdecken; welcher Arbeitsmodus zu eurem
 Fest passt, klärt [Welcher Modus passt?](betriebsarten.md).
 
 Bevor ihr jotti installiert, schließt ihr einmalig die kostenlose
-Nutzungsvereinbarung mit dem Autor ab (siehe [Lizenzmodell](../lizenzmodell.md)).
+Nutzungsvereinbarung mit dem Autor ab (siehe [Nutzungsbedingungen](../../TERMS.md)).
 Danach müsst ihr als Verein fünf Dinge selbst erledigen:
 
 1. Bei [fiskaly](https://www.fiskaly.com/de/signde) ein Konto für die TSE anlegen und die Schlüssel in jotti eintragen (TSE = manipulationssicheres Signaturmodul für Kassensysteme).

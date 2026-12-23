@@ -1,12 +1,12 @@
 ---
-title: Checkliste
-description: 'Alle einmaligen und laufenden Pflichten für den jotti-Betrieb auf einen Blick, von der TSE-Einrichtung bis zur Datenarchivierung.'
+title: 'Checkliste: Kasse fürs Vereinsfest'
+description: 'Damit ihr nichts vergesst: alle Aufgaben zum Abhaken, von der TSE über die Meldung beim Finanzamt bis zum gesicherten Export.'
 ---
 
 **Einmalig, vor dem ersten Einsatz:**
 
 - [ ] Nutzungsvereinbarung mit dem Autor abgeschlossen (siehe
-      [Lizenzmodell](../lizenzmodell.md))
+      [Nutzungsbedingungen](../../TERMS.md))
 - [ ] fiskaly-Konto registriert, API-Key und API-Secret erstellt und sicher notiert
       (siehe [TSE einrichten](tse-einrichten.md))
 - [ ] TSE in TEST auf einer Übungsinstallation (anderer Rechner) komplett

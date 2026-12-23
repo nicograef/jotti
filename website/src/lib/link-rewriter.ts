@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path/posix'
 // `#anker`), damit die Vorschau auf GitHub und im Editor gültig bleibt.
 
 export interface RewriteDocLinkOptions {
-  /** Link-Ziel wie im Markdown geschrieben, z. B. `compliance.md#anker`, `../TERMS.md`. */
+  /** Link-Ziel wie im Markdown geschrieben, z. B. `steuerrecht.md#anker`, `../TERMS.md`. */
   target: string
   /** Pfad des Quelldokuments relativ zu `docs/`, z. B. `verfahrensdokumentation.md`. */
   sourcePath: string
@@ -31,6 +31,8 @@ export function rewriteDocLink({
   // `join` normalisiert `.`/`..`, sodass `../TERMS.md` aus `docs/` zu `TERMS.md`
   // außerhalb von `docs/` wird.
   const resolved = join(dirname(join('docs', sourcePath)), path)
+
+  if (resolved === 'TERMS.md') return `/nutzungsbedingungen/${anchor}`
 
   const docsRelative = resolved.startsWith('docs/')
     ? resolved.slice('docs/'.length)

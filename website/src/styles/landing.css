@@ -322,6 +322,53 @@
   }
 }
 
+/* Gerendertes Markdown (TERMS.md) in den Maßen der Rechtsseiten. */
+@layer components {
+  .prosa {
+    @apply text-[0.9375rem] leading-relaxed;
+  }
+
+  .prosa :is(h1, h2, h3) {
+    @apply font-brand font-bold tracking-[-0.02em];
+  }
+
+  .prosa h1 {
+    @apply text-[length:var(--fs-h2)] leading-[1.06] tracking-[-0.025em];
+  }
+
+  .prosa h2 {
+    @apply mt-10 text-[22px];
+  }
+
+  .prosa h3 {
+    @apply mt-7 text-[18px];
+  }
+
+  .prosa :is(p, ul, ol, blockquote, .expressive-code) {
+    @apply mt-3;
+  }
+
+  .prosa ul {
+    @apply list-disc space-y-2 pl-5;
+  }
+
+  .prosa ol {
+    @apply list-decimal space-y-2 pl-5;
+  }
+
+  .prosa blockquote {
+    @apply border-l-2 border-card-border pl-4 text-muted;
+  }
+
+  .prosa hr {
+    @apply hidden;
+  }
+
+  .prosa a {
+    @apply font-semibold text-brand hover:underline;
+  }
+}
+
 /* Ohne `data-theme` (No-JS oder vor dem Init) bleibt die helle Variante
    sichtbar. */
 @layer components {

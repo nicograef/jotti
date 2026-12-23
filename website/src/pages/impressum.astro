@@ -1,6 +1,6 @@
 ---
 import Landing from '../layouts/Landing.astro'
-import { betreiberEmail, githubUrl } from '../lib/links'
+import { betreiberEmail, githubUrl, nutzungsbedingungenUrl } from '../lib/links'
 
 // Keine Telefonnummer: neben der E-Mail-Adresse ist das Anfrage-Formular
 // (/fuer-vereine) der zweite effiziente Kontaktkanal (EuGH C-298/07). Keine
@@ -9,7 +9,7 @@ import { betreiberEmail, githubUrl } from '../lib/links'
 
 const title = 'Impressum – jotti'
 const description =
-  'Impressum und Anbieterkennzeichnung für jotti, das kostenlose Kassensystem für Vereinsfeste.'
+  'Wer hinter jotti steht und wie ihr den Anbieter des kostenlosen Kassensystems für Vereinsfeste erreicht.'
 ---
 
 <Landing title={title} description={description}>
@@ -57,9 +57,7 @@ const description =
       urheberrechtlich geschützt (© 2025–2026 Nico Gräf). Die Software jotti
       ist source-available; ihre Nutzung regeln die
       <a
-        href={`${githubUrl}/blob/main/TERMS.md`}
-        target="_blank"
-        rel="noopener noreferrer"
+        href={nutzungsbedingungenUrl}
         class="font-semibold text-brand hover:underline">Nutzungsbedingungen</a
       > und die
       <a

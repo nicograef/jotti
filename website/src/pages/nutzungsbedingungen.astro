@@ -1,0 +1,14 @@
+---
+import Landing from '../layouts/Landing.astro'
+import { Content } from '../../../TERMS.md'
+
+const title = 'Nutzungsbedingungen – jotti'
+const description =
+  'Unter welchen Bedingungen euer Verein jotti kostenlos nutzen darf, wer den Betrieb verantwortet und wie ihr die Vereinbarung per E-Mail schließt.'
+---
+
+<Landing title={title} description={description}>
+  <article class="prosa mx-auto max-w-[760px] px-6 py-16 sm:py-24">
+    <Content />
+  </article>
+</Landing>

@@ -1,10 +1,8 @@
 ---
-title: Pflichten im Überblick
-description: 'Die rechtlichen und steuerlichen Pflichten beim Kassenbetrieb im Überblick: Finanzamt-Anmeldung, Belege, Steuersätze, Aufbewahrung und Verfahrensdokumentation.'
+title: 'Kassenpflichten beim Vereinsfest: TSE, Beleg, Finanzamt'
+description: 'Die fünf Pflichten für eure Kasse beim Vereinsfest, kurz erklärt, mit Anleitung zu jeder einzelnen und einer Vorlage fürs Finanzamt.'
 ---
 
-Die rechtlichen Grundlagen im Detail stehen in den
-[Compliance-Anforderungen](../compliance.md) (KassenSichV, GoBD, DSFinV-K, ELSTER).
 Die Steuersätze stehen unter [Steuerrecht Gastronomie](../steuerrecht.md).
 
 Hier die fünf Pflichten in der Praxis:

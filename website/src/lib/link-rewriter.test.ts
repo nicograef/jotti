@@ -11,23 +11,21 @@ function rewrite(target: string, sourcePath = 'verfahrensdokumentation.md') {
 
 describe('rewriteDocLink', () => {
   it('mappt ein veröffentlichtes Dokument auf seine Website-Route', () => {
-    expect(rewrite('compliance.md')).toBe('/docs/compliance/')
+    expect(rewrite('steuerrecht.md')).toBe('/docs/steuerrecht/')
   })
 
   it('hängt den Anker an die Website-Route an (Slug der Zielüberschrift)', () => {
-    expect(rewrite('compliance.md#42-anforderungen')).toBe(
-      '/docs/compliance/#42-anforderungen',
-    )
+    expect(rewrite('steuerrecht.md#5-pfand')).toBe('/docs/steuerrecht/#5-pfand')
   })
 
   it('löst Links aus einem Unterordner über `../` auf', () => {
     const href = rewriteDocLink({
-      target: '../compliance.md#3-tse',
+      target: '../steuerrecht.md#5-pfand',
       sourcePath: 'leitfaden/installation.md',
       publishedDocs,
       repoBaseUrl,
     })
-    expect(href).toBe('/docs/compliance/#3-tse')
+    expect(href).toBe('/docs/steuerrecht/#5-pfand')
   })
 
   it('erzeugt für veröffentlichte Dokumente in Unterordnern verschachtelte Routen', () => {
@@ -44,14 +42,26 @@ describe('rewriteDocLink', () => {
     expect(rewrite('handbuch.md#313-tse-architektur')).toBe(
       `${repoBaseUrl}/docs/handbuch.md#313-tse-architektur`,
     )
+    expect(rewrite('compliance.md#3-tse')).toBe(
+      `${repoBaseUrl}/docs/compliance.md#3-tse`,
+    )
   })
 
   it('verweist auf Dateien außerhalb von docs/ per GitHub-URL', () => {
-    expect(rewrite('../TERMS.md', 'lizenzmodell.md')).toBe(
-      `${repoBaseUrl}/TERMS.md`,
-    )
     expect(rewrite('../LICENSE', 'lizenzmodell.md')).toBe(
       `${repoBaseUrl}/LICENSE`,
+    )
+  })
+
+  it('führt TERMS.md auf die Seite der Nutzungsbedingungen', () => {
+    expect(rewrite('../../TERMS.md', 'leitfaden/checkliste.md')).toBe(
+      '/nutzungsbedingungen/',
+    )
+  })
+
+  it('löst Links aus dem Repo-Wurzelverzeichnis auf', () => {
+    expect(rewrite('SERVICE.md', '../TERMS.md')).toBe(
+      `${repoBaseUrl}/SERVICE.md`,
     )
   })
 

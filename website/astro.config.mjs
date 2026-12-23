@@ -15,6 +15,11 @@ const repoBaseUrl = 'https://github.com/nicograef/jotti/blob/main'
 
 export default defineConfig({
   site: 'https://jotti.rocks',
+  redirects: {
+    '/docs/compliance': '/docs/leitfaden/pflichten/',
+    '/docs/lizenzmodell': '/nutzungsbedingungen/',
+    '/docs/produktbeschreibung': '/docs/leitfaden/was-ist-jotti/',
+  },
   markdown: {
     processor: unified({
       remarkPlugins: [[remarkDocLinks, { docsDir, repoBaseUrl }]],

@@ -1,6 +1,6 @@
 # The build context is the repository root. Send only what the image builds:
 # the proxy's Go sources, the app and, for the rocks target, its Caddyfile, the
-# website and the docs Astro reads. Drop secrets, host build artifacts and the docs the Astro
+# website, the docs and the terms Astro reads. Drop secrets, host build artifacts and the docs the Astro
 # build never reads (legal source texts, plans).
 *
 !reverse-proxy/go.mod
@@ -11,6 +11,7 @@ reverse-proxy/**/*_test.go
 !frontend
 !website
 !docs
+!TERMS.md
 **/.env
 **/.env.*
 **/node_modules
