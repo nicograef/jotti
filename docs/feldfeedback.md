@@ -34,6 +34,7 @@ Wünsche, Fehlerberichte und Fragen aus den Mails und GitHub-Issues der Vereine,
 | Einzelbon pro Stück                                     |       1 | K-25 (Bonmodus am Abholbon)                                                                                                    |
 | Kategorie-Auswahl über der Produktliste                 |       1 | Kategorie-Pills                                                                                                                |
 | Lange Produktnamen am Handy umbrechen                   |       1 | Q-01                                                                                                                           |
+| Letzter Admin hat sein Passwort vergessen               |       1 | Leitfaden „Fehlersuche"                                                                                                        |
 | Liste bewährter Bondrucker                              |       1 | Leitfaden „Installation"                                                                                                       |
 | Neuinstallation scheitert (Migration, pnpm 11)          |       1 | behoben                                                                                                                        |
 | README nannte nicht vorhandene Funktionen               |       1 | behoben                                                                                                                        |
@@ -59,7 +60,6 @@ Wünsche, Fehlerberichte und Fragen aus den Mails und GitHub-Issues der Vereine,
 | ---------------------------------------------------------- | ------: | ---------------------------------------------------------------------------------------- |
 | Bondrucker hängt still, Relay meldet nichts                |       1 | [backlog.md](backlog.md)                                                                 |
 | Installation ohne Docker oder gehosteter Betrieb           |       1 | [PRD](prds/prd-windows-einzeldatei.md), [Plan](plans/plan-windows-einzeldatei.md)        |
-| Letzter Admin hat sein Passwort vergessen                  |       1 | [backlog.md](backlog.md)                                                                 |
 | Rabatte und Gutschriften                                   |       1 | [backlog.md](backlog.md)                                                                 |
 | Tische mit eigenen offenen Bestellungen automatisch zeigen |       1 | [backlog.md](backlog.md)                                                                 |
 | Umlaute auf Epson-Bondruckern unlesbar                     |       1 | PC437 umgesetzt, Druckprobe offen; [#144](https://github.com/nicograef/jotti/issues/144) |
