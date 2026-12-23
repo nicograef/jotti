@@ -40,6 +40,32 @@ describe('ZaehlhilfeDialog', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false)
   })
 
+  it('übernimmt erst nach einer Eingabe; eine gezählte Null gilt', async () => {
+    const user = userEvent.setup()
+    const onUebernehmen = vi.fn<(summeCents: number) => void>()
+    render(
+      <ZaehlhilfeDialog
+        open
+        onOpenChange={vi.fn<(open: boolean) => void>()}
+        onUebernehmen={onUebernehmen}
+      />,
+    )
+    const uebernehmen = screen.getByRole('button', { name: 'Übernehmen' })
+    expect(uebernehmen).toBeDisabled()
+
+    const feld = screen.getByLabelText('50 €')
+    await user.type(feld, '0')
+    expect(feld).toHaveValue('0')
+    expect(uebernehmen).toBeEnabled()
+
+    await user.clear(feld)
+    expect(uebernehmen).toBeDisabled()
+
+    await user.type(feld, '0')
+    await user.click(uebernehmen)
+    expect(onUebernehmen).toHaveBeenCalledWith(0)
+  })
+
   it('zeigt ohne Eingaben die Summe 0,00 €', () => {
     render(
       <ZaehlhilfeDialog

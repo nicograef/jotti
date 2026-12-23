@@ -5,7 +5,7 @@ export const NENNWERTE_CENTS = [
 export type Nennwert = (typeof NENNWERTE_CENTS)[number]
 
 export function summeAusStueckzahlen(
-  stueckzahlen: Partial<Record<Nennwert, number>>,
+  stueckzahlen: Partial<Record<Nennwert, number | undefined>>,
 ): number {
   return NENNWERTE_CENTS.reduce(
     (summe, nennwert) => summe + nennwert * (stueckzahlen[nennwert] ?? 0),

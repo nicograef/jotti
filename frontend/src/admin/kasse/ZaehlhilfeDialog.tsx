@@ -35,9 +35,12 @@ function ZaehlhilfeInhalt({
   onUebernehmen: (summeCents: number) => void
 }) {
   const [stueckzahlen, setStueckzahlen] = useState<
-    Partial<Record<Nennwert, number>>
+    Partial<Record<Nennwert, number | undefined>>
   >({})
 
+  const gezaehlt = Object.values(stueckzahlen).some(
+    (anzahl) => anzahl !== undefined,
+  )
   const summeCents = summeAusStueckzahlen(stueckzahlen)
 
   // Eine begonnene Zählung liegt nur hier; ein Reload hieße, das Bargeld noch
@@ -46,7 +49,8 @@ function ZaehlhilfeInhalt({
 
   const setAnzahl = (nennwert: Nennwert, roh: string) => {
     const anzahl = Number.parseInt(roh, 10)
-    const bereinigt = Number.isNaN(anzahl) || anzahl <= 0 ? 0 : anzahl
+    // Eine leere Eingabe zählt nicht als gezählte Null.
+    const bereinigt = anzahl >= 0 ? anzahl : undefined
     setStueckzahlen((prev) => ({ ...prev, [nennwert]: bereinigt }))
   }
 
@@ -71,9 +75,7 @@ function ZaehlhilfeInhalt({
                   inputMode="numeric"
                   placeholder="0"
                   className="h-11 w-20 text-right"
-                  value={
-                    anzahl !== undefined && anzahl > 0 ? String(anzahl) : ''
-                  }
+                  value={anzahl === undefined ? '' : String(anzahl)}
                   onChange={(e) => {
                     setAnzahl(nennwert, e.target.value)
                   }}
@@ -106,6 +108,7 @@ function ZaehlhilfeInhalt({
         </Button>
         <Button
           type="button"
+          disabled={!gezaehlt}
           onClick={() => {
             onUebernehmen(summeCents)
             onOpenChange(false)
