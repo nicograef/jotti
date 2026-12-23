@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -122,6 +122,14 @@ describe('AdminSidebar', () => {
     expect(screen.getByText('Vorbereitung')).toBeInTheDocument()
     expect(screen.getByText('Nach dem Fest')).toBeInTheDocument()
     expect(screen.getByText('Service')).toBeInTheDocument()
+
+    const vorbereitung = screen
+      .getByText('Vorbereitung')
+      .closest<HTMLElement>('[data-sidebar=group]')
+    if (vorbereitung === null) throw new Error('Gruppe Vorbereitung fehlt')
+    expect(
+      within(vorbereitung).getByRole('link', { name: /Finanzamt & TSE/ }),
+    ).toBeInTheDocument()
   })
 
   it('zeigt bei geschlossener Kasse den neutralen Kassentag-Chip', async () => {

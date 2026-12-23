@@ -37,7 +37,9 @@ Beim ersten Start legt das Backend automatisch den Admin-Benutzer an und erzeugt
 - **Einmalpasswort:** der 6-stellige Code aus der Startkonsole
 - **Neues Passwort:** ein eigenes, sicheres Passwort wählen
 
-Nach dem Speichern ist das Einmalpasswort ungültig und der Login mit dem neuen Passwort möglich. Dieser Schritt ist einmalig; alle weiteren Admin-Konten legt ihr danach selbst im Admin-Bereich an.
+Nach dem Speichern seid ihr angemeldet, und das Einmalpasswort ist ungültig. Dieser Schritt ist einmalig; alle weiteren Admin-Konten legt ihr danach selbst im Admin-Bereich an.
+
+Die Übersicht zeigt nun eine Liste mit allem, was bis zum ersten Verkauf noch fehlt. Tippt eine Zeile nach der anderen an; Erledigtes hakt sich selbst ab. Zum Schluss öffnet ihr dort die Kasse.
 
 ## Handys der Servicekräfte verbinden
 
@@ -52,8 +54,8 @@ Geht die grüne Adresse nicht, nennt die Status-Seite die Fallback-Adresse (z. B
 1. Im Admin-Bereich „Helfer & Zugänge" öffnen und „Neuer Helfer" wählen.
 2. Name, Benutzername und Rolle eintragen. jotti zeigt danach einmalig
    Benutzername und Code (Einmalpasswort).
-3. Der Helfer wählt bei der ersten Anmeldung „Neues Passwort festlegen" und gibt
-   Benutzername und Code ein.
+3. Der Helfer wählt bei der ersten Anmeldung „Neues Passwort festlegen", gibt
+   Benutzername und Code ein und ist danach angemeldet.
 
 Hat jemand sein Passwort vergessen, erzeugt „Passwort zurücksetzen" ein neues
 Einmalpasswort.

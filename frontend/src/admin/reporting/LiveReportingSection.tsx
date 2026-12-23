@@ -40,10 +40,11 @@ const OFFENE_TISCHE_VORSCHAU = 5
 export function LiveReportingSection({
   liveData,
   loading,
-  fehler = false,
+  fehler,
   dataUpdatedAt,
   onRefresh,
   statusZeile,
+  leerzustand,
 }: {
   liveData: LiveReportingData | null
   loading: boolean
@@ -51,6 +52,8 @@ export function LiveReportingSection({
   dataUpdatedAt: number
   onRefresh: () => void
   statusZeile?: ReactNode
+  /** Replaces the default empty state without an open Kassensitzung. */
+  leerzustand?: ReactNode
 }) {
   const [tischeAusgeklappt, setTischeAusgeklappt] = useState(false)
   // Der Hook muss vor den frühen Returns stehen; vor dem Laden fehlt liveData,
@@ -76,6 +79,7 @@ export function LiveReportingSection({
   }
 
   if (liveData === null) {
+    if (leerzustand !== undefined) return leerzustand
     return (
       <Empty>
         <EmptyHeader>

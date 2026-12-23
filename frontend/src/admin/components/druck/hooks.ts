@@ -64,6 +64,24 @@ export function useDruckstationen(): DruckstationenResult {
   }
 }
 
+// druckerEingerichtet is undefined while a printer list is missing: an unknown state is not "no printer".
+export function useDruckerEingerichtet(): {
+  druckerEingerichtet: boolean | undefined
+  isPending: boolean
+} {
+  const stationen = useDruckstationen()
+  const zusatz = useZusatzdrucker()
+  const gefunden = [...stationen.druckstationen, ...zusatz.zusatzdrucker].some(
+    (drucker) => drucker.druckerIp !== '',
+  )
+  const isPending = stationen.isPending || zusatz.isPending
+  const unbekannt = isPending || stationen.isError || zusatz.isError
+  return {
+    druckerEingerichtet: gefunden || (unbekannt ? undefined : false),
+    isPending,
+  }
+}
+
 interface FehlgeschlageneDruckauftraegeResult {
   druckauftraege: FehlgeschlagenerDruckauftrag[]
   erneutVersuchen: (id: number) => Promise<void>

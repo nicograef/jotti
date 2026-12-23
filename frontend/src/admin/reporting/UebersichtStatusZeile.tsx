@@ -15,12 +15,14 @@ function StatusZelle({
   titel,
   text,
   fehler,
+  neutral,
   behebenHref,
 }: {
   icon: LucideIcon
   titel: string
   text: string
   fehler?: boolean
+  neutral?: boolean
   behebenHref?: string
 }) {
   return (
@@ -34,7 +36,12 @@ function StatusZelle({
         {fehler ? (
           <TriangleAlert className="size-4" />
         ) : (
-          <Icon className="size-4 text-primary" />
+          <Icon
+            className={cn(
+              'size-4',
+              neutral ? 'text-muted-foreground' : 'text-primary',
+            )}
+          />
         )}
       </span>
       <div className="flex min-w-0 flex-1 flex-col">
@@ -71,6 +78,7 @@ export function UebersichtStatusZeile({
   tseFehler,
   tseText,
   druckFehler,
+  druckNeutral,
   druckTitel,
   druckText,
 }: {
@@ -80,6 +88,7 @@ export function UebersichtStatusZeile({
   tseFehler: boolean
   tseText: string
   druckFehler: boolean
+  druckNeutral: boolean
   druckTitel: string
   druckText: string
 }) {
@@ -104,6 +113,7 @@ export function UebersichtStatusZeile({
         titel={druckTitel}
         text={druckText}
         fehler={druckFehler}
+        neutral={druckNeutral}
         behebenHref="/admin/druckstationen"
       />
     </div>

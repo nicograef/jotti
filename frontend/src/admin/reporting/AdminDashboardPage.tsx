@@ -1,16 +1,91 @@
-import { beschreibeFehlBons } from '@/admin/components/druck/DruckstationBackend'
-import { useFehlgeschlageneDruckauftraege } from '@/admin/components/druck/hooks'
+import {
+  beschreibeFehlBons,
+  type FehlgeschlagenerDruckauftrag,
+} from '@/admin/components/druck/DruckstationBackend'
+import {
+  useDruckerEingerichtet,
+  useFehlgeschlageneDruckauftraege,
+} from '@/admin/components/druck/hooks'
 import {
   useAktiveKassensitzung,
   useKassenbestand,
 } from '@/admin/components/kasse/hooks'
-import { useLiveReporting } from '@/admin/components/reporting/hooks'
+import {
+  useAbgeschlosseneKassensitzungen,
+  useLiveReporting,
+} from '@/admin/components/reporting/hooks'
 import { useTSEAmpel } from '@/admin/components/tse/hooks'
 import { TSE_TEST_WARNUNG } from '@/admin/components/tse/tseAmpel'
 import { formatAnzahl, formatEuro, formatUhrzeit } from '@/lib/utils'
 
+import { ErststartListe } from './ErststartListe'
 import { LiveReportingSection } from './LiveReportingSection'
 import { UebersichtStatusZeile } from './UebersichtStatusZeile'
+
+// Solange noch keine Kassensitzung abgeschlossen und keine aktiv ist, führt die
+// Erststart-Liste; nach dem ersten Abschluss kennt der Verein den Weg.
+function useErststart(): { erststart: boolean; isPending: boolean } {
+  const aktive = useAktiveKassensitzung()
+  const abgeschlossene = useAbgeschlosseneKassensitzungen()
+  return {
+    erststart:
+      aktive.kassensitzung === null &&
+      !aktive.isError &&
+      abgeschlossene.kassensitzungen.length === 0 &&
+      !abgeschlossene.isError,
+    isPending: aktive.isPending || abgeschlossene.isPending,
+  }
+}
+
+function tseText({
+  nichtKonfiguriert,
+  signaturFehlgeschlagen,
+  rueckstand,
+  testUmgebung,
+  queue,
+}: ReturnType<typeof useTSEAmpel>): string {
+  if (nichtKonfiguriert) return 'Nicht konfiguriert'
+  if (signaturFehlgeschlagen) {
+    return `${formatAnzahl(queue?.fehlgeschlageneAuftraege ?? 0, 'Vorgang konnte', 'Vorgänge konnten')} nicht signiert werden`
+  }
+  const offene = queue?.offeneAuftraege ?? 0
+  if (rueckstand) {
+    return `${formatAnzahl(offene, 'Vorgang wartet', 'Vorgänge warten')} auf Signatur`
+  }
+  if (testUmgebung) return TSE_TEST_WARNUNG
+  return `${formatAnzahl(offene, 'Vorgang', 'Vorgänge')} in Warteschlange (normal)`
+}
+
+function druckStatus(
+  fehlgeschlagen: FehlgeschlagenerDruckauftrag[],
+  druckerEingerichtet: boolean | undefined,
+): { fehler: boolean; ohneDrucker: boolean; titel: string; text: string } {
+  if (fehlgeschlagen.length > 0) {
+    const { singular, plural } = beschreibeFehlBons(
+      fehlgeschlagen.map((auftrag) => auftrag.bonArt),
+    )
+    return {
+      fehler: true,
+      ohneDrucker: false,
+      titel: `${formatAnzahl(fehlgeschlagen.length, singular, plural)} nicht gedruckt`,
+      text: 'Drucker prüfen',
+    }
+  }
+  if (druckerEingerichtet === false) {
+    return {
+      fehler: false,
+      ohneDrucker: true,
+      titel: 'Kein Drucker eingerichtet',
+      text: 'Bons und Belege werden nicht gedruckt',
+    }
+  }
+  return {
+    fehler: false,
+    ohneDrucker: false,
+    titel: 'Drucker bereit',
+    text: 'Alle Bons gedruckt',
+  }
+}
 
 export function AdminDashboardPage() {
   const {
@@ -21,36 +96,13 @@ export function AdminDashboardPage() {
     refetch,
   } = useLiveReporting()
   const { kassensitzung, abschlussUnterbrochen } = useAktiveKassensitzung()
+  const { erststart, isPending: erststartLaedt } = useErststart()
   const { kassenbestand } = useKassenbestand(kassensitzung?.zNr ?? null)
   const { druckauftraege } = useFehlgeschlageneDruckauftraege()
+  const { druckerEingerichtet } = useDruckerEingerichtet()
 
-  const {
-    fehler: tseFehler,
-    nichtKonfiguriert: tseNichtKonfiguriert,
-    rueckstand,
-    signaturFehlgeschlagen,
-    testUmgebung,
-    queue,
-  } = useTSEAmpel()
-
-  const tseText = tseNichtKonfiguriert
-    ? 'Nicht konfiguriert'
-    : signaturFehlgeschlagen
-      ? `${formatAnzahl(queue?.fehlgeschlageneAuftraege ?? 0, 'Vorgang konnte', 'Vorgänge konnten')} nicht signiert werden`
-      : rueckstand
-        ? `${formatAnzahl(queue?.offeneAuftraege ?? 0, 'Vorgang wartet', 'Vorgänge warten')} auf Signatur`
-        : testUmgebung
-          ? TSE_TEST_WARNUNG
-          : `${formatAnzahl(queue?.offeneAuftraege ?? 0, 'Vorgang', 'Vorgänge')} in Warteschlange (normal)`
-
-  const druckFehler = druckauftraege.length > 0
-  const { singular: druckSingular, plural: druckPlural } = beschreibeFehlBons(
-    druckauftraege.map((auftrag) => auftrag.bonArt),
-  )
-  const druckTitel = druckFehler
-    ? `${formatAnzahl(druckauftraege.length, druckSingular, druckPlural)} nicht gedruckt`
-    : 'Drucker bereit'
-  const druckText = druckFehler ? 'Drucker prüfen' : 'Alle Bons gedruckt'
+  const tse = useTSEAmpel()
+  const druck = druckStatus(druckauftraege, druckerEingerichtet)
 
   // Beide Angaben stammen aus eigenen Queries; fehlt eine, entfällt nur ihr
   // Teil (kein hängendes „seit " ohne Zeit).
@@ -69,7 +121,8 @@ export function AdminDashboardPage() {
   return (
     <LiveReportingSection
       liveData={liveData}
-      loading={liveLoading}
+      loading={liveLoading || (liveData === null && erststartLaedt)}
+      leerzustand={erststart ? <ErststartListe /> : undefined}
       fehler={liveFehler}
       dataUpdatedAt={dataUpdatedAt}
       onRefresh={() => void refetch()}
@@ -79,11 +132,12 @@ export function AdminDashboardPage() {
             kasseTitel={kasseTitel}
             kasseFehler={abschlussUnterbrochen}
             kasseText={kasseText}
-            tseFehler={tseFehler}
-            tseText={tseText}
-            druckFehler={druckFehler}
-            druckTitel={druckTitel}
-            druckText={druckText}
+            tseFehler={tse.fehler}
+            tseText={tseText(tse)}
+            druckFehler={druck.fehler}
+            druckNeutral={druck.ohneDrucker}
+            druckTitel={druck.titel}
+            druckText={druck.text}
           />
         )
       }

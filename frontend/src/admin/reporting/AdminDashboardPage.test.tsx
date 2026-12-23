@@ -60,12 +60,14 @@ function backend({
   tseKonfiguriert = true,
   tseUmgebung = 'LIVE',
   fehlgeschlageneDrucke = 0,
+  druckerIp = '192.168.1.50',
 }: {
   liveData?: LiveReportingData | null
   sitzung?: AktiveKassensitzung | null
   tseKonfiguriert?: boolean
   tseUmgebung?: 'TEST' | 'LIVE'
   fehlgeschlageneDrucke?: number
+  druckerIp?: string
 } = {}): FakeBackend {
   return new FakeBackend()
     .respond('admin/get-live-reporting', liveData)
@@ -76,6 +78,31 @@ function backend({
       bareinnahmenCents: 123450,
       einlagenCents: 0,
       entnahmenCents: 0,
+    })
+    .respond('admin/get-abgeschlossene-kassensitzungen', {
+      kassensitzungen: [
+        {
+          zNr: 1,
+          datum: '2025-06-18',
+          bezeichnung: 'Vorjahr',
+          umsatzGesamtCents: 0,
+          abgeschlossenAm: '2025-06-18T22:00:00Z',
+        },
+      ],
+    })
+    .respond('admin/get-druckstationen', {
+      druckstationen: [
+        {
+          kategorie: 'essen',
+          druckerIp,
+          bonmodus: 'pro_position',
+          bonmodusOptionen: ['pro_position'],
+        },
+      ],
+    })
+    .respond('admin/get-zusatzdrucker', {
+      zusatzdrucker: [],
+      produktAuswahl: [],
     })
     .respond('admin/get-tse-status', {
       umgebung: tseUmgebung,
@@ -143,6 +170,15 @@ describe('AdminDashboardPage Status-Zeile', () => {
     expect(
       screen.queryByRole('link', { name: 'Beheben' }),
     ).not.toBeInTheDocument()
+  })
+
+  it('nennt einen fehlenden Drucker beim Namen', async () => {
+    renderWithBackend(<AdminDashboardPage />, backend({ druckerIp: '' }))
+
+    expect(
+      await screen.findByText('Kein Drucker eingerichtet'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Drucker bereit')).not.toBeInTheDocument()
   })
 
   it('zeigt im Barrierestatus die Kassenzelle als unterbrochenen Abschluss mit Beheben-Link', async () => {

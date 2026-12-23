@@ -141,14 +141,6 @@ export function AdminSidebar() {
         ? { zustand: 'fehler', label: 'Druckauftrag fehlgeschlagen' }
         : undefined,
     },
-  ]
-
-  const nachDemFestItems: NavItem[] = [
-    {
-      title: 'Berichte & Export',
-      url: '/admin/kassenberichte',
-      icon: FileText,
-    },
     {
       title: 'Finanzamt & TSE',
       url: '/admin/finanzamt',
@@ -156,6 +148,14 @@ export function AdminSidebar() {
       status: finanzamtFehler
         ? { zustand: 'fehler', label: 'TSE benötigt Aufmerksamkeit' }
         : undefined,
+    },
+  ]
+
+  const nachDemFestItems: NavItem[] = [
+    {
+      title: 'Berichte & Export',
+      url: '/admin/kassenberichte',
+      icon: FileText,
     },
   ]
 
