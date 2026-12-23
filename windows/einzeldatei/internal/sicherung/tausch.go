@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,9 +13,13 @@ import (
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/layout"
 )
 
-// Getauscht meldet, ob die eingespielte Datenbank schon pgdata heißt.
+// Getauscht meldet, ob pgdata die eingespielte Datenbank ist. Mit einer abgelösten Datenbank
+// beweisen das nur beide Ordner: Fertig bliebe nach einem halben Rückweg falsch.
 func (a Auftrag) Getauscht(p layout.Paths) bool {
-	return istDa(p.PGData) && (a.Fertig || a.Verworfen != "" && istDa(filepath.Join(p.Data, a.Verworfen)))
+	if a.Verworfen != "" {
+		return istDa(p.PGData) && istDa(filepath.Join(p.Data, a.Verworfen))
+	}
+	return istDa(p.PGData) && a.Fertig
 }
 
 // Tausche setzt die fertige Datenbank neu an die Stelle von pgdata, das als pgdata-verworfen-<zeit>
@@ -39,20 +44,27 @@ func Tausche(ctx context.Context, p layout.Paths, a *Auftrag, neu string) error 
 	return SchreibeAuftrag(ctx, p, *a)
 }
 
+// ErrOhneVorige heißt: Vor dem Einspielen gab es keine Datenbank, zu der ein Weg zurückführt.
+var ErrOhneVorige = errors.New("vor dem Einspielen gab es keine Datenbank")
+
 // Zurueckholen macht einen Auftrag rückgängig und löscht ihn: pgdata ist danach wieder die
-// abgelöste Datenbank. Der Dienst muss stehen.
+// abgelöste Datenbank. Der Dienst muss stehen. Nach einem Abbruch an jeder Stelle führt sowohl ein
+// zweiter Aufruf als auch ein neues Einspielen zu einem sauberen Stand.
 func Zurueckholen(ctx context.Context, p layout.Paths, a Auftrag) error {
-	verworfen := filepath.Join(p.Data, a.Verworfen)
-	switch {
-	case a.Getauscht(p) && a.Verworfen == "":
-		return errors.New("vor dem Einspielen gab es keine Datenbank")
-	case a.Getauscht(p):
+	if a.Getauscht(p) {
+		if a.Verworfen == "" {
+			return ErrOhneVorige
+		}
+		a.Fertig = false
+		if err := SchreibeAuftrag(ctx, p, a); err != nil {
+			return err
+		}
 		if err := Verwirf(ctx, p); err != nil {
 			return err
 		}
-		fallthrough
-	case a.Verworfen != "" && !istDa(p.PGData):
-		if err := Umbenennen(ctx, verworfen, p.PGData); err != nil {
+	}
+	if a.Verworfen != "" && !istDa(p.PGData) {
+		if err := Umbenennen(ctx, filepath.Join(p.Data, a.Verworfen), p.PGData); err != nil {
 			return err
 		}
 	}
@@ -73,6 +85,24 @@ func SchreibeLetzteVersion(ctx context.Context, p layout.Paths, version string) 
 		return entferne(p.LastVersion)
 	}
 	return kopiere(ctx, strings.NewReader(version+"\n"), p.LastVersion)
+}
+
+// versionDatei liegt in pgdata und wandert mit ihm: Sie nennt die jüngste Version, die diese
+// Datenbank öffnen durfte, auch wenn last-version und die Merkzettel etwas anderes sagen.
+const versionDatei = "jotti-version"
+
+// DatenVersion liest, welche Version die Datenbank in pgdata zuletzt geöffnet hat; leer heißt unbekannt.
+func DatenVersion(pgdata string) (string, error) {
+	data, err := os.ReadFile(filepath.Join(pgdata, versionDatei))
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", nil
+	}
+	return strings.TrimSpace(string(data)), err
+}
+
+// SchreibeDatenVersion hält in pgdata fest, dass version die Datenbank öffnet.
+func SchreibeDatenVersion(ctx context.Context, pgdata, version string) error {
+	return kopiere(ctx, strings.NewReader(version+"\n"), filepath.Join(pgdata, versionDatei))
 }
 
 // verworfenName ist frei: Zwei Vorgänge in derselben Sekunde dürfen sich nicht überschreiben.

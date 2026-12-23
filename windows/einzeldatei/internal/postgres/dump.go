@@ -27,7 +27,7 @@ func (c Cluster) Dump(ctx context.Context, z Zugang, ziel string) error {
 	teil := ziel + sicherung.TeilEndung
 	err := c.client(ctx, z, "pg_dump", "-Fc", "-f", teil)
 	if err == nil {
-		err = c.runEnv(ctx, "pg_restore", sicherungLog, nil, "-f", os.DevNull, teil)
+		err = c.Lesbar(ctx, teil)
 	}
 	if err == nil {
 		err = aufDiePlatte(teil)
@@ -42,6 +42,11 @@ func (c Cluster) Dump(ctx context.Context, z Zugang, ziel string) error {
 		return fmt.Errorf("backup: %w", err)
 	}
 	return nil
+}
+
+// Lesbar liest eine .dump-Datei von Anfang bis Ende.
+func (c Cluster) Lesbar(ctx context.Context, quelle string) error {
+	return c.runEnv(ctx, "pg_restore", sicherungLog, nil, "-f", os.DevNull, quelle)
 }
 
 // Restore spielt quelle (.dump oder .sql) in einer Transaktion in die leere Datenbank ein.

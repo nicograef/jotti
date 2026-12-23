@@ -306,8 +306,9 @@ wait_for_postgres_tcp() {
 # start_throwaway_postgres CONTAINER PORT — replaces CONTAINER with a fresh
 # Postgres (user, password and database admin/admin/jotti) on 127.0.0.1:PORT,
 # waits for it and applies every migration. The caller's EXIT trap removes it.
+POSTGRES_IMAGE="postgres:17.12"
 start_throwaway_postgres() {
-  local container="$1" port="$2" image="postgres:17.12"
+  local container="$1" port="$2" image="$POSTGRES_IMAGE"
   local migrations
   migrations="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/database/migrations"
 

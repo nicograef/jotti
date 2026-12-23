@@ -50,7 +50,12 @@ func aktualisieren(ctx context.Context, ein *eingabe, neu layout.Paths, alt stri
 	if err := datenverzeichnis(neu, false); err != nil {
 		return errors.Join(err, starteDienst(ctx, altePfade))
 	}
-	if err := sicherung.SchreibeUpdate(ctx, neu, sicherung.Update{Von: alt, Nach: version}); err != nil {
+	offen, err := sicherung.LiesUpdate(neu)
+	if err != nil {
+		return errors.Join(err, starteDienst(ctx, altePfade))
+	}
+	update := sicherung.NeuesUpdate(offen, alt, version)
+	if err := sicherung.SchreibeUpdate(ctx, neu, update); err != nil {
 		return errors.Join(err, starteDienst(ctx, altePfade))
 	}
 	if err := aktiviereVersion(ctx, version); err != nil {
@@ -60,7 +65,7 @@ func aktualisieren(ctx context.Context, ein *eingabe, neu layout.Paths, alt stri
 	if err := starten(ctx, neu); err != nil {
 		return err
 	}
-	if err := layout.RemoveOldVersions(neu.ProgramRoot, alt, version); err != nil {
+	if err := layout.RemoveOldVersions(neu.ProgramRoot, update.Von, version); err != nil {
 		fmt.Printf("Hinweis: Aeltere Programmdateien liessen sich nicht loeschen (%v).\n", err)
 	}
 	fmt.Printf("jotti ist jetzt auf Version %s.\n", version)
@@ -118,7 +123,9 @@ func zurueckVomUpdate(ctx context.Context, update sicherung.Update, neu layout.P
 		return starteDienst(ctx, neu)
 	}
 	if stand.Dump != "" {
-		if err := sicherung.SchreibeAuftrag(ctx, neu, sicherung.Auftrag{Datei: stand.Dump, Version: update.Von}); err != nil {
+		if err := sicherung.SchreibeAuftrag(ctx, neu, sicherung.Auftrag{
+			Datei: stand.Dump, Version: update.Von, LetzteVersion: service.ReadLastVersion(neu.LastVersion),
+		}); err != nil {
 			return errors.Join(ursache, err)
 		}
 	}
@@ -153,10 +160,10 @@ func entfernen(ctx context.Context, ein *eingabe, paths layout.Paths) (bool, err
 		return false, nil
 	}
 	if err := service.Stop(ctx); err != nil {
-		return false, err
+		return false, ratlos("jotti laesst sich nicht beenden: %w", err)
 	}
 	if err := service.Remove(); err != nil {
-		return false, err
+		return false, ratlos("Der Windows-Dienst jotti laesst sich nicht entfernen: %w", err)
 	}
 	if !host.RemoveFirewallRule(ctx, firewallRule) {
 		fmt.Printf("Hinweis: Die Firewall-Regel %s liess sich nicht loeschen.\n", firewallRule)

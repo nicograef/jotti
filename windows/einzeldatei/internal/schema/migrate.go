@@ -73,22 +73,22 @@ func CreateMigrated(ctx context.Context, adminDSN, name string, migrationsDSN fu
 	return err
 }
 
-// Interrupted meldet eine Migration, die nicht zu Ende lief.
-func Interrupted(ctx context.Context, dsn string) (dirty bool, err error) {
+// Stand liest die letzte Migration und ob sie abbrach; ohne Tabelle oder Eintrag sind beide leer.
+func Stand(ctx context.Context, dsn string) (version int, dirty bool, err error) {
 	db, err := sql.Open("pgx", dsn)
 	if err != nil {
-		return false, err
+		return 0, false, err
 	}
 	defer db.Close() //nolint:errcheck // nur gelesen
 	var table sql.NullString
 	if err := db.QueryRowContext(ctx, "SELECT to_regclass('public.schema_migrations')::text").Scan(&table); err != nil || !table.Valid {
-		return false, err
+		return 0, false, err
 	}
-	err = db.QueryRowContext(ctx, "SELECT dirty FROM public.schema_migrations").Scan(&dirty)
+	err = db.QueryRowContext(ctx, "SELECT version, dirty FROM public.schema_migrations").Scan(&version, &dirty)
 	if errors.Is(err, sql.ErrNoRows) {
-		return false, nil
+		return 0, false, nil
 	}
-	return dirty, err
+	return version, dirty, err
 }
 
 // Migrate spielt alle Migrationen aus src (NN_name.up.sql) ein; dsn hat das Schema pgx5://.

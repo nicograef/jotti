@@ -3,11 +3,14 @@
 package postgres
 
 import (
+	"os"
 	"syscall"
 	"time"
 )
 
 const exeSuffix = ""
+
+func umgebung(string, string) []string { return []string{"PATH=" + os.Getenv("PATH")} }
 
 func watchProcess(pid int) (<-chan struct{}, error) {
 	ended := make(chan struct{})

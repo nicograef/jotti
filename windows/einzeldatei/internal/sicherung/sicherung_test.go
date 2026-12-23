@@ -1,6 +1,7 @@
 package sicherung
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -146,6 +147,36 @@ func TestTausch(t *testing.T) {
 	})
 }
 
+// Ein neues Einspielen und ein zweiter Rückweg müssen nach jedem Schritt von Zurueckholen gelingen.
+func TestZurueckholen_Abgebrochen(t *testing.T) {
+	for schritte := 1; schritte <= 3; schritte++ {
+		t.Run(fmt.Sprintf("nach Schritt %d", schritte), func(t *testing.T) {
+			p, neu := neuerOrdner(t)
+			a := Auftrag{Version: "v1.0.0", Vorher: "v1.1.0", LetzteVersion: "v1.1.0"}
+			pruefeFehler(t, Tausche(t.Context(), p, &a, neu)) // Fertig bleibt gesetzt, als ließe der Auftrag sich nicht mehr schreiben.
+			if schritte >= 2 {
+				pruefeFehler(t, Verwirf(t.Context(), p))
+			}
+			if schritte >= 3 {
+				pruefeFehler(t, os.Rename(filepath.Join(p.Data, a.Verworfen), p.PGData))
+			}
+			if got := a.Getauscht(p); got != (schritte == 1) {
+				t.Fatalf("Getauscht = %v", got)
+			}
+			pruefeRueckweg(t, p, a)
+			pruefeFehler(t, Zurueckholen(t.Context(), p, a))
+			pruefeStand(t, p.PGData, "alt")
+		})
+	}
+}
+
+func pruefeFehler(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
 func neuerOrdner(t *testing.T) (layout.Paths, string) {
 	t.Helper()
 	p := layout.NewPaths(t.TempDir(), t.TempDir(), "v1.0.0")
@@ -190,5 +221,36 @@ func schreibeDatei(t *testing.T, path, inhalt string) {
 	}
 	if err := os.WriteFile(path, []byte(inhalt), 0o600); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestRotiere(t *testing.T) {
+	dir := t.TempDir()
+	namen := []string{
+		"jotti-20270101-000000-v1.0.0.dump", "jotti-20270102-000000-v1.0.0.dump", "jotti-20270103-000000-v1.0.0.dump",
+		"jotti-20270104-000000-v1.0.0.dump", "jotti-20270105-000000-v1.0.0.dump", "jotti-20270106-000000-v1.0.0.dump",
+		"jotti-20270107-000000-v1.0.0.dump", "eigenes.dump",
+	}
+	for _, name := range namen {
+		schreibeDatei(t, filepath.Join(dir, name), "x")
+	}
+	if err := Rotiere(dir, filepath.Join(dir, namen[0])); err != nil {
+		t.Fatal(err)
+	}
+	for i, name := range namen {
+		_, err := os.Stat(filepath.Join(dir, name))
+		if weg := i == 1; os.IsNotExist(err) != weg {
+			t.Errorf("%s: %v, want geloescht = %v", name, err, weg)
+		}
+	}
+}
+
+func TestNeuesUpdate(t *testing.T) {
+	if got := NeuesUpdate(nil, "v1.0.0", "v1.1.0"); got != (Update{Von: "v1.0.0", Nach: "v1.1.0"}) {
+		t.Errorf("ohne offenes Update: %+v", got)
+	}
+	offen := Update{Von: "v1.0.0", Nach: "v1.1.0", Dump: "gut.dump"}
+	if got := NeuesUpdate(&offen, "v1.1.0", "v1.1.1"); got != (Update{Von: "v1.0.0", Nach: "v1.1.1", Dump: "gut.dump"}) {
+		t.Errorf("nach einem gescheiterten Update: %+v", got)
 	}
 }

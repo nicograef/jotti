@@ -24,6 +24,7 @@ import (
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/postgres"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/proxy"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/schema"
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/sicherung"
 	"github.com/nicograef/jotti/windows/relay/transport"
 	"github.com/nicograef/jotti/windows/starter/host"
 )
@@ -94,6 +95,13 @@ func (s Stack) oeffneDatenbank(ctx context.Context, cfg config.Config, cluster p
 // prepareDatabase sichert die Datenbank vor einem Versionswechsel oder legt sie an, migriert sie und
 // öffnet den Pool des Backends.
 func (s Stack) prepareDatabase(ctx context.Context, cfg config.Config, cluster postgres.Cluster, hatDaten bool) (*sql.DB, error) {
+	halb, err := s.pruefeSchema(ctx, cfg)
+	if err != nil {
+		return nil, err
+	}
+	if halb { // Vor dem Backup: Eine halbe Migration gehört in keines.
+		return nil, errHalbeMigration
+	}
 	if err := s.sichereVorUpdate(ctx, cfg, cluster, hatDaten); err != nil {
 		return nil, fmt.Errorf("ohne Backup keine Migration: %w", err)
 	}
@@ -111,12 +119,9 @@ func (s Stack) prepareDatabase(ctx context.Context, cfg config.Config, cluster p
 	if err := schema.CreateMigrated(ctx, ConnString(cfg, "postgres"), pg.DBName, migrationsDSN, s.Migrations); err != nil {
 		return nil, fmt.Errorf("neue Datenbank: %w", err)
 	}
-	halb, err := schema.Interrupted(ctx, ConnString(cfg, pg.DBName))
-	if err != nil {
+	// Ab hier darf keine ältere Version diese Datenbank mehr öffnen.
+	if err := sicherung.SchreibeDatenVersion(ctx, s.Paths.PGData, s.Version); err != nil {
 		return nil, err
-	}
-	if halb {
-		return nil, errHalbeMigration
 	}
 	if err := schema.Migrate(ctx, migrationsDSN(pg.DBName), s.Migrations); err != nil {
 		return nil, fmt.Errorf("migrationen: %w", err)

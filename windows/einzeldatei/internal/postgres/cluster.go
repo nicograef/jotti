@@ -120,6 +120,7 @@ func (c Cluster) Watch() (<-chan struct{}, error) {
 // Running meldet, ob pg_ctl einen laufenden Postmaster für Data findet.
 func (c Cluster) Running(ctx context.Context) bool {
 	cmd := exec.CommandContext(ctx, c.exe("pg_ctl"), "status", "-D", c.Data)
+	cmd.Env = umgebung(c.Bin, c.Temp)
 	return cmd.Run() == nil
 }
 
@@ -147,7 +148,7 @@ func (c Cluster) runEnv(ctx context.Context, name, log string, env []string, arg
 		return err
 	}
 	cmd := exec.CommandContext(ctx, c.exe(name), args...)
-	cmd.Env = append(os.Environ(), env...)
+	cmd.Env = append(umgebung(c.Bin, c.Temp), env...)
 	cmd.Stdout = out
 	cmd.Stderr = out
 	runErr := cmd.Run()

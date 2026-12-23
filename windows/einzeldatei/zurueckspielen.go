@@ -68,13 +68,6 @@ func pfadEingabe(ctx context.Context, ein *eingabe) string {
 
 // zurueckspielen ersetzt die Daten durch ein Backup. Die jetzige Datenbank bleibt daneben liegen.
 func zurueckspielen(ctx context.Context, ein *eingabe, paths layout.Paths) error {
-	offen, err := sicherung.LiesAuftrag(paths)
-	if err != nil {
-		return err
-	}
-	if offen != nil {
-		return errors.New("Ein Einspielen ist noch offen. Bitte zuerst jotti starten (1)") //nolint:staticcheck // Konsolentext
-	}
 	quelle, err := waehleBackup(ctx, ein, paths)
 	if err != nil || quelle == "" {
 		return err
@@ -82,7 +75,7 @@ func zurueckspielen(ctx context.Context, ein *eingabe, paths layout.Paths) error
 	datei := quelle
 	if filepath.Dir(quelle) != paths.Backups {
 		// Der Dienst darf fremde Ordner und USB-Sticks nicht lesen.
-		datei = filepath.Join(paths.Auftraege, "einspielen"+strings.ToLower(filepath.Ext(quelle)))
+		datei = filepath.Join(paths.Auftraege, "einspielen-"+time.Now().Format("20060102-150405")+strings.ToLower(filepath.Ext(quelle)))
 		if err := sicherung.Kopiere(ctx, quelle, datei); err != nil {
 			return fmt.Errorf("%s laesst sich nicht lesen: %w", quelle, err)
 		}
@@ -109,12 +102,37 @@ func zurueckspielen(ctx context.Context, ein *eingabe, paths layout.Paths) error
 	}
 
 	if err := service.Stop(ctx); err != nil {
-		return err
+		return ratlos("jotti laesst sich nicht beenden: %w", err)
+	}
+	vorher, err := loeseAuftragAb(ctx, paths)
+	if err != nil {
+		return ratlos("Ein angefangenes Einspielen laesst sich nicht zuruecknehmen: %w", err)
 	}
 	uebergeben = true
 	return spieleEin(ctx, sicherung.Auftrag{
-		Datei: datei, Version: ziel.Version, Vorher: paths.Version, LetzteVersion: service.ReadLastVersion(paths.LastVersion),
+		Datei: datei, Version: ziel.Version, Vorher: vorher, LetzteVersion: service.ReadLastVersion(paths.LastVersion),
 	}, paths, ziel)
+}
+
+// loeseAuftragAb nimmt ein offenes Einspielen zurück und liefert die Version, die läuft, wenn auch das
+// neue scheitert; leer nach einem gescheiterten Update, dessen Datenbank keine ältere Version öffnet.
+func loeseAuftragAb(ctx context.Context, paths layout.Paths) (vorher string, err error) {
+	offen, err := sicherung.LiesAuftrag(paths)
+	if err != nil {
+		return "", err
+	}
+	if offen != nil {
+		err := sicherung.Zurueckholen(ctx, paths, *offen)
+		if errors.Is(err, sicherung.ErrOhneVorige) {
+			err = sicherung.LoescheAuftrag(paths)
+		}
+		return offen.Vorher, err
+	}
+	update, err := sicherung.LiesUpdate(paths)
+	if err != nil || update != nil {
+		return "", err
+	}
+	return paths.Version, nil
 }
 
 // versionFuer ist die Version aus dem Dateinamen, solange sie noch im Programmordner liegt, sonst die installierte.
@@ -151,7 +169,20 @@ func zurueckVomEinspielen(ctx context.Context, auftrag sicherung.Auftrag, paths 
 	if err := service.Stop(ctx); err != nil {
 		return errors.Join(ursache, err)
 	}
-	if err := sicherung.Zurueckholen(ctx, paths, auftrag); err != nil {
+	// Erst nach dem Halt steht fest, wie weit der Dienst kam.
+	stand, err := sicherung.LiesAuftrag(paths)
+	if err != nil {
+		return errors.Join(ursache, err)
+	}
+	if stand == nil {
+		// Der Dienst wurde im letzten Moment doch gesund.
+		ziel, err := pfade(auftrag.Version)
+		if err != nil {
+			return err
+		}
+		return starteDienst(ctx, ziel)
+	}
+	if err := sicherung.Zurueckholen(ctx, paths, *stand); err != nil {
 		return errors.Join(ursache, err)
 	}
 	vorher, err := pfade(auftrag.Vorher)
@@ -228,6 +259,8 @@ func pruefeBackup(ctx context.Context, paths layout.Paths, datei string) error {
 		if !vollstaendig {
 			return errors.New("die Datei ist unvollstaendig")
 		}
+	} else if err := werkzeuge(paths).Lesbar(ctx, datei); err != nil {
+		return err
 	}
 	schema, err := werkzeuge(paths).SchemaVersion(ctx, datei)
 	if err != nil {

@@ -12,9 +12,11 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -56,8 +58,9 @@ func VersionAus(name string) string {
 	return ""
 }
 
-// Rotiere löscht in dir die ältesten jotti-*.dump, bis Behalten übrig sind. Andere Dateien bleiben.
-func Rotiere(dir string) error {
+// Rotiere löscht in dir die ältesten jotti-*.dump, bis Behalten übrig sind. Andere Dateien bleiben,
+// auch die in gebraucht: Geht die Uhr des Rechners nach, gilt das jüngste Backup als das älteste.
+func Rotiere(dir string, gebraucht ...string) error {
 	treffer, err := filepath.Glob(filepath.Join(dir, "jotti-*.dump"))
 	if err != nil {
 		return err
@@ -67,7 +70,9 @@ func Rotiere(dir string) error {
 		namen[i] = filepath.Base(pfad)
 	}
 	for _, name := range core.DumpsToDelete(namen, Behalten) {
-		err = errors.Join(err, os.Remove(filepath.Join(dir, name)))
+		if pfad := filepath.Join(dir, name); !slices.Contains(gebraucht, pfad) {
+			err = errors.Join(err, os.Remove(pfad))
+		}
 	}
 	return err
 }
@@ -89,11 +94,20 @@ type Update struct {
 	Dump string `json:"dump"`
 }
 
+// NeuesUpdate ist der Merkzettel für das Update von alt auf neu. Kam das vorige Update nie gesund
+// hoch, führt der Rückweg weiter zu dessen Ausgangsversion und deren Backup.
+func NeuesUpdate(offen *Update, alt, neu string) Update {
+	if offen == nil {
+		return Update{Von: alt, Nach: neu}
+	}
+	return Update{Von: offen.Von, Nach: neu, Dump: offen.Dump}
+}
+
 // Auftrag lässt den Dienst der Version Version die Datei Datei einspielen.
 type Auftrag struct {
 	Datei   string `json:"datei"`
 	Version string `json:"version"`
-	// Vorher und LetzteVersion führen zurück, wenn das Einspielen scheitert. Leer ist Vorher beim
+	// Vorher ist die Version, die nach einem gescheiterten Einspielen wieder läuft. Leer ist sie beim
 	// Rückweg aus einem Update: Dort gibt es keinen besseren Stand als den Dump.
 	Vorher        string `json:"vorher"`
 	LetzteVersion string `json:"letzteVersion"`
@@ -124,6 +138,7 @@ func SchreibeAuftrag(ctx context.Context, p layout.Paths, a Auftrag) error {
 func LoescheUpdate(p layout.Paths) error { return entferne(filepath.Join(p.Auftraege, updateDatei)) }
 
 // LoescheAuftrag entfernt den Auftrag und die Kopie einer fremden Datei, die für ihn angelegt wurde.
+// Eine Kopie, die liegen bleibt, schadet nicht.
 func LoescheAuftrag(p layout.Paths) error {
 	a, err := LiesAuftrag(p)
 	if err != nil || a == nil {
@@ -133,7 +148,9 @@ func LoescheAuftrag(p layout.Paths) error {
 		return err
 	}
 	if filepath.Dir(a.Datei) == p.Auftraege {
-		return entferne(a.Datei)
+		if err := entferne(a.Datei); err != nil {
+			slog.Warn("Die Kopie des Backups laesst sich nicht loeschen", "error", err)
+		}
 	}
 	return nil
 }

@@ -43,11 +43,12 @@ func (s Stack) sichereVorUpdate(ctx context.Context, cfg config.Config, cluster 
 		return err
 	}
 	if update == nil || update.Nach != s.Version {
-		update = &sicherung.Update{Von: lv, Nach: s.Version}
+		neues := sicherung.NeuesUpdate(update, lv, s.Version)
+		update = &neues
 	}
 	if update.Dump != "" {
 		if _, err := os.Stat(update.Dump); err == nil {
-			return nil
+			return sicherung.SchreibeUpdate(ctx, s.Paths, *update)
 		}
 	}
 	if err := sicherung.RaeumeTeile(s.Paths.Backups); err != nil {
@@ -62,10 +63,46 @@ func (s Stack) sichereVorUpdate(ctx context.Context, cfg config.Config, cluster 
 		return err
 	}
 	slog.Info("Backup vor dem Update liegt bereit", "datei", ziel)
-	if err := sicherung.Rotiere(s.Paths.Backups); err != nil {
+	if err := s.rotiere(ziel); err != nil {
 		slog.Warn("Alte Backups lassen sich nicht aufraeumen", "error", err)
 	}
-	return nil
+	// Die Migration ist der einzige Schritt ohne Rückweg, wenn diese Datei fehlt.
+	_, err = os.Stat(ziel)
+	return err
+}
+
+// rotiere lässt neben backup auch die Datei eines offenen Auftrags stehen.
+func (s Stack) rotiere(backup string) error {
+	auftrag, err := sicherung.LiesAuftrag(s.Paths)
+	if err != nil {
+		return err
+	}
+	gebraucht := []string{backup}
+	if auftrag != nil {
+		gebraucht = append(gebraucht, auftrag.Datei)
+	}
+	return sicherung.Rotiere(s.Paths.Backups, gebraucht...)
+}
+
+// pruefeSchema verweigert eine Datenbank mit neueren Migrationen, als diese Version kennt, und
+// meldet eine unterbrochene Migration.
+func (s Stack) pruefeSchema(ctx context.Context, cfg config.Config) (halb bool, err error) {
+	da, err := schema.DatabaseExists(ctx, ConnString(cfg, "postgres"), cfg.Postgres.DBName)
+	if err != nil || !da {
+		return false, err
+	}
+	hoechste, err := sicherung.HoechsteMigration(s.Migrations)
+	if err != nil {
+		return false, err
+	}
+	stand, halb, err := schema.Stand(ctx, ConnString(cfg, cfg.Postgres.DBName))
+	if err != nil {
+		return false, err
+	}
+	if stand > hoechste && !halb { // Eine halbe Migration führt ohnehin zurück auf das Backup.
+		return false, fmt.Errorf("die Datenbank stammt aus einer neueren Version (Schema %d, bekannt bis %d)", stand, hoechste)
+	}
+	return halb, nil
 }
 
 // spieleEin führt einen offenen Auftrag aus. Der Dump läuft in einen eigenen Cluster neben pgdata,
@@ -116,13 +153,16 @@ func (s Stack) verwirfHalbeMigration(ctx context.Context, cluster postgres.Clust
 	if err != nil {
 		return err
 	}
-	if update == nil || update.Nach != s.Version || update.Dump == "" {
+	if update == nil || update.Dump == "" {
 		return fmt.Errorf("%w, und es gibt kein Backup dazu", errHalbeMigration)
 	}
-	return sicherung.SchreibeAuftrag(ctx, s.Paths, sicherung.Auftrag{Datei: update.Dump, Version: s.Version, Wiederholung: true})
+	return sicherung.SchreibeAuftrag(ctx, s.Paths, sicherung.Auftrag{
+		Datei: update.Dump, Version: s.Version, LetzteVersion: ReadLastVersion(s.Paths.LastVersion), Wiederholung: true,
+	})
 }
 
-// fuelle legt den Cluster neu an, spielt datei ein, prüft das Ergebnis und stoppt ihn wieder.
+// fuelle legt den Cluster neu an, spielt datei ein, prüft das Ergebnis und stoppt ihn wieder. Nach
+// einem Fehler bleibt nichts davon liegen.
 func (s Stack) fuelle(ctx context.Context, cfg config.Config, neu postgres.Cluster, datei string) (err error) {
 	hoechste, err := sicherung.HoechsteMigration(s.Migrations)
 	if err != nil {
@@ -132,6 +172,14 @@ func (s Stack) fuelle(ctx context.Context, cfg config.Config, neu postgres.Clust
 	if err := os.RemoveAll(neu.Data); err != nil {
 		return err
 	}
+	defer func() {
+		if err == nil {
+			return
+		}
+		if rmErr := os.RemoveAll(neu.Data); rmErr != nil {
+			slog.Warn("Die halb eingespielte Datenbank laesst sich nicht loeschen", "error", rmErr)
+		}
+	}()
 	bootCtx := context.WithoutCancel(ctx)
 	if err := neu.Init(bootCtx, cfg.Postgres.User, cfg.Postgres.Password); err != nil {
 		return err
@@ -151,7 +199,10 @@ func (s Stack) fuelle(ctx context.Context, cfg config.Config, neu postgres.Clust
 		return err
 	}
 	defer db.Close() //nolint:errcheck // Postgres stoppt direkt danach
-	return pruefeEingespielt(ctx, db, hoechste)
+	if err := pruefeEingespielt(ctx, db, hoechste); err != nil {
+		return err
+	}
+	return sicherung.SchreibeDatenVersion(ctx, neu.Data, s.Version)
 }
 
 func pruefeEingespielt(ctx context.Context, db *sql.DB, hoechste int) error {
@@ -189,8 +240,14 @@ func (s Stack) bereiteDatenVor(ctx context.Context, cfg config.Config, cluster p
 		return false, err
 	}
 	// Nach dem Einspielen, weil es auch aus einer neueren Version zurückführt.
-	if lv := ReadLastVersion(s.Paths.LastVersion); core.IsDowngrade(s.Version, lv) {
-		return false, fmt.Errorf("version %s ist aelter als die zuletzt gestartete %s", s.Version, lv)
+	datenVersion, err := sicherung.DatenVersion(s.Paths.PGData)
+	if err != nil {
+		return false, err
+	}
+	for _, v := range []string{ReadLastVersion(s.Paths.LastVersion), datenVersion} {
+		if core.IsDowngrade(s.Version, v) {
+			return false, fmt.Errorf("version %s ist aelter als die zuletzt gestartete %s", s.Version, v)
+		}
 	}
 	if err := s.pruefeDatenbankDa(); err != nil {
 		return false, err
@@ -207,13 +264,16 @@ func (s Stack) bereiteDatenVor(ctx context.Context, cfg config.Config, cluster p
 
 func einspielOrdner(p layout.Paths) string { return p.PGData + "-einspielen" }
 
-// raeumeAuf schließt ein Update oder Einspielen ab, sobald jotti gesund läuft.
+// raeumeAuf schließt ein Update oder Einspielen ab, sobald jotti gesund läuft. Die Merkzettel gehen
+// erst, wenn last-version stimmt.
 func (s Stack) raeumeAuf(ctx context.Context) error {
-	return errors.Join(
-		sicherung.SchreibeLetzteVersion(ctx, s.Paths, s.Version),
-		sicherung.LoescheAuftrag(s.Paths),
-		sicherung.LoescheUpdate(s.Paths),
-	)
+	if err := sicherung.SchreibeLetzteVersion(ctx, s.Paths, s.Version); err != nil {
+		return err
+	}
+	if err := sicherung.LoescheAuftrag(s.Paths); err != nil {
+		return err
+	}
+	return sicherung.LoescheUpdate(s.Paths)
 }
 
 // pruefeDatenbankDa verweigert den Start, wenn zu einer gelaufenen Installation pgdata fehlt:
