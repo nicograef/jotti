@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# test-tse-live.sh — TSE live suite against the fiskaly TEST TSS
+# test-tse-live.sh — TSE live suite against a TSS of its own in fiskaly TEST
 #
 # Usage:
 #   make test-tse-live   # needs .env.fiskaly-test (template: .env.fiskaly-test.example)
+#   FISKALY_TEST_API_KEY=... FISKALY_TEST_API_SECRET=... make test-tse-live
 #
 # What it does:
 #   1. Starts its own Postgres container on its own port, so it runs beside
-#      scripts/test-integration.sh.
-#   2. Applies every migration, then runs the live signing tests with the
-#      credentials from .env.fiskaly-test.
-# It never creates a TSS: that setup run lives only in `make test-tse-live-setup`.
+#      scripts/test-integration.sh, and applies every migration.
+#   2. Disables forgotten TSS of earlier runs, then creates one for this run.
+#   3. Runs the live signing tests against it.
+#   4. Disables the TSS again, also after a failure. A TSS still active fails the run.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -20,28 +21,53 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 TSE_PG_CONTAINER="${TSE_PG_CONTAINER:-jotti-pg-tse-live}"
 TSE_PG_PORT="${TSE_PG_PORT:-5453}"
 
-[[ -f "$PROJECT_ROOT/.env.fiskaly-test" ]] ||
-  fatal ".env.fiskaly-test is missing. Template: .env.fiskaly-test.example"
+if [[ -z "${FISKALY_TEST_API_KEY:-}" || -z "${FISKALY_TEST_API_SECRET:-}" ]]; then
+  [[ -f "$PROJECT_ROOT/.env.fiskaly-test" ]] ||
+    fatal "FISKALY_TEST_API_KEY and FISKALY_TEST_API_SECRET are not set and .env.fiskaly-test is missing. Template: .env.fiskaly-test.example"
+  # Never print these credentials.
+  # shellcheck disable=SC1091
+  . "$PROJECT_ROOT/.env.fiskaly-test"
+fi
+export FISKALY_TEST_API_KEY FISKALY_TEST_API_SECRET
+
+WORK_DIR="$(mktemp -d)"
+tss_id=""
 
 cleanup() {
+  local status=$?
+  trap - EXIT
+  if [[ -n "$tss_id" ]]; then
+    info "Disabling TEST TSS $tss_id ..."
+    if ! "$WORK_DIR/fiskaly-test" abbauen "$tss_id"; then
+      error "TEST TSS $tss_id is not DISABLED. The next run retries it after two hours."
+      status=1
+    fi
+  fi
   info "Removing $TSE_PG_CONTAINER ..."
   docker rm -fv "$TSE_PG_CONTAINER" >/dev/null 2>&1 || true
+  rm -rf "$WORK_DIR"
+  exit "$status"
 }
 trap cleanup EXIT
 
+cd "$PROJECT_ROOT/backend"
+go build -tags=integration -o "$WORK_DIR/fiskaly-test" ./cmd/fiskaly-test
+
 start_throwaway_postgres "$TSE_PG_CONTAINER" "$TSE_PG_PORT"
 
-info "Running TSE live tests against the fiskaly TEST TSS ..."
-cd "$PROJECT_ROOT/backend"
-# Holds the FISKALY_TEST_* credentials and the admin PUK/PIN: never print them.
-set -a
-# shellcheck disable=SC1091
-. "$PROJECT_ROOT/.env.fiskaly-test"
-set +a
+"$WORK_DIR/fiskaly-test" aufraeumen
 
-# -run leaves out the TSS-creating TestFiskalySetup_LiveVollerDurchlauf.
+# The suite's reset keeps this serial number, so the client registered here matches the Kasse.
+seriennummer="$(docker exec "$TSE_PG_CONTAINER" psql -U admin -d jotti -Atc 'SELECT seriennummer FROM kassenidentitaet')"
+info "Creating a TEST TSS ..."
+tss="$("$WORK_DIR/fiskaly-test" anlegen "$seriennummer")"
+read -r tss_id client_id <<<"$tss"
+
+info "Running TSE live tests against TEST TSS $tss_id ..."
 # JOTTI_TSE_LIVE=1 opts in, so plain integration runs skip even with exported credentials.
 JOTTI_TSE_LIVE=1 \
+FISKALY_TEST_TSS_ID="$tss_id" \
+FISKALY_TEST_CLIENT_ID="$client_id" \
 POSTGRES_HOST=localhost \
 POSTGRES_PORT="$TSE_PG_PORT" \
 POSTGRES_USER=admin \

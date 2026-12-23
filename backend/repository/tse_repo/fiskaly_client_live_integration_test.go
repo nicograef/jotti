@@ -14,8 +14,7 @@ import (
 )
 
 // TestFiskalyClient_LiveSigniertTransaktion signs a real transaction against the fiskaly TEST environment.
-// Opt-in only (JOTTI_TSE_LIVE=1 plus FISKALY_TEST_* variables), so regular integration runs stay hermetic.
-// Run: make test-tse-live (loads .env.fiskaly-test, template .env.fiskaly-test.example).
+// Opt-in only (JOTTI_TSE_LIVE=1), so regular integration runs stay hermetic. Run: make test-tse-live.
 func TestFiskalyClient_LiveSigniertTransaktion(t *testing.T) {
 	if os.Getenv("JOTTI_TSE_LIVE") != "1" {
 		t.Skip("JOTTI_TSE_LIVE != 1 — Live-Test übersprungen (Opt-in via make test-tse-live)")
@@ -27,7 +26,7 @@ func TestFiskalyClient_LiveSigniertTransaktion(t *testing.T) {
 		ClientID:  os.Getenv("FISKALY_TEST_CLIENT_ID"),
 	}
 	if credentials.Validate() != nil {
-		t.Skip("FISKALY_TEST_* nicht gesetzt — Live-Test übersprungen")
+		t.Fatal("JOTTI_TSE_LIVE=1, aber FISKALY_TEST_* fehlt")
 	}
 
 	baseURL := os.Getenv("FISKALY_BASE_URL")

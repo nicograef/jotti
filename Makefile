@@ -3,7 +3,7 @@
 # Every documented target stands in exactly one CLASS_* list, and `make help` prints the
 # lists as its sections. A target in none prints under UNCLASSIFIED. Every listed target is phony.
 CLASS_developer := init hooks up up-attached down restart logs status \
-	test test-frontend test-tse-live test-tse-live-setup test-e2e fuzz \
+	test test-frontend test-tse-live test-e2e fuzz \
 	lint-backend lint-frontend lint-e2e lint-website lint fmt-backend fmt-frontend fmt-repo fmt \
 	build-relay build-starter-windows build-relay-windows \
 	build-einzeldatei-windows starter-syso einzeldatei-syso release-windows sqlc \
@@ -66,12 +66,8 @@ test: ## Backend Unit-Tests ausführen
 test-frontend: ## Frontend Tests ausführen
 	cd frontend && pnpm test
 
-test-tse-live: ## TSE-Live-Suite gegen die fiskaly-TEST-TSS (Wegwerf-Postgres + Migrationen + Live-Tests, legt keine TSS an)
+test-tse-live: ## TSE-Live-Suite gegen fiskaly TEST (eigene TSS je Lauf, danach deaktiviert; Wegwerf-Postgres)
 	./scripts/test-tse-live.sh
-
-test-tse-live-setup: ## Voller TSE-Setup-Durchlauf gegen fiskaly-TEST (ACHTUNG: legt eine unlöschbare TSS im TEST-Konto an)
-	@test -f .env.fiskaly-test || { echo "FEHLER: .env.fiskaly-test fehlt. Vorlage: .env.fiskaly-test.example"; exit 1; }
-	cd backend && set -a && . ../.env.fiskaly-test && set +a && JOTTI_TSE_LIVE=1 go test -tags=integration -count=1 -v -run 'LiveVollerDurchlauf' ./repository/tse_repo/
 
 test-e2e: ## E2E-Tests (Playwright) gegen E2E_BASE_URL oder einen eigenen docker-compose.e2e.yml-Stack
 	@# Nur der e2e-Stack setzt JOTTI_ENABLE_TEST_API=1, das der Seed jeder Spec braucht.

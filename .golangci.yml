@@ -267,8 +267,6 @@ linters:
         linters: [nilnil]
       - path: ^backend/repository/tse_repo/fiskaly_client_test\.go$
         linters: [cyclop, gocognit]
-      - path: ^backend/repository/tse_repo/fiskaly_setup_live_integration_test\.go$
-        linters: [cyclop, funlen, gocognit]
       - path: ^backend/repository/tse_repo/fiskaly_setup_test\.go$
         linters: [cyclop, gocognit]
       - path: ^backend/repository/tse_repo/fiskaly_transport\.go$

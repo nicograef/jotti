@@ -1,7 +1,7 @@
 //go:build integration
 
 // Package tse_live signs every signature-bound business event through the real services and signing worker
-// against the fiskaly TEST TSS; any non-TEST environment aborts the run.
+// against a fiskaly TEST TSS; any non-TEST environment aborts the run.
 // Run with `make test-tse-live`.
 package tse_live
 
@@ -56,7 +56,7 @@ type liveTestUmgebung struct {
 	pfandVarianteID int
 }
 
-// credentialsOderSkip skips unless JOTTI_TSE_LIVE=1 and the FISKALY_TEST_* credentials are set.
+// credentialsOderSkip skips unless JOTTI_TSE_LIVE=1; with it, missing FISKALY_TEST_* credentials fail the test.
 // The opt-in keeps regular integration runs hermetic even with FISKALY_TEST_* exported.
 func credentialsOderSkip(t *testing.T) tse.Credentials {
 	t.Helper()
@@ -70,7 +70,7 @@ func credentialsOderSkip(t *testing.T) tse.Credentials {
 		ClientID:  os.Getenv("FISKALY_TEST_CLIENT_ID"),
 	}
 	if credentials.Validate() != nil {
-		t.Skip("FISKALY_TEST_* nicht gesetzt — TSE-Live-Suite übersprungen")
+		t.Fatal("JOTTI_TSE_LIVE=1, aber FISKALY_TEST_* fehlt")
 	}
 	return credentials
 }
