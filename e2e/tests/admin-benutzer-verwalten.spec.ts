@@ -67,6 +67,11 @@ test.describe('Admin verwaltet Helfer', () => {
     // Petra setzt mit dem Einmalpasswort ihr eigenes Passwort …
     await page.getByRole('link', { name: 'Neues Passwort festlegen' }).click()
     await expect(page).toHaveURL(/\/set-password$/)
+    // Die URL wechselt vor dem Seiteninhalt, und auch die Anmeldeseite hat ein
+    // Feld „Benutzername": Erst der Button belegt die neue Seite.
+    await expect(
+      page.getByRole('button', { name: 'Passwort festlegen' }),
+    ).toBeVisible()
     await page.getByPlaceholder('Benutzername').fill('petra')
     await page.getByPlaceholder('Neues Passwort').fill(PETRA_PASSWORT)
     // Das OTP-Feld (input-otp) trägt keinen zugänglichen Namen.
