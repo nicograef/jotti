@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
+import { BackendError } from '@/lib/Backend'
 import { VorgangsRegisterSingleton } from '@/lib/VorgangsRegister'
 import { signOut, testToken } from '@/test/auth'
 import { FakeBackend } from '@/test/FakeBackend'
@@ -31,7 +32,8 @@ afterEach(() => {
 })
 
 function Standort() {
-  return <output data-testid="standort">{useLocation().pathname}</output>
+  const { pathname, hash } = useLocation()
+  return <output data-testid="standort">{pathname + hash}</output>
 }
 
 function renderLogin(
@@ -127,6 +129,26 @@ describe('LoginForm', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('standort')).toHaveTextContent(/^\/$/)
+    })
+  })
+
+  it('führt ohne Passwort zum Festlegen', async () => {
+    const user = userEvent.setup()
+    renderLogin(
+      new FakeBackend().fail(
+        'auth/login',
+        new BackendError(400, 'no_password_set'),
+      ),
+    )
+
+    await user.type(screen.getByPlaceholderText('Benutzername'), 'petra')
+    await user.type(screen.getByPlaceholderText('Passwort'), 'geheim1')
+    await user.click(screen.getByRole('button', { name: /Anmelden/ }))
+
+    await waitFor(() => {
+      expect(screen.getByTestId('standort')).toHaveTextContent(
+        /^\/set-password#benutzer=petra$/,
+      )
     })
   })
 

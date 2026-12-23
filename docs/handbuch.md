@@ -426,8 +426,8 @@ Die Autorisierung liest die Rolle live aus dem Benutzer-Datensatz, nicht aus dem
 Onboarding in drei Schritten; am Ende kennt nur der Benutzer sein Passwort:
 
 1. **Benutzer anlegen:** Admin erstellt Benutzer (Name, Benutzername, Rolle, Status `active`). System generiert ein Einmalpasswort aus genau 6 Ziffern, das der Admin dem Benutzer mitteilt.
-2. **„Neues Passwort festlegen":** Benutzer öffnet über den Login-Link „Neues Passwort festlegen" die Seite `/set-password`. Dort vergibt er mit Benutzername und Einmalpasswort sein Passwort (min. 6 Zeichen, Argon2id-Hash). Bis dahin weist die reguläre Anmeldung den Benutzer mit `no_password_set` ab.
-3. **Regulärer Login:** Mit Benutzername und selbst gesetztem Passwort.
+2. **„Neues Passwort festlegen":** Benutzer öffnet über den Login-Link „Neues Passwort festlegen" die Seite `/set-password`. Dort vergibt er mit Benutzername und Einmalpasswort sein Passwort (min. 6 Zeichen, Argon2id-Hash). Bis dahin leitet die reguläre Anmeldung (`no_password_set`) dorthin. Benutzername und Code füllt die Seite aus dem Fragment `#benutzer=…&code=…` vor und löscht es aus Adresse und Verlauf.
+3. **Anmeldung:** Nach dem Festlegen ist der Benutzer angemeldet; später meldet er sich mit Benutzername und eigenem Passwort an.
 
 **Passwort-Reset:** Admin-Reset generiert neues Einmalpasswort, leert `password_hash` → Benutzer durchläuft Onboarding erneut. Reset und Passwortwechsel beenden alle laufenden Sitzungen des Benutzers: Ein davor ausgestelltes Token beantwortet die Middleware mit 401 `session_revoked`. So sperrt ein Reset ein verlorenes Telefon aus.
 

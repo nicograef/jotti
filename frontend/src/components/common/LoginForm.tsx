@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { NavLink, useNavigate, useSearchParams } from 'react-router'
@@ -15,8 +14,9 @@ import {
 } from '@/components/ui/card'
 import { FieldError, FieldGroup } from '@/components/ui/field'
 import { Spinner } from '@/components/ui/spinner'
-import { AuthSingleton } from '@/lib/Auth'
-import { authBackend, LoginSchema } from '@/lib/AuthBackend'
+import { useAnmeldung } from '@/hooks/use-anmeldung'
+import { LoginSchema } from '@/lib/AuthBackend'
+import { BackendError } from '@/lib/Backend'
 import { getActionErrorMessage } from '@/lib/errorMessages'
 import { rueckwegNachLogin } from '@/lib/rueckweg'
 
@@ -28,7 +28,7 @@ type FormData = z.infer<typeof LoginSchema>
 export function LoginForm() {
   const navigate = useNavigate()
   const [suche] = useSearchParams()
-  const queryClient = useQueryClient()
+  const anmelden = useAnmeldung()
   const [loading, setLoading] = useState(false)
   const form = useForm<FormData>({
     resolver: zodResolver(LoginSchema),
@@ -41,15 +41,13 @@ export function LoginForm() {
     form.clearErrors('root')
 
     try {
-      const token = await authBackend.login(data.username, data.password)
-      AuthSingleton.validateAndSetToken(token)
-      // Jeder Weg zur Anmeldung (Abmelden, abgelaufenes Token) endet hier; auf
-      // einem geteilten Gerät sähe die neue Servicekraft sonst kurz fremde Daten.
-      queryClient.clear()
-      await navigate(
-        rueckwegNachLogin(suche) ?? (AuthSingleton.isAdmin ? '/admin' : '/'),
-      )
+      const startseite = await anmelden(data.username, data.password)
+      await navigate(rueckwegNachLogin(suche) ?? startseite)
     } catch (error: unknown) {
+      if (error instanceof BackendError && error.code === 'no_password_set') {
+        await navigate(`/set-password#benutzer=${data.username}`)
+        return
+      }
       console.error(error)
       form.setError('root', {
         type: 'manual',
@@ -59,10 +57,6 @@ export function LoginForm() {
           byCode: {
             // Ohne zentrale Meldung.
             invalid_credentials: 'Benutzername oder Passwort ungültig.',
-            // Die zentrale Meldung fordert zum Vergeben eines Passworts auf —
-            // das kann nur ein Admin, nicht der Anmeldende selbst.
-            no_password_set:
-              'Für dieses Konto wurde noch kein Passwort festgelegt.',
           },
         }),
       })

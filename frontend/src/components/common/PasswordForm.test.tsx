@@ -1,8 +1,10 @@
 import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
+import { BrowserRouter } from 'react-router'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 
+import { AuthSingleton } from '@/lib/Auth'
+import { signOut, testToken } from '@/test/auth'
 import { FakeBackend } from '@/test/FakeBackend'
 import { renderWithBackend } from '@/test/render'
 
@@ -16,6 +18,7 @@ beforeAll(() => {
 
 afterEach(() => {
   cleanup()
+  signOut()
 })
 
 function otpInput(container: HTMLElement): HTMLInputElement {
@@ -27,15 +30,26 @@ function otpInput(container: HTMLElement): HTMLInputElement {
 }
 
 function renderPassword(
-  fake = new FakeBackend().respond('auth/set-password', {}),
+  fake = new FakeBackend()
+    .respond('auth/set-password', {})
+    .respond('auth/login', { token: testToken() }),
+  adresse = '/set-password',
 ) {
+  window.history.replaceState(null, '', adresse)
   const result = renderWithBackend(
-    <MemoryRouter>
+    <BrowserRouter>
       <PasswordForm />
-    </MemoryRouter>,
+    </BrowserRouter>,
     fake,
   )
   return { fake, ...result }
+}
+
+async function legePasswortFest(fake: FakeBackend) {
+  const user = userEvent.setup()
+  renderPassword(fake, '/set-password#benutzer=petra&code=123456')
+  await user.type(screen.getByPlaceholderText('Neues Passwort'), 'geheim1')
+  await user.click(screen.getByRole('button', { name: /Passwort festlegen/ }))
 }
 
 describe('PasswordForm', () => {
@@ -95,6 +109,48 @@ describe('PasswordForm', () => {
       expect(fake.bodies('auth/set-password')).toEqual([
         { username: 'anna', password: 'geheim1', onetimePassword: '123456' },
       ])
+    })
+  })
+
+  it('übernimmt die Einladung und löscht sie aus der Adresse', async () => {
+    const { container } = renderPassword(
+      undefined,
+      '/set-password#benutzer=petra&code=123456',
+    )
+
+    await waitFor(() => {
+      expect(screen.getByPlaceholderText('Benutzername')).toHaveValue('petra')
+    })
+    expect(otpInput(container)).toHaveValue('123456')
+    expect(
+      screen.getByText('Leg zuerst dein eigenes Passwort fest.'),
+    ).toBeInTheDocument()
+    expect(window.location.href).toMatch(/\/set-password$/)
+  })
+
+  it('meldet nach dem Festlegen an und öffnet die Startseite der Rolle', async () => {
+    const fake = new FakeBackend()
+      .respond('auth/set-password', {})
+      .respond('auth/login', { token: testToken({ role: 'admin' }) })
+
+    await legePasswortFest(fake)
+
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/admin')
+    })
+    expect(fake.bodies('auth/login')).toEqual([
+      { username: 'petra', password: 'geheim1' },
+    ])
+    expect(AuthSingleton.isAdmin).toBe(true)
+  })
+
+  it('führt zur Anmeldung, wenn nur das Anmelden scheitert', async () => {
+    await legePasswortFest(
+      new FakeBackend().respond('auth/set-password', {}).fail('auth/login'),
+    )
+
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/login')
     })
   })
 })

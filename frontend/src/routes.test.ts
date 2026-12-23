@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { createMemoryRouter } from 'react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { signIn, signOut } from '@/test/auth'
 
@@ -117,5 +118,19 @@ describe('Rollen-Guards', () => {
     anmelden(role)
 
     expect(zielVon(AuthRedirect())).toBe(ziel)
+  })
+
+  it('lässt den Einmalcode eines Angemeldeten nicht im Verlauf stehen', async () => {
+    anmelden('admin')
+
+    const router = createMemoryRouter(
+      [{ path: '/set-password', loader: AuthRedirect }, { path: '/admin' }],
+      { initialEntries: ['/set-password#benutzer=admin&code=123456'] },
+    )
+
+    await vi.waitFor(() => {
+      expect(router.state.location.pathname).toBe('/admin')
+    })
+    expect(router.state.historyAction).toBe('REPLACE')
   })
 })

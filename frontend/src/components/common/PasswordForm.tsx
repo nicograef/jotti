@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
-import { NavLink, useNavigate } from 'react-router'
+import { NavLink, useLocation, useNavigate } from 'react-router'
 import type { z } from 'zod'
 
 import { Button } from '@/components/ui/button'
@@ -13,8 +14,10 @@ import {
 } from '@/components/ui/card'
 import { FieldGroup } from '@/components/ui/field'
 import { Spinner } from '@/components/ui/spinner'
+import { useAnmeldung } from '@/hooks/use-anmeldung'
 import { useFormActionSubmit } from '@/hooks/use-form-action-submit'
 import { authBackend, SetPasswordSchema } from '@/lib/AuthBackend'
+import { leseEinladung } from '@/lib/einladung'
 
 import { NewPasswordField, OTPField, UsernameField } from './FormFields'
 import { Wortmarke } from './Wortmarke'
@@ -23,11 +26,30 @@ type FormData = z.infer<typeof SetPasswordSchema>
 
 export function PasswordForm() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const anmelden = useAnmeldung()
   const form = useForm<FormData>({
     resolver: zodResolver(SetPasswordSchema),
     mode: 'onTouched',
     defaultValues: { username: '', password: '', onetimePassword: '' },
   })
+
+  // Der Router behält das Fragment im Speicher, auch nachdem es aus der Adresse
+  // gelöscht ist.
+  const eingeladen = leseEinladung(location.hash).benutzername !== ''
+
+  useEffect(() => {
+    if (location.hash === '') return
+    const { benutzername, code } = leseEinladung(location.hash)
+    if (benutzername !== '') form.setValue('username', benutzername)
+    if (code !== '') form.setValue('onetimePassword', code)
+    // Der Code darf weder in der Adresse noch im Verlauf stehen bleiben.
+    window.history.replaceState(
+      window.history.state,
+      '',
+      window.location.pathname + window.location.search,
+    )
+  }, [form, location])
 
   const { loading, run } = useFormActionSubmit({
     form,
@@ -43,6 +65,17 @@ export function PasswordForm() {
     },
   })
 
+  // Das Passwort ist gesetzt; scheitert nur die Anmeldung, bleibt der Weg über
+  // die Anmeldeseite.
+  const startseiteNachAnmeldung = async (data: FormData) => {
+    try {
+      return await anmelden(data.username, data.password)
+    } catch (error: unknown) {
+      console.error(error)
+      return '/login'
+    }
+  }
+
   const onSubmit = async (data: FormData) => {
     await run(async () => {
       await authBackend.setPassword(
@@ -50,7 +83,7 @@ export function PasswordForm() {
         data.password,
         data.onetimePassword,
       )
-      await navigate('/login')
+      await navigate(await startseiteNachAnmeldung(data))
     })
   }
 
@@ -60,7 +93,9 @@ export function PasswordForm() {
         <Wortmarke as="h1" className="text-[38px] text-center" />
       </CardHeader>
       <CardDescription className="text-center mb-4 px-8">
-        Lege ein neues Passwort für dein Konto fest.
+        {eingeladen
+          ? 'Leg zuerst dein eigenes Passwort fest.'
+          : 'Lege ein neues Passwort für dein Konto fest.'}
       </CardDescription>
       <CardContent>
         <form

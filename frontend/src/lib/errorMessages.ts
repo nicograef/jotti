@@ -55,8 +55,6 @@ const commonErrorMessages: Record<string, string> = {
     'Dieses Produkt ist kein Pfand-Produkt mehr. Bitte Seite neu laden.',
   login_throttled:
     'Zu viele Fehlversuche. Bitte kurz warten und dann erneut anmelden.',
-  no_password_set:
-    'Für diesen Benutzer wurde noch kein Passwort gesetzt. Bitte zuerst ein Passwort vergeben.',
   password_too_weak:
     'Das Passwort ist zu schwach. Bitte ein stärkeres Passwort verwenden.',
   pfand_noch_verknuepft:

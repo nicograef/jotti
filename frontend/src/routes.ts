@@ -2,6 +2,7 @@ import {
   createBrowserRouter,
   type LoaderFunctionArgs,
   redirect,
+  replace,
 } from 'react-router'
 
 import { getArbeitsmodus, setArbeitsmodus } from '@/lib/arbeitsmodus'
@@ -13,10 +14,11 @@ import { HydrateFallbackPage } from './pages/HydrateFallbackPage'
 import { LoginPage } from './pages/LoginPage'
 import { PasswordPage } from './pages/PasswordPage'
 
+// replace, not redirect: a /set-password address carries the one-time code, which must not stay in the history.
 export function AuthRedirect() {
   if (!AuthSingleton.isAuthenticated) return undefined
 
-  return redirect(AuthSingleton.isAdmin ? '/admin' : '/service')
+  return replace(AuthSingleton.isAdmin ? '/admin' : '/service')
 }
 
 export function AdminGuard() {
