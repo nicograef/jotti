@@ -11,7 +11,7 @@
 # Caddy's service_windows.go registers Caddy at the service control manager from an init function, in
 # every process Windows starts as a service. A process has one such registration, so jotti's own handler
 # would never run. Go replaces no single file of a module, so the build uses a copy of the verified
-# module without that file, through a go.work of its own; both live in windows/einzeldatei/build/. Tests, lint and govulncheck use the module.
+# module without that file, through a go.work of its own; both live in build/einzeldatei/, outside every Go module that a linter walks. Tests, lint and govulncheck use the module.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -32,7 +32,7 @@ version="$(GOWORK=off go list -m -f '{{.Version}}' "$CADDY")"
 [[ -f "$module/$LEFT_OUT" ]] || fatal "$CADDY $version has no $LEFT_OUT; check where Caddy registers its Windows service now."
 
 # The copy stays for the next build, which holds it against the module again.
-build="$PWD/build"
+build="$PROJECT_ROOT/build/einzeldatei"
 copy="$build/caddy-$version"
 mkdir -p "$copy"
 if [[ ! -f "$copy/go.mod" ]]; then
