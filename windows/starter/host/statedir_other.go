@@ -28,3 +28,5 @@ func PreparePrivateDir(dir, _ string) error {
 func PrepareProgramDir(dir, _ string) error {
 	return os.MkdirAll(dir, 0o750)
 }
+
+func requireOwner(string, string) error { return nil }

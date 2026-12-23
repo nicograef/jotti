@@ -12,7 +12,6 @@ import (
 
 const (
 	latestReleaseAPI = "https://api.github.com/repos/nicograef/jotti/releases/latest"
-	releasesPage     = "https://github.com/nicograef/jotti/releases/latest"
 	// updateCheckTimeout haelt den Online-Check kurz, damit ein Start auch offline
 	// nicht spuerbar verzoegert wird.
 	updateCheckTimeout = 3 * time.Second
@@ -21,8 +20,8 @@ const (
 // NotifyIfUpdateAvailable weist nach einem gesunden Start auf eine neuere Version
 // hin. Jeder Fehler wird still verschluckt — der Check darf den Start nie stoeren.
 // Bewusst nur melden, nie automatisch aktualisieren (kein Auto-Update einer
-// laufenden Kasse).
-func NotifyIfUpdateAvailable(ctx context.Context, version string) {
+// laufenden Kasse). link und anleitung nennen den Weg zur neuen Version.
+func NotifyIfUpdateAvailable(ctx context.Context, version, link, anleitung string) {
 	latest, err := fetchLatestRelease(ctx, version)
 	if err != nil {
 		return
@@ -31,8 +30,8 @@ func NotifyIfUpdateAvailable(ctx context.Context, version string) {
 		return
 	}
 	fmt.Println()
-	fmt.Printf("Neue Version %s verfuegbar: %s\n", latest, releasesPage)
-	fmt.Println("  Zum Aktualisieren: jotti beenden, neues ZIP herunterladen und jotti erneut starten.")
+	fmt.Printf("Neue Version %s verfuegbar: %s\n", latest, link)
+	fmt.Println("  Zum Aktualisieren: " + anleitung)
 }
 
 // fetchLatestRelease holt den tag_name des neuesten Releases. Der User-Agent ist

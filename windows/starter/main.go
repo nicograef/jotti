@@ -123,7 +123,8 @@ func run(ctx context.Context) int {
 
 	printAdminCode(ctx)
 
-	host.NotifyIfUpdateAvailable(ctx, version)
+	host.NotifyIfUpdateAvailable(ctx, version, "https://github.com/nicograef/jotti/releases/latest",
+		"jotti beenden, neues ZIP herunterladen und jotti erneut starten.")
 	return 0
 }
 

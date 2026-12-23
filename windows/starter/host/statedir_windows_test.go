@@ -221,6 +221,65 @@ func TestPrepareDirDienstkonto(t *testing.T) {
 	}
 }
 
+// TestAdoptData: Ein Ordner der Administratoren beweist nichts ueber die Dateien darin, erst
+// eine Datenbank des Dienstkontos tut es.
+func TestAdoptData(t *testing.T) {
+	vorbereiten := func(t *testing.T) (dir, env string) {
+		dir = filepath.Join(programDataTempDir(t), "jotti")
+		if err := os.Mkdir(dir, 0o750); err != nil {
+			t.Fatal(err)
+		}
+		setOwner(t, dir, core.SIDAdministrators)
+		env = filepath.Join(dir, ".env")
+		if err := os.WriteFile(env, []byte("JWT_SECRET=fremd\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := PrepareStateDir(dir, "jotti.exe", testDienstSID); err != nil {
+			t.Fatal(err)
+		}
+		return dir, env
+	}
+
+	t.Run("ohne Datenbank weicht die fremde .env", func(t *testing.T) {
+		dir, env := vorbereiten(t)
+		aside, err := AdoptData(dir, filepath.Join(dir, "pgdata"), testDienstSID, []string{".env", "last-version"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := os.Stat(env); !os.IsNotExist(err) {
+			t.Fatalf("die fremde .env liegt noch da: %v", err)
+		}
+		if len(aside) != 1 {
+			t.Fatalf("aside = %v, want genau die .env", aside)
+		}
+		if got, err := os.ReadFile(filepath.Join(dir, aside[0])); err != nil || string(got) != "JWT_SECRET=fremd\n" {
+			t.Fatalf("%s = %q, %v; nichts darf verloren gehen", aside[0], got, err)
+		}
+	})
+	for _, tt := range []struct {
+		name, owner string
+		ok          bool
+	}{
+		{"Datenbank der Administratoren", core.SIDAdministrators, false},
+		{"Datenbank des Dienstkontos", testDienstSID, true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			dir, env := vorbereiten(t)
+			pgdata := filepath.Join(dir, "pgdata")
+			if err := os.Mkdir(pgdata, 0o750); err != nil {
+				t.Fatal(err)
+			}
+			setOwner(t, pgdata, tt.owner)
+			if _, err := AdoptData(dir, pgdata, testDienstSID, []string{".env"}); (err == nil) != tt.ok {
+				t.Fatalf("AdoptData = %v, want ok = %v", err, tt.ok)
+			}
+			if _, err := os.Stat(env); err != nil {
+				t.Fatalf("die .env zu einer Datenbank bleibt liegen: %v", err)
+			}
+		})
+	}
+}
+
 func TestPrepareDirRefusesForeignOwner(t *testing.T) {
 	for _, f := range prepareFuncs {
 		t.Run(f.name, func(t *testing.T) {

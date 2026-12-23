@@ -101,6 +101,18 @@ func prepareAccountDir(dir, sddl, account string) error {
 	return nil
 }
 
+// requireOwner verlangt genau diesen Besitzer; die Administratoren genuegen nicht.
+func requireOwner(dir, sid string) error {
+	owner, err := ownerSID(dir)
+	if err != nil {
+		return err
+	}
+	if owner != sid {
+		return fmt.Errorf("%s gehoert %s statt dem Dienst %s", dir, accountName(owner), accountName(sid))
+	}
+	return nil
+}
+
 // foreignDirError meldet einen vorgefundenen Ordner, der nicht uebernommen wird:
 // owner ist der unzulaessige Besitzer, leer bei einer Verknuepfung oder Datei.
 type foreignDirError struct {

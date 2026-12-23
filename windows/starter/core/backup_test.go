@@ -46,6 +46,20 @@ func TestDumpsToDeleteKeepsNewest(t *testing.T) {
 	}
 }
 
+func TestDumpsToDelete_Versionswechsel(t *testing.T) {
+	names := []string{
+		"jotti-20270103-090000-v1.10.0.dump",
+		"jotti-20270101-090000-v1.9.0.dump",
+		"jotti-20270102-090000-v1.10.0.dump",
+		"jotti-20270104-090000-v1.9.0.dump",
+	}
+	got := DumpsToDelete(names, 2)
+	want := []string{"jotti-20270101-090000-v1.9.0.dump", "jotti-20270102-090000-v1.10.0.dump"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("DumpsToDelete: got %v, want %v", got, want)
+	}
+}
+
 func TestDumpsToDeleteNothingWhenWithinLimit(t *testing.T) {
 	names := []string{"jotti-20260611-060000.sql", "jotti-20260612-070000.sql"}
 	if got := DumpsToDelete(names, 5); got != nil {
