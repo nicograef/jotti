@@ -9,16 +9,16 @@ QA steht für `plan-qa-automatisierung`, UI für `plan-ui-ux`, WEB für `plan-we
 | Spur        | Phasen                   | Voraussetzung                                    | Postgres-Port, E2E-Port | Status |
 | ----------- | ------------------------ | ------------------------------------------------ | ----------------------- | ------ |
 | kasse       | UI 1, 2                  | keine                                            | 5462, 8091              | fertig |
-| fiskal      | QA 1, 2, 3, 4, 5         | keine                                            | 5461, 8094              | läuft  |
+| fiskal      | QA 1, 2, 3, 4, 5         | keine                                            | 5461, 8094              | fertig |
 | windows     | EZ 15, 7; QA 10          | keine                                            | 5464, 8095              | fertig |
 | website     | WEB 1, 2; UI 15          | keine                                            | 5467, 8093              | fertig |
 | druck       | QA 8; EZ 9; QA 13        | QA 13 nach windows                               | 5465, 8096              | läuft  |
 | service     | UI 4, 5, 6, 7, 8         | kasse; 8 nach UI 3                               | 5462, 8091              | läuft  |
-| verwaltung  | UI 3, 14, 13             | kasse; 13 nach UI 4                              | 5463, 8092              | läuft  |
-| live        | QA 6, 15, 7              | fiskal, kasse                                    | 5461, 8094              | offen  |
-| server      | QA 14, 9; EZ 18; QA 11   | QA 11 nach fiskal und windows                    | 5466, 8097              | läuft  |
-| kassieren   | UI 10                    | UI 7                                             | 5468, 8098              | offen  |
-| tische      | UI 9, 11, 12, 16, 17     | service, verwaltung; 11 nach kassieren           | 5462, 8091              | offen  |
+| verwaltung  | UI 3, 14, 13             | kasse; 13 nach UI 4                              | 5463, 8092              | fertig |
+| live        | QA 6, 15, 7              | fiskal, kasse                                    | 5461, 8094              | läuft  |
+| server      | QA 14, 9; EZ 18; QA 11   | QA 11 nach fiskal und windows                    | 5466, 8097              | fertig |
+| kassieren   | UI 10                    | UI 7                                             | 5468, 8098              | läuft  |
+| tische      | UI 9, 11, 12, 16, 17     | service, verwaltung; 11 nach kassieren           | 5462, 8091              | läuft  |
 | einzeldatei | EZ 8, 10, 11, 12, 16, 17 | windows; 10 nach druck und server; 17 nach UI 17 | 5447, 8099              | läuft  |
 
 ## Regeln
