@@ -1,4 +1,4 @@
-package main
+package lan
 
 type certState int
 
@@ -35,8 +35,8 @@ type statusView struct {
 // ist bewusst: ohne grünen Namen gibt es nur den Fallback, und ein blockierender
 // Rebind-Schutz macht die grüne Adresse auch mit gültigem Zertifikat unerreichbar —
 // er hat darum Vorrang vor der Zertifikatslage. Ohne grünen Namen aktualisiert sich
-// die Seite nicht selbst: State und LAN-IP entstehen nur beim Start (runLANMode),
-// ein Refresh verspräche eine Änderung, die erst ein Neustart bringt.
+// die Seite nicht selbst: Der State entsteht nur beim Start (Run), ein Refresh
+// verspräche eine Änderung, die erst ein Neustart bringt.
 func decideStatus(in statusInputs) statusView {
 	switch {
 	case in.greenURL == "":

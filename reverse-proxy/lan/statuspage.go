@@ -1,4 +1,4 @@
-package main
+package lan
 
 import (
 	"context"
@@ -13,74 +13,78 @@ import (
 )
 
 const (
-	// statusListenAddr: im Compose nur an 127.0.0.1 gemappt — sichtbar nur am
-	// Kassenrechner, nicht aus dem WLAN.
-	statusListenAddr = ":8484"
-	caddyHTTPSAddr   = "127.0.0.1:443"
-	rebindGuideURL   = "https://jotti.rocks/docs/leitfaden/fehlersuche/"
+	caddyHTTPSAddr = "127.0.0.1:443"
+	rebindGuideURL = "https://jotti.rocks/docs/leitfaden/fehlersuche/"
 )
 
-// statusConfig bündelt die Startwerte; LAN-IP und Install-ID ändern sich über die
-// Prozesslaufzeit nicht.
+// statusConfig bündelt die Startwerte; lanIP liefert die aktuelle LAN-IP.
 type statusConfig struct {
 	zone      string
 	state     InstallState
 	hasState  bool
-	lanIP     netip.Addr
-	lanOK     bool
+	lanIP     func(context.Context) string
 	leStaging bool
 }
 
-// statusServer serviert die lokale Status-Seite. greenURL/fallbackURL stehen beim
-// Start fest; Zertifikat und Rebind werden pro Aufruf frisch geprüft, damit die
-// Seite ohne Neustart von „Fallback" auf „grün" wechselt. probeCert und checkRebind
-// sind Felder, damit Tests sie ohne echtes Netz ersetzen können.
+// statusServer serviert die lokale Status-Seite. LAN-IP, Zertifikat und Rebind werden
+// pro Aufruf frisch geprüft, damit die Seite ohne Neustart die neue Adresse zeigt und von
+// „Fallback" auf „grün" wechselt. probeCert und checkRebind sind Felder, damit Tests sie
+// ohne echtes Netz ersetzen können.
 type statusServer struct {
+	cfg         statusConfig
+	probeCert   func(ctx context.Context, hostname string) certState
+	checkRebind func(ctx context.Context, hostname string, lanIP netip.Addr) bool
+}
+
+// adressen sind die Zugangsadressen einer LAN-IP; ohne LAN-IP sind alle Felder leer,
+// ohne State fehlt der grüne Name.
+type adressen struct {
+	lanIP       netip.Addr
+	hostname    string
 	greenURL    string
 	fallbackURL string
-	leStaging   bool
-	probeCert   func(context.Context) certState
-	checkRebind func(context.Context) bool
 }
 
-// newStatusServer leitet die Adressen aus der Config ab: ohne LAN-IP keine Adresse,
-// ohne State kein grüner Hostname.
 func newStatusServer(cfg statusConfig) *statusServer {
-	var greenURL, fallbackURL, hostname string
-	if cfg.lanOK {
-		fallbackURL = "https://" + cfg.lanIP.String()
-		if cfg.hasState {
-			hostname = deriveHostname(cfg.lanIP, cfg.state.Subdomain, cfg.zone)
-			greenURL = "https://" + hostname
-		}
-	}
 	return &statusServer{
-		greenURL:    greenURL,
-		fallbackURL: fallbackURL,
-		leStaging:   cfg.leStaging,
-		probeCert:   func(ctx context.Context) certState { return probeCert(ctx, caddyHTTPSAddr, hostname) },
-		checkRebind: func(ctx context.Context) bool { return checkRebind(ctx, hostname, cfg.lanIP, systemLookupIP) },
+		cfg: cfg,
+		probeCert: func(ctx context.Context, hostname string) certState {
+			return probeCert(ctx, caddyHTTPSAddr, hostname)
+		},
+		checkRebind: func(ctx context.Context, hostname string, lanIP netip.Addr) bool {
+			return checkRebind(ctx, hostname, lanIP, systemLookupIP)
+		},
 	}
 }
 
-// listenAndServe blockiert bis zum Fehler; der Aufrufer betreibt ihn in einer
-// eigenen Goroutine.
-func (s *statusServer) listenAndServe() error {
+func (s *statusServer) httpServer(addr string) *http.Server {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", s.handle)
-	srv := &http.Server{
-		Addr:              statusListenAddr,
+	return &http.Server{
+		Addr:              addr,
 		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
-	return srv.ListenAndServe()
 }
 
-func (s *statusServer) currentView(ctx context.Context) statusView {
-	in := statusInputs{greenURL: s.greenURL, fallbackURL: s.fallbackURL}
-	if s.greenURL != "" {
-		in.cert = s.probeCert(ctx)
-		in.rebindOK = s.checkRebind(ctx)
+func (s *statusServer) adressen(ctx context.Context) adressen {
+	lanIP, ok := resolveLANIP(s.cfg.lanIP(ctx))
+	if !ok {
+		return adressen{}
+	}
+	a := adressen{lanIP: lanIP, fallbackURL: "https://" + lanIP.String()}
+	if s.cfg.hasState {
+		a.hostname = deriveHostname(lanIP, s.cfg.state.Subdomain, s.cfg.zone)
+		a.greenURL = "https://" + a.hostname
+	}
+	return a
+}
+
+func (s *statusServer) currentView(ctx context.Context, a adressen) statusView {
+	in := statusInputs{greenURL: a.greenURL, fallbackURL: a.fallbackURL}
+	if a.greenURL != "" {
+		in.cert = s.probeCert(ctx, a.hostname)
+		in.rebindOK = s.checkRebind(ctx, a.hostname, a.lanIP)
 	}
 	return decideStatus(in)
 }
@@ -90,7 +94,8 @@ func (s *statusServer) handle(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	data := s.pageData(s.currentView(r.Context()))
+	a := s.adressen(r.Context())
+	data := s.pageData(a, s.currentView(r.Context(), a))
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := statusTemplate.Execute(w, data); err != nil {
 		log.Printf("Status-Seite rendern: %v", err)
@@ -111,23 +116,23 @@ type pageData struct {
 	RebindGuide string
 }
 
-func (s *statusServer) pageData(view statusView) pageData {
+func (s *statusServer) pageData(a adressen, view statusView) pageData {
 	headline, body := noticeText(view.notice)
 	green := view.notice == noticeGreen
 	d := pageData{
 		Headline:    headline,
 		Body:        body,
 		PrimaryURL:  view.primaryURL,
-		GreenURL:    s.greenURL,
-		FallbackURL: s.fallbackURL,
+		GreenURL:    a.greenURL,
+		FallbackURL: a.fallbackURL,
 		GreenActive: green,
 		ShowRebind:  view.notice == noticeRebind,
 		Refresh:     view.refresh,
-		LEStaging:   s.leStaging,
+		LEStaging:   s.cfg.leStaging,
 		RebindGuide: rebindGuideURL,
 	}
 	if green {
-		d.QR = qrDataURI(s.greenURL)
+		d.QR = qrDataURI(a.greenURL)
 	}
 	return d
 }

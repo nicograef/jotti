@@ -1,4 +1,4 @@
-package main
+package lan
 
 import (
 	"context"
@@ -15,8 +15,7 @@ func newTestStatusServer(t *testing.T) *statusServer {
 		zone:     "lokal.jotti.rocks",
 		state:    InstallState{Username: "u", Password: "p", Subdomain: "sub-1"},
 		hasState: true,
-		lanIP:    netip.MustParseAddr("192.168.1.50"),
-		lanOK:    true,
+		lanIP:    func(context.Context) string { return "192.168.1.50" },
 	})
 }
 
@@ -32,8 +31,8 @@ func render(t *testing.T, s *statusServer) string {
 
 func TestStatusPageGreen(t *testing.T) {
 	s := newTestStatusServer(t)
-	s.probeCert = func(context.Context) certState { return certValid }
-	s.checkRebind = func(context.Context) bool { return true }
+	s.probeCert = func(context.Context, string) certState { return certValid }
+	s.checkRebind = func(context.Context, string, netip.Addr) bool { return true }
 
 	body := render(t, s)
 
@@ -51,10 +50,39 @@ func TestStatusPageGreen(t *testing.T) {
 	}
 }
 
+// Wechselt der Kassenrechner das WLAN, zeigt die Seite nach dem Neuladen die neue Adresse.
+func TestStatusSeite_NeueLANIP(t *testing.T) {
+	lanIP := "192.168.1.50"
+	s := newTestStatusServer(t)
+	s.cfg.lanIP = func(context.Context) string { return lanIP }
+	var hostname string
+	var rebindIP netip.Addr
+	s.probeCert = func(_ context.Context, name string) certState { hostname = name; return certValid }
+	s.checkRebind = func(_ context.Context, _ string, ip netip.Addr) bool { rebindIP = ip; return true }
+	render(t, s)
+
+	lanIP = "10.0.0.7"
+	body := render(t, s)
+
+	for _, want := range []string{"https://10-0-0-7.sub-1.lokal.jotti.rocks", "https://10.0.0.7"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("Seite ohne neue Adresse %s", want)
+		}
+	}
+	for _, alt := range []string{"192-168-1-50", "192.168.1.50"} {
+		if strings.Contains(body, alt) {
+			t.Errorf("Seite zeigt noch die alte Adresse %s", alt)
+		}
+	}
+	if hostname != "10-0-0-7.sub-1.lokal.jotti.rocks" || rebindIP.String() != "10.0.0.7" {
+		t.Errorf("geprüft wurden %s und %s statt der neuen Adresse", hostname, rebindIP)
+	}
+}
+
 func TestStatusPageShowsSetupHint(t *testing.T) {
 	s := newTestStatusServer(t)
-	s.probeCert = func(context.Context) certState { return certValid }
-	s.checkRebind = func(context.Context) bool { return true }
+	s.probeCert = func(context.Context, string) certState { return certValid }
+	s.checkRebind = func(context.Context, string, netip.Addr) bool { return true }
 
 	body := render(t, s)
 
@@ -65,8 +93,8 @@ func TestStatusPageShowsSetupHint(t *testing.T) {
 
 func TestStatusPageFallbackWhileIssuing(t *testing.T) {
 	s := newTestStatusServer(t)
-	s.probeCert = func(context.Context) certState { return certNone }
-	s.checkRebind = func(context.Context) bool { return true }
+	s.probeCert = func(context.Context, string) certState { return certNone }
+	s.checkRebind = func(context.Context, string, netip.Addr) bool { return true }
 
 	body := render(t, s)
 
@@ -83,8 +111,8 @@ func TestStatusPageFallbackWhileIssuing(t *testing.T) {
 
 func TestStatusPageRebindShowsGuideLink(t *testing.T) {
 	s := newTestStatusServer(t)
-	s.probeCert = func(context.Context) certState { return certValid }
-	s.checkRebind = func(context.Context) bool { return false }
+	s.probeCert = func(context.Context, string) certState { return certValid }
+	s.checkRebind = func(context.Context, string, netip.Addr) bool { return false }
 
 	body := render(t, s)
 
@@ -110,8 +138,7 @@ func TestStatusPageWithoutGreenNameAsksForRestart(t *testing.T) {
 	s := newStatusServer(statusConfig{
 		zone:     "lokal.jotti.rocks",
 		hasState: false,
-		lanIP:    netip.MustParseAddr("192.168.1.50"),
-		lanOK:    true,
+		lanIP:    func(context.Context) string { return "192.168.1.50" },
 	})
 
 	page := render(t, s)

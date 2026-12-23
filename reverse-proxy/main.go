@@ -9,29 +9,23 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"net/http"
 	"os"
 	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"strings"
 	"syscall"
-	"time"
 
 	"github.com/nicograef/jotti/reverse-proxy/caddyconf"
+	"github.com/nicograef/jotti/reverse-proxy/lan"
 )
 
-// lanZone muss zur Zone des jotti-Resolvers passen, darum ist sie nicht konfigurierbar.
 const (
-	lanZone           = "lokal.jotti.rocks"
-	defaultACMEDNSURL = "https://auth.jotti.rocks"
-	statePath         = "/state/install.json"
-	caddyfilePath     = "/etc/caddy/Caddyfile"
-	caddyBin          = "caddy"
+	statePath     = "/state/install.json"
+	statusAddr    = ":8484" // Compose mappt den Port nur an 127.0.0.1 des Kassenrechners.
+	caddyfilePath = "/etc/caddy/Caddyfile"
+	caddyBin      = "caddy"
 )
-
-// registerTimeout begrenzt den einmaligen Registrierungs-Request bei acme-dns.
-const registerTimeout = 30 * time.Second
 
 type config struct {
 	domain      string // JOTTI_DOMAIN gesetzt ⇒ Public-Mode statt LAN-Mode
@@ -55,7 +49,7 @@ func loadConfig(getenv func(string) string, dirExists func(string) bool) (config
 		email:       strings.TrimSpace(getenv("LETSENCRYPT_EMAIL")),
 		wwwRedirect: parseBool(getenv("JOTTI_WWW_REDIRECT")),
 		lanIPEnv:    strings.TrimSpace(getenv("LAN_IP")),
-		acmeDNSURL:  valueOrDefault(getenv("ACMEDNS_BASE_URL"), defaultACMEDNSURL),
+		acmeDNSURL:  valueOrDefault(getenv("ACMEDNS_BASE_URL"), lan.DefaultACMEDNSURL),
 		leStaging:   parseBool(getenv("PROXY_LE_STAGING")),
 	}
 
@@ -114,9 +108,7 @@ func runPublicMode(ctx context.Context, cfg config) {
 		WWWRedirect: cfg.wwwRedirect,
 		LEStaging:   cfg.leStaging,
 	})
-	writeCaddyfileOrExit(caddyfilePath, caddyfile)
-
-	runCaddyOrExit(ctx)
+	exitOnError(startCaddy(ctx, caddyfile))
 }
 
 // runHTTPOnlyMode rendert und startet Caddy für die E2E-Testumgebung: Klartext-HTTP
@@ -125,84 +117,29 @@ func runHTTPOnlyMode(ctx context.Context) {
 	log.Printf("HTTP-Only-Mode aktiv (nur E2E) | Zugangsadresse: http://<host>")
 
 	caddyfile := caddyconf.RenderHTTPOnly()
-	writeCaddyfileOrExit(caddyfilePath, caddyfile)
-
-	runCaddyOrExit(ctx)
+	exitOnError(startCaddy(ctx, caddyfile))
 }
 
+// runLANMode betreibt den LAN-Modus der Compose-Stacks. Die LAN-IP kommt aus LAN_IP: Im
+// Bridge-Netz zeigt die Default-Route nur auf die Docker-Bridge, die kein Smartphone erreicht.
 func runLANMode(ctx context.Context, cfg config) {
-	state, err := ensureState(stateDeps{
-		path:      statePath,
-		readFile:  os.ReadFile,
-		writeFile: os.WriteFile,
-		register: func() (InstallState, error) {
-			return registerWithACMEDNS(ctx, &http.Client{Timeout: registerTimeout}, cfg.acmeDNSURL)
-		},
-	})
-	hasState := err == nil
-	if hasState {
-		log.Printf("Installations-State geladen | Install-ID: %s", state.Subdomain)
-	} else {
-		log.Printf("Kein nutzbarer Installations-State (%v) — Start nur mit der Fallback-Adresse; die grüne Adresse entsteht erst bei einem Neustart mit gültigem State", err)
+	if cfg.lanIPEnv == "" {
+		log.Printf("LAN_IP fehlt — eine Zugangsadresse entsteht erst bei einem Neustart mit gesetztem LAN_IP")
 	}
-
-	lanIP, lanOK := resolveLANIP(cfg.lanIPEnv)
-	if lanOK {
-		if hasState {
-			log.Printf("Vertrauenswürdige Adresse: https://%s", deriveHostname(lanIP, state.Subdomain, lanZone))
-		}
-		log.Printf("Fallback-Adresse: https://%s", lanIP)
-	} else {
-		log.Printf("LAN-IP unbekannt (LAN_IP fehlt oder ist keine IPv4) — eine Zugangsadresse entsteht erst bei einem Neustart mit gesetztem LAN_IP")
-	}
-
-	if cfg.leStaging {
-		log.Printf("ACME-CA: Let's-Encrypt-STAGING (Testmodus, kein vertrauenswürdiges Zertifikat)")
-	}
-
-	caddyfile := caddyconf.RenderLAN(caddyconf.LANInput{
-		HasState:   hasState,
-		Username:   state.Username,
-		Password:   state.Password,
-		Subdomain:  state.Subdomain,
-		Zone:       lanZone,
+	exitOnError(lan.Run(ctx, lan.Options{
+		StatePath:  statePath,
+		StatusAddr: statusAddr,
+		LANIP:      func(context.Context) string { return cfg.lanIPEnv },
 		ACMEDNSURL: cfg.acmeDNSURL,
 		LEStaging:  cfg.leStaging,
 		Upstream:   caddyconf.ContainerUpstream,
 		AppRoot:    caddyconf.ContainerAppRoot,
-	})
-	writeCaddyfileOrExit(caddyfilePath, caddyfile)
-
-	// Status-Seite parallel zu Caddy (im Compose nur an 127.0.0.1 gemappt).
-	status := newStatusServer(statusConfig{
-		zone:      lanZone,
-		state:     state,
-		hasState:  hasState,
-		lanIP:     lanIP,
-		lanOK:     lanOK,
-		leStaging: cfg.leStaging,
-	})
-	go func() {
-		if err := status.listenAndServe(); err != nil {
-			log.Printf("Status-Seite beendet: %v", err)
-		}
-	}()
-	log.Printf("Status & Zugangsadresse: http://localhost:8484")
-
-	runCaddyOrExit(ctx)
+	}, startCaddy))
 }
 
 // caddyfileMode: nur für den Eigentümer lesbar — die LAN-Caddyfile trägt die
 // acme-dns-Zugangsdaten im Klartext.
 const caddyfileMode = 0o600
-
-// writeCaddyfileOrExit bricht bei einem Fehler ab — ohne Konfiguration hat der
-// Start keinen Sinn.
-func writeCaddyfileOrExit(path, caddyfile string) {
-	if err := writeCaddyfile(path, caddyfile); err != nil {
-		log.Fatalf("Caddyfile schreiben: %v", err)
-	}
-}
 
 // writeCaddyfile chmodded explizit: os.WriteFile setzt den Modus nur beim Anlegen,
 // eine bereits vorhandene Datei behielte ihren.
@@ -213,13 +150,23 @@ func writeCaddyfile(path, caddyfile string) error {
 	return os.Chmod(path, caddyfileMode)
 }
 
-func runCaddyOrExit(ctx context.Context) {
-	if err := runCaddy(ctx, caddyBin, caddyfilePath); err != nil {
-		if exitErr, ok := errors.AsType[*exec.ExitError](err); ok {
-			os.Exit(exitErr.ExitCode())
-		}
-		log.Fatalf("Caddy konnte nicht gestartet werden: %v", err)
+// startCaddy schreibt die Caddyfile und betreibt Caddy damit bis zu dessen Ende.
+func startCaddy(ctx context.Context, caddyfile string) error {
+	if err := writeCaddyfile(caddyfilePath, caddyfile); err != nil {
+		return fmt.Errorf("Caddyfile schreiben: %w", err) //nolint:staticcheck // Caddyfile ist ein Eigenname
 	}
+	return runCaddy(ctx, caddyBin, caddyfilePath)
+}
+
+// exitOnError beendet den Container mit Caddys Exit-Code, sonst mit einer Meldung.
+func exitOnError(err error) {
+	if err == nil {
+		return
+	}
+	if exitErr, ok := errors.AsType[*exec.ExitError](err); ok {
+		os.Exit(exitErr.ExitCode())
+	}
+	log.Fatalf("Caddy konnte nicht gestartet werden: %v", err)
 }
 
 // runCaddy startet Caddy als Kindprozess und reicht Terminationssignale durch;

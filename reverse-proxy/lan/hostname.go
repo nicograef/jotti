@@ -1,4 +1,4 @@
-package main
+package lan
 
 import (
 	"fmt"
@@ -22,11 +22,9 @@ func dashedIPv4(ip netip.Addr) string {
 	return fmt.Sprintf("%d-%d-%d-%d", o[0], o[1], o[2], o[3])
 }
 
-// resolveLANIP liest die LAN-IP des Hosts aus LAN_IP. Jeder Stack betreibt den Proxy in
-// einem Bridge-Netz; dort zeigt die Default-Route nur auf die Docker-Bridge (172.x), die
-// kein Smartphone erreicht. Ohne gültiges LAN_IP gibt es darum keine Zugangsadresse.
-func resolveLANIP(envValue string) (netip.Addr, bool) {
-	ip, err := netip.ParseAddr(strings.TrimSpace(envValue))
+// resolveLANIP nimmt nur eine IPv4-Adresse an; ohne sie gibt es keine Zugangsadresse.
+func resolveLANIP(raw string) (netip.Addr, bool) {
+	ip, err := netip.ParseAddr(strings.TrimSpace(raw))
 	if err != nil || !ip.Is4() {
 		return netip.Addr{}, false
 	}
