@@ -201,6 +201,56 @@ describe('ZahlungTab ohne Auswahl', () => {
     })
   })
 
+  it('nimmt „Alles kassieren" mit „Abbrechen" samt Pfand und Bargeld zurück', async () => {
+    const user = userEvent.setup()
+    renderZahlung([position, fremdePosition], [pfandProdukt])
+    const alles = { name: /^Alles kassieren · 9,50/ }
+
+    await user.click(screen.getByRole('button', alles))
+    let blatt = await screen.findByRole('dialog')
+    await user.type(within(blatt).getByLabelText('Erhalten'), '20')
+    await user.click(
+      within(blatt).getByRole('button', { name: 'Pfand zurücknehmen' }),
+    )
+    await user.click(
+      within(blatt).getByRole('button', { name: 'Variante hinzufügen' }),
+    )
+    await user.click(within(blatt).getByRole('button', { name: 'Abbrechen' }))
+
+    await user.click(screen.getByRole('button', alles))
+    blatt = await screen.findByRole('dialog')
+    expect(within(blatt).getByLabelText('Erhalten')).toHaveValue('')
+    expect(
+      within(blatt).getByText('Zu kassieren').nextElementSibling,
+    ).toHaveTextContent('9,50 €')
+  })
+
+  it('nimmt „Alles kassieren" auch zurück, wenn die Seite mit offenem Blatt verschwindet', async () => {
+    const user = userEvent.setup()
+    const { unmount } = renderZahlung()
+    await user.click(screen.getByRole('button', { name: /^Alles kassieren/ }))
+    await screen.findByRole('dialog')
+    unmount()
+
+    renderZahlung()
+    expect(
+      screen.getByRole('button', { name: /^Alles kassieren/ }),
+    ).toBeEnabled()
+  })
+
+  it('behält eine von Hand getroffene Auswahl beim Abbrechen', async () => {
+    const user = userEvent.setup()
+    renderZahlung()
+
+    await user.click(pluszeichen())
+    await user.click(screen.getByRole('button', { name: /Kassieren.*3,50/ }))
+    await user.click(await screen.findByRole('button', { name: 'Abbrechen' }))
+
+    expect(
+      screen.getByRole('button', { name: /Kassieren.*3,50/ }),
+    ).toBeEnabled()
+  })
+
   it('zeigt mit Auswahl Anzahl und Summe statt „Alles kassieren"', async () => {
     const user = userEvent.setup()
     renderZahlung([position], [pfandProdukt])
@@ -283,7 +333,7 @@ describe('ZahlungTab ohne Auswahl', () => {
     ).toBeEnabled()
   })
 
-  it('öffnet nach einer Zahlung ohne Antwort die Auswahl unverändert', async () => {
+  it('sendet nach „Alles kassieren" ohne Antwort beim zweiten Öffnen dasselbe', async () => {
     const user = userEvent.setup()
     const { fake } = renderZahlung(
       [position, fremdePosition],
@@ -293,9 +343,11 @@ describe('ZahlungTab ohne Auswahl', () => {
       }),
     )
 
-    await user.click(pluszeichen(vonKollegin()))
-    for (const versuch of [1, 2]) {
-      await user.click(screen.getByRole('button', { name: /Kassieren.*2,50/ }))
+    for (const [versuch, knopf] of [
+      [1, /^Alles kassieren · 9,50/],
+      [2, /Kassieren.*9,50/],
+    ] as const) {
+      await user.click(screen.getByRole('button', { name: knopf }))
       const blatt = await screen.findByRole('dialog')
       await user.click(within(blatt).getByRole('button', { name: 'Kassieren' }))
       await within(blatt).findByRole('alert')

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 
 import { Drawer, DrawerTrigger } from '@/components/ui/drawer'
 import type { Vorgang } from '@/hooks/use-vorgang'
@@ -46,9 +46,42 @@ export function ZahlungDrawer(props: ZahlungDrawerProps) {
   })
   const allesKassieren = !knoepfe.kassieren && props.positionen.length > 0
 
+  // „Alles kassieren" ist eine Handlung samt Blatt: Solange kein Versuch offen ist, macht
+  // Schließen sie rückgängig. Gemerkt ist das Pfand davor; `null` heißt von Hand gewählt.
+  const [pfandVorAllem, setPfandVorAllem] = useState<Record<
+    number,
+    number
+  > | null>(null)
+  const frei =
+    props.vorgang.zustand === 'frei' && props.pfandVorgang.zustand === 'frei'
+  const nimmAllesZurueck = () => {
+    if (pfandVorAllem === null || !frei) return
+    props.vorgang.steuerung.reset()
+    if (Object.values(pfandVorAllem).some((menge) => menge > 0)) {
+      props.pfandVorgang.steuerung.setAll(pfandVorAllem)
+    } else {
+      props.pfandVorgang.steuerung.reset()
+    }
+    setPfandVorAllem(null)
+  }
+
+  // Die Zurück-Taste hängt die Seite mit offenem Blatt aus, ohne es zu schließen.
+  const beimAushaengen = useEffectEvent(nimmAllesZurueck)
+  useEffect(
+    () => () => {
+      beimAushaengen()
+    },
+    [],
+  )
+
   const onOpenChange = (isOpen: boolean) => {
-    if (isOpen && allesKassieren) {
+    if (!isOpen) {
+      nimmAllesZurueck()
+    } else if (allesKassieren) {
+      setPfandVorAllem(props.pfandVorgang.steuerung.mengen)
       props.vorgang.steuerung.setAll(toMengen(props.positionen))
+    } else if (frei) {
+      setPfandVorAllem(null)
     }
     setOpen(isOpen)
   }
@@ -94,6 +127,7 @@ export function ZahlungDrawer(props: ZahlungDrawerProps) {
         vorgang={props.vorgang}
         hinweis={props.hinweis}
         zahlungKassiert={() => {
+          setPfandVorAllem(null)
           setOpen(false)
           props.zahlungKassiert()
         }}

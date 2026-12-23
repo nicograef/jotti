@@ -105,7 +105,8 @@ Vorgang muss also weg, und zwar wirklich weg. Dafür gibt es drei Wege:
 - die gewählten Mengen mit den Minus-Knöpfen wieder auf null stellen.
 
 **Beim Bestellen und Kassieren genügt „Abbrechen" nicht.** Das blendet nur die
-Eingabe aus; der Korb bleibt gefüllt und das Band steht weiter.
+Eingabe aus; der Korb bleibt gefüllt und das Band steht weiter. Nur nach
+„Alles kassieren" hebt „Abbrechen" auch die Auswahl auf.
 
 Bedienen lässt sich in der Zwischenzeit alles wie gewohnt. Wegklicken lässt sich
 das Band nicht — es verschwindet von selbst.
