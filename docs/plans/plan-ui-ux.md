@@ -607,7 +607,7 @@ Das Blatt zeigt von oben nach unten:
 
 ### Acceptance criteria
 
-- [ ] Kein sichtbarer Text sagt mehr „Kassensitzung"; Importe, Kommentare und Tests zählen nicht: `! grep -rnP '\bKassensitzung(s-\w+)?\b' frontend/src --include='*.ts' --include='*.tsx' | grep -vP "\.test\.tsx?:|^[^:]+:\d+:\s*(//|\*|/\*|\{/\*)|/Kassensitzung'"`
-- [ ] Rolle und Tischkopf sind bereinigt: `! grep -rqE 'liefern und kassieren|Für dich (erledigt|noch offen)' frontend/src`
+- [x] Kein sichtbarer Text sagt mehr „Kassensitzung"; Importe, Kommentare und Tests zählen nicht: `! grep -rnP '\bKassensitzung(s-\w+)?\b' frontend/src --include='*.ts' --include='*.tsx' | grep -vP "\.test\.tsx?:|^[^:]+:\d+:\s*(//|\*|/\*|\{/\*)|/Kassensitzung'"`
+- [x] Rolle und Tischkopf sind bereinigt: `! grep -rqE 'liefern und kassieren|Für dich (erledigt|noch offen)' frontend/src`
 - [x] Nur Inter wird geladen: `! grep -rqi 'space.grotesk' frontend/package.json frontend/pnpm-lock.yaml frontend/src && make check-frontend`
-- [ ] Leitfaden und Oberfläche stimmen überein, alle Abläufe sind grün: `grep -q 'Kassentag eröffnen' docs/leitfaden/veranstaltungstag.md && make check-repo && E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test`
+- [x] Leitfaden und Oberfläche stimmen überein, alle Abläufe sind grün: `grep -q 'Kassentag eröffnen' docs/leitfaden/veranstaltungstag.md && make check-repo && E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test`
