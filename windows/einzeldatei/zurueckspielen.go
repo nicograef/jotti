@@ -130,13 +130,13 @@ func versionFuer(quelle string, installiert layout.Paths) (layout.Paths, error) 
 	return paths, nil
 }
 
-// spieleEin übergibt den Auftrag an den Dienst der Version ziel; der bisherige steht schon.
-func spieleEin(ctx context.Context, auftrag sicherung.Auftrag, bisher, ziel layout.Paths) error {
-	if err := sicherung.SchreibeAuftrag(ctx, bisher, auftrag); err != nil {
-		return errors.Join(err, starteDienst(ctx, bisher))
+// spieleEin übergibt den Auftrag an den Dienst der Version ziel; der von vorher steht schon.
+func spieleEin(ctx context.Context, auftrag sicherung.Auftrag, vorher, ziel layout.Paths) error {
+	if err := sicherung.SchreibeAuftrag(ctx, vorher, auftrag); err != nil {
+		return errors.Join(err, starteDienst(ctx, vorher))
 	}
 	if err := aktiviereVersion(ctx, ziel.Version); err != nil {
-		return zurueckVomEinspielen(ctx, auftrag, bisher, err)
+		return zurueckVomEinspielen(ctx, auftrag, vorher, err)
 	}
 	if err := starten(ctx, ziel); err != nil {
 		return err

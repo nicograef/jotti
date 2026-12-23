@@ -26,7 +26,7 @@ func Tausche(ctx context.Context, p layout.Paths, a *Auftrag, neu string) error 
 			return err
 		}
 		if err := Umbenennen(ctx, p.PGData, filepath.Join(p.Data, a.Verworfen)); err != nil {
-			return fmt.Errorf("bisherige Datenbank zur Seite legen: %w", err)
+			return fmt.Errorf("laufende Datenbank zur Seite legen: %w", err)
 		}
 	}
 	if err := Umbenennen(ctx, neu, p.PGData); err != nil {
