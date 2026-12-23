@@ -47,11 +47,14 @@ type Command struct {
 
 // DirektverkaufTaetigen writes the sale into its own stream, without projection; with pfand the settled
 // Rückgabe (tischId 0) goes into its own stream in the same transaction. verkaufID is the client's
-// idempotency key: on an OCC conflict a stored Verkauf with that verkaufId means idempotent success,
-// none means a real 409. Without pfand the stored Verkauf must be unsettled (payload not compared),
-// with pfand the stored pair must match the request, see pruefeVerrechnetenVerkauf.
+// idempotency key, see pruefeGebuchtenVerkauf. It is searched first, since a retry may name an article
+// deactivated meanwhile, and again after an OCC conflict.
 func (c Command) DirektverkaufTaetigen(ctx context.Context, userID int, userName string, verkaufID string, inputs []enrichment.PositionInput, kommentar string, pfand *enrichment.PfandEingabe) error {
 	log := logging.FromContext(ctx)
+
+	if gebucht, err := c.pruefeGebuchtenVerkauf(ctx, verkaufID, inputs, pfand); gebucht || err != nil {
+		return err
+	}
 
 	ks, err := sentinels.OffeneKassensitzung(ctx, c.KassensitzungenRepo)
 	if err != nil {
@@ -102,10 +105,9 @@ func (c Command) DirektverkaufTaetigen(ctx context.Context, userID int, userName
 	if err := c.EventRepo.WriteEventsAtomic(ctx, ks.ZNr, events); err != nil {
 		err = sentinels.Schreibfehler(ctx, err, "subject", subject)
 		if errors.Is(err, ErrConflict) {
-			if pfand != nil {
-				return c.pruefeVerrechnetenVerkauf(ctx, verkaufID, inputs, pfand)
+			if gebucht, err := c.pruefeGebuchtenVerkauf(ctx, verkaufID, inputs, pfand); gebucht || err != nil {
+				return err
 			}
-			return c.pruefeUnverrechnetenVerkauf(ctx, verkaufID)
 		}
 		return err
 	}

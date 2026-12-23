@@ -82,6 +82,10 @@ func TestDirektverkaufTaetigen_DuplikatVerkaufId_IdempotenterErfolg(t *testing.T
 		t.Fatalf("erster Aufruf: %v", err)
 	}
 
+	// Der Artikel wird nach der verlorenen Antwort deaktiviert; die Wiederholung gelingt trotzdem.
+	if _, err := db.Exec("UPDATE produkt_varianten SET status = 'inactive'"); err != nil {
+		t.Fatalf("Varianten deaktivieren: %v", err)
+	}
 	if err := cmd.DirektverkaufTaetigen(ctx, userID, "test", verkaufID, inputs, "", nil); err != nil {
 		t.Errorf("zweiter Aufruf (Duplikat) erwartet nil, bekam: %v", err)
 	}
@@ -169,6 +173,10 @@ func TestDirektverkaufTaetigen_MitPfand_DuplikatRueckgabeId_IdempotenterErfolg(t
 
 	if err := cmd.DirektverkaufTaetigen(ctx, userID, "test", verkaufID, inputs, "", pfand); err != nil {
 		t.Fatalf("erster Aufruf: %v", err)
+	}
+	// Der Artikel wird nach der verlorenen Antwort deaktiviert; die Wiederholung gelingt trotzdem.
+	if _, err := db.Exec("UPDATE produkt_varianten SET status = 'inactive'"); err != nil {
+		t.Fatalf("Varianten deaktivieren: %v", err)
 	}
 	if err := cmd.DirektverkaufTaetigen(ctx, userID, "test", verkaufID, inputs, "", pfand); err != nil {
 		t.Errorf("zweiter Aufruf (Duplikat) erwartet nil, bekam: %v", err)

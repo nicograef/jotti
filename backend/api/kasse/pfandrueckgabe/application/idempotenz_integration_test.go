@@ -133,6 +133,10 @@ func TestPfandZurueckgeben_DuplikatRueckgabeId_IdempotenterErfolg(t *testing.T) 
 	if err := cmd.PfandZurueckgeben(ctx, userID, "test", rueckgabeID, 0, inputs, ""); err != nil {
 		t.Fatalf("erster Aufruf: %v", err)
 	}
+	// Der Artikel wird nach der verlorenen Antwort deaktiviert; die Wiederholung gelingt trotzdem.
+	if _, err := db.Exec("UPDATE produkt_varianten SET status = 'inactive'"); err != nil {
+		t.Fatalf("Varianten deaktivieren: %v", err)
+	}
 	if err := cmd.PfandZurueckgeben(ctx, userID, "test", rueckgabeID, 0, inputs, ""); err != nil {
 		t.Errorf("zweiter Aufruf (Duplikat) erwartet nil, bekam: %v", err)
 	}

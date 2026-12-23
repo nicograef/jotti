@@ -44,10 +44,14 @@ type Command struct {
 }
 
 // PfandZurueckgeben writes the Rückgabe as version 1 of its own stream; tischID 0 is the
-// Direktverkauf. rueckgabeID is the client's idempotency key: on an OCC conflict see
-// pruefeReineRueckgabe.
+// Direktverkauf. rueckgabeID is the client's idempotency key, see pruefeReineRueckgabe. It is searched
+// first, since a retry may name an article deactivated meanwhile, and again after an OCC conflict.
 func (c Command) PfandZurueckgeben(ctx context.Context, userID int, userName string, rueckgabeID string, tischID int, inputs []enrichment.PositionInput, kommentar string) error {
 	log := logging.FromContext(ctx)
+
+	if gebucht, err := c.pruefeReineRueckgabe(ctx, rueckgabeID, tischID, inputs); gebucht || err != nil {
+		return err
+	}
 
 	ks, err := sentinels.OffeneKassensitzung(ctx, c.KassensitzungenRepo)
 	if err != nil {
@@ -75,7 +79,9 @@ func (c Command) PfandZurueckgeben(ctx context.Context, userID int, userName str
 
 	if err := c.writeEventOCC(ctx, evt, subject, 0, ks.ZNr); err != nil {
 		if errors.Is(err, ErrConflict) {
-			return c.pruefeReineRueckgabe(ctx, rueckgabeID, tischID, inputs)
+			if gebucht, err := c.pruefeReineRueckgabe(ctx, rueckgabeID, tischID, inputs); gebucht || err != nil {
+				return err
+			}
 		}
 		return err
 	}
@@ -84,18 +90,18 @@ func (c Command) PfandZurueckgeben(ctx context.Context, userID int, userName str
 	return nil
 }
 
-// pruefeReineRueckgabe answers a conflicting pure Rückgabe: success only if the stored Rückgabe books
+// pruefeReineRueckgabe reports whether rueckgabeID is booked: success only if the stored Rückgabe books
 // this table and these quantities and no Zahlung or Verkauf was written with it. A settled Rückgabe
 // was offset, so answering success would pay out cash the journal never booked.
-func (c Command) pruefeReineRueckgabe(ctx context.Context, rueckgabeID string, tischID int, inputs []enrichment.PositionInput) error {
+func (c Command) pruefeReineRueckgabe(ctx context.Context, rueckgabeID string, tischID int, inputs []enrichment.PositionInput) (bool, error) {
 	log := logging.FromContext(ctx)
 
 	gespeichert, found, err := c.getPfandrueckgabe(ctx, rueckgabeID)
 	if err != nil {
-		return err
+		return false, err
 	}
 	if !found {
-		return ErrConflict
+		return false, nil
 	}
 	gleich, err := kasse.GleicheRueckgabe(gespeichert, tischID, enrichment.MengenJeVariante(inputs))
 	if err == nil && gleich {
@@ -105,14 +111,14 @@ func (c Command) pruefeReineRueckgabe(ctx context.Context, rueckgabeID string, t
 	}
 	if err != nil {
 		log.Error("Failed to compare stored pfandrueckgabe", "error", err, "rueckgabe_id", rueckgabeID)
-		return ErrDatabase
+		return false, ErrDatabase
 	}
 	if !gleich {
 		log.Warn("Pfandrückgabe mit anderem Inhalt oder verrechnet bereits gebucht", "rueckgabe_id", rueckgabeID)
-		return ErrPfandrueckgabeAbweichend
+		return true, ErrPfandrueckgabeAbweichend
 	}
 	log.Info("Idempotente Pfandrückgabe: rueckgabeId bereits vorhanden", "rueckgabe_id", rueckgabeID)
-	return nil
+	return true, nil
 }
 
 // PfandrueckgabeStornieren appends a cancellation to the Rückgabe's stream; it carries the

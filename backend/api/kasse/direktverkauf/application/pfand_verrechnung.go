@@ -9,22 +9,32 @@ import (
 	"github.com/nicograef/jotti/backend/internal/logging"
 )
 
-// pruefeVerrechnetenVerkauf answers a conflicting settled Direktverkauf: success only if the
+// pruefeGebuchtenVerkauf reports whether verkaufID, or with pfand its rueckgabeId, is already booked.
+// Without pfand the stored Verkauf must be unsettled (payload not compared), with pfand the stored
+// pair must match the request.
+func (c Command) pruefeGebuchtenVerkauf(ctx context.Context, verkaufID string, inputs []enrichment.PositionInput, pfand *enrichment.PfandEingabe) (bool, error) {
+	if pfand != nil {
+		return c.pruefeVerrechnetenVerkauf(ctx, verkaufID, inputs, pfand)
+	}
+	return c.pruefeUnverrechnetenVerkauf(ctx, verkaufID)
+}
+
+// pruefeVerrechnetenVerkauf searches the settled Direktverkauf: success only if the
 // Rückgabe and the Verkauf written with it both match the request. A Verkauf without this Rückgabe,
 // or a Rückgabe without this Verkauf, is a different Vorgang under a reused ID.
-func (c Command) pruefeVerrechnetenVerkauf(ctx context.Context, verkaufID string, inputs []enrichment.PositionInput, pfand *enrichment.PfandEingabe) error {
+func (c Command) pruefeVerrechnetenVerkauf(ctx context.Context, verkaufID string, inputs []enrichment.PositionInput, pfand *enrichment.PfandEingabe) (bool, error) {
 	log := logging.FromContext(ctx)
 
 	rueckgabe, rueckgabeGefunden, err := c.getPfandrueckgabe(ctx, pfand.RueckgabeID)
 	if err != nil {
-		return err
+		return false, err
 	}
 	verkauf, verkaufGefunden, err := c.getDirektverkauf(ctx, verkaufID)
 	if err != nil {
-		return err
+		return false, err
 	}
 	if !rueckgabeGefunden && !verkaufGefunden {
-		return ErrConflict
+		return false, nil
 	}
 
 	gleich := rueckgabeGefunden && verkaufGefunden
@@ -32,15 +42,15 @@ func (c Command) pruefeVerrechnetenVerkauf(ctx context.Context, verkaufID string
 		gleich, err = gleicheVerrechnung(rueckgabe, enrichment.MengenJeVariante(pfand.Positionen), verkauf, enrichment.MengenJeVariante(inputs))
 		if err != nil {
 			log.Error("Failed to compare stored direktverkauf with pfand", "error", err, "verkauf_id", verkaufID)
-			return ErrDatabase
+			return false, ErrDatabase
 		}
 	}
 	if !gleich {
 		log.Warn("Verrechneter Direktverkauf weicht vom gebuchten ab", "verkauf_id", verkaufID, "rueckgabe_id", pfand.RueckgabeID)
-		return ErrPfandrueckgabeAbweichend
+		return true, ErrPfandrueckgabeAbweichend
 	}
 	log.Info("Idempotenter Direktverkauf mit Pfand: beide Vorgänge bereits vorhanden", "verkauf_id", verkaufID, "rueckgabe_id", pfand.RueckgabeID)
-	return nil
+	return true, nil
 }
 
 func gleicheVerrechnung(rueckgabe event.Event, pfandMengen map[int]int, verkauf event.Event, verkaufMengen map[int]int) (bool, error) {
@@ -54,29 +64,29 @@ func gleicheVerrechnung(rueckgabe event.Event, pfandMengen map[int]int, verkauf 
 	return kasse.GleicherVerkauf(verkauf, verkaufMengen)
 }
 
-// pruefeUnverrechnetenVerkauf answers a conflicting Direktverkauf without Pfand: success only if the
+// pruefeUnverrechnetenVerkauf searches the Direktverkauf without Pfand: success only if the
 // stored Verkauf was booked without a Rückgabe too, else it collected only the net price under this ID.
-func (c Command) pruefeUnverrechnetenVerkauf(ctx context.Context, verkaufID string) error {
+func (c Command) pruefeUnverrechnetenVerkauf(ctx context.Context, verkaufID string) (bool, error) {
 	log := logging.FromContext(ctx)
 
 	verkauf, found, err := c.getDirektverkauf(ctx, verkaufID)
 	if err != nil {
-		return err
+		return false, err
 	}
 	if !found {
-		return ErrConflict
+		return false, nil
 	}
 	verrechnet, err := c.verkaufVerrechnet(ctx, verkauf)
 	if err != nil {
 		log.Error("Failed to look up the pfandrueckgabe of a direktverkauf", "error", err, "verkauf_id", verkaufID)
-		return ErrDatabase
+		return false, ErrDatabase
 	}
 	if verrechnet {
 		log.Warn("Direktverkauf mit Pfandrückgabe bereits gebucht", "verkauf_id", verkaufID)
-		return ErrPfandrueckgabeAbweichend
+		return true, ErrPfandrueckgabeAbweichend
 	}
 	log.Info("Idempotenter Direktverkauf: verkaufId bereits vorhanden", "verkauf_id", verkaufID)
-	return nil
+	return true, nil
 }
 
 // verkaufVerrechnet reports whether a Rückgabe was written with the stored Verkauf.

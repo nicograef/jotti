@@ -94,11 +94,15 @@ func (c Command) loadTischState(ctx context.Context, tischID int) (string, int, 
 	return subject, ks.ZNr, t.Name, state, nil
 }
 
-// BestellungAufnehmen is idempotent via the client's bestellungID: on an OCC conflict a stored event
-// with that bestellungId means success (same ID = same operation, payload not compared), none means
-// a real conflict (409).
+// BestellungAufnehmen is idempotent via the client's bestellungID: a stored event with that
+// bestellungId means success (same ID = same operation, payload not compared). It is searched first,
+// since a retry may name an article deactivated meanwhile, and again after an OCC conflict.
 func (c Command) BestellungAufnehmen(ctx context.Context, userID int, userName string, bestellungID string, tischID int, inputs []enrichment.PositionInput, kommentar string) error {
 	log := logging.FromContext(ctx)
+
+	if gebucht, err := c.bestellungGebucht(ctx, bestellungID); gebucht || err != nil {
+		return err
+	}
 
 	subject, kassensitzungNr, tischName, _, err := c.loadTischState(ctx, tischID)
 	if err != nil {
@@ -150,22 +154,29 @@ func (c Command) BestellungAufnehmen(ctx context.Context, userID int, userName s
 	if err != nil {
 		err = sentinels.Schreibfehler(ctx, err, "subject", subject, "version", evt.Version)
 		if errors.Is(err, ErrConflict) {
-			exists, lookupErr := c.EventRepo.EventExistsByTypeAndVorgangsID(ctx, string(kasse.EventTypeBestellungAufgenommenV1), bestellungID, "bestellungId")
-			if lookupErr != nil {
-				log.Error("Failed to lookup bestellung idempotency", "error", lookupErr, "bestellung_id", bestellungID)
-				return ErrDatabase
+			if gebucht, err := c.bestellungGebucht(ctx, bestellungID); gebucht || err != nil {
+				return err
 			}
-			if exists {
-				log.Info("Idempotente Bestellung: bestellungId bereits vorhanden", "bestellung_id", bestellungID)
-				return nil
-			}
-			return ErrConflict
 		}
 		return err
 	}
 
 	log.Info("Bestellung aufgenommen", "tisch_id", tischID)
 	return nil
+}
+
+func (c Command) bestellungGebucht(ctx context.Context, bestellungID string) (bool, error) {
+	log := logging.FromContext(ctx)
+
+	gebucht, err := c.EventRepo.EventExistsByTypeAndVorgangsID(ctx, string(kasse.EventTypeBestellungAufgenommenV1), bestellungID, "bestellungId")
+	if err != nil {
+		log.Error("Failed to lookup bestellung idempotency", "error", err, "bestellung_id", bestellungID)
+		return false, ErrDatabase
+	}
+	if gebucht {
+		log.Info("Idempotente Bestellung: bestellungId bereits vorhanden", "bestellung_id", bestellungID)
+	}
+	return gebucht, nil
 }
 
 // maxUmbuchungKommentarBytes hält den Kommentar unter der Grenze des eingefrorenen Event-Schemas
