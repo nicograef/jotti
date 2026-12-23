@@ -585,7 +585,7 @@ Das Blatt zeigt von oben nach unten:
 
 ### Acceptance criteria
 
-- [ ] Kein Admin-Bereich schneidet bei 390 px Inhalt ab: `E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test admin-schmal`
+- [x] Kein Admin-Bereich schneidet bei 390 px Inhalt ab: `E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test admin-schmal`
 - [ ] Service-Bildschirme und Passwortseite bestehen axe in beiden Designs: `E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test service-kontrast-axe`
 - [ ] Bestehende Layoutprüfungen gelten weiter: `grep -q 'support/axe' e2e/tests/admin-kontrast-axe.spec.ts && E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test admin-kontrast-axe admin-finanzamt-einrichtung tischservice-viewport-ueberlauf`
 
