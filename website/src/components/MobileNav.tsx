@@ -37,7 +37,7 @@ export default function MobileNav({ links }: { links: NavLink[] }) {
         onClick={() => {
           setOpen((value) => !value)
         }}
-        className="flex h-10 w-10 items-center justify-center text-foreground"
+        className="-mr-2 flex h-10 w-10 items-center justify-center text-foreground"
       >
         {open ? (
           <X size={26} aria-hidden="true" />
