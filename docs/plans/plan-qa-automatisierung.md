@@ -388,7 +388,7 @@ Zwei Browser-Kontexte im Viewport des Projekts, einer als `service`, einer als `
 
 ### Acceptance criteria
 
-- [ ] Beide Abläufe sind grün: `./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test tischservice-zwei-geraete`
+- [x] Beide Abläufe sind grün: `./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test tischservice-zwei-geraete`
 
 ## Phase 10: Restore und Härtung laufen in der CI
 
