@@ -16,7 +16,7 @@ import (
 type command interface {
 	KassensitzungEroeffnen(ctx context.Context, userID int, userName string, bezeichnung string, betragCents int) (int, error)
 	GeldtransitBuchen(ctx context.Context, userID int, userName string, geldtransitID string, richtung string, betragCents int, kommentar string) error
-	KasseAbschliessen(ctx context.Context, userID int, userName string, istBestandCents int) (kasseApp.KassenabschlussErgebnis, error)
+	KasseAbschliessen(ctx context.Context, userID int, userName string, istBestandCents, angezeigterSollCents int) (kasseApp.KassenabschlussErgebnis, error)
 }
 
 type CommandHandler struct {
@@ -54,18 +54,22 @@ var geldtransitBuchenSchema = z.Struct(z.Shape{
 	"Kommentar":   z.String().TestFunc(zeichen.Min(3), z.Message("Kommentar muss mindestens 3 Zeichen lang sein")).TestFunc(zeichen.Max(200), z.Message("Kommentar darf höchstens 200 Zeichen lang sein")).Required(),
 })
 
+// SollBestandCents is the Soll-Bestand shown when the user confirmed; negative after Entnahmen
+// beyond the Bestand.
 type kasseAbschliessenRequest struct {
-	IstBestandCents *int `json:"istBestandCents"`
+	IstBestandCents  *int `json:"istBestandCents"`
+	SollBestandCents *int `json:"sollBestandCents"`
 }
 
 var kasseAbschliessenSchema = z.Struct(z.Shape{
-	"IstBestandCents": z.Ptr(z.Int().GTE(0, z.Message("Ist-Bestand darf nicht negativ sein"))).NotNil(z.Message("Ist-Bestand ist erforderlich")),
+	"IstBestandCents":  z.Ptr(z.Int().GTE(0, z.Message("Ist-Bestand darf nicht negativ sein"))).NotNil(z.Message("Ist-Bestand ist erforderlich")),
+	"SollBestandCents": z.Ptr(z.Int()).NotNil(z.Message("Soll-Bestand ist erforderlich")),
 })
 
-// kasseAbschliessenResponse: Von den Ausfall-Resten signiert die TSE nur die offenen nach;
-// endgültig fehlgeschlagene und OhneKonfigurationAnzahl nicht.
+// kasseAbschliessenResponse: Die TSE signiert nur die Ausfall-Reste nach.
 type kasseAbschliessenResponse struct {
 	AusfallResteAnzahl      int `json:"ausfallResteAnzahl"`
+	FehlgeschlagenAnzahl    int `json:"fehlgeschlagenAnzahl"`
 	OhneKonfigurationAnzahl int `json:"ohneKonfigurationAnzahl"`
 }
 
@@ -139,7 +143,7 @@ func (h *CommandHandler) KasseAbschliessenHandler() http.HandlerFunc {
 			return
 		}
 
-		ergebnis, err := h.Command.KasseAbschliessen(r.Context(), userID, userName, *body.IstBestandCents)
+		ergebnis, err := h.Command.KasseAbschliessen(r.Context(), userID, userName, *body.IstBestandCents, *body.SollBestandCents)
 		if err != nil {
 			if ausstehend, ok := errors.AsType[*kasseApp.SignaturenAusstehendError](err); ok {
 				helper.SendConflictDetails(w, "signaturen_ausstehend", signaturenAusstehendDetails{
@@ -158,6 +162,7 @@ func (h *CommandHandler) KasseAbschliessenHandler() http.HandlerFunc {
 
 		helper.SendResponse(w, kasseAbschliessenResponse{
 			AusfallResteAnzahl:      ergebnis.AusfallResteAnzahl,
+			FehlgeschlagenAnzahl:    ergebnis.FehlgeschlagenAnzahl,
 			OhneKonfigurationAnzahl: ergebnis.OhneKonfigurationAnzahl,
 		})
 	}

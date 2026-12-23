@@ -47,12 +47,16 @@ export const KasseAbschliessenSchema = z.object({
     })
     return z.NEVER
   }),
+  // Der Soll-Bestand aus der Rückfrage; nach hohen Entnahmen negativ.
+  sollBestandCents: z.number().int(),
 })
 
 // ausfallResteAnzahl: Vorgänge, die die TSE noch nachsigniert.
+// fehlgeschlagenAnzahl: von der TSE abgelehnte Vorgänge, sie bleiben ohne Signatur.
 // ohneKonfigurationAnzahl: Vorgänge ohne Signatur mangels TSE-Konfiguration.
 const KassenabschlussErgebnisSchema = z.object({
   ausfallResteAnzahl: z.number().int(),
+  fehlgeschlagenAnzahl: z.number().int(),
   ohneKonfigurationAnzahl: z.number().int(),
 })
 export type KassenabschlussErgebnis = z.infer<
@@ -104,8 +108,12 @@ export class KasseBackend {
 
   async kasseAbschliessen(
     istBestandCents: number,
+    sollBestandCents: number,
   ): Promise<KassenabschlussErgebnis> {
-    const body = KasseAbschliessenSchema.parse({ istBestandCents })
+    const body = KasseAbschliessenSchema.parse({
+      istBestandCents,
+      sollBestandCents,
+    })
     return this.backend.post(
       'admin/kasse-abschliessen',
       body,

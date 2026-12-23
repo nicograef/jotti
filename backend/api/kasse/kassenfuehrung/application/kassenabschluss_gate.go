@@ -20,9 +20,11 @@ func (e *SignaturenAusstehendError) Error() string {
 // KassenabschlussErgebnis meldet die verbliebenen Ausfall-Reste; sie blockieren den Abschluss nicht,
 // werden aber in der Abschlussmeldung ausgewiesen.
 type KassenabschlussErgebnis struct {
-	// AusfallResteAnzahl: endgültig fehlgeschlagene sowie während eines Störungszeitraums offene
-	// Aufträge; nur die offenen werden nach Rückkehr der TSE nachsigniert.
+	// AusfallResteAnzahl: während eines Störungszeitraums offene Aufträge; der Worker signiert sie
+	// nach Rückkehr der TSE nach.
 	AusfallResteAnzahl int
+	// FehlgeschlagenAnzahl: endgültig abgelehnte Aufträge; sie bleiben ohne Signatur.
+	FehlgeschlagenAnzahl int
 	// OhneKonfigurationAnzahl: Vorgänge ohne Signatur mangels TSE-Konfiguration
 	// (tse_nicht_konfiguriert); werden nicht nachsigniert.
 	OhneKonfigurationAnzahl int
@@ -31,6 +33,7 @@ type KassenabschlussErgebnis struct {
 type signaturGate struct {
 	ausstehendAnzahl        int
 	ausfallResteAnzahl      int
+	fehlgeschlagenAnzahl    int
 	ohneKonfigurationAnzahl int
 }
 
@@ -59,9 +62,12 @@ func (c Command) checkSignaturGate(ctx context.Context, kassensitzungNr int) (si
 		case tse.SignaturstatusAusstehend:
 			gate.ausstehendAnzahl++
 		case tse.SignaturstatusAusfall:
-			if ergebnis.OhneKonfiguration() {
+			switch {
+			case ergebnis.OhneKonfiguration():
 				gate.ohneKonfigurationAnzahl++
-			} else {
+			case stand.Status == tse.StatusFehlgeschlagen:
+				gate.fehlgeschlagenAnzahl++
+			default:
 				gate.ausfallResteAnzahl++
 			}
 		case tse.SignaturstatusVorhanden, tse.SignaturstatusNachsigniert:

@@ -10,8 +10,8 @@ import (
 )
 
 // The gate judges via tse.DetermineSignaturstatus like the Beleg path (docs/handbuch.md §3.13):
-// offen without Störung is ausstehend and blocks; offen in an active Störungszeitraum and the end
-// states pass as Ausfall, or as flagged when no TSE is configured.
+// offen without Störung is ausstehend and blocks; offen in an active Störungszeitraum, fehlgeschlagen
+// and orders without a configured TSE pass and are counted apart.
 func TestCheckSignaturGate(t *testing.T) {
 	ctx := context.Background()
 	now := time.Now().UTC()
@@ -25,22 +25,24 @@ func TestCheckSignaturGate(t *testing.T) {
 		stoerung         *tse.Stoerung
 		wantAusstehend   int
 		wantAusfallReste int
+		wantFehlgeschl   int
 		wantOhneKonfig   int
 	}{
-		{"leere Queue lässt durch", nil, nil, 0, 0, 0},
-		{"offen ohne Störung → ausstehend", []tse.SignaturauftragStand{offen}, nil, 1, 0, 0},
-		{"offen bei TSE-Störung → Ausfall-Rest", []tse.SignaturauftragStand{offen}, tseFehler, 0, 1, 0},
-		{"offen bei keine_konfiguration-Störung → ohne Konfiguration", []tse.SignaturauftragStand{offen}, keineKonfig, 0, 0, 1},
-		{"fehlgeschlagen → Ausfall-Rest", []tse.SignaturauftragStand{{Status: tse.StatusFehlgeschlagen, ErstelltAm: now}}, nil, 0, 1, 0},
-		{"tse_nicht_konfiguriert → ohne Konfiguration", []tse.SignaturauftragStand{{Status: tse.StatusTSENichtKonfiguriert, ErstelltAm: now}}, nil, 0, 0, 1},
+		{"leere Queue lässt durch", nil, nil, 0, 0, 0, 0},
+		{"offen ohne Störung → ausstehend", []tse.SignaturauftragStand{offen}, nil, 1, 0, 0, 0},
+		{"offen bei TSE-Störung → Ausfall-Rest", []tse.SignaturauftragStand{offen}, tseFehler, 0, 1, 0, 0},
+		{"offen bei keine_konfiguration-Störung → ohne Konfiguration", []tse.SignaturauftragStand{offen}, keineKonfig, 0, 0, 0, 1},
+		{"fehlgeschlagen → abgelehnt, kein Ausfall-Rest", []tse.SignaturauftragStand{{Status: tse.StatusFehlgeschlagen, ErstelltAm: now}}, nil, 0, 0, 1, 0},
+		{"fehlgeschlagen bei TSE-Störung bleibt abgelehnt", []tse.SignaturauftragStand{offen, {Status: tse.StatusFehlgeschlagen, ErstelltAm: now}}, tseFehler, 0, 1, 1, 0},
+		{"tse_nicht_konfiguriert → ohne Konfiguration", []tse.SignaturauftragStand{{Status: tse.StatusTSENichtKonfiguriert, ErstelltAm: now}}, nil, 0, 0, 0, 1},
 		{
-			"gemischt: ausstehend, Ausfall-Rest und ohne Konfiguration",
+			"gemischt: ausstehend, abgelehnt und ohne Konfiguration",
 			[]tse.SignaturauftragStand{
 				offen,
 				{Status: tse.StatusFehlgeschlagen, ErstelltAm: now},
 				{Status: tse.StatusTSENichtKonfiguriert, ErstelltAm: now},
 			},
-			nil, 1, 1, 1,
+			nil, 1, 0, 1, 1,
 		},
 	}
 
@@ -56,6 +58,9 @@ func TestCheckSignaturGate(t *testing.T) {
 			}
 			if gate.ausfallResteAnzahl != tc.wantAusfallReste {
 				t.Errorf("ausfallResteAnzahl = %d, want %d", gate.ausfallResteAnzahl, tc.wantAusfallReste)
+			}
+			if gate.fehlgeschlagenAnzahl != tc.wantFehlgeschl {
+				t.Errorf("fehlgeschlagenAnzahl = %d, want %d", gate.fehlgeschlagenAnzahl, tc.wantFehlgeschl)
 			}
 			if gate.ohneKonfigurationAnzahl != tc.wantOhneKonfig {
 				t.Errorf("ohneKonfigurationAnzahl = %d, want %d", gate.ohneKonfigurationAnzahl, tc.wantOhneKonfig)
@@ -81,7 +86,7 @@ func TestKasseAbschliessen_GateTagOhneTSE(t *testing.T) {
 		}, nil),
 	}
 
-	ergebnis, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000)
+	ergebnis, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000, 50000)
 	if err != nil {
 		t.Fatalf("expected Abschluss ohne TSE to pass, got %v", err)
 	}

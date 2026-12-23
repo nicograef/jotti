@@ -498,7 +498,7 @@ func TestTSELiveSuite_GeschaeftsvorfaelleUndStammdaten(t *testing.T) {
 	// (SonstigerVorgang).
 	sollBestand := aktuellerSollBestand(t, db, ksNr)
 	istBestand := sollBestand - 137 // a 1.37 € shortfall forces a difference booking
-	if _, err := u.kasse.KasseAbschliessen(ctx, u.userID, "test", istBestand); err != nil {
+	if _, err := u.kasse.KasseAbschliessen(ctx, u.userID, "test", istBestand, sollBestand); err != nil {
 		t.Fatalf("KasseAbschliessen: %v", err)
 	}
 

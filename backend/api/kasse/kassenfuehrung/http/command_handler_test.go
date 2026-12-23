@@ -2,7 +2,6 @@ package http
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -12,7 +11,6 @@ import (
 	"github.com/nicograef/jotti/backend/api/kasse/kassenfuehrung/application"
 	"github.com/nicograef/jotti/backend/api/middleware"
 	"github.com/nicograef/jotti/backend/domain/betreiber"
-	"github.com/nicograef/jotti/backend/domain/event"
 	dom "github.com/nicograef/jotti/backend/domain/kasse"
 	"github.com/nicograef/jotti/backend/domain/tse"
 	"github.com/nicograef/jotti/backend/repository/repotest"
@@ -25,7 +23,6 @@ type stand struct {
 	ohneBetreiber   bool
 	offeneAuftraege []tse.SignaturauftragStand
 	tischSaldo      bool
-	zwischenbuchung bool
 }
 
 func (k stand) command(t *testing.T) (application.Command, *repotest.KassenjournalRepo) {
@@ -44,10 +41,6 @@ func (k stand) command(t *testing.T) (application.Command, *repotest.Kassenjourn
 	if k.tischSaldo {
 		journal.SetTischSession(dom.TischSessionSubject(1, 42), dom.TischSession{TischID: 42, KassensitzungNr: 1, SaldoCents: 350})
 	}
-	if k.zwischenbuchung {
-		addEvent(t, journal, dom.EventTypeKassensturzDurchgefuehrtV1, 1, dom.KassensturzDurchgefuehrtV1Data{DurchgefuehrtVon: 1})
-		addEvent(t, journal, dom.EventTypeGeldtransitGebuchtV1, 2, map[string]any{"richtung": "einlage", "betragCents": 400})
-	}
 	return application.Command{
 		KassenjournalRepo:   journal,
 		KassensitzungenRepo: repotest.NewKassensitzungenRepo(aktive, nil),
@@ -55,15 +48,6 @@ func (k stand) command(t *testing.T) (application.Command, *repotest.Kassenjourn
 		TSERepo:             tseRepo,
 		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}, journal
-}
-
-func addEvent(t *testing.T, journal *repotest.KassenjournalRepo, typ dom.EventType, version int, data any) {
-	t.Helper()
-	raw, err := json.Marshal(data)
-	if err != nil {
-		t.Fatalf("marshal %s data: %v", typ, err)
-	}
-	journal.AddEvent(event.Event{UserID: 1, UserName: "Admin", Type: string(typ), Subject: dom.KassensitzungSubject(1), Version: version, Data: raw})
 }
 
 func requestWithUser(body string) *http.Request {
@@ -104,14 +88,15 @@ func TestCommandHandler_Entscheidungen(t *testing.T) {
 		{"geldtransit: Kommentar zu kurz", geldtransit, stand{}, `{` + geldtransitID + `,"richtung":"einlage","betragCents":500,"kommentar":"ab"}`, http.StatusBadRequest, []string{"validation_error"}},
 		{"geldtransit: Betrag 0", geldtransit, stand{}, `{` + geldtransitID + `,"richtung":"einlage","betragCents":0,"kommentar":"Initialbestand"}`, http.StatusBadRequest, []string{"validation_error"}},
 		{"geldtransit: ID keine UUID", geldtransit, stand{}, `{"geldtransitId":"nicht-eine-uuid","richtung":"einlage","betragCents":500,"kommentar":"Test"}`, http.StatusBadRequest, []string{"validation_error"}},
-		{"abschließen: Ist-Bestand 0", abschliessen, stand{offen: true}, `{"istBestandCents":0}`, http.StatusOK, nil},
-		{"abschließen: Ist-Bestand fehlt", abschliessen, stand{}, `{}`, http.StatusBadRequest, []string{"Ist-Bestand ist erforderlich"}},
-		{"abschließen: Ist-Bestand negativ", abschliessen, stand{}, `{"istBestandCents":-1}`, http.StatusBadRequest, []string{"Ist-Bestand darf nicht negativ sein"}},
-		{"abschließen: Kasse nicht geöffnet", abschliessen, stand{}, `{"istBestandCents":10000}`, http.StatusConflict, []string{"kasse_nicht_geoeffnet"}},
-		{"abschließen: Signaturen ausstehend", abschliessen, stand{offen: true, offeneAuftraege: []tse.SignaturauftragStand{offen, offen}}, `{"istBestandCents":10000}`, http.StatusConflict, []string{"signaturen_ausstehend", `"anzahl":2`}},
-		{"abschließen: Tische mit Saldo", abschliessen, stand{offen: true, tischSaldo: true}, `{"istBestandCents":10000}`, http.StatusBadRequest, []string{"tische_saldo_offen"}},
-		{"abschließen: Buchungen nach Kassensturz", abschliessen, stand{offen: true, zwischenbuchung: true}, `{"istBestandCents":10000}`, http.StatusBadRequest, []string{"buchungen_nach_kassensturz"}},
-		{"abschließen: Ausfall-Reste im Body", abschliessen, stand{offen: true, offeneAuftraege: []tse.SignaturauftragStand{fehlgeschlagen, fehlgeschlagen, fehlgeschlagen, ohneKonfiguration}}, `{"istBestandCents":10000}`, http.StatusOK, []string{`"ausfallResteAnzahl":3`, `"ohneKonfigurationAnzahl":1`}},
+		{"abschließen: Ist-Bestand 0", abschliessen, stand{offen: true}, `{"istBestandCents":0,"sollBestandCents":0}`, http.StatusOK, nil},
+		{"abschließen: Ist-Bestand fehlt", abschliessen, stand{}, `{"sollBestandCents":0}`, http.StatusBadRequest, []string{"Ist-Bestand ist erforderlich"}},
+		{"abschließen: Soll-Bestand fehlt", abschliessen, stand{}, `{"istBestandCents":0}`, http.StatusBadRequest, []string{"Soll-Bestand ist erforderlich"}},
+		{"abschließen: Ist-Bestand negativ", abschliessen, stand{}, `{"istBestandCents":-1,"sollBestandCents":0}`, http.StatusBadRequest, []string{"Ist-Bestand darf nicht negativ sein"}},
+		{"abschließen: Kasse nicht geöffnet", abschliessen, stand{}, `{"istBestandCents":10000,"sollBestandCents":0}`, http.StatusConflict, []string{"kasse_nicht_geoeffnet"}},
+		{"abschließen: Signaturen ausstehend", abschliessen, stand{offen: true, offeneAuftraege: []tse.SignaturauftragStand{offen, offen}}, `{"istBestandCents":10000,"sollBestandCents":0}`, http.StatusConflict, []string{"signaturen_ausstehend", `"anzahl":2`}},
+		{"abschließen: Tische mit Saldo", abschliessen, stand{offen: true, tischSaldo: true}, `{"istBestandCents":10000,"sollBestandCents":0}`, http.StatusBadRequest, []string{"tische_saldo_offen"}},
+		{"abschließen: Buchungen seit der Zählung", abschliessen, stand{offen: true}, `{"istBestandCents":10000,"sollBestandCents":-400}`, http.StatusBadRequest, []string{"buchungen_nach_kassensturz"}},
+		{"abschließen: Vorgänge ohne Signatur im Body", abschliessen, stand{offen: true, offeneAuftraege: []tse.SignaturauftragStand{fehlgeschlagen, fehlgeschlagen, fehlgeschlagen, ohneKonfiguration}}, `{"istBestandCents":10000,"sollBestandCents":0}`, http.StatusOK, []string{`"ausfallResteAnzahl":0`, `"fehlgeschlagenAnzahl":3`, `"ohneKonfigurationAnzahl":1`}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

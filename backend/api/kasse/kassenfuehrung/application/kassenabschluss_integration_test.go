@@ -35,7 +35,7 @@ func TestKasseAbschliessen_ZaehltEchteBuchungen(t *testing.T) {
 	}
 	signaturauftraegeErledigen(t, db)
 
-	if _, err := cmd.KasseAbschliessen(ctx, userID, "test", 800); err != nil {
+	if _, err := cmd.KasseAbschliessen(ctx, userID, "test", 800, 850); err != nil {
 		t.Fatalf("KasseAbschliessen: %v", err)
 	}
 

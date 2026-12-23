@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useQueryClient } from '@tanstack/react-query'
 import { Calculator } from 'lucide-react'
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
@@ -6,7 +7,11 @@ import { NavLink } from 'react-router'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
-import { kasseBackend, useKassenbestand } from '@/admin/components/kasse/hooks'
+import {
+  kasseBackend,
+  KASSENBESTAND_KEY,
+  useKassenbestand,
+} from '@/admin/components/kasse/hooks'
 import {
   KasseAbschliessenSchema,
   type KassenabschlussErgebnis,
@@ -30,6 +35,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { useActionSubmit } from '@/hooks/use-action-submit'
 import { useOffenerVorgang } from '@/hooks/use-offener-vorgang'
+import { BackendError } from '@/lib/Backend'
 import {
   cn,
   formatAnzahl,
@@ -44,6 +50,11 @@ function abschlussErfolgMeldung(ergebnis: KassenabschlussErgebnis): string {
   if (ergebnis.ausfallResteAnzahl > 0) {
     hinweise.push(
       `${formatAnzahl(ergebnis.ausfallResteAnzahl, 'Vorgang wird', 'Vorgänge werden')} nach Rückkehr der TSE nachsigniert.`,
+    )
+  }
+  if (ergebnis.fehlgeschlagenAnzahl > 0) {
+    hinweise.push(
+      `${formatAnzahl(ergebnis.fehlgeschlagenAnzahl, 'Vorgang', 'Vorgänge')} hat die TSE abgelehnt. ${ergebnis.fehlgeschlagenAnzahl === 1 ? 'Er bleibt' : 'Sie bleiben'} ohne Signatur.`,
     )
   }
   if (ergebnis.ohneKonfigurationAnzahl > 0) {
@@ -290,8 +301,9 @@ function AbschlussBestaetigungDialog({
   )
 }
 
-type FormEingabe = z.input<typeof KasseAbschliessenSchema>
-type FormData = z.output<typeof KasseAbschliessenSchema>
+const ZaehlungSchema = KasseAbschliessenSchema.pick({ istBestandCents: true })
+type FormEingabe = z.input<typeof ZaehlungSchema>
+type FormData = z.output<typeof ZaehlungSchema>
 
 export function KasseAbschliessenSection({
   kassensitzungNr,
@@ -302,6 +314,7 @@ export function KasseAbschliessenSection({
   abschlussUnterbrochen: boolean
   onSuccess: () => void
 }) {
+  const queryClient = useQueryClient()
   const { kassenbestand } = useKassenbestand(kassensitzungNr)
   const {
     liveData,
@@ -314,7 +327,7 @@ export function KasseAbschliessenSection({
 
   const form = useForm<FormEingabe, unknown, FormData>({
     defaultValues: { istBestandCents: null },
-    resolver: zodResolver(KasseAbschliessenSchema),
+    resolver: zodResolver(ZaehlungSchema),
     mode: 'onTouched',
   })
 
@@ -322,11 +335,21 @@ export function KasseAbschliessenSection({
   // laufenden Abschluss meldet useActionSubmit.
   useOffenerVorgang(form.formState.isDirty || dialogOpen)
 
-  const abgeschlossen = () => {
+  const verwirfZaehlung = () => {
     setDialogOpen(false)
     form.reset()
     setIstBestandCents(null)
+  }
+
+  const abgeschlossen = () => {
+    verwirfZaehlung()
     onSuccess()
+  }
+
+  // Ein gescheiterter Versuch kann die Differenz schon gebucht haben; das
+  // verschiebt den Soll-Bestand.
+  const ladeKassenbestandNeu = () => {
+    void queryClient.invalidateQueries({ queryKey: [KASSENBESTAND_KEY] })
   }
 
   const { loading, run } = useActionSubmit({
@@ -343,6 +366,7 @@ export function KasseAbschliessenSection({
             details.success ? details.data.anzahl : 0,
           ),
         )
+        ladeKassenbestandNeu()
       },
       // Retry nach verlorener Antwort: der erste Versuch hat schon abgeschlossen.
       kasse_nicht_geoeffnet: () => {
@@ -352,7 +376,16 @@ export function KasseAbschliessenSection({
     },
     // Ein abgebrochener Abschluss kann die Sitzung in wird_abgeschlossen
     // zurücklassen; erst der neu geladene Status zeigt das an.
-    onError: onSuccess,
+    onError: (error) => {
+      if (
+        error instanceof BackendError &&
+        error.code === 'buchungen_nach_kassensturz'
+      ) {
+        verwirfZaehlung()
+      }
+      ladeKassenbestandNeu()
+      onSuccess()
+    },
   })
 
   const sollBestandCents = kassenbestand?.sollBestandCents ?? null
@@ -378,9 +411,12 @@ export function KasseAbschliessenSection({
   }
 
   const handleAbschliessen = async () => {
-    if (istBestandCents === null) return
+    if (istBestandCents === null || sollBestandCents === null) return
     await run(async () => {
-      const ergebnis = await kasseBackend.kasseAbschliessen(istBestandCents)
+      const ergebnis = await kasseBackend.kasseAbschliessen(
+        istBestandCents,
+        sollBestandCents,
+      )
       toast.success(abschlussErfolgMeldung(ergebnis))
       abgeschlossen()
     })

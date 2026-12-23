@@ -218,11 +218,21 @@ func (m *KassenjournalRepo) GetKassenbestand(_ context.Context, _ int) (kasse.Ka
 	if m.err != nil {
 		return kasse.Kassenbestand{}, m.err
 	}
-	// Der Kassenabschluss liest auch die Aufschlüsselung; deshalb steht der ganze
-	// Soll-Betrag in den Bareinnahmen (Stand ohne Differenzbuchung).
-	return kasse.Kassenbestand{SollBestandCents: m.kassenbestand, BareinnahmenCents: m.kassenbestand}, nil
+	soll := m.kassenbestand
+	for _, e := range m.events {
+		if e.Type != string(kasse.EventTypeDifferenzSollIstGebuchtV1) {
+			continue
+		}
+		data, err := event.Decode[kasse.DifferenzSollIstGebuchtV1Data](e)
+		if err != nil {
+			return kasse.Kassenbestand{}, err
+		}
+		soll -= data.BetragCents
+	}
+	return kasse.Kassenbestand{SollBestandCents: soll}, nil
 }
 
+// SetKassenbestand sets the Soll-Bestand before booked Differenzen, which GetKassenbestand subtracts.
 func (m *KassenjournalRepo) SetKassenbestand(cents int) {
 	m.kassenbestand = cents
 }

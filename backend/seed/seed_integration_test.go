@@ -337,12 +337,7 @@ func TestSeedRun_ErstlaufUndGuard(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Sitzung %d: GetKassenbestand: %v", znr, err)
 		}
-		ohneDifferenz := kasse.Kassenbestand{
-			AnfangsbestandCents: bestand.AnfangsbestandCents,
-			BareinnahmenCents:   bestand.BareinnahmenCents,
-			EinlagenCents:       bestand.EinlagenCents,
-			EntnahmenCents:      bestand.EntnahmenCents,
-		}.SollBestandOhneDifferenzCents()
+		ohneDifferenz := bestand.AnfangsbestandCents + bestand.BareinnahmenCents + bestand.EinlagenCents - bestand.EntnahmenCents
 		if ohneDifferenz != sturz.SollBestandCents {
 			t.Errorf("Sitzung %d: Kassensturz Soll = %d, GetKassenbestand ohne Differenz %d", znr, sturz.SollBestandCents, ohneDifferenz)
 		}

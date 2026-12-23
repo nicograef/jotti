@@ -202,9 +202,10 @@ func (c Command) GeldtransitBuchen(ctx context.Context, userID int, userName str
 }
 
 // KasseAbschliessen writes Kassensturz, Differenzbuchung (only if nonzero) and Tagesabschluss without
-// an enclosing transaction: a retry resumes and skips a written Kassensturz (docs/handbuch.md §3.10).
+// an enclosing transaction: a retry resumes at a Kassensturz that still holds or counts anew
+// (docs/handbuch.md §3.10). angezeigterSollCents is the Soll-Bestand the user confirmed the count against.
 // reporting_repo/summen_abschluss_test.go pins kasse.ComputeAbschlussSummen to the SQL reporting sums.
-func (c Command) KasseAbschliessen(ctx context.Context, userID int, userName string, istBestandCents int) (ergebnis KassenabschlussErgebnis, err error) {
+func (c Command) KasseAbschliessen(ctx context.Context, userID int, userName string, istBestandCents, angezeigterSollCents int) (ergebnis KassenabschlussErgebnis, err error) {
 	log := logging.FromContext(ctx)
 
 	// Aktive Sitzung akzeptiert 'offen' und 'wird_abgeschlossen' (Wiederanlauf im Zwischenstatus).
@@ -256,7 +257,7 @@ func (c Command) KasseAbschliessen(ctx context.Context, userID int, userName str
 		return KassenabschlussErgebnis{}, ErrDatabase
 	}
 
-	bestand, err := c.ermittleAbschlussBestand(ctx, ks.ZNr, istBestandCents)
+	bestand, err := c.ermittleAbschlussBestand(ctx, ks.ZNr, istBestandCents, angezeigterSollCents)
 	if err != nil {
 		return KassenabschlussErgebnis{}, err
 	}
@@ -265,8 +266,7 @@ func (c Command) KasseAbschliessen(ctx context.Context, userID int, userName str
 		return KassenabschlussErgebnis{}, err
 	}
 
-	// Im Wiederanlauf steht der Kassensturz bereits im Journal.
-	if !bestand.sturzVorhanden {
+	if !bestand.wiederanlauf {
 		kassensturzEvt, err := kasse.NewKassensturzDurchgefuehrtEvent(subject, userID, userName, bestand.sollCents, bestand.istCents, bestand.differenzCents())
 		if err != nil {
 			log.Error("Failed to create kassensturz-durchgefuehrt event", "error", err, "z_nr", ks.ZNr)
@@ -296,7 +296,7 @@ func (c Command) KasseAbschliessen(ctx context.Context, userID int, userName str
 
 	c.raeumeDruckOutboxAuf(ctx, ks.ZNr)
 
-	log.Info("Kasse abgeschlossen", "z_nr", ks.ZNr, "soll_cents", bestand.sollCents, "ist_cents", bestand.istCents, "differenz_cents", bestand.differenzCents(), "ausfall_reste", ergebnis.AusfallResteAnzahl, "ohne_konfiguration", ergebnis.OhneKonfigurationAnzahl)
+	log.Info("Kasse abgeschlossen", "z_nr", ks.ZNr, "soll_cents", bestand.sollCents, "ist_cents", bestand.istCents, "differenz_cents", bestand.differenzCents(), "ausfall_reste", ergebnis.AusfallResteAnzahl, "fehlgeschlagen", ergebnis.FehlgeschlagenAnzahl, "ohne_konfiguration", ergebnis.OhneKonfigurationAnzahl)
 	return ergebnis, nil
 }
 
@@ -314,24 +314,24 @@ func (c Command) pruefeSignaturenVorAbschluss(ctx context.Context, zNr int) (Kas
 	}
 	return KassenabschlussErgebnis{
 		AusfallResteAnzahl:      gate.ausfallResteAnzahl,
+		FehlgeschlagenAnzahl:    gate.fehlgeschlagenAnzahl,
 		OhneKonfigurationAnzahl: gate.ohneKonfigurationAnzahl,
 	}, nil
 }
 
-// abschlussBestand: sturzVorhanden marks a Wiederanlauf whose logged Kassensturz fixes istCents.
+// abschlussBestand: in a wiederanlauf the logged Kassensturz stays valid. sollCents is the current
+// Soll-Bestand, so a Differenz booked by an earlier attempt is already in it.
 type abschlussBestand struct {
-	sollCents      int
-	istCents       int
-	sturzVorhanden bool
+	sollCents    int
+	istCents     int
+	wiederanlauf bool
 }
 
 func (b abschlussBestand) differenzCents() int { return b.sollCents - b.istCents }
 
-// ermittleAbschlussBestand: in a Wiederanlauf an earlier attempt's Kassensturz counts, with its
-// Ist-Bestand. Bookings since then abort, or the old Ist-Bestand would book them as Differenz: a later
-// event in this stream (Geldtransit) or a changed Soll-Bestand (Tisch and Direktverkauf sub-streams)
-// reveals them.
-func (c Command) ermittleAbschlussBestand(ctx context.Context, zNr int, istBestandCents int) (abschlussBestand, error) {
+// ermittleAbschlussBestand resumes at the last Kassensturz or demands a new one. A new count must refer
+// to the current Soll-Bestand, or bookings made since the user counted would be written off as Differenz.
+func (c Command) ermittleAbschlussBestand(ctx context.Context, zNr int, istBestandCents, angezeigterSollCents int) (abschlussBestand, error) {
 	log := logging.FromContext(ctx)
 
 	kassenbestand, err := c.KassenjournalRepo.GetKassenbestand(ctx, zNr)
@@ -339,31 +339,21 @@ func (c Command) ermittleAbschlussBestand(ctx context.Context, zNr int, istBesta
 		log.Error("Failed to get Kassenbestand for Kassenabschluss", "error", err, "z_nr", zNr)
 		return abschlussBestand{}, ErrDatabase
 	}
+	bestand := abschlussBestand{sollCents: kassenbestand.SollBestandCents, istCents: istBestandCents}
 
-	vorhandenerSturz, buchungenNachSturz, err := c.findeVorhandenenKassensturz(ctx, kasse.KassensitzungSubject(zNr))
+	sturz, err := c.letzterKassensturz(ctx, kasse.KassensitzungSubject(zNr))
 	if err != nil {
 		return abschlussBestand{}, err
 	}
-	if buchungenNachSturz {
-		log.Warn("Kassenabschluss-Wiederanlauf abgebrochen: Buchungen nach dem protokollierten Kassensturz", "z_nr", zNr)
-		return abschlussBestand{}, ErrBuchungenNachKassensturz
-	}
-	bestand := abschlussBestand{sollCents: kassenbestand.SollBestandCents, istCents: istBestandCents}
-	if vorhandenerSturz == nil {
+	if sturz.giltFuer(bestand) {
+		log.Info("Kassenabschluss-Wiederanlauf: Kassensturz gilt weiter", "z_nr", zNr)
+		bestand.wiederanlauf = true
 		return bestand, nil
 	}
-
-	// Verglichen wird ohne die abschluss-eigene Differenzbuchung: steht sie schon, entspricht
-	// SollBestandCents dem gezählten Ist-Bestand und verdeckte jede Zwischenbuchung. Der
-	// Kassensturz protokolliert seinen Soll-Bestand ebenfalls ohne Differenz.
-	sollOhneDifferenzCents := kassenbestand.SollBestandOhneDifferenzCents()
-	if sollOhneDifferenzCents != vorhandenerSturz.SollBestandCents {
-		log.Warn("Kassenabschluss-Wiederanlauf abgebrochen: Soll-Bestand seit dem Kassensturz veraendert", "z_nr", zNr, "soll_kassensturz_cents", vorhandenerSturz.SollBestandCents, "soll_ohne_differenz_cents", sollOhneDifferenzCents)
+	if angezeigterSollCents != bestand.sollCents {
+		log.Warn("Kassenabschluss abgebrochen: Soll-Bestand seit der Zaehlung veraendert", "z_nr", zNr, "angezeigter_soll_cents", angezeigterSollCents, "soll_cents", bestand.sollCents)
 		return abschlussBestand{}, ErrBuchungenNachKassensturz
 	}
-	log.Info("Kassenabschluss-Wiederanlauf: Kassensturz bereits vorhanden, Schritt 1 wird uebersprungen", "z_nr", zNr)
-	bestand.istCents = vorhandenerSturz.IstBestandCents
-	bestand.sturzVorhanden = true
 	return bestand, nil
 }
 
@@ -430,33 +420,51 @@ func (c Command) raeumeDruckOutboxAuf(ctx context.Context, zNr int) {
 	}
 }
 
-// findeVorhandenenKassensturz returns the stream's kassensturz-durchgefuehrt event (or nil) and
-// whether a non-Abschluss event (kasse.IsAbschlussEventType) follows it. In this stream only
-// geldtransit-gebucht:v1 can be one; Tisch bookings live in their own sub-streams.
-func (c Command) findeVorhandenenKassensturz(ctx context.Context, subject string) (sturz *kasse.KassensturzDurchgefuehrtV1Data, buchungenNachSturz bool, err error) {
+// protokollierterSturz is the stream's last Kassensturz with what followed it.
+type protokollierterSturz struct {
+	kasse.KassensturzDurchgefuehrtV1Data
+	gebuchteDifferenzCents int
+	buchungenDanach        bool
+}
+
+// giltFuer: no booking followed the Kassensturz and the count is the same. Only the Soll-Bestand
+// reveals bookings in the Tisch and Direktverkauf sub-streams.
+func (s *protokollierterSturz) giltFuer(b abschlussBestand) bool {
+	return s != nil && !s.buchungenDanach &&
+		b.sollCents+s.gebuchteDifferenzCents == s.SollBestandCents &&
+		b.istCents == s.IstBestandCents
+}
+
+// letzterKassensturz returns nil for a stream without a Kassensturz.
+func (c Command) letzterKassensturz(ctx context.Context, subject string) (*protokollierterSturz, error) {
 	log := logging.FromContext(ctx)
 
 	events, err := c.KassenjournalRepo.ReadEventsBySubject(ctx, subject)
 	if err != nil {
 		log.Error("Failed to read events for Kassensturz-Wiederanlauf check", "error", err, "subject", subject)
-		return nil, false, ErrDatabase
+		return nil, ErrDatabase
 	}
+	var sturz *protokollierterSturz
 	for _, evt := range events {
-		if sturz != nil {
-			if !kasse.IsAbschlussEventType(evt.Type) {
-				return sturz, true, nil
+		switch {
+		case kasse.EventType(evt.Type) == kasse.EventTypeKassensturzDurchgefuehrtV1:
+			data, err := event.Decode[kasse.KassensturzDurchgefuehrtV1Data](evt)
+			if err != nil {
+				log.Error("Unparsebares Kassensturz-Event verhindert Kassenabschluss", "error", err, "event_id", evt.ID)
+				return nil, err
 			}
-			continue
+			sturz = &protokollierterSturz{KassensturzDurchgefuehrtV1Data: data}
+		case sturz == nil:
+		case kasse.EventType(evt.Type) == kasse.EventTypeDifferenzSollIstGebuchtV1:
+			data, err := event.Decode[kasse.DifferenzSollIstGebuchtV1Data](evt)
+			if err != nil {
+				log.Error("Unparsebares Differenz-Event verhindert Kassenabschluss", "error", err, "event_id", evt.ID)
+				return nil, err
+			}
+			sturz.gebuchteDifferenzCents += data.BetragCents
+		case !kasse.IsAbschlussEventType(evt.Type):
+			sturz.buchungenDanach = true
 		}
-		if kasse.EventType(evt.Type) != kasse.EventTypeKassensturzDurchgefuehrtV1 {
-			continue
-		}
-		data, err := event.Decode[kasse.KassensturzDurchgefuehrtV1Data](evt)
-		if err != nil {
-			log.Error("Unparsebares Kassensturz-Event verhindert Kassenabschluss", "error", err, "event_id", evt.ID)
-			return nil, false, err
-		}
-		sturz = &data
 	}
-	return sturz, false, nil
+	return sturz, nil
 }

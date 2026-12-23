@@ -23,8 +23,8 @@ var ErrTischeSaldoOffen = errors.New("tische mit offenem saldo")
 
 var ErrBetreiberNichtKonfiguriert = errors.New("betreiber nicht konfiguriert")
 
-// ErrBuchungenNachKassensturz: ein Kassenabschluss-Wiederanlauf fand Buchungen nach dem bereits
-// persistierten Kassensturz — der veraltete Ist-Bestand würde sie als Soll-Ist-Differenz verbuchen.
+// ErrBuchungenNachKassensturz: Der Soll-Bestand weicht von dem ab, gegen den gezählt wurde. Der
+// veraltete Ist-Bestand würde die Buchungen seither als Soll-Ist-Differenz verbuchen.
 var ErrBuchungenNachKassensturz = errors.New("buchungen nach kassensturz")
 
 var sentinels = kassenfehler.Sentinels{KasseNichtGeoeffnet: ErrKasseNichtGeoeffnet, KasseWirdAbgeschlossen: ErrKasseWirdAbgeschlossen, Conflict: ErrConflict}

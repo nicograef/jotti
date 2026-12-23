@@ -44,12 +44,6 @@ type Kassenbestand struct {
 	EntnahmenCents      int
 }
 
-// SollBestandOhneDifferenzCents summiert die vier Komponenten. SollBestandCents zieht
-// zusätzlich eine gebuchte Differenz ab (sie gleicht Soll an den gezählten Ist-Bestand an).
-func (k Kassenbestand) SollBestandOhneDifferenzCents() int {
-	return k.AnfangsbestandCents + k.BareinnahmenCents + k.EinlagenCents - k.EntnahmenCents
-}
-
 // Geldtransit ist eine gebuchte Bargeldbewegung (Einlage/Entnahme) aus den
 // geldtransit-gebucht:v1-Events. GebuchtVon ist der eingefrorene Anzeigename.
 type Geldtransit struct {

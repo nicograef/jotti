@@ -5,17 +5,16 @@ Offene Produktentscheidungen und Folgekandidaten. Die Reihenfolge bis v1.0.0 ste
 
 ## Eingeplant bis v1.0.0
 
-| Punkt                                                               | Plan                                             |
-| ------------------------------------------------------------------- | ------------------------------------------------ |
-| Kassenabschluss lässt sich nach einer Geldbewegung nicht fortsetzen | [UI und UX](plans/plan-ui-ux.md)                 |
-| Tische mit eigenen offenen Bestellungen automatisch zeigen          | [UI und UX](plans/plan-ui-ux.md)                 |
-| Letzter Admin hat sein Passwort vergessen                           | [Einzeldatei](plans/plan-windows-einzeldatei.md) |
-| Bondrucker hängt still, Relay meldet nichts                         | [Einzeldatei](plans/plan-windows-einzeldatei.md) |
-| Eigenes Backup unter Windows zurückspielen                          | [Einzeldatei](plans/plan-windows-einzeldatei.md) |
-| `dsfinvkpruefung` prüft `MaxLength`                                 | [QA](plans/plan-qa-automatisierung.md)           |
-| TSE-Tabellen ohne Schutz gegen Löschen in der Datenbank             | [QA](plans/plan-qa-automatisierung.md)           |
-| Bons auf Druckern mit 42 Zeichen je Zeile                           | [QA](plans/plan-qa-automatisierung.md)           |
-| Englische Domänennamen im Frontend                                  | [Roadmap](plans/plan-release-v1.0.0.md)          |
+| Punkt                                                      | Plan                                             |
+| ---------------------------------------------------------- | ------------------------------------------------ |
+| Tische mit eigenen offenen Bestellungen automatisch zeigen | [UI und UX](plans/plan-ui-ux.md)                 |
+| Letzter Admin hat sein Passwort vergessen                  | [Einzeldatei](plans/plan-windows-einzeldatei.md) |
+| Bondrucker hängt still, Relay meldet nichts                | [Einzeldatei](plans/plan-windows-einzeldatei.md) |
+| Eigenes Backup unter Windows zurückspielen                 | [Einzeldatei](plans/plan-windows-einzeldatei.md) |
+| `dsfinvkpruefung` prüft `MaxLength`                        | [QA](plans/plan-qa-automatisierung.md)           |
+| TSE-Tabellen ohne Schutz gegen Löschen in der Datenbank    | [QA](plans/plan-qa-automatisierung.md)           |
+| Bons auf Druckern mit 42 Zeichen je Zeile                  | [QA](plans/plan-qa-automatisierung.md)           |
+| Englische Domänennamen im Frontend                         | [Roadmap](plans/plan-release-v1.0.0.md)          |
 
 ## Produktentscheidungen
 
@@ -34,8 +33,6 @@ Offene Produktentscheidungen und Folgekandidaten. Die Reihenfolge bis v1.0.0 ste
 - [ ] `scripts/check-ui-labels.sh` prüft das Vorkommen zitierter Bedienelemente in `frontend/src`;
       ein Zitat, das nur als Bezeichner oder Kommentar vorkommt, läuft durch. Treffer in
       Bezeichnern und Kommentaren ausschließen — schärfer ginge es nur gegen gerenderte Texte.
-- [ ] `backend/repository/repotest/kassenjournal.go` kann keine Summe der Differenzbuchungen ≠ 0
-      abbilden; den unterscheidenden Fall deckt nur der Integrationstest. Abbildbar machen.
 - [ ] `tisch_sessions.unbezahlte_positionen` persistiert `[]kasse.Position` (ohne JSON-Tags,
       PascalCase-Schlüssel) als Projektion; außerhalb des Event-Vertragsgates, ein Umbenennen der
       Felder wäre ein Bruch persistierter Daten. Guard ergänzen oder als Kommentar am

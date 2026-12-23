@@ -273,7 +273,7 @@ func pruefeGateBlockiertOhneStoerung(t *testing.T, u *liveTestUmgebung, ksNr int
 	verkaufSubject := kasse.DirektverkaufSubject(ksNr, verkaufID)
 	verkaufEventID := eventIDByType(t, u.db, string(kasse.EventTypeDirektverkaufGetaetigtV2), verkaufSubject)
 
-	_, err := u.kasse.KasseAbschliessen(ctx, u.userID, "test", 5000)
+	_, err := u.kasse.KasseAbschliessen(ctx, u.userID, "test", 5000, aktuellerSollBestand(t, u.db, ksNr))
 	var ausstehend *kassenfuehrungApp.SignaturenAusstehendError
 	if !errors.As(err, &ausstehend) {
 		// A worker that won the race hides the block without a gate fault.

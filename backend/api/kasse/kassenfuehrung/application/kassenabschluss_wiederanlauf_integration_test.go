@@ -11,30 +11,12 @@ import (
 
 	"github.com/google/uuid"
 	_ "github.com/jackc/pgx/v5/stdlib"
-	"github.com/nicograef/jotti/backend/domain/event"
 	"github.com/nicograef/jotti/backend/domain/kasse"
 	"github.com/nicograef/jotti/backend/repository/kassenjournal_repo"
 	"github.com/nicograef/jotti/backend/repository/kassensitzungen_repo"
 	"github.com/nicograef/jotti/backend/repository/repotest"
 	"github.com/nicograef/jotti/backend/repository/tse_repo"
 )
-
-// teilfehlerJournalRepo umhüllt das echte Repository und lässt den ersten
-// Schreibversuch des konfigurierten Event-Typs fehlschlagen — simuliert einen
-// Teilfehler des Kassenabschlusses nach Schritt 1.
-type teilfehlerJournalRepo struct {
-	kassenjournalRepo
-	failType   string
-	failedOnce bool
-}
-
-func (f *teilfehlerJournalRepo) WriteEvent(ctx context.Context, e event.Event, streamType kasse.StreamType, kassensitzungNr int) (int, error) {
-	if !f.failedOnce && e.Type == f.failType {
-		f.failedOnce = true
-		return 0, errors.New("injizierter Teilfehler")
-	}
-	return f.kassenjournalRepo.WriteEvent(ctx, e, streamType, kassensitzungNr)
-}
 
 func countJournalEvents(t *testing.T, db *sql.DB, eventType string) int {
 	t.Helper()
@@ -63,7 +45,7 @@ func TestKasseAbschliessen_RetryNachTeilfehler_KeinZweiterKassensturz(t *testing
 
 	// Soll-Bestand ist 0 (keine Buchungen); Ist-Bestand 500 erzwingt eine
 	// Differenzbuchung — genau dort schlägt der erste Versuch fehl.
-	if _, err := cmd.KasseAbschliessen(ctx, userID, "test", 500); err == nil {
+	if _, err := cmd.KasseAbschliessen(ctx, userID, "test", 500, 0); err == nil {
 		t.Fatal("erster Versuch: Teilfehler erwartet, bekam nil")
 	}
 
@@ -75,7 +57,7 @@ func TestKasseAbschliessen_RetryNachTeilfehler_KeinZweiterKassensturz(t *testing
 	}
 
 	// Wiederanlauf: erkennt den vorhandenen Kassensturz und schließt ab.
-	if _, err := cmd.KasseAbschliessen(ctx, userID, "test", 500); err != nil {
+	if _, err := cmd.KasseAbschliessen(ctx, userID, "test", 500, 0); err != nil {
 		t.Fatalf("Wiederanlauf erwartet Erfolg, bekam: %v", err)
 	}
 
@@ -111,64 +93,83 @@ func TestKasseAbschliessen_RetryNachTeilfehler_KeinZweiterKassensturz(t *testing
 	}
 }
 
-// After a failed first attempt the defer reopens the session and a Geldtransit is booked. The retry
-// sees the booking after the Kassensturz and aborts without writing, so the stale Ist-Bestand is unused.
-func TestKasseAbschliessen_RetryNachZwischenbuchung_BrichtAb(t *testing.T) {
-	ctx, _, db, userID := setupKassenfuehrungIntegration(t)
-
-	failing := &teilfehlerJournalRepo{
-		kassenjournalRepo: kassenjournal_repo.NewRepository(db),
-		failType:          string(kasse.EventTypeDifferenzSollIstGebuchtV1),
-	}
+// abbruchVorDifferenz runs a first Abschluss (Soll 0, Ist 500) that dies at the Differenzbuchung and
+// leaves the reopened session with its Kassensturz.
+func abbruchVorDifferenz(ctx context.Context, t *testing.T, db *sql.DB, userID int) Command {
+	t.Helper()
 	cmd := Command{
-		KassenjournalRepo:   failing,
+		KassenjournalRepo: &teilfehlerJournalRepo{
+			kassenjournalRepo: kassenjournal_repo.NewRepository(db),
+			failType:          string(kasse.EventTypeDifferenzSollIstGebuchtV1),
+		},
 		KassensitzungenRepo: kassensitzungen_repo.NewRepository(db),
 		TSERepo:             tse_repo.NewRepository(db),
 		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
-
-	// Soll-Bestand ist 0 (keine Buchungen); Ist-Bestand 500 erzwingt eine
-	// Differenzbuchung — genau dort schlägt der erste Versuch fehl.
-	if _, err := cmd.KasseAbschliessen(ctx, userID, "test", 500); err == nil {
+	if _, err := cmd.KasseAbschliessen(ctx, userID, "test", 500, 0); err == nil {
 		t.Fatal("erster Versuch: Teilfehler erwartet, bekam nil")
 	}
-
-	// Der defer hat die Sitzung nach dem Teilfehler wieder auf 'offen' gesetzt.
-	var status string
-	if err := db.QueryRow("SELECT status FROM kassensitzungen").Scan(&status); err != nil {
-		t.Fatalf("kassensitzung status lesen: %v", err)
-	}
-	if status != string(kasse.KassensitzungOffen) {
+	if status := kassensitzungStatus(t, db); status != string(kasse.KassensitzungOffen) {
 		t.Fatalf("nach Teilfehler erwartet Status 'offen', gespeichert: %q", status)
 	}
+	return cmd
+}
 
-	// Zwischenbuchung: eine legitime Einlage nach dem protokollierten Kassensturz.
+// pruefeNeueZaehlung: the outdated count aborts without a closing event and reopens the session; the new
+// count closes with a second Kassensturz, and the Soll-Bestand after Differenzen equals its Ist-Bestand.
+func pruefeNeueZaehlung(ctx context.Context, t *testing.T, db *sql.DB, cmd Command, userID, sollCents, istCents int) {
+	t.Helper()
+
+	if _, err := cmd.KasseAbschliessen(ctx, userID, "test", 500, 0); !errors.Is(err, ErrBuchungenNachKassensturz) {
+		t.Fatalf("veraltete Zaehlung erwartet ErrBuchungenNachKassensturz, bekam: %v", err)
+	}
+	if status := kassensitzungStatus(t, db); status != string(kasse.KassensitzungOffen) {
+		t.Fatalf("nach Abbruch erwartet Status 'offen', gespeichert: %q", status)
+	}
+	if count := countJournalEvents(t, db, string(kasse.EventTypeKassensturzDurchgefuehrtV1)); count != 1 {
+		t.Fatalf("nach Abbruch erwartet 1 kassensturz-Event, gespeichert: %d", count)
+	}
+
+	if _, err := cmd.KasseAbschliessen(ctx, userID, "test", istCents, sollCents); err != nil {
+		t.Fatalf("neue Zaehlung erwartet Erfolg, bekam: %v", err)
+	}
+	for typ, want := range map[kasse.EventType]int{
+		kasse.EventTypeKassensturzDurchgefuehrtV1: 2,
+		kasse.EventTypeDifferenzSollIstGebuchtV1:  1,
+		kasse.EventTypeTagesabschlussErstelltV1:   1,
+	} {
+		if count := countJournalEvents(t, db, string(typ)); count != want {
+			t.Errorf("erwartet %d %s-Events, gespeichert: %d", want, typ, count)
+		}
+	}
+	if status := kassensitzungStatus(t, db); status != string(kasse.KassensitzungAbgeschlossen) {
+		t.Errorf("erwartet Status 'abgeschlossen', gespeichert: %q", status)
+	}
+
+	var zNr int
+	if err := db.QueryRow("SELECT z_nr FROM kassensitzungen").Scan(&zNr); err != nil {
+		t.Fatalf("z_nr lesen: %v", err)
+	}
+	bestand, err := kassenjournal_repo.NewRepository(db).GetKassenbestand(ctx, zNr)
+	if err != nil {
+		t.Fatalf("Kassenbestand lesen: %v", err)
+	}
+	if bestand.SollBestandCents != istCents {
+		t.Errorf("Soll nach Differenzen = %d, erwartet Ist %d", bestand.SollBestandCents, istCents)
+	}
+}
+
+// An Einlage of 1000 between two attempts sits in the Kassensitzung stream.
+func TestKasseAbschliessen_NeueZaehlungNachGeldbewegung(t *testing.T) {
+	ctx, _, db, userID := setupKassenfuehrungIntegration(t)
+	cmd := abbruchVorDifferenz(ctx, t, db, userID)
+
 	if err := cmd.GeldtransitBuchen(ctx, userID, "test", uuid.NewString(), "einlage", 1000, "Wechselgeld nachgelegt"); err != nil {
 		t.Fatalf("Zwischenbuchung fehlgeschlagen: %v", err)
 	}
-
 	signaturauftraegeErledigen(t, db)
 
-	// Wiederanlauf muss abbrechen: Der alte Ist-Bestand ist durch die Buchung veraltet.
-	if _, err := cmd.KasseAbschliessen(ctx, userID, "test", 500); !errors.Is(err, ErrBuchungenNachKassensturz) {
-		t.Errorf("Wiederanlauf erwartet ErrBuchungenNachKassensturz, bekam: %v", err)
-	}
-
-	// Kein Abschluss-Event darf geschrieben worden sein.
-	if count := countJournalEvents(t, db, string(kasse.EventTypeDifferenzSollIstGebuchtV1)); count != 0 {
-		t.Errorf("erwartet 0 differenz-Events nach Abbruch, gespeichert: %d", count)
-	}
-	if count := countJournalEvents(t, db, string(kasse.EventTypeTagesabschlussErstelltV1)); count != 0 {
-		t.Errorf("erwartet 0 tagesabschluss-Events nach Abbruch, gespeichert: %d", count)
-	}
-
-	// Die Sitzung bleibt nach dem Abbruch wieder 'offen' (defer-Reset greift auch hier).
-	if err := db.QueryRow("SELECT status FROM kassensitzungen").Scan(&status); err != nil {
-		t.Fatalf("kassensitzung status nach Abbruch lesen: %v", err)
-	}
-	if status != string(kasse.KassensitzungOffen) {
-		t.Errorf("nach Abbruch erwartet Status 'offen', gespeichert: %q", status)
-	}
+	pruefeNeueZaehlung(ctx, t, db, cmd, userID, 1000, 1450)
 }
 
 // signaturauftraegeErledigen stands in for the signature worker, so the gate passes and the retry
@@ -238,41 +239,15 @@ func bezahlteBestellungAmTisch(ctx context.Context, t *testing.T, db *sql.DB, us
 	}
 }
 
-// After a failed first attempt the defer reopens the session and a Tisch pays its order. The retry
-// detects the sub-stream booking by the changed Soll-Bestand and aborts with ErrBuchungenNachKassensturz.
-func TestKasseAbschliessen_RetryNachTischzahlung_BrichtAb(t *testing.T) {
+// A Tisch payment of 350 between two attempts sits in a sub-stream; only the Soll-Bestand reveals it.
+func TestKasseAbschliessen_NeueZaehlungNachTischzahlung(t *testing.T) {
 	ctx, _, db, userID := setupKassenfuehrungIntegration(t)
-
-	failing := &teilfehlerJournalRepo{
-		kassenjournalRepo: kassenjournal_repo.NewRepository(db),
-		failType:          string(kasse.EventTypeDifferenzSollIstGebuchtV1),
-	}
-	cmd := Command{
-		KassenjournalRepo:   failing,
-		KassensitzungenRepo: kassensitzungen_repo.NewRepository(db),
-		TSERepo:             tse_repo.NewRepository(db),
-		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
-	}
-
-	// Soll-Bestand ist 0 (keine Buchungen); Ist-Bestand 500 erzwingt eine
-	// Differenzbuchung — genau dort schlägt der erste Versuch fehl.
-	if _, err := cmd.KasseAbschliessen(ctx, userID, "test", 500); err == nil {
-		t.Fatal("erster Versuch: Teilfehler erwartet, bekam nil")
-	}
+	cmd := abbruchVorDifferenz(ctx, t, db, userID)
 
 	bezahlteBestellungAmTisch(ctx, t, db, userID, 350)
 	signaturauftraegeErledigen(t, db)
 
-	if _, err := cmd.KasseAbschliessen(ctx, userID, "test", 500); !errors.Is(err, ErrBuchungenNachKassensturz) {
-		t.Errorf("Wiederanlauf erwartet ErrBuchungenNachKassensturz, bekam: %v", err)
-	}
-
-	if count := countJournalEvents(t, db, string(kasse.EventTypeDifferenzSollIstGebuchtV1)); count != 0 {
-		t.Errorf("erwartet 0 differenz-Events nach Abbruch, gespeichert: %d", count)
-	}
-	if count := countJournalEvents(t, db, string(kasse.EventTypeTagesabschlussErstelltV1)); count != 0 {
-		t.Errorf("erwartet 0 tagesabschluss-Events nach Abbruch, gespeichert: %d", count)
-	}
+	pruefeNeueZaehlung(ctx, t, db, cmd, userID, 350, 850)
 }
 
 // The first attempt fails after the Differenzbuchung. Comparing the Soll-Bestand without that
@@ -291,7 +266,7 @@ func TestKasseAbschliessen_RetryNachDifferenzbuchung_LaeuftDurch(t *testing.T) {
 		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
 
-	if _, err := cmd.KasseAbschliessen(ctx, userID, "test", 500); err == nil {
+	if _, err := cmd.KasseAbschliessen(ctx, userID, "test", 500, 0); err == nil {
 		t.Fatal("erster Versuch: Teilfehler erwartet, bekam nil")
 	}
 	if count := countJournalEvents(t, db, string(kasse.EventTypeDifferenzSollIstGebuchtV1)); count != 1 {
@@ -300,7 +275,7 @@ func TestKasseAbschliessen_RetryNachDifferenzbuchung_LaeuftDurch(t *testing.T) {
 
 	signaturauftraegeErledigen(t, db)
 
-	if _, err := cmd.KasseAbschliessen(ctx, userID, "test", 500); err != nil {
+	if _, err := cmd.KasseAbschliessen(ctx, userID, "test", 500, 0); err != nil {
 		t.Fatalf("Wiederanlauf erwartet Erfolg, bekam: %v", err)
 	}
 

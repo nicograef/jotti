@@ -37,7 +37,7 @@ func TestKasseAbschliessen_OhneDifferenz(t *testing.T) {
 		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
 
-	_, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000)
+	_, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000, 50000)
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
@@ -68,7 +68,7 @@ func TestKasseAbschliessen_MitDifferenz(t *testing.T) {
 		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
 
-	_, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 49500) // Ist = 495 EUR, Differenz = 500
+	_, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 49500, 50000) // Ist = 495 EUR, Differenz = 500
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
@@ -103,7 +103,7 @@ func TestKasseAbschliessen_RaeumtFehlgeschlageneDruckauftraegeAuf(t *testing.T) 
 		DruckauftragRepo:    cleaner,
 	}
 
-	_, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000)
+	_, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000, 50000)
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
@@ -136,7 +136,7 @@ func TestKasseAbschliessen_CleanerFehlerBleibtBestEffort(t *testing.T) {
 		DruckauftragRepo:    cleaner,
 	}
 
-	_, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000)
+	_, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000, 50000)
 	if err != nil {
 		t.Fatalf("expected Abschluss to stay successful despite cleaner error, got %v", err)
 	}
@@ -201,7 +201,7 @@ func TestKasseAbschliessen_TagesabschlussMitEchtenSummen(t *testing.T) {
 		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
 
-	_, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000)
+	_, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000, 50000)
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
@@ -247,7 +247,7 @@ func TestKasseAbschliessen_TischSaldoSperre(t *testing.T) {
 		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
 
-	_, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000)
+	_, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000, 50000)
 	if !errors.Is(err, ErrTischeSaldoOffen) {
 		t.Errorf("expected ErrTischeSaldoOffen, got %v", err)
 	}
@@ -265,7 +265,7 @@ func TestKasseAbschliessen_KasseNichtGeoeffnet(t *testing.T) {
 	ctx := context.Background()
 	cmd := newTestCommand(nil)
 
-	_, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000)
+	_, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000, 50000)
 	if !errors.Is(err, ErrKasseNichtGeoeffnet) {
 		t.Errorf("expected ErrKasseNichtGeoeffnet, got %v", err)
 	}
@@ -285,7 +285,7 @@ func TestKasseAbschliessen_SetztBarriere(t *testing.T) {
 		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
 
-	if _, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000); err != nil {
+	if _, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000, 50000); err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
 	assertSitzungStatus(t, sitzungMock, kasse.KassensitzungWirdAbgeschlossen)
@@ -307,7 +307,7 @@ func TestKasseAbschliessen_FehlerSetztStatusZurueck(t *testing.T) {
 		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
 
-	if _, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000); err == nil {
+	if _, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000, 50000); err == nil {
 		t.Error("expected an error, got nil")
 	}
 	assertSitzungStatus(t, sitzungMock, kasse.KassensitzungOffen)
@@ -331,7 +331,7 @@ func TestKasseAbschliessen_KonfliktSetztStatusNichtZurueck(t *testing.T) {
 		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
 
-	if _, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000); !errors.Is(err, ErrConflict) {
+	if _, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000, 50000); !errors.Is(err, ErrConflict) {
 		t.Errorf("expected ErrConflict, got %v", err)
 	}
 	assertSitzungStatus(t, sitzungMock, kasse.KassensitzungWirdAbgeschlossen)
@@ -351,7 +351,7 @@ func TestKasseAbschliessen_DeadlockMapsToKonflikt(t *testing.T) {
 		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
 
-	if _, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000); !errors.Is(err, ErrConflict) {
+	if _, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000, 50000); !errors.Is(err, ErrConflict) {
 		t.Errorf("expected ErrConflict, got %v", err)
 	}
 }
@@ -370,7 +370,7 @@ func TestKasseAbschliessen_WiederanlaufImZwischenstatus(t *testing.T) {
 		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
 
-	if _, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000); err != nil {
+	if _, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000, 50000); err != nil {
 		t.Fatalf("expected resume to succeed, got %v", err)
 	}
 
@@ -383,127 +383,201 @@ func TestKasseAbschliessen_WiederanlaufImZwischenstatus(t *testing.T) {
 	}
 }
 
-// Wiederanlauf nach Teilfehler: Steht der Kassensturz eines abgebrochenen vorherigen
-// Versuchs bereits im Journal, wird Schritt 1 übersprungen — es entsteht kein zweites
-// kassensturz-Event, und die Differenz rechnet gegen den dort dokumentierten Ist-Bestand.
-func TestKasseAbschliessen_WiederanlaufSchreibtKeinenZweitenKassensturz(t *testing.T) {
-	ctx := context.Background()
-	journalMock := repotest.NewKassenjournalRepo(nil, nil)
-	// Die Differenzbuchung des ersten Versuchs kam nicht durch: Soll steht noch auf 50000.
-	journalMock.SetKassenbestand(50000)
+// teilfehlerJournalRepo wraps a repository and fails one write of failType, like an Abschluss that
+// dies between two of its events.
+type teilfehlerJournalRepo struct {
+	kassenjournalRepo
+	failType   string
+	failedOnce bool
+}
 
-	sturzRaw, err := json.Marshal(kasse.KassensturzDurchgefuehrtV1Data{
-		SollBestandCents: 50000,
-		IstBestandCents:  49500,
-		DifferenzCents:   500,
-		DurchgefuehrtVon: 1,
-	})
-	if err != nil {
-		t.Fatalf("marshal kassensturz data: %v", err)
+func (f *teilfehlerJournalRepo) WriteEvent(ctx context.Context, evt e.Event, streamType kasse.StreamType, kassensitzungNr int) (int, error) {
+	if !f.failedOnce && evt.Type == f.failType {
+		f.failedOnce = true
+		return 0, errors.New("injizierter Teilfehler")
 	}
-	journalMock.AddEvent(e.Event{
-		UserID:   1,
-		UserName: "Admin",
-		Type:     string(kasse.EventTypeKassensturzDurchgefuehrtV1),
-		Subject:  kasse.KassensitzungSubject(testOpenKS.ZNr),
-		Version:  1,
-		Data:     sturzRaw,
-	})
+	return f.kassenjournalRepo.WriteEvent(ctx, evt, streamType, kassensitzungNr)
+}
 
-	cmd := Command{
-		KassenjournalRepo:   journalMock,
-		KassensitzungenRepo: repotest.NewKassensitzungenRepo(testOpenKS, nil),
-		TSERepo:             repotest.NewTSERepo(nil),
-		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
-	}
-
-	if _, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 49500); err != nil {
-		t.Fatalf("expected retry to succeed, got %v", err)
-	}
-
-	events, err := journalMock.ReadEventsBySubject(ctx, kasse.KassensitzungSubject(testOpenKS.ZNr))
+// abschlussProtokoll renders the closing events of the Kassensitzung stream with their amounts.
+func abschlussProtokoll(t *testing.T, journal *repotest.KassenjournalRepo) []string {
+	t.Helper()
+	events, err := journal.ReadEventsBySubject(context.Background(), kasse.KassensitzungSubject(testOpenKS.ZNr))
 	if err != nil {
 		t.Fatalf("expected no read error, got %v", err)
 	}
-	if len(events) != 3 {
-		t.Fatalf("expected three events (vorhandener kassensturz + differenz + tagesabschluss), got %d", len(events))
+	protokoll := []string{}
+	for _, evt := range events {
+		switch evt.Type {
+		case string(kasse.EventTypeKassensturzDurchgefuehrtV1):
+			data, err := e.Decode[kasse.KassensturzDurchgefuehrtV1Data](evt)
+			if err != nil {
+				t.Fatalf("decode kassensturz: %v", err)
+			}
+			protokoll = append(protokoll, fmt.Sprintf("sturz %d/%d/%d", data.SollBestandCents, data.IstBestandCents, data.DifferenzCents))
+		case string(kasse.EventTypeDifferenzSollIstGebuchtV1):
+			data, err := e.Decode[kasse.DifferenzSollIstGebuchtV1Data](evt)
+			if err != nil {
+				t.Fatalf("decode differenz: %v", err)
+			}
+			protokoll = append(protokoll, fmt.Sprintf("differenz %d", data.BetragCents))
+		case string(kasse.EventTypeTagesabschlussErstelltV1):
+			protokoll = append(protokoll, "tagesabschluss")
+		default:
+			protokoll = append(protokoll, evt.Type)
+		}
 	}
-	if events[0].Type != string(kasse.EventTypeKassensturzDurchgefuehrtV1) {
-		t.Errorf("expected first event kassensturz, got %q", events[0].Type)
-	}
-	if events[1].Type != string(kasse.EventTypeDifferenzSollIstGebuchtV1) {
-		t.Fatalf("expected second event differenz, got %q", events[1].Type)
-	}
-	var differenzData kasse.DifferenzSollIstGebuchtV1Data
-	if err := json.Unmarshal(events[1].Data, &differenzData); err != nil {
-		t.Fatalf("unmarshal differenz data: %v", err)
-	}
-	if differenzData.BetragCents != 500 {
-		t.Errorf("expected differenz 500 gegen den dokumentierten Ist-Bestand, got %d", differenzData.BetragCents)
-	}
-	if events[2].Type != string(kasse.EventTypeTagesabschlussErstelltV1) {
-		t.Errorf("expected third event tagesabschluss, got %q", events[2].Type)
+	return protokoll
+}
+
+// versuch is one Abschluss attempt: abbruch names the event type whose write fails, vorher books in between.
+type versuch struct {
+	vorher    func(*testing.T, *repotest.KassenjournalRepo)
+	abbruch   string
+	ist, soll int
+	wantErr   error
+}
+
+func bestand(cents int) func(*testing.T, *repotest.KassenjournalRepo) {
+	return func(_ *testing.T, journal *repotest.KassenjournalRepo) { journal.SetKassenbestand(cents) }
+}
+
+func geldtransit(bestandCents int) func(*testing.T, *repotest.KassenjournalRepo) {
+	return func(t *testing.T, journal *repotest.KassenjournalRepo) {
+		t.Helper()
+		subject := kasse.KassensitzungSubject(testOpenKS.ZNr)
+		version, err := journal.GetMaxVersion(context.Background(), subject)
+		if err != nil {
+			t.Fatalf("max version: %v", err)
+		}
+		evt, err := kasse.NewGeldtransitGebuchtEvent(subject, 1, "Admin", "6f9619ff-8b86-d011-b42d-00cf4fc964ff", "einlage", 400, "Wechselgeld")
+		if err != nil {
+			t.Fatalf("geldtransit event: %v", err)
+		}
+		evt.Version = version + 1
+		journal.AddEvent(evt)
+		journal.SetKassenbestand(bestandCents)
 	}
 }
 
-// Wiederanlauf mit Zwischenbuchung: Steht nach dem protokollierten Kassensturz eine echte
-// Buchung (geldtransit-gebucht:v1) im Stream, bricht der Abschluss mit ErrBuchungenNachKassensturz
-// ab, statt den veralteten Ist-Bestand zu übernehmen — es wird kein Abschluss-Event geschrieben.
-func TestKasseAbschliessen_WiederanlaufMitZwischenbuchungBrichtAb(t *testing.T) {
+func (v versuch) pruefe(t *testing.T, nr int, journal *repotest.KassenjournalRepo, sitzungen *repotest.KassensitzungenRepo) {
+	t.Helper()
 	ctx := context.Background()
-	journalMock := repotest.NewKassenjournalRepo(nil, nil)
-	journalMock.SetKassenbestand(50000)
-
-	sturzRaw, err := json.Marshal(kasse.KassensturzDurchgefuehrtV1Data{
-		SollBestandCents: 50000,
-		IstBestandCents:  49500,
-		DifferenzCents:   500,
-		DurchgefuehrtVon: 1,
-	})
-	if err != nil {
-		t.Fatalf("marshal kassensturz data: %v", err)
+	if v.vorher != nil {
+		v.vorher(t, journal)
 	}
-	journalMock.AddEvent(e.Event{
-		UserID:   1,
-		UserName: "Admin",
-		Type:     string(kasse.EventTypeKassensturzDurchgefuehrtV1),
-		Subject:  kasse.KassensitzungSubject(testOpenKS.ZNr),
-		Version:  1,
-		Data:     sturzRaw,
-	})
-	// Zwischenbuchung nach dem Kassensturz: ein Geldtransit im Kassensitzungs-Stream.
-	transitRaw, err := json.Marshal(map[string]any{"richtung": "einlage", "betragCents": 400})
-	if err != nil {
-		t.Fatalf("marshal geldtransit data: %v", err)
-	}
-	journalMock.AddEvent(e.Event{
-		UserID:   1,
-		UserName: "Admin",
-		Type:     string(kasse.EventTypeGeldtransitGebuchtV1),
-		Subject:  kasse.KassensitzungSubject(testOpenKS.ZNr),
-		Version:  2,
-		Data:     transitRaw,
-	})
-
 	cmd := Command{
-		KassenjournalRepo:   journalMock,
-		KassensitzungenRepo: repotest.NewKassensitzungenRepo(testOpenKS, nil),
+		KassenjournalRepo:   &teilfehlerJournalRepo{kassenjournalRepo: journal, failType: v.abbruch},
+		KassensitzungenRepo: sitzungen,
 		TSERepo:             repotest.NewTSERepo(nil),
 		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
-
-	if _, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 49500); !errors.Is(err, ErrBuchungenNachKassensturz) {
-		t.Errorf("expected ErrBuchungenNachKassensturz, got %v", err)
+	_, err := cmd.KasseAbschliessen(ctx, 1, "Admin", v.ist, v.soll)
+	if !errors.Is(err, v.wantErr) {
+		t.Fatalf("Versuch %d: err = %v, want %v", nr, err, v.wantErr)
 	}
-
-	events, err := journalMock.ReadEventsBySubject(ctx, kasse.KassensitzungSubject(testOpenKS.ZNr))
+	if v.wantErr != nil {
+		assertSitzungStatus(t, sitzungen, kasse.KassensitzungOffen)
+		return
+	}
+	nachher, err := journal.GetKassenbestand(ctx, testOpenKS.ZNr)
 	if err != nil {
-		t.Fatalf("expected no read error, got %v", err)
+		t.Fatalf("Kassenbestand: %v", err)
 	}
-	for _, evt := range events {
-		if evt.Type == string(kasse.EventTypeDifferenzSollIstGebuchtV1) || evt.Type == string(kasse.EventTypeTagesabschlussErstelltV1) {
-			t.Errorf("no closing event must be written on conflict, got %q", evt.Type)
-		}
+	if nachher.SollBestandCents != v.ist {
+		t.Errorf("Soll nach Differenzen = %d, want Ist %d", nachher.SollBestandCents, v.ist)
+	}
+}
+
+// The decision between Wiederanlauf and Neuzählung (docs/handbuch.md §3.10). Each row runs its attempts
+// against a Bestand of 50000; a Kassensturz reads soll/ist/differenz, with differenz = Soll − Ist.
+func TestKasseAbschliessen_Neuzaehlung(t *testing.T) {
+	const (
+		vorDifferenz      = string(kasse.EventTypeDifferenzSollIstGebuchtV1)
+		vorTagesabschluss = string(kasse.EventTypeTagesabschlussErstelltV1)
+	)
+	cases := []struct {
+		name     string
+		versuche []versuch
+		want     []string
+	}{
+		{
+			"verlorene Antwort vor der Differenz: Kassensturz gilt, Differenz folgt",
+			[]versuch{{abbruch: vorDifferenz, ist: 49500, soll: 50000, wantErr: ErrDatabase}, {ist: 49500, soll: 50000}},
+			[]string{"sturz 50000/49500/500", "differenz 500", "tagesabschluss"},
+		},
+		{
+			"verlorene Antwort nach der Differenz: keine zweite Differenz, alter Soll zählt nicht",
+			[]versuch{{abbruch: vorTagesabschluss, ist: 49500, soll: 50000, wantErr: ErrDatabase}, {ist: 49500, soll: 50000}},
+			[]string{"sturz 50000/49500/500", "differenz 500", "tagesabschluss"},
+		},
+		{
+			"korrigierte Zählung vor der Differenz",
+			[]versuch{{abbruch: vorDifferenz, ist: 49500, soll: 50000, wantErr: ErrDatabase}, {ist: 49800, soll: 50000}},
+			[]string{"sturz 50000/49500/500", "sturz 50000/49800/200", "differenz 200", "tagesabschluss"},
+		},
+		{
+			"korrigierte Zählung nach der Differenz bucht nur den Rest",
+			[]versuch{{abbruch: vorTagesabschluss, ist: 49500, soll: 50000, wantErr: ErrDatabase}, {ist: 49800, soll: 49500}},
+			[]string{"sturz 50000/49500/500", "differenz 500", "sturz 49500/49800/-300", "differenz -300", "tagesabschluss"},
+		},
+		{
+			"korrigierte Zählung nach der Differenz mit veraltetem Soll",
+			[]versuch{{abbruch: vorTagesabschluss, ist: 49500, soll: 50000, wantErr: ErrDatabase}, {ist: 49800, soll: 50000, wantErr: ErrBuchungenNachKassensturz}},
+			[]string{"sturz 50000/49500/500", "differenz 500"},
+		},
+		{
+			"Tischzahlung dazwischen: alter Soll scheitert, neue Zählung gelingt",
+			[]versuch{
+				{abbruch: vorTagesabschluss, ist: 49500, soll: 50000, wantErr: ErrDatabase},
+				{vorher: bestand(50350), ist: 49500, soll: 49500, wantErr: ErrBuchungenNachKassensturz},
+				{ist: 49850, soll: 49850},
+			},
+			[]string{"sturz 50000/49500/500", "differenz 500", "sturz 49850/49850/0", "tagesabschluss"},
+		},
+		{
+			"Tischzahlung vor der Differenz, Ist unverändert",
+			[]versuch{{abbruch: vorDifferenz, ist: 49500, soll: 50000, wantErr: ErrDatabase}, {vorher: bestand(50350), ist: 49500, soll: 50350}},
+			[]string{"sturz 50000/49500/500", "sturz 50350/49500/850", "differenz 850", "tagesabschluss"},
+		},
+		{
+			"Geldtransit dazwischen verlangt einen neuen Kassensturz, auch bei gleichem Soll",
+			[]versuch{{abbruch: vorDifferenz, ist: 49500, soll: 50000, wantErr: ErrDatabase}, {vorher: geldtransit(50000), ist: 49500, soll: 50000}},
+			[]string{"sturz 50000/49500/500", "geldtransit-gebucht:v1", "sturz 50000/49500/500", "differenz 500", "tagesabschluss"},
+		},
+		{
+			"der letzte Kassensturz gilt: Buchungen davor stören nicht",
+			[]versuch{
+				{abbruch: vorDifferenz, ist: 49500, soll: 50000, wantErr: ErrDatabase},
+				{vorher: geldtransit(50400), abbruch: vorTagesabschluss, ist: 50300, soll: 50400, wantErr: ErrDatabase},
+				{ist: 50300, soll: 50300},
+			},
+			[]string{"sturz 50000/49500/500", "geldtransit-gebucht:v1", "sturz 50400/50300/100", "differenz 100", "tagesabschluss"},
+		},
+		{
+			"veralteter Soll beim ersten Versuch",
+			[]versuch{{ist: 49500, soll: 49900, wantErr: ErrBuchungenNachKassensturz}},
+			[]string{},
+		},
+		{
+			"negativer Soll nach zu hoher Entnahme",
+			[]versuch{{vorher: bestand(-1000), ist: 0, soll: -1000}},
+			[]string{"sturz -1000/0/-1000", "differenz -1000", "tagesabschluss"},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			journal := repotest.NewKassenjournalRepo(nil, nil)
+			journal.SetKassenbestand(50000)
+			sitzungen := repotest.NewKassensitzungenRepo(testOpenKS, nil)
+
+			for i, v := range tc.versuche {
+				v.pruefe(t, i+1, journal, sitzungen)
+			}
+			if got := abschlussProtokoll(t, journal); !slices.Equal(got, tc.want) {
+				t.Errorf("Journal = %q, want %q", got, tc.want)
+			}
+		})
 	}
 }
 
@@ -530,7 +604,7 @@ func TestKasseAbschliessen_KorruptesEventBrichtAbschlussAb(t *testing.T) {
 		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
 
-	_, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000)
+	_, err := cmd.KasseAbschliessen(ctx, 1, "Admin", 50000, 50000)
 	if err == nil {
 		t.Error("expected error for corrupt event, got nil")
 	}

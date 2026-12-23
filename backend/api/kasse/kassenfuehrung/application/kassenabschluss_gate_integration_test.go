@@ -50,7 +50,7 @@ func TestKasseAbschliessen_GateBlocktBeiAusstehend(t *testing.T) {
 	cmd := gateCommand(db)
 	einlageBuchen(ctx, t, cmd, userID, 1000)
 
-	_, err := cmd.KasseAbschliessen(ctx, userID, "test", 1000)
+	_, err := cmd.KasseAbschliessen(ctx, userID, "test", 1000, 1000)
 	var ausstehend *SignaturenAusstehendError
 	if !errors.As(err, &ausstehend) {
 		t.Fatalf("expected SignaturenAusstehendError, got %v", err)
@@ -68,8 +68,8 @@ func TestKasseAbschliessen_GateBlocktBeiAusstehend(t *testing.T) {
 	}
 }
 
-// During a logged tse_fehler outage the offen order counts as Ausfall-Rest, like the finally
-// fehlgeschlagen one after three job-specific failures; the Abschluss passes and reports both.
+// During a logged tse_fehler outage the offen order counts as Ausfall-Rest, the finally fehlgeschlagen
+// one after three job-specific failures as abgelehnt; the Abschluss passes and reports both apart.
 func TestKasseAbschliessen_GateLaesstAusfallResteDurch(t *testing.T) {
 	ctx, _, db, userID := setupKassenfuehrungIntegration(t)
 	cmd := gateCommand(db)
@@ -90,12 +90,12 @@ func TestKasseAbschliessen_GateLaesstAusfallResteDurch(t *testing.T) {
 		t.Fatalf("Stoerung oeffnen: %v", err)
 	}
 
-	ergebnis, err := cmd.KasseAbschliessen(ctx, userID, "test", 1500)
+	ergebnis, err := cmd.KasseAbschliessen(ctx, userID, "test", 1500, 1500)
 	if err != nil {
 		t.Fatalf("expected the Abschluss to pass with Ausfall-Reste, got %v", err)
 	}
-	if ergebnis.AusfallResteAnzahl != 2 {
-		t.Errorf("expected AusfallResteAnzahl 2 (fehlgeschlagen + offen bei Stoerung), got %d", ergebnis.AusfallResteAnzahl)
+	if ergebnis.AusfallResteAnzahl != 1 || ergebnis.FehlgeschlagenAnzahl != 1 {
+		t.Errorf("Ausfall-Reste/fehlgeschlagen = %d/%d, want 1/1", ergebnis.AusfallResteAnzahl, ergebnis.FehlgeschlagenAnzahl)
 	}
 	if ergebnis.OhneKonfigurationAnzahl != 0 {
 		t.Errorf("expected OhneKonfigurationAnzahl 0, got %d", ergebnis.OhneKonfigurationAnzahl)
