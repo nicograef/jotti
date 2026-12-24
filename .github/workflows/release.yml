@@ -89,6 +89,8 @@ jobs:
     needs: einzeldatei
     runs-on: windows-2025
     timeout-minutes: 30
+    outputs:
+      sha256: ${{ steps.pruefsumme.outputs.sha256 }}
     defaults:
       run:
         shell: bash
@@ -102,6 +104,13 @@ jobs:
         with:
           pattern: jotti-exe-release*
           merge-multiple: true
+
+      - name: Prüfsumme der geprüften jotti.exe
+        id: pruefsumme
+        run: |
+          sha256="$(sha256sum <jotti.exe | cut -d ' ' -f 1)"
+          echo "$sha256  jotti.exe"
+          echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
 
       # Eine Release-Datei ignoriert ACMEDNS_BASE_URL. Ohne diese Sperre registrierte sich jeder Lauf
       # bei auth.jotti.rocks und verbrauchte Let's-Encrypt-Limits. IIS hält auf dem Runner Port 80.
@@ -295,12 +304,14 @@ jobs:
 
       - name: jotti.exe, jotti-relay.exe und Prüfsummen bereitlegen
         if: steps.version.outputs.publish != 'true'
+        env:
+          GEPRUEFT: ${{ needs.einzeldatei-pruefen.outputs.sha256 }}
         run: |
           cp windows/relay/jotti-relay.exe dist/
           cd dist
+          sha256sum -c <<<"$GEPRUEFT  jotti.exe"
           for datei in jotti.exe jotti-relay.exe; do
             sha256sum "$datei" > "$datei.sha256"
-            sha256sum -c "$datei.sha256"
           done
           { echo '### Windows-Dateien'; echo '```'; cat ./*.sha256; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
