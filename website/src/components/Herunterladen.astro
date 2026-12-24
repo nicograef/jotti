@@ -1,11 +1,13 @@
 ---
 import { ArrowRight, Download } from '@lucide/astro'
+import { Image } from 'astro:assets'
 
+import smartscreen from '../../../docs/leitfaden/bilder/smartscreen.png'
 import { githubUrl, installationUrl, umzugUrl } from '../lib/links'
 
 // Der einzige Ort der Website, der sagt, was man unter Windows lädt.
 
-const groesse = '120 MB'
+const groesse = '100 MB'
 ---
 
 <div class="flex flex-col gap-6 nav:flex-row nav:items-start nav:gap-10">
@@ -56,4 +58,9 @@ const groesse = '120 MB'
       >
     </p>
   </div>
+  <Image
+    src={smartscreen}
+    alt="Der blaue Hinweis von Windows: Klickt auf „Weitere Informationen“."
+    class="h-auto w-full max-w-[300px] rounded-lg"
+  />
 </div>

@@ -27,6 +27,7 @@ export const docGroups: readonly DocGroup[] = [
         label: 'Der Veranstaltungstag',
       },
       { path: 'leitfaden/aktualisieren.md', label: 'Aktualisieren' },
+      { path: 'leitfaden/umzug.md', label: 'Von Docker umziehen' },
       { path: 'leitfaden/checkliste.md', label: 'Checkliste' },
     ],
   },

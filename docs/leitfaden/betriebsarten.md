@@ -38,5 +38,7 @@ Der Arbeitsmodus ist eine Einstellung pro Gerät. Öffnet im Service-Bereich das
 Benutzermenü über das Personen-Symbol oben rechts. Wählt dort „Zu
 Direktverkauf wechseln" bzw. „Zu Tischservice wechseln".
 
+![Tippt oben rechts auf das Personen-Symbol und dann auf „Zu Direktverkauf wechseln".](bilder/modus-wechseln.png)
+
 Die Wahl bleibt auf dem Gerät gespeichert, bis ihr sie erneut ändert. Neue Geräte
 starten im Tischservice.

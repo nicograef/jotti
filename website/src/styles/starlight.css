@@ -29,3 +29,18 @@
 .sl-markdown-content {
   font-size: 1.0625rem;
 }
+
+.sl-markdown-content img {
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+
+/* Handy-Bilder, aufgenommen mit doppelter Auflösung. */
+.sl-markdown-content
+  img:is(
+    [src*='/helfer-code.'],
+    [src*='/passwort-festlegen.'],
+    [src*='/modus-wechseln.']
+  ) {
+  width: 22rem;
+}
