@@ -643,7 +643,7 @@ Prüfung:
 
 ### Acceptance criteria
 
-- [ ] Den alten Windows-Weg nennt nur noch die Umzugsseite: `! git grep -n -e 'jotti-start' -e 'jotti-stop' -e 'jotti-restore' -e 'jotti-repair' -e 'KURZANLEITUNG' -- docs/leitfaden ':!docs/leitfaden/umzug.md' docs/verfahrensdokumentation.md docs/handbuch.md README.md`
-- [ ] Die Umzugsseite existiert und nennt beide Wege: `grep -c -e 'derselbe Laptop' -e 'neuer Laptop' docs/leitfaden/umzug.md | grep -vx 0`
-- [ ] Doku-Gates, Links, Sprache und Format sind grün: `make check-repo check-format`
-- [ ] Die Website baut mit den geänderten Seiten: `make check-website`
+- [x] Den alten Windows-Weg nennt nur noch die Umzugsseite: `! git grep -n -e 'jotti-start' -e 'jotti-stop' -e 'jotti-restore' -e 'jotti-repair' -e 'KURZANLEITUNG' -- docs/leitfaden ':!docs/leitfaden/umzug.md' docs/verfahrensdokumentation.md docs/handbuch.md README.md`
+- [x] Die Umzugsseite existiert und nennt beide Wege: `grep -c -e 'derselbe Laptop' -e 'neuer Laptop' docs/leitfaden/umzug.md | grep -vx 0`
+- [x] Doku-Gates, Links, Sprache und Format sind grün: `make check-repo check-format`
+- [x] Die Website baut mit den geänderten Seiten: `make check-website`
