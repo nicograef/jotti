@@ -23,7 +23,7 @@ interface PfandForm {
 export function PfandVarianteField<AllFormFields extends FieldValues>({
   form,
   optionen,
-}: Pick<FieldProps<PfandForm & AllFormFields>, 'form'> & {
+}: FieldProps<PfandForm & AllFormFields> & {
   optionen: PfandOption[]
 }) {
   const id = useId()

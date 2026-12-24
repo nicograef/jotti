@@ -253,7 +253,6 @@ function PositionItem({
 
   return (
     <Item
-      key={position.positionId}
       role="listitem"
       variant="outline"
       style={eintritt.style}

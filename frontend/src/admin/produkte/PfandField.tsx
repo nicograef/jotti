@@ -12,7 +12,7 @@ import { Switch } from '@/components/ui/switch'
 
 export function PfandField<AllFormFields extends FieldValues>({
   form,
-}: Pick<FieldProps<{ pfand: boolean } & AllFormFields>, 'form'>) {
+}: FieldProps<{ pfand: boolean } & AllFormFields>) {
   const id = useId()
   return (
     <Controller
