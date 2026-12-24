@@ -1,12 +1,15 @@
 package host
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"time"
+
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/layout"
 )
 
 // AdoptData entscheidet, ob ein vorgefundenes Datenverzeichnis zu jotti gehört. Der Beweis ist
@@ -14,7 +17,7 @@ import (
 // Administratorrechte kann ihn dem Dienstkonto zuschreiben. Fehlt pgdata, gibt es noch keine
 // Daten; dann benennt AdoptData names um, statt fremde Secrets zu übernehmen, und liefert die
 // neuen Namen. dir muss schon gesperrt sein.
-func AdoptData(dir, pgdata, dienstSID string, names []string) (aside []string, err error) {
+func AdoptData(ctx context.Context, dir, pgdata, dienstSID string, names []string) (aside []string, err error) {
 	switch _, err := os.Lstat(pgdata); {
 	case err == nil:
 		return nil, requireOwner(pgdata, dienstSID)
@@ -26,7 +29,7 @@ func AdoptData(dir, pgdata, dienstSID string, names []string) (aside []string, e
 		if _, err := os.Lstat(from); errors.Is(err, fs.ErrNotExist) {
 			continue
 		}
-		to, err := setAside(from)
+		to, err := setAside(ctx, from)
 		if err != nil {
 			return aside, err
 		}
@@ -35,8 +38,20 @@ func AdoptData(dir, pgdata, dienstSID string, names []string) (aside []string, e
 	return aside, nil
 }
 
+// NichtUmbenanntError nennt eine Datei, die nicht beiseite geht, meist weil ein anderes Programm sie offen hält.
+type NichtUmbenanntError struct {
+	Pfad    string
+	Ursache error
+}
+
+func (e *NichtUmbenanntError) Error() string {
+	return fmt.Sprintf("%s laesst sich nicht umbenennen: %v", e.Pfad, e.Ursache)
+}
+
+func (e *NichtUmbenanntError) Unwrap() error { return e.Ursache }
+
 // setAside benennt from um und liefert den neuen Pfad; einen vorhandenen überschreibt es nie.
-func setAside(from string) (string, error) {
+func setAside(ctx context.Context, from string) (string, error) {
 	base := from + "-vorgefunden-" + time.Now().Format("20060102-150405")
 	to := base
 	for n := 2; ; n++ {
@@ -47,8 +62,8 @@ func setAside(from string) (string, error) {
 		}
 		to = fmt.Sprintf("%s-%d", base, n)
 	}
-	if err := os.Rename(from, to); err != nil {
-		return "", fmt.Errorf("umbenennen von %s: %w", from, err)
+	if err := layout.Umbenennen(ctx, from, to); err != nil {
+		return "", &NichtUmbenanntError{Pfad: from, Ursache: err}
 	}
 	return to, nil
 }
@@ -58,13 +73,13 @@ func setAside(from string) (string, error) {
 // als der angemeldete Benutzer an. Eine Verknüpfung weist es ab.
 // Zurückbenennen muss ihn nach einer abgebrochenen Übernahme niemand: jotti-start.exe und die Anleitung
 // schreiben in den neuen Ordner, und jotti-restore.cmd liest nur aus dem Docker-Volume.
-func PrepareBackupDir(dir, dienstSID string) (aside string, err error) {
+func PrepareBackupDir(ctx context.Context, dir, dienstSID string) (aside string, err error) {
 	foreign, err := foreignOwner(dir, dienstSID)
 	if err != nil {
 		return "", err
 	}
 	if foreign {
-		if aside, err = setAside(dir); err != nil {
+		if aside, err = setAside(ctx, dir); err != nil {
 			return "", err
 		}
 	}

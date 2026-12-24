@@ -396,6 +396,7 @@ nichts.
 | `jotti laesst sich in Windows nicht einrichten: …`                             |
 | `jotti.exe kann nicht feststellen, ob schon ein anderes Fenster offen ist: …`  |
 | `Start verweigert: C:\ProgramData\jotti\… gehoert …`                           |
+| `Start verweigert: C:\ProgramData\jotti\… laesst sich nicht umbenennen: …`     |
 | `Start verweigert: In … liegt eine Datenbank, aber die Zugangsdaten … fehlen.` |
 | `Windows sagt nicht, ob jotti laeuft: …`                                       |
 | `Windows sagt nicht, ob Visual C++ von Microsoft installiert ist: …`           |
