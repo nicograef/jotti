@@ -227,9 +227,8 @@ rocks-backup: ## acme-dns-Datenbank vom VPS sichern, vom Laptop aus (DEST=<Verze
 local-up: ## Lokalen LAN-Stack starten/aktualisieren (HTTPS via lokal.jotti.rocks + interner CA-Fallback)
 	@LAN_IP="$$(ip route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i <= NF; i++) if ($$i == "src") { print $$(i + 1); exit }}')"; \
 	echo "Host-LAN-IP: $${LAN_IP:-<nicht erkannt>}"; \
-	LAN_IP="$$LAN_IP" docker compose -f docker-compose.local.yml up -d --build --remove-orphans; \
-	LAN_IP="$$LAN_IP" docker compose -f docker-compose.local.yml up -d --no-deps --force-recreate reverse-proxy; \
-	echo "Status & Zugangsadresse: http://localhost:8484"
+	LAN_IP="$$LAN_IP" docker compose -f docker-compose.local.yml up -d --build --remove-orphans \
+	  && echo "Status & Zugangsadresse: http://localhost:8484"
 
 local-down: ## Lokalen LAN-Stack stoppen
 	docker compose -f docker-compose.local.yml down

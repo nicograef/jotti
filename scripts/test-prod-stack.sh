@@ -177,5 +177,11 @@ rotation 010 10
 rotation 0 12
 rotation -08 12
 
+server "make local-up with a failed build" v1.0.0 "$V1"
+STATUS=0
+STUB_UP=fails make -C "$PROJECT" local-up >"$OUTPUT" 2>&1 || STATUS=$?
+fails
+check "prints no address" absent "Zugangsadresse" "$OUTPUT"
+
 ((failures == 0)) || fatal "$failures check(s) of the prod scripts failed."
 info "The prod scripts pass: a failed start is reported and keeps the way back."
