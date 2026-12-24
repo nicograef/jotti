@@ -401,12 +401,12 @@ Start-ScheduledTask -TaskName docker-desktop
 PS
   wait_vm 600 "the Docker engine" <<<'(& "$env:ProgramFiles\Docker\Docker\resources\bin\docker.exe" info -f "{{.OSType}}" 2>$null) -eq "linux"'
   # Its window would take the keyboard from jotti.exe. A user closes it; the engine keeps running. The
-  # task keeps watching, because the window may come late.
+  # task keeps watching, because the window may come late. Windows Terminal would show the task itself.
   in_vm <<'PS'
 $closed = "$HOME\docker-fenster.txt"
 Remove-Item $closed -ErrorAction SilentlyContinue
 $cmd = "while (`$true) { `$w = Get-Process 'Docker Desktop' -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0; if (`$w) { Start-Sleep 5; `$w.CloseMainWindow(); Set-Content '$closed' closed }; Start-Sleep 1 }"
-$action = New-ScheduledTaskAction -Execute powershell.exe -Argument "-NoProfile -WindowStyle Hidden -Command `"$cmd`""
+$action = New-ScheduledTaskAction -Execute conhost.exe -Argument "--headless powershell.exe -NoProfile -Command `"$cmd`""
 $user = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited
 Stop-ScheduledTask -TaskName docker-fenster -ErrorAction SilentlyContinue
 Register-ScheduledTask -TaskName docker-fenster -Action $action -Principal $user -Force | Out-Null
