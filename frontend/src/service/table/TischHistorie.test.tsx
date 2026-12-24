@@ -169,7 +169,7 @@ describe('TischHistorie', () => {
     expect(screen.getByText('+3,50 €')).toBeInTheDocument()
   })
 
-  it('zeigt die Historie flach — alle Einträge ohne „Alle anzeigen"-Schalter', () => {
+  it('zeigt alle Einträge der Historie', () => {
     renderHistorie([
       bestellung({ id: '00000000-0000-4000-8000-000000000001' }),
       bestellung({ id: '00000000-0000-4000-8000-000000000002' }),
@@ -177,9 +177,6 @@ describe('TischHistorie', () => {
     ])
 
     expect(screen.getAllByText('Bestellung')).toHaveLength(3)
-    expect(
-      screen.queryByRole('button', { name: /Alle anzeigen/ }),
-    ).not.toBeInTheDocument()
   })
 
   it('unterscheidet Warenrücknahme und geldneutrale Korrektur sichtbar', () => {

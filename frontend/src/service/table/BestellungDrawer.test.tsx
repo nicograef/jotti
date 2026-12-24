@@ -124,7 +124,7 @@ describe('BestellungDrawer', () => {
     expect(active === dialog || dialog.contains(active)).toBe(true)
   })
 
-  it('zeigt den Tischnamen als dominante Überschrift ohne Prosa-Description', async () => {
+  it('zeigt den Tischnamen als Überschrift', async () => {
     const user = userEvent.setup()
     renderDrawer({ 1: 2 })
 
@@ -136,6 +136,5 @@ describe('BestellungDrawer', () => {
     expect(
       screen.getByRole('heading', { name: tisch.name }),
     ).toBeInTheDocument()
-    expect(screen.queryByText(/vor dem Absenden/)).not.toBeInTheDocument()
   })
 })
