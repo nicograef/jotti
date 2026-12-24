@@ -51,8 +51,8 @@ type druckauftragCleaner interface {
 	DiscardAlleFehlgeschlagenen(ctx context.Context) (int64, error)
 }
 
-// barriereResetTimeout bounds the reset of the Abschluss barrier, which outlives a cancelled request.
-const barriereResetTimeout = 10 * time.Second
+// barriereTimeout bounds setting and resetting the Abschluss barrier; both outlive a cancelled request.
+const barriereTimeout = 10 * time.Second
 
 type Command struct {
 	KassenjournalRepo   kassenjournalRepo
@@ -268,7 +268,10 @@ func (c Command) KasseAbschliessen(ctx context.Context, userID int, userName str
 
 	// Barriere setzen: Der UPDATE wartet auf laufende Buchungen (FOR SHARE); danach lehnt der
 	// Status-Guard jedes weitere Buchungs-Event ab. Idempotent für den Wiederholungs-Aufruf.
-	rows, err := c.KassensitzungenRepo.SetKassensitzungWirdAbgeschlossen(ctx, ks.ZNr)
+	// Vom Request gelöst: Bei einem Verbindungsabbruch bliebe sonst offen, ob der Status schon steht.
+	barriereCtx, cancelBarriere := context.WithTimeout(context.WithoutCancel(ctx), barriereTimeout)
+	defer cancelBarriere()
+	rows, err := c.KassensitzungenRepo.SetKassensitzungWirdAbgeschlossen(barriereCtx, ks.ZNr)
 	if err != nil {
 		log.Error("Failed to set Kassensitzung status wird_abgeschlossen", "error", err, "z_nr", ks.ZNr)
 		return KassenabschlussErgebnis{}, ErrDatabase
@@ -283,7 +286,7 @@ func (c Command) KasseAbschliessen(ctx context.Context, userID int, userName str
 	// Reißt die Verbindung ab, ist dessen Kontext schon beendet.
 	defer func() {
 		if err != nil && !errors.Is(err, ErrConflict) {
-			resetCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), barriereResetTimeout)
+			resetCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), barriereTimeout)
 			defer cancel()
 			if _, resetErr := c.KassensitzungenRepo.SetKassensitzungOffen(resetCtx, ks.ZNr); resetErr != nil {
 				log.Error("Failed to reset Kassensitzung status to offen after Abschluss error", "error", resetErr, "z_nr", ks.ZNr)

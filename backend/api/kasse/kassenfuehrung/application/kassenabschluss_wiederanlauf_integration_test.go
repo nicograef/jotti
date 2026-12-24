@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	_ "github.com/jackc/pgx/v5/stdlib"
@@ -342,6 +343,71 @@ func TestKasseAbschliessen_VerbindungsabbruchSetztStatusZurueck(t *testing.T) {
 	}
 	if status := kassensitzungStatus(t, db); status != string(kasse.KassensitzungOffen) {
 		t.Errorf("Status = %q, erwartet 'offen'", status)
+	}
+}
+
+// wartendesJournalRepo holds the first journal read behind the barrier until the request is dead, so a round
+// never closes the session.
+type wartendesJournalRepo struct {
+	kassenjournalRepo
+}
+
+func (w wartendesJournalRepo) CountKassensitzungEvents(ctx context.Context, kassensitzungNr int) (int, error) {
+	<-ctx.Done()
+	return w.kassenjournalRepo.CountKassensitzungEvents(ctx, kassensitzungNr)
+}
+
+// wartetAufBarriere waits until the barrier UPDATE queues behind the row lock of a booking.
+func wartetAufBarriere(t *testing.T, db *sql.DB) {
+	t.Helper()
+	for frist := time.Now().Add(5 * time.Second); time.Now().Before(frist); time.Sleep(time.Millisecond) {
+		var wartet bool
+		if err := db.QueryRow(
+			"SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE '%UPDATE kassensitzungen%')",
+		).Scan(&wartet); err != nil {
+			t.Fatalf("pg_stat_activity lesen: %v", err)
+		}
+		if wartet {
+			return
+		}
+	}
+	t.Fatal("die Barriere wartet nicht auf die Buchung")
+}
+
+// The client drops the connection while the barrier UPDATE commits, so its answer may be lost. Each round
+// hits that window only by chance.
+func TestKasseAbschliessen_VerbindungsabbruchAnDerBarriere(t *testing.T) {
+	ctx, _, db, userID := setupKassenfuehrungIntegration(t)
+	cmd := gateCommand(db)
+	cmd.KassenjournalRepo = wartendesJournalRepo{cmd.KassenjournalRepo}
+
+	for runde := range 40 {
+		buchung, err := db.BeginTx(ctx, nil)
+		if err != nil {
+			t.Fatalf("Buchung beginnen: %v", err)
+		}
+		if _, err := buchung.ExecContext(ctx, "SELECT status FROM kassensitzungen FOR SHARE"); err != nil {
+			t.Fatalf("Zeile sperren: %v", err)
+		}
+
+		anfrage, abbrechen := context.WithCancel(ctx)
+		fertig := make(chan error, 1)
+		go func() {
+			_, err := cmd.KasseAbschliessen(anfrage, userID, "test", 500, 0)
+			fertig <- err
+		}()
+		wartetAufBarriere(t, db)
+		if err := buchung.Commit(); err != nil {
+			t.Errorf("Buchung committen: %v", err)
+		}
+		abbrechen()
+
+		if err := <-fertig; err == nil {
+			t.Fatalf("Runde %d: abgebrochene Anfrage: Fehler erwartet, bekam nil", runde)
+		}
+		if status := kassensitzungStatus(t, db); status != string(kasse.KassensitzungOffen) {
+			t.Fatalf("Runde %d: Status = %q, erwartet 'offen'", runde, status)
+		}
 	}
 }
 
