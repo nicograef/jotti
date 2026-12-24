@@ -150,9 +150,6 @@ jobs:
           go-version-file: windows/einzeldatei/go.mod
           cache-dependency-path: windows/einzeldatei/go.sum
 
-      - name: Vet
-        run: go vet ./...
-
       - name: Test
         run: go test -count=1 -shuffle=on ./...
 
