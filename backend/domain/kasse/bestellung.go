@@ -23,8 +23,8 @@ type Position struct {
 	// Pfand marks a line of a Pfand-Produkt; only zahlung-kassiert:v2 and direktverkauf-getaetigt:v2
 	// store it, every other event form reads it as false.
 	Pfand bool
-	// BestellerUserID und BestellerName sind reine Projektionsfelder: beim Anwenden des
-	// bestellung-aufgenommen-Events aus dem Event-Umschlag getagt, nie mitserialisiert.
+	// BestellerUserID und BestellerName kommen beim Anwenden von bestellung-aufgenommen aus dem
+	// Event-Umschlag. Keine Event-Daten speichern sie, nur die Projektion tisch_sessions.
 	BestellerUserID int
 	BestellerName   string
 	// Kommentar is the Positionskommentar; only bestellung-aufgenommen:v1, direktverkauf-getaetigt:v2

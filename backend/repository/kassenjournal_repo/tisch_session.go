@@ -13,6 +13,8 @@ import (
 	"github.com/nicograef/jotti/backend/sqlc/dbgen"
 )
 
+// upsertTischSessionState stores the unpaid positions under the Go field names of kasse.Position.
+// These JSON keys are no contract: every start rebuilds the table from the journal.
 func upsertTischSessionState(ctx context.Context, qtx *dbgen.Queries, subject string, tischID, kassensitzungNr int, state kasse.TischSession) error {
 	unbezahltJSON, err := json.Marshal(state.UnbezahltePositionen)
 	if err != nil {

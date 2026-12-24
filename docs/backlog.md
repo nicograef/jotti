@@ -21,10 +21,6 @@ Offene Produktentscheidungen und Folgekandidaten. Die Reihenfolge bis v1.0.0 ste
 - [ ] `scripts/check-ui-labels.sh` prüft das Vorkommen zitierter Bedienelemente in `frontend/src`;
       ein Zitat, das nur als Bezeichner oder Kommentar vorkommt, läuft durch. Treffer in
       Bezeichnern und Kommentaren ausschließen — schärfer ginge es nur gegen gerenderte Texte.
-- [ ] `tisch_sessions.unbezahlte_positionen` persistiert `[]kasse.Position` (ohne JSON-Tags,
-      PascalCase-Schlüssel) als Projektion; außerhalb des Event-Vertragsgates, ein Umbenennen der
-      Felder wäre ein Bruch persistierter Daten. Guard ergänzen oder als Kommentar am
-      Projektionstyp festhalten.
 - [ ] Status-Seite: Eine alte `install.json` mit einer Subdomain, die den Subdomain-Regex verletzt,
       lässt den Proxy nur mit der internen CA weiterlaufen. Die Status-Seite rät dann zu einem
       Neustart, der nichts ändert. Der Fall ist theoretisch, weil acme-dns Kleinbuchstaben-UUIDs
