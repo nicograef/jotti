@@ -14,8 +14,6 @@ interface AufrundenChipsProps {
   onAndererAktivChange: (aktiv: boolean) => void
 }
 
-// Der Zielbetrag-State liegt beim Aufrufer, damit dessen warLeer-Reset ihn
-// miträumt.
 export function AufrundenChips(props: AufrundenChipsProps) {
   const zielCents = parseCents(props.zielbetragEuro)
   const [ersterVorschlag, zweiterVorschlag] = aufrundenVorschlaege(
