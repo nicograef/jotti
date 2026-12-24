@@ -11,7 +11,7 @@ import (
 	"testing"
 	"unsafe"
 
-	"github.com/nicograef/jotti/windows/starter/core"
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/core"
 )
 
 const (
@@ -79,7 +79,7 @@ func TestPrepareStateDirACL(t *testing.T) {
 
 			// Zweimal wie bei jedem weiteren Start des Starters.
 			for range 2 {
-				if err := PrepareStateDir(dir, "jotti-start.exe", ""); err != nil {
+				if err := PrepareStateDir(dir, "jotti.exe", ""); err != nil {
 					t.Fatalf("PrepareStateDir: %v", err)
 				}
 			}
@@ -136,7 +136,7 @@ func TestPreparePrivateDirACL(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			state := filepath.Join(programDataTempDir(t), "jotti")
-			if err := PrepareStateDir(state, "jotti-start.exe", ""); err != nil {
+			if err := PrepareStateDir(state, "jotti.exe", ""); err != nil {
 				t.Fatalf("PrepareStateDir: %v", err)
 			}
 			dir := filepath.Join(state, "pgdata")
@@ -164,9 +164,9 @@ func TestPreparePrivateDirACL(t *testing.T) {
 	}
 }
 
-// TestPrivateDirUeberstehtDockerStarter: jotti-start.exe setzt die Rechte des Zustandsverzeichnisses auf
-// den angemeldeten Benutzer. Die Zugangsdaten der Einzeldatei darunter liest er trotzdem nicht.
-func TestPrivateDirUeberstehtDockerStarter(t *testing.T) {
+// TestPrivateDirUeberstehtRueckgabe: Nach einer abgebrochenen Uebernahme gehoert das Zustandsverzeichnis
+// wieder dem angemeldeten Benutzer. Die Zugangsdaten der Einzeldatei darunter liest er trotzdem nicht.
+func TestPrivateDirUeberstehtRueckgabe(t *testing.T) {
 	state := filepath.Join(programDataTempDir(t), "jotti")
 	if err := PrepareStateDir(state, "jotti.exe", testDienstSID); err != nil {
 		t.Fatal(err)
@@ -180,7 +180,7 @@ func TestPrivateDirUeberstehtDockerStarter(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := PrepareStateDir(state, "jotti-start.exe", ""); err != nil {
+	if err := PrepareStateDir(state, "jotti.exe", ""); err != nil {
 		t.Fatal(err)
 	}
 
@@ -199,7 +199,7 @@ var prepareFuncs = []struct {
 	name    string
 	prepare func(dir string) error
 }{
-	{"PrepareStateDir", func(dir string) error { return PrepareStateDir(dir, "jotti-start.exe", "") }},
+	{"PrepareStateDir", func(dir string) error { return PrepareStateDir(dir, "jotti.exe", "") }},
 	{"PreparePrivateDir", func(dir string) error { return PreparePrivateDir(dir, "") }},
 	{"PrepareStateDir mit Dienstkonto", func(dir string) error { return PrepareStateDir(dir, "jotti.exe", testDienstSID) }},
 	{"PreparePrivateDir mit Dienstkonto", func(dir string) error { return PreparePrivateDir(dir, testDienstSID) }},
@@ -492,7 +492,7 @@ func enableRestorePrivilege(t *testing.T) {
 		t.Fatalf("AdjustTokenPrivileges: %v", e)
 	}
 	if errors.Is(e, errorNotAllAssigned) {
-		t.Fatal("SeRestorePrivilege fehlt: den Test in einer elevierten Shell ausfuehren, wie jotti-start.exe")
+		t.Fatal("SeRestorePrivilege fehlt: den Test in einer elevierten Shell ausfuehren, wie jotti.exe")
 	}
 	t.Cleanup(func() {
 		_, _, _ = procAdjustTokenPrivileges.Call(uintptr(token), 0, uintptr(unsafe.Pointer(&previous[0])), 0, 0, 0)

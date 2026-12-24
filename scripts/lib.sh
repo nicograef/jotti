@@ -51,7 +51,7 @@ schwaerze() {
 
 # parse_semver "v1.2.3" — echoes "1 2 3"; returns 1 for a non-semver value
 # ("latest", "dev"), a pre-release or build suffix is trimmed first. Mirrors
-# core.parseSemver (windows/starter/core/update.go).
+# core.parseSemver (windows/einzeldatei/internal/core/update.go).
 parse_semver() {
   local s="${1#v}"
   s="${s%%[-+]*}"

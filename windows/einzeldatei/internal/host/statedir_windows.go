@@ -8,7 +8,7 @@ import (
 	"syscall"
 	"unsafe"
 
-	"github.com/nicograef/jotti/windows/starter/core"
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/core"
 )
 
 const (

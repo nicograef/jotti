@@ -18,8 +18,7 @@ import (
 const AdminUsername = "admin"
 
 // MarkerPrefix ist das feste ASCII-Literal am Anfang der maschinen-greifbaren
-// Log-Zeile. windows/starter/core/adminmarker.go und scripts/prod-init.sh greifen
-// exakt diesen String — er darf sich nicht ändern.
+// Log-Zeile. scripts/lib.sh greift exakt diesen String — er darf sich nicht ändern.
 const MarkerPrefix = "ADMIN-EINMALPASSWORT"
 
 type Action string

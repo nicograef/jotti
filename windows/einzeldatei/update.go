@@ -7,11 +7,11 @@ import (
 	"os"
 	"strings"
 
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/host"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/layout"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/service"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/sicherung"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/uebernahme"
-	"github.com/nicograef/jotti/windows/starter/host"
 )
 
 // frage liest j oder n; alles andere, auch ein geschlossenes stdin, zählt als nein.

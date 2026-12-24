@@ -26,11 +26,11 @@ import (
 	"testing/fstest"
 	"time"
 
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/core"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/layout"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/proxy"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/sicherung"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/uebernahme"
-	"github.com/nicograef/jotti/windows/starter/core"
 	"golang.org/x/sys/unix"
 )
 

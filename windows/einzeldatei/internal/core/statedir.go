@@ -32,8 +32,9 @@ func ServiceSID(name string) string {
 
 // StateDirOwnerAllowed meldet, ob ein vorgefundenes Zustandsverzeichnis mit diesem
 // Besitzer uebernommen werden darf: SYSTEM, Administratoren oder eines der zulaessigen
-// Konten: im Starter die aktuellen Benutzer, in der Einzeldatei das Dienstkonto. Ein anderer Besitzer koennte eine .env mit ihm bekannten Secrets oder
-// einen last-version-Marker untergeschoben haben.
+// Konten: das Dienstkonto oder, bei der Rueckgabe an die Docker-Installation, die aktuellen
+// Benutzer. Ein anderer Besitzer koennte eine .env mit ihm bekannten Secrets oder einen
+// last-version-Marker untergeschoben haben.
 func StateDirOwnerAllowed(owner string, accounts []string) bool {
 	if owner == "" {
 		return false
@@ -42,9 +43,8 @@ func StateDirOwnerAllowed(owner string, accounts []string) bool {
 }
 
 // StateDirSDDL ist die geschuetzte, nicht erbende DACL des Zustandsverzeichnisses:
-// Vollzugriff fuer SYSTEM und Administratoren, Aendern (0x1301bf) fuer den angemeldeten
-// Benutzer, als der das nicht-elevierte jotti-relay und die .cmd-Skripte laufen. In der
-// Einzeldatei steht das Dienstkonto an seiner Stelle.
+// Vollzugriff fuer SYSTEM und Administratoren, Aendern (0x1301bf) fuer das Dienstkonto. In einer
+// Docker-Installation steht dort der angemeldete Benutzer, als der jotti-relay.exe die .env liest.
 // Vollzugriff fuer die Administratoren haelt WRITE_DAC fuer den naechsten Start offen,
 // auch wenn der Ordner einem anderen Konto gehoert.
 func StateDirSDDL(accountSID string) string {

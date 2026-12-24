@@ -11,7 +11,6 @@
 #      copy-pasteable rollback path and exits non-zero. A rerun after a failed
 #      update keeps that rollback path.
 #   4. Removes jotti images other than the target and the previous release.
-# Mirrors the Windows starter's update flow (windows/starter/main.go).
 set -euo pipefail
 
 COMPOSE_FILE="${COMPOSE_FILE:-docker-compose.prod.yml}"

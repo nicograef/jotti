@@ -15,7 +15,7 @@ updates:
         patterns:
           - '*'
 
-  # windows/relay and windows/starter have no dependencies. windows/einzeldatei replaces backend and
+  # windows/relay has no dependencies. windows/einzeldatei replaces backend and
   # reverse-proxy: when a bump changes their graph, run `go mod tidy` there on the PR.
   - package-ecosystem: 'gomod'
     directories:
@@ -58,7 +58,7 @@ updates:
   # scripts/check-pins.sh requires one version per image across Dockerfiles and
   # compose files, so both ecosystems share one multi-ecosystem PR. Postgres is
   # ignored in both: its pins are bumped by hand across every place check-pins.sh
-  # reads (compose files, workflows, scripts, the Windows starter). Postgres stays on 17
+  # reads (compose files, workflows, scripts, windows/einzeldatei). Postgres stays on 17
   # until a tested upgrade path exists for Linux and Windows.
   - package-ecosystem: 'docker'
     directories:

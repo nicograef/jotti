@@ -5,7 +5,7 @@ package host
 import (
 	"net"
 
-	"github.com/nicograef/jotti/windows/starter/core"
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/core"
 )
 
 func portOwners(int, net.IP) []core.PortOwner { return nil }

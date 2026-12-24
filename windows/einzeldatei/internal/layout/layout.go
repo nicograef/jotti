@@ -14,7 +14,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/nicograef/jotti/windows/starter/core"
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/core"
 )
 
 // Paths sind die Pfade einer Version im Programmordner und im Datenverzeichnis.
@@ -38,14 +38,14 @@ type Paths struct {
 	Auftraege    string // <Data>\auftraege, Aufträge der Konsole an den Dienst
 }
 
-// Dateinamen im Datenverzeichnis, die auch der Docker-Starter schreibt.
+// Dateinamen im Datenverzeichnis, die auch die Docker-Installation schreibt.
 const (
 	lastVersionFile = "last-version"
 	pgdataDir       = "pgdata"
 )
 
 // NewPaths leitet alle Pfade aus %ProgramFiles%, dem Datenverzeichnis und der Version ab.
-// data kommt aus core.StateDir(), damit Starter und Einzeldatei dasselbe Verzeichnis prüfen.
+// data kommt aus core.StateDir(), damit Docker-Installation und Einzeldatei dasselbe Verzeichnis prüfen.
 func NewPaths(programFiles, data, version string) Paths {
 	root := filepath.Join(programFiles, "jotti")
 	program := filepath.Join(root, version)

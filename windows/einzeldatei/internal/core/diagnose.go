@@ -6,37 +6,6 @@ import (
 	"strings"
 )
 
-// Standardpfade der Docker-Desktop-Installation unter Windows.
-const (
-	DockerBinPath     = `C:\Program Files\Docker\Docker\resources\bin`
-	DockerDesktopPath = `C:\Program Files\Docker\Docker\Docker Desktop.exe`
-)
-
-// Preflight-Diagnosen, ASCII-transliteriert fuer die Windows-Konsole; jede nennt
-// den naechsten Handlungsschritt.
-const (
-	DiagnoseDockerCLIFehlt = "Docker wurde nicht gefunden. Bitte Docker Desktop installieren und sicherstellen, dass \"" +
-		DockerBinPath + "\" im PATH liegt, dann jotti erneut starten."
-
-	DiagnoseDockerNichtInstalliert = "Docker Desktop ist nicht installiert (erwartet unter \"" +
-		DockerDesktopPath + "\"). Bitte Docker Desktop installieren und jotti erneut starten."
-
-	DiagnoseDockerStartFehlgeschlagen = "Docker Desktop antwortet nicht. Bitte Docker Desktop manuell starten, " +
-		"warten bis das Wal-Symbol ruhig steht, und jotti erneut starten."
-
-	DiagnoseEngineSwitchFehlgeschlagen = "Docker laeuft im Windows-Container-Modus und konnte nicht automatisch auf " +
-		"Linux-Container umgeschaltet werden. Bitte in Docker Desktop \"Switch to Linux containers\" waehlen und jotti erneut starten."
-
-	// DiagnoseSecretFehltMitDaten ist die Fail-Safe-Meldung: Daten ohne Secret. jotti
-	// bricht ab, statt frische Secrets neben die Daten zu erzeugen — das wuerde sie
-	// aussperren.
-	DiagnoseSecretFehltMitDaten = "Es sind bereits jotti-Daten vorhanden, aber es wurden keine Zugangsdaten (.env) gefunden. " +
-		"jotti startet NICHT, um die vorhandenen Daten nicht mit neuen, falschen Zugangsdaten auszusperren.\n" +
-		"Gesucht wurde im jotti-Datentresor, unter \"C:\\ProgramData\\jotti\\.env\" und neben jotti-start.exe.\n" +
-		"Eine .env einer anderen jotti-Installation nach \"C:\\ProgramData\\jotti\\.env\" " +
-		"kopieren und jotti erneut starten."
-)
-
 const typischePortVerursacher = "z. B. VMware Workstation, IIS (World Wide Web Publishing Service) oder Skype"
 
 // PortOwner ist ein Prozess, der auf einem Port lauscht; ProcessName ist leer, wenn er unbekannt ist.

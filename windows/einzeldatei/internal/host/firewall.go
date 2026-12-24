@@ -8,24 +8,19 @@ import (
 	"strings"
 )
 
-// FirewallRule beschreibt eine eingehende TCP-Freigabe aus dem lokalen Subnetz.
-// Program leer heisst: die Regel gilt fuer jedes Programm.
+// FirewallRule beschreibt eine eingehende TCP-Freigabe fuer Program aus dem lokalen Subnetz.
 type FirewallRule struct {
 	Name    string
 	Ports   []int
 	Program string
 }
 
-// EnsureFirewallRule setzt die Regel idempotent. Eine Regel fuer ein Programm wird immer neu
-// angelegt: Eine gleichnamige kann fuer eine andere Version gelten, abgeschaltet sein oder sperren.
+// EnsureFirewallRule legt die Regel immer neu an: Eine gleichnamige kann fuer eine andere Version
+// gelten, abgeschaltet sein oder sperren.
 // Ein Fehlschlag ist kein Abbruchgrund — nur eine Warnung mit manuellem Hinweis. Meldet, ob
 // die Regel danach besteht.
 func EnsureFirewallRule(ctx context.Context, rule FirewallRule) bool {
-	if rule.Program != "" {
-		RemoveFirewallRule(ctx, rule.Name)
-	} else if firewallRuleExists(ctx, rule.Name) {
-		return true
-	}
+	RemoveFirewallRule(ctx, rule.Name)
 	if err := exec.CommandContext(ctx, "netsh", addFirewallRuleArgs(rule)...).Run(); err != nil {
 		fmt.Printf("WARNUNG: Firewall-Regel konnte nicht automatisch gesetzt werden (%v). "+
 			"Bitte eingehende Verbindungen auf TCP %s manuell erlauben.\n", err, portList(rule.Ports, " und "))
@@ -45,13 +40,10 @@ func firewallRuleExists(ctx context.Context, name string) bool {
 }
 
 func addFirewallRuleArgs(rule FirewallRule) []string {
-	args := []string{"advfirewall", "firewall", "add", "rule",
+	return []string{"advfirewall", "firewall", "add", "rule",
 		"name=" + rule.Name, "dir=in", "action=allow", "protocol=TCP",
-		"localport=" + portList(rule.Ports, ","), "remoteip=localsubnet", "profile=any"}
-	if rule.Program != "" {
-		args = append(args, "program="+rule.Program)
-	}
-	return args
+		"localport=" + portList(rule.Ports, ","), "remoteip=localsubnet", "profile=any",
+		"program=" + rule.Program}
 }
 
 func portList(ports []int, sep string) string {

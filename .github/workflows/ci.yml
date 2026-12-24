@@ -132,35 +132,30 @@ jobs:
       - name: Build the resolver image
         run: docker build resolver
 
-  # The _windows.go code of the starter and of jotti.exe's laufzeit package calls Win32 security APIs;
-  # only a Windows host runs it.
+  # The _windows.go code of jotti.exe calls Win32 security APIs and checks Authenticode signatures;
+  # only a Windows host runs its tests.
   windows-native:
     needs: changes
-    if: ${{ (needs.changes.outputs.windows == 'true') || (needs.changes.outputs.ci == 'true') }}
+    if: ${{ (needs.changes.outputs.einzeldatei == 'true') || (needs.changes.outputs.ci == 'true') }}
     runs-on: windows-latest
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: ./windows/starter
+        working-directory: ./windows/einzeldatei
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: windows/starter/go.mod
-          cache: false
+          go-version-file: windows/einzeldatei/go.mod
+          cache-dependency-path: windows/einzeldatei/go.sum
 
       - name: Vet
         run: go vet ./...
 
       - name: Test
         run: go test -count=1 -shuffle=on ./...
-
-      # Checks Authenticode signatures of real files, which only Windows can.
-      - name: Test the signature check of jotti.exe
-        working-directory: ./windows/einzeldatei
-        run: go test -count=1 -shuffle=on ./internal/laufzeit/
 
   einzeldatei-ci:
     needs: changes

@@ -5,7 +5,7 @@ import (
 	"net"
 	"strconv"
 
-	"github.com/nicograef/jotti/windows/starter/core"
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/core"
 )
 
 // CheckPorts prueft, ob die Adressen (host:port, leerer Host = alle Schnittstellen) frei

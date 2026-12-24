@@ -5,10 +5,10 @@
 CLASS_developer := init hooks up up-attached down restart logs status \
 	test test-frontend server-vm-test windows-vm-test test-tse-live test-tse-wizard test-e2e fuzz \
 	lint-backend lint-frontend lint-e2e lint-website lint fmt-backend fmt-frontend fmt-repo fmt \
-	build-relay build-starter-windows build-relay-windows \
-	build-einzeldatei-windows build-einzeldatei-test starter-syso release-windows sqlc \
+	build-relay build-relay-windows \
+	build-einzeldatei-windows build-einzeldatei-test sqlc \
 	local-up local-down local-logs db-shell seed clean \
-	check-backend check-sqlc check-relay check-starter check-einzeldatei check-resolver check-proxy \
+	check-backend check-sqlc check-relay check-einzeldatei check-resolver check-proxy \
 	check-format check-frontend check-e2e check-website check-scripts check-ci check-repo crm \
 	check-database check-windows check-govulncheck check-audit check-vuln check-integration check check-all verify \
 	website-dev website-build website-screenshots help
@@ -138,14 +138,8 @@ fmt: fmt-backend fmt-frontend fmt-repo ## Backend, Frontend und Repo-Prettier fo
 # Release-Workflow ruft die Targets mit VERSION=<tag> auf.
 VERSION ?= dev
 
-RELEASE_NAME := jotti-windows-$(VERSION)
-RELEASE_DIR := dist/$(RELEASE_NAME)
-
 build-relay: ## Print-Relay-Binary kompilieren
 	cd windows/relay && go build -o relay .
-
-build-starter-windows: ## Windows-Starter (jotti-start.exe) cross-kompilieren (VERSION=… für die Versionszeile)
-	cd windows/starter && GOOS=windows GOARCH=amd64 go build -ldflags "-X main.version=$(VERSION)" -o jotti-start.exe .
 
 build-relay-windows: ## Windows-Relay (jotti-relay.exe) cross-kompilieren (VERSION=… für die Versionszeile)
 	cd windows/relay && GOOS=windows GOARCH=amd64 go build -ldflags "-X main.version=$(VERSION)" -o jotti-relay.exe .
@@ -160,28 +154,6 @@ build-einzeldatei-test: ## Drei jotti.exe für den Smoke-Modus betrieb nach dist
 	VERSION=v0.0.2-ci ./scripts/einzeldatei-build.sh dist/jotti-neu.exe
 	VERSION=v0.0.3-ci KAPUTT=1 ./scripts/einzeldatei-build.sh dist/jotti-kaputt.exe
 	cd windows/einzeldatei && GOOS=windows GOARCH=amd64 go build -o ../../dist/docker.exe ./testdata/docker
-
-starter-syso: ## Windows-Manifest (rsrc_windows_amd64.syso) aus jotti-start.manifest neu erzeugen (selten noetig)
-	cd windows/starter && go run github.com/akavel/rsrc@v0.10.2 -manifest jotti-start.manifest -arch amd64 -o rsrc_windows_amd64.syso
-
-release-windows: build-starter-windows build-relay-windows ## Release-ZIP (Exes + Release-Compose + Doku) unter dist/ bauen (VERSION=… setzen; baut KEINE Images)
-	rm -rf "$(RELEASE_DIR)"
-	mkdir -p "$(RELEASE_DIR)"
-	cp windows/starter/jotti-start.exe "$(RELEASE_DIR)/"
-	cp windows/relay/jotti-relay.exe "$(RELEASE_DIR)/"
-	cp packaging/windows/jotti-stop.cmd "$(RELEASE_DIR)/"
-	cp packaging/windows/jotti-restore.cmd "$(RELEASE_DIR)/"
-	cp packaging/windows/jotti-repair.cmd "$(RELEASE_DIR)/"
-	cp packaging/windows/jotti-passwort.cmd "$(RELEASE_DIR)/"
-	cp packaging/windows/KURZANLEITUNG.md "$(RELEASE_DIR)/"
-	cp .env.example "$(RELEASE_DIR)/"
-	cp docker-compose.release.yml "$(RELEASE_DIR)/"
-	# Migrationen liegen im jotti-migrate-Image (database/migrate/Dockerfile),
-	# nicht im ZIP.
-	# Das eingecheckte Compose bleibt Template; nur die gestagete Kopie wird gepinnt.
-	sed -i 's|:RELEASE_VERSION|:$(VERSION)|g' "$(RELEASE_DIR)/docker-compose.release.yml"
-	cd dist && zip -qr "$(RELEASE_NAME).zip" "$(RELEASE_NAME)"
-	@echo "Release-ZIP erstellt: dist/$(RELEASE_NAME).zip"
 
 # Code-Generierung
 
@@ -252,7 +224,7 @@ rocks-backup: ## acme-dns-Datenbank vom VPS sichern, vom Laptop aus (DEST=<Verze
 
 # Lokaler Betrieb (LAN, HTTPS via Caddy)
 
-local-up: ## Lokalen LAN-Stack starten/aktualisieren (HTTPS via lokal.jotti.rocks + interner CA-Fallback) — siehe docs/leitfaden/installation.md
+local-up: ## Lokalen LAN-Stack starten/aktualisieren (HTTPS via lokal.jotti.rocks + interner CA-Fallback)
 	@LAN_IP="$$(ip route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i <= NF; i++) if ($$i == "src") { print $$(i + 1); exit }}')"; \
 	echo "Host-LAN-IP: $${LAN_IP:-<nicht erkannt>}"; \
 	LAN_IP="$$LAN_IP" docker compose -f docker-compose.local.yml up -d --build --remove-orphans; \
@@ -289,9 +261,6 @@ check-sqlc: ## Prüfen, ob backend/sqlc/dbgen zu Queries und Migrationen passt (
 
 check-relay: ## Print-Relay komplett prüfen (Deps, Format, Lint, Vet, Test, Build)
 	cd windows/relay && $(go-module-check)
-
-check-starter: ## Windows-Starter komplett prüfen (Deps, Format, Lint, Vet, Test, Build)
-	cd windows/starter && $(go-module-check)
 
 check-einzeldatei: ## Windows-Einzeldatei komplett prüfen (Deps, Format, Lint, Vet, Test, Build, Vet für Windows)
 	cd windows/einzeldatei && $(go-module-check) && GOOS=windows go vet ./...
@@ -358,7 +327,7 @@ crm: ## Privates Vereinsregister in .crm/ prüfen, docs/feldfeedback.md daraus e
 # the workspace would raise them to the highest any module requires. GOTOOLCHAIN pins the
 # stdlib to the go directive; a newer local Go would hide its advisories. The tool is resolved first: with GOOS=windows Go would build it for Windows.
 GOVULNENV := GOWORK=off GOTOOLCHAIN=go$(shell awk '$$1 == "go" { print $$2; exit }' backend/go.mod)
-GO_MODULES := backend resolver reverse-proxy windows/relay windows/starter windows/einzeldatei
+GO_MODULES := backend resolver reverse-proxy windows/relay windows/einzeldatei
 AUDIT_PROJECTS := frontend website
 
 check-govulncheck: ## Go-Module auf erreichbare Schwachstellen prüfen (govulncheck, braucht Netz)
@@ -382,7 +351,7 @@ check-integration: ## Integrationstests gegen echte Datenbank ausführen
 
 # Each area of scripts/areas has a check-<area> target; these two name the areas without a target of their own.
 check-database: check-backend ## Bereich database: Backend-Gate mit sqlc diff (Migrationen spielen check-integration und CI ein)
-check-windows: check-relay check-starter ## Bereich windows: Print-Relay und Windows-Starter
+check-windows: check-relay ## Bereich windows: Print-Relay
 
 # check runs the always-on gates, then check-<area> for each area scripts/changed-areas.sh selects.
 # Always-on: attribution, ui-labels and links read the whole tree, so no area scopes them.

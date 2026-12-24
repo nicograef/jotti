@@ -35,20 +35,6 @@ func TestPortBelegtDiagnoseUnknownProcessName(t *testing.T) {
 	}
 }
 
-func TestStaticDiagnosesHaveActionHints(t *testing.T) {
-	diagnosen := map[string]string{
-		"DockerCLIFehlt":             DiagnoseDockerCLIFehlt,
-		"DockerNichtInstalliert":     DiagnoseDockerNichtInstalliert,
-		"DockerStartFehlgeschlagen":  DiagnoseDockerStartFehlgeschlagen,
-		"EngineSwitchFehlgeschlagen": DiagnoseEngineSwitchFehlgeschlagen,
-	}
-	for name, msg := range diagnosen {
-		if !strings.Contains(msg, "Bitte") {
-			t.Fatalf("%s nennt keinen Handlungsschritt: %q", name, msg)
-		}
-	}
-}
-
 func TestZustandsverzeichnisDiagnosen(t *testing.T) {
 	const dir = `C:\ProgramData\jotti`
 	diagnosen := map[string]string{
@@ -61,8 +47,8 @@ func TestZustandsverzeichnisDiagnosen(t *testing.T) {
 				t.Errorf("%s enthaelt %q nicht: %q", name, want, msg)
 			}
 		}
-		if strings.Contains(msg, "jotti-start.exe") || strings.Contains(msg, "%!") {
-			t.Errorf("%s nennt das falsche Programm oder ist falsch formatiert: %q", name, msg)
+		if strings.Contains(msg, "%!") {
+			t.Errorf("%s ist falsch formatiert: %q", name, msg)
 		}
 	}
 }

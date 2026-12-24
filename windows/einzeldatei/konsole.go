@@ -17,13 +17,13 @@ import (
 	dbpkg "github.com/nicograef/jotti/backend/db"
 	"github.com/nicograef/jotti/backend/repository/user_repo"
 	"github.com/nicograef/jotti/windows/einzeldatei/assets"
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/core"
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/host"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/laufzeit"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/layout"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/service"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/sicherung"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/uebernahme"
-	"github.com/nicograef/jotti/windows/starter/core"
-	"github.com/nicograef/jotti/windows/starter/host"
 )
 
 const (

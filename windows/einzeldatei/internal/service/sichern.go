@@ -13,13 +13,13 @@ import (
 
 	"github.com/nicograef/jotti/backend/config"
 	dbpkg "github.com/nicograef/jotti/backend/db"
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/core"
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/host"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/layout"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/postgres"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/schema"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/sicherung"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/uebernahme"
-	"github.com/nicograef/jotti/windows/starter/core"
-	"github.com/nicograef/jotti/windows/starter/host"
 )
 
 // Zugang ist die Anmeldung an der Datenbank von jotti.

@@ -105,9 +105,9 @@ linters:
 
   exclusions:
     rules:
-      # Running a subprocess is these tools' job: the starter drives the docker CLI,
+      # Running a subprocess is these tools' job: jotti.exe drives Postgres and netsh,
       # the proxy launches Caddy; the arguments come from their own configuration.
-      - path: ^(windows/starter|windows/einzeldatei|reverse-proxy)/
+      - path: ^(windows/einzeldatei|reverse-proxy)/
         linters: [gosec]
         text: G204
       # The Windows tools read their .env and state files from directories they compute.
@@ -291,8 +291,6 @@ linters:
         linters: [gocognit]
       - path: ^windows/einzeldatei/main\.go$
         linters: [contextcheck, cyclop, funlen, gocognit]
-      - path: ^windows/starter/main\.go$
-        linters: [gocognit]
 
 # The default caps would hide every further finding of a linter behind the first 50, or 3 of one text.
 issues:

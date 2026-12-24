@@ -2,26 +2,12 @@ package host
 
 import (
 	"context"
-	"fmt"
 	"net"
 
-	"github.com/nicograef/jotti/windows/starter/core"
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/core"
 )
 
-// DetectLANIP ermittelt die LAN-IP fuer die Caddy-Konfiguration; ohne sie laeuft
-// der Start weiter, Caddy rendert dann nur die Fallback-Site.
-func DetectLANIP(ctx context.Context) string {
-	ip, err := LANIP(ctx)
-	if err != nil {
-		fmt.Printf("Hinweis: LAN-IP konnte nicht ermittelt werden (%v) - die Zugangsadresse fuers WLAN "+
-			"erscheint erst, sobald eine LAN-IP erkannt wird.\n", err)
-		return ""
-	}
-	fmt.Printf("LAN-IP: %s\n", ip)
-	return ip
-}
-
-// LANIP ermittelt die LAN-IP ohne Ausgabe, fuer wiederholte Abfragen.
+// LANIP ermittelt die LAN-IP fuer die Caddy-Konfiguration.
 func LANIP(ctx context.Context) (string, error) {
 	return core.SelectLANIP(outboundIP(ctx), localInterfaces())
 }

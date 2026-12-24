@@ -21,8 +21,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/core"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/layout"
-	"github.com/nicograef/jotti/windows/starter/core"
 )
 
 const (

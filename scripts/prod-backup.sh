@@ -12,7 +12,6 @@
 #   3. Run as root, hands the directory and every dump to the project's owner.
 #   4. Keeps the newest BACKUP_KEEP dumps and pings BACKUP_PING_URL when set.
 #   5. Prints the new dump's path as the only line on stdout; logs go to stderr.
-# Mirrors the Windows pre-update backup (windows/starter/backup.go).
 set -euo pipefail
 
 COMPOSE_FILE="${COMPOSE_FILE:-docker-compose.prod.yml}"

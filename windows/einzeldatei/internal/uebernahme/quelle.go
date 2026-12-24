@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-// Namen aus docker-compose.release.yml, die jede Version des ZIPs teilt.
+// Namen aus der Compose-Datei des Docker-ZIPs, die jede 0.x-Version teilt.
 const (
 	projekt           = "jotti-local"
 	volumeDaten       = projekt + "_postgres-data"

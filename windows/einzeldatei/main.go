@@ -16,11 +16,11 @@ import (
 	"syscall"
 
 	"github.com/nicograef/jotti/windows/einzeldatei/assets"
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/core"
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/host"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/layout"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/logfile"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/service"
-	"github.com/nicograef/jotti/windows/starter/core"
-	"github.com/nicograef/jotti/windows/starter/host"
 )
 
 // version wird beim Build per -ldflags "-X main.version=vX.Y.Z" gesetzt.

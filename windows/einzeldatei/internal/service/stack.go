@@ -20,13 +20,13 @@ import (
 	dbpkg "github.com/nicograef/jotti/backend/db"
 	"github.com/nicograef/jotti/backend/repository/user_repo"
 	"github.com/nicograef/jotti/reverse-proxy/lan"
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/host"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/layout"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/postgres"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/proxy"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/schema"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/sicherung"
 	"github.com/nicograef/jotti/windows/relay/transport"
-	"github.com/nicograef/jotti/windows/starter/host"
 )
 
 // Stack ist alles, was der Dienst betreibt.

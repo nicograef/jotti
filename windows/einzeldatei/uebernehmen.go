@@ -10,11 +10,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/host"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/layout"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/service"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/sicherung"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/uebernahme"
-	"github.com/nicograef/jotti/windows/starter/host"
 )
 
 func findeDocker(ctx context.Context, paths layout.Paths) (*uebernahme.Docker, error) {

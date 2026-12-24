@@ -11,7 +11,7 @@ type NetInterface struct {
 	IPs  []string
 }
 
-// SelectLANIP waehlt die LAN-IPv4 fuer die LAN_IP-Env des Caddy-Containers:
+// SelectLANIP waehlt die LAN-IPv4 fuer die Caddy-Konfiguration:
 // bevorzugt die Outbound-Route-IP, sofern privat (RFC 1918). Auf Rechnern mit
 // Docker Desktop tragen vEthernet-/WSL-Adapter eigene private 172.x-Adressen, die
 // Smartphones nicht erreichen — "erste private IPv4" waere also falsch. Sonst greift

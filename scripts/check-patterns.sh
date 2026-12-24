@@ -45,8 +45,6 @@ forbid "only integration files carry a //go:build line in backend/" \
 GO_STRING_NON_ASCII='^(?:[^"`/'"'"']|'"'"'(?:[^'"'"'\\]|\\.)+'"'"'|/(?!/)|"(?:[^"\\\x80-\xff]|\\.)*"|`[^`\x80-\xff]*`)*+(?:"(?:[^"\\\x80-\xff]|\\.)*+|`[^`\x80-\xff]*+)[\x80-\xff]'
 forbid "a Windows console mangles non-ASCII output; keep Go strings under windows/ ASCII" \
   -nP "$GO_STRING_NON_ASCII" -- 'windows/*.go'
-forbid "a .cmd file stays ASCII, REM lines included" \
-  -nP '[\x80-\xff]' -- 'packaging/*.cmd'
 
 # A word is an identifier, not prose, when it opens the line with a capital (Go doc convention), has an
 # inner capital, or touches a quote or path character. The lookahead names the identifiers left over.
