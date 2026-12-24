@@ -68,7 +68,8 @@ beteiligt.
    die Domain auf den Server zeigt, kann Let's Encrypt ein Zertifikat ausstellen.
 6. **Stack starten** mit `make prod-init`. Das Skript prüft Docker und die
    DNS-Auflösung und zieht die gepinnten Images. Dann startet es den Stack und
-   wartet, bis Backend und HTTPS gesund antworten.
+   wartet, bis Backend und Reverse-Proxy gesund sind. Das Zertifikat kann etwas
+   länger dauern.
 7. **Eigenen Benutzer mit SSH-Schlüssel anlegen.** Der nächste Schritt sperrt die
    Anmeldung als `root`. Legt deshalb vorher einen Benutzer mit sudo-Rechten an:
 
