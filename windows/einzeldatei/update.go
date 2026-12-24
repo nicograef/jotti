@@ -52,7 +52,7 @@ func aktualisieren(ctx context.Context, ein *eingabe, neu layout.Paths, alt stri
 	if err := beendeDienst(ctx); err != nil {
 		return ratlos("jotti %s laesst sich nicht beenden: %w", alt, err)
 	}
-	if err := datenverzeichnis(neu, nil); err != nil {
+	if err := datenverzeichnis(ctx, neu, nil); err != nil {
 		return errors.Join(err, starteDienst(ctx, altePfade))
 	}
 	offen, err := sicherung.LiesUpdate(neu)

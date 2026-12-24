@@ -210,7 +210,7 @@ func einrichten(ctx context.Context, ein *eingabe, paths layout.Paths, zustand s
 	if err != nil {
 		return err
 	}
-	if err := datenverzeichnis(paths, fremd); err != nil {
+	if err := datenverzeichnis(ctx, paths, fremd); err != nil {
 		return err
 	}
 	if err := pruefeDowngrade(paths); err != nil {
@@ -336,12 +336,15 @@ func nichtUebernommen(paths layout.Paths, zustand service.Zustand) ([]string, er
 
 // uebernimmNurEigenes verlangt, dass der Dienst selbst pgdata angelegt hat. Ohne Datenbank legt es
 // die Dateien in fremd beiseite.
-func uebernimmNurEigenes(paths layout.Paths, fremd []string) error {
+func uebernimmNurEigenes(ctx context.Context, paths layout.Paths, fremd []string) error {
 	namen := make([]string, len(fremd))
 	for i, path := range fremd {
 		namen[i] = filepath.Base(path)
 	}
-	beiseite, err := host.AdoptData(paths.Data, paths.PGData, dienstSID(), namen)
+	beiseite, err := host.AdoptData(ctx, paths.Data, paths.PGData, dienstSID(), namen)
+	if offen := new(host.NichtUmbenanntError); errors.As(err, &offen) {
+		return ratlos("Start verweigert: %w", err)
+	}
 	if err != nil {
 		return ausweg("Start verweigert: Die Datenbank wurde nicht von jotti auf diesem Rechner angelegt.\n"+
 			"  Bitte den Ordner %s umbenennen, nicht loeschen. Dann jotti.exe neu starten und vor dem ersten Verkauf das neueste Backup zurueckspielen (3).\n  Ursache: %w", paths.PGData, err)
@@ -354,7 +357,7 @@ func uebernimmNurEigenes(paths layout.Paths, fremd []string) error {
 
 // datenverzeichnis sperrt den Datenordner und ergänzt, was fehlt. Ohne eingerichteten Dienst kann ein
 // anderer Benutzer den Ordner vorbereitet haben; fremd nennt, was dann nicht gilt.
-func datenverzeichnis(paths layout.Paths, fremd []string) error {
+func datenverzeichnis(ctx context.Context, paths layout.Paths, fremd []string) error {
 	if err := sperreDatenordner(paths); err != nil {
 		return err
 	}
@@ -363,7 +366,7 @@ func datenverzeichnis(paths layout.Paths, fremd []string) error {
 		return err
 	}
 	if len(fremd) > 0 || datenbank {
-		if err := uebernimmNurEigenes(paths, fremd); err != nil {
+		if err := uebernimmNurEigenes(ctx, paths, fremd); err != nil {
 			return err
 		}
 	}
@@ -378,7 +381,7 @@ func datenverzeichnis(paths layout.Paths, fremd []string) error {
 			return ratlos("Start verweigert: %w", err)
 		}
 	}
-	beiseite, err := host.PrepareBackupDir(paths.Backups, dienstSID())
+	beiseite, err := host.PrepareBackupDir(ctx, paths.Backups, dienstSID())
 	if beiseite != "" {
 		fmt.Printf("Eure alten Backups liegen jetzt in %s.\n", beiseite)
 	}

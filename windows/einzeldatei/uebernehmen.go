@@ -42,7 +42,7 @@ func uebernehmen(ctx context.Context, ein *eingabe, paths layout.Paths, docker *
 	}
 	// last-version gehört noch der Docker-Installation und nennt deren Version.
 	fremd := slices.DeleteFunc(eigeneDateien(paths), func(path string) bool { return path == paths.LastVersion })
-	if err := datenverzeichnis(paths, fremd); err != nil {
+	if err := datenverzeichnis(ctx, paths, fremd); err != nil {
 		gibZurueck(paths)
 		return err
 	}

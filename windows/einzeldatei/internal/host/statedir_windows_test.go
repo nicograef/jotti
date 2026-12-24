@@ -285,7 +285,7 @@ func TestAdoptData(t *testing.T) {
 
 	t.Run("ohne Datenbank weicht die fremde .env", func(t *testing.T) {
 		dir, env := vorbereiten(t)
-		aside, err := AdoptData(dir, filepath.Join(dir, "pgdata"), testDienstSID, []string{".env", "last-version"})
+		aside, err := AdoptData(t.Context(), dir, filepath.Join(dir, "pgdata"), testDienstSID, []string{".env", "last-version"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -311,7 +311,7 @@ func TestAdoptData(t *testing.T) {
 			pgdata := filepath.Join(dir, "pgdata")
 			ordner(t, pgdata)
 			setOwner(t, pgdata, tt.owner)
-			if _, err := AdoptData(dir, pgdata, testDienstSID, []string{".env"}); (err == nil) != tt.ok {
+			if _, err := AdoptData(t.Context(), dir, pgdata, testDienstSID, []string{".env"}); (err == nil) != tt.ok {
 				t.Fatalf("AdoptData = %v, want ok = %v", err, tt.ok)
 			}
 			if _, err := os.Stat(env); err != nil {
@@ -356,7 +356,7 @@ func TestPrepareBackupDirFremderBesitzer(t *testing.T) {
 		}
 		setOwner(t, dir, sidUsers)
 
-		aside, err := PrepareBackupDir(dir, testDienstSID)
+		aside, err := PrepareBackupDir(t.Context(), dir, testDienstSID)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -371,7 +371,7 @@ func TestPrepareBackupDirFremderBesitzer(t *testing.T) {
 	if len(asides) != 2 {
 		t.Fatalf("beiseite gelegt: %v, want zwei Ordner", asides)
 	}
-	if aside, err := PrepareBackupDir(dir, testDienstSID); err != nil || aside != "" {
+	if aside, err := PrepareBackupDir(t.Context(), dir, testDienstSID); err != nil || aside != "" {
 		t.Fatalf("der eigene Ordner bleibt nicht liegen: %q, %v", aside, err)
 	}
 }
@@ -400,7 +400,7 @@ func TestPrepareStateDirSchuetztDatenbank(t *testing.T) {
 func TestPrepareDirRefusesJunction(t *testing.T) {
 	backups := prepareFuncs[0]
 	backups.name = "PrepareBackupDir"
-	backups.prepare = func(dir string) error { _, err := PrepareBackupDir(dir, testDienstSID); return err }
+	backups.prepare = func(dir string) error { _, err := PrepareBackupDir(t.Context(), dir, testDienstSID); return err }
 	for _, f := range append(slices.Clone(prepareFuncs), backups) {
 		t.Run(f.name, func(t *testing.T) {
 			base := programDataTempDir(t)

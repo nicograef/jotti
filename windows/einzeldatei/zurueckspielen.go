@@ -128,7 +128,7 @@ func loeseAb(ctx context.Context, paths, ziel layout.Paths, datei string) (ueber
 		return false, ratlos("jotti laesst sich nicht beenden: %w", err)
 	}
 	if bringtUpdate(paths, ziel) { // Wie beim Update: Diese Version kann Ordner brauchen, die der alten fehlen.
-		if err := datenverzeichnis(ziel, nil); err != nil {
+		if err := datenverzeichnis(ctx, ziel, nil); err != nil {
 			return false, errors.Join(err, starteDienst(ctx, paths))
 		}
 	}
