@@ -13,22 +13,23 @@ FROM tische WHERE status != 'deleted' ORDER BY id ASC;
 -- erscheinen. GetAlleTische filtert 'deleted' bewusst weg und taugt dafür nicht.
 SELECT id, name FROM tische ORDER BY id ASC;
 
--- name: GetTischSaldiOffeneSitzung :many
+-- name: GetTischSaldiAktiveSitzung :many
 -- Liefert je Tisch mit offenem Saldo (> 0) den Betrag aus der tisch_sessions-
--- Projektion der aktuell offenen Kassensitzung. Ohne offene Sitzung ist das
--- Ergebnis leer. Reine Projektion; das Kassenjournal bleibt unberührt.
+-- Projektion der aktiven Kassensitzung ('offen' oder 'wird_abgeschlossen'). Ohne
+-- aktive Sitzung ist das Ergebnis leer. Reine Projektion; das Kassenjournal bleibt unberührt.
 SELECT tss.tisch_id, tss.saldo_cents
 FROM tisch_sessions tss
-JOIN kassensitzungen k ON k.z_nr = tss.kassensitzung_nr AND k.status = 'offen'
+JOIN kassensitzungen k ON k.z_nr = tss.kassensitzung_nr AND k.status <> 'abgeschlossen'
 WHERE tss.saldo_cents > 0;
 
 -- name: TischHatOffenenSaldo :one
--- Schutz-Guard: true, wenn der Tisch in der offenen Kassensitzung einen
--- offenen Saldo (> 0) trägt. Ohne offene Sitzung immer false.
+-- Schutz-Guard: true, wenn der Tisch in der aktiven Kassensitzung einen offenen
+-- Saldo (> 0) trägt. Er gilt auch hinter der Abschluss-Barriere: Ein dort gelöschter
+-- Tisch wäre nicht mehr kassierbar und würde jeden weiteren Abschluss sperren.
 SELECT EXISTS (
     SELECT 1
     FROM tisch_sessions tss
-    JOIN kassensitzungen k ON k.z_nr = tss.kassensitzung_nr AND k.status = 'offen'
+    JOIN kassensitzungen k ON k.z_nr = tss.kassensitzung_nr AND k.status <> 'abgeschlossen'
     WHERE tss.tisch_id = $1
       AND tss.saldo_cents > 0
 )::bool AS hat_offenen_saldo;

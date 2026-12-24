@@ -9,7 +9,7 @@ import (
 )
 
 // TestGetAllTische_SaldoAusOffenerSitzung deckt die saldoCents-Projektion gegen
-// die tisch_sessions der offenen Kassensitzung ab: nur der Tisch mit offenem
+// die tisch_sessions der aktiven Kassensitzung ab: nur der Tisch mit offenem
 // Saldo trägt den Betrag, alle anderen bleiben bei 0.
 func TestGetAllTische_SaldoAusOffenerSitzung(t *testing.T) {
 	repo := repotest.NewTischRepo([]tisch.Tisch{

@@ -238,7 +238,7 @@ func itoaLast(n int) string {
 	return strconv.Itoa(n % 10)
 }
 
-func TestGetTischSaldiOffeneSitzungDB(t *testing.T) {
+func TestGetTischSaldiAktiveSitzungDB(t *testing.T) {
 	repo, kjRepo, db, userID, zNr, teardown := setupSaldo(t)
 	defer teardown()
 	ctx := context.Background()
@@ -255,7 +255,7 @@ func TestGetTischSaldiOffeneSitzungDB(t *testing.T) {
 	// Nur der erste Tisch bekommt eine Bestellung → offener Saldo aus der Projektion.
 	writeBestellung(t, kjRepo, userID, zNr, tischMitSaldo, 1250)
 
-	saldi, err := repo.GetTischSaldiOffeneSitzung(ctx)
+	saldi, err := repo.GetTischSaldiAktiveSitzung(ctx)
 	if err != nil {
 		t.Fatalf("Expected no error, got %v", err)
 	}
@@ -266,12 +266,23 @@ func TestGetTischSaldiOffeneSitzungDB(t *testing.T) {
 		t.Errorf("tisch %d without a bestellung must not appear in the saldo map", tischOhneSaldo)
 	}
 
-	// Der Saldo einer abgeschlossenen Sitzung darf nicht durchsickern (JOIN auf
-	// status = 'offen'). Nach dem Abschluss ist die Map leer.
+	// Hinter der Abschluss-Barriere bleibt der Saldo sichtbar.
+	if _, err := db.Exec("UPDATE kassensitzungen SET status = 'wird_abgeschlossen' WHERE z_nr = $1", zNr); err != nil {
+		t.Fatalf("Failed to set the barrier: %v", err)
+	}
+	saldiHinterBarriere, err := repo.GetTischSaldiAktiveSitzung(ctx)
+	if err != nil {
+		t.Fatalf("Expected no error, got %v", err)
+	}
+	if saldiHinterBarriere[tischMitSaldo] != 1250 {
+		t.Errorf("behind the barrier: expected saldo 1250, got %d", saldiHinterBarriere[tischMitSaldo])
+	}
+
+	// Der Saldo einer abgeschlossenen Sitzung darf nicht durchsickern.
 	if _, err := db.Exec("UPDATE kassensitzungen SET status = 'abgeschlossen' WHERE z_nr = $1", zNr); err != nil {
 		t.Fatalf("Failed to close kassensitzung: %v", err)
 	}
-	saldiNachAbschluss, err := repo.GetTischSaldiOffeneSitzung(ctx)
+	saldiNachAbschluss, err := repo.GetTischSaldiAktiveSitzung(ctx)
 	if err != nil {
 		t.Fatalf("Expected no error, got %v", err)
 	}
@@ -280,8 +291,8 @@ func TestGetTischSaldiOffeneSitzungDB(t *testing.T) {
 	}
 }
 
-// Deactivating or deleting refuses a Tisch with open saldo in the open Kassensitzung; the saldo of a
-// closed session no longer blocks.
+// Deactivating or deleting refuses a Tisch with open saldo in the active Kassensitzung, also behind the
+// barrier of a running Abschluss; the saldo of a closed session no longer blocks.
 func TestAendereStatusDB_OffenerSaldo(t *testing.T) {
 	repo, kjRepo, db, userID, zNr, teardown := setupSaldo(t)
 	defer teardown()
@@ -312,6 +323,17 @@ func TestAendereStatusDB_OffenerSaldo(t *testing.T) {
 	}
 	if status := tischStatus(t, repo, tischOhneSaldo); status != string(tisch.InactiveStatus) {
 		t.Errorf("expected status inactive, got %q", status)
+	}
+
+	if _, err := db.Exec("UPDATE kassensitzungen SET status = 'wird_abgeschlossen' WHERE z_nr = $1", zNr); err != nil {
+		t.Fatalf("Failed to set the barrier: %v", err)
+	}
+	geloescht := tisch.Tisch{ID: tischMitSaldo, Name: "Tisch mit Saldo", Status: tisch.DeletedStatus, CreatedAt: now, UpdatedAt: now}
+	if err := repo.AendereStatus(ctx, geloescht, true); !errors.Is(err, tisch.ErrOffenerSaldo) {
+		t.Errorf("behind the barrier: expected ErrOffenerSaldo for tisch %d, got %v", tischMitSaldo, err)
+	}
+	if status := tischStatus(t, repo, tischMitSaldo); status != string(tisch.ActiveStatus) {
+		t.Errorf("behind the barrier: refused delete must leave status active, got %q", status)
 	}
 
 	if _, err := db.Exec("UPDATE kassensitzungen SET status = 'abgeschlossen' WHERE z_nr = $1", zNr); err != nil {

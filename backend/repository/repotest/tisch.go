@@ -24,19 +24,19 @@ func NewTischRepo(tische []tisch.Tisch, err error) *TischRepo {
 
 type TischRepo struct {
 	tische map[int]tisch.Tisch
-	// offeneSaldi enthält die offenen Saldi (tischID → saldoCents) der offenen
+	// offeneSaldi enthält die offenen Saldi (tischID → saldoCents) der aktiven
 	// Kassensitzung — für die saldoCents-Projektion und den Schutz-Guard.
 	offeneSaldi map[int]int
 	err         error
 }
 
-// SetOffenerSaldo markiert einen Tisch mit einem offenen Saldo in der offenen
+// SetOffenerSaldo markiert einen Tisch mit einem offenen Saldo in der aktiven
 // Kassensitzung (Testhilfe für den tisch_saldo_offen-Pfad).
 func (m *TischRepo) SetOffenerSaldo(tischID, saldoCents int) {
 	m.offeneSaldi[tischID] = saldoCents
 }
 
-func (m *TischRepo) GetTischSaldiOffeneSitzung(ctx context.Context) (map[int]int, error) {
+func (m *TischRepo) GetTischSaldiAktiveSitzung(ctx context.Context) (map[int]int, error) {
 	if m.err != nil {
 		return nil, m.err
 	}

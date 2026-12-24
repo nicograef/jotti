@@ -9,15 +9,15 @@ import (
 
 type tischQueryRepo interface {
 	GetAlleTische(ctx context.Context) ([]tisch.Tisch, error)
-	GetTischSaldiOffeneSitzung(ctx context.Context) (map[int]int, error)
+	GetTischSaldiAktiveSitzung(ctx context.Context) (map[int]int, error)
 }
 
 type Query struct {
 	TischRepo tischQueryRepo
 }
 
-// TischMitSaldo ergänzt den offenen Saldo der aktuell offenen Kassensitzung
-// (0 ohne offenen Saldo oder ohne offene Sitzung). Der Saldo ist keine
+// TischMitSaldo ergänzt den offenen Saldo der aktiven Kassensitzung
+// (0 ohne offenen Saldo oder ohne aktive Sitzung). Der Saldo ist keine
 // Domäneneigenschaft, sondern eine tisch_sessions-Projektion.
 type TischMitSaldo struct {
 	Tisch      tisch.Tisch
@@ -33,7 +33,7 @@ func (q Query) GetAllTische(ctx context.Context) ([]TischMitSaldo, error) {
 		return nil, ErrDatabase
 	}
 
-	saldi, err := q.TischRepo.GetTischSaldiOffeneSitzung(ctx)
+	saldi, err := q.TischRepo.GetTischSaldiAktiveSitzung(ctx)
 	if err != nil {
 		log.Error("Failed to retrieve open tisch saldi", "error", err)
 		return nil, ErrDatabase

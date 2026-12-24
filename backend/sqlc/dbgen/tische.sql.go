@@ -123,30 +123,30 @@ func (q *Queries) GetTisch(ctx context.Context, id int) (Tische, error) {
 	return i, err
 }
 
-const getTischSaldiOffeneSitzung = `-- name: GetTischSaldiOffeneSitzung :many
+const getTischSaldiAktiveSitzung = `-- name: GetTischSaldiAktiveSitzung :many
 SELECT tss.tisch_id, tss.saldo_cents
 FROM tisch_sessions tss
-JOIN kassensitzungen k ON k.z_nr = tss.kassensitzung_nr AND k.status = 'offen'
+JOIN kassensitzungen k ON k.z_nr = tss.kassensitzung_nr AND k.status <> 'abgeschlossen'
 WHERE tss.saldo_cents > 0
 `
 
-type GetTischSaldiOffeneSitzungRow struct {
+type GetTischSaldiAktiveSitzungRow struct {
 	TischID    int
 	SaldoCents int
 }
 
 // Liefert je Tisch mit offenem Saldo (> 0) den Betrag aus der tisch_sessions-
-// Projektion der aktuell offenen Kassensitzung. Ohne offene Sitzung ist das
-// Ergebnis leer. Reine Projektion; das Kassenjournal bleibt unberührt.
-func (q *Queries) GetTischSaldiOffeneSitzung(ctx context.Context) ([]GetTischSaldiOffeneSitzungRow, error) {
-	rows, err := q.db.QueryContext(ctx, getTischSaldiOffeneSitzung)
+// Projektion der aktiven Kassensitzung ('offen' oder 'wird_abgeschlossen'). Ohne
+// aktive Sitzung ist das Ergebnis leer. Reine Projektion; das Kassenjournal bleibt unberührt.
+func (q *Queries) GetTischSaldiAktiveSitzung(ctx context.Context) ([]GetTischSaldiAktiveSitzungRow, error) {
+	rows, err := q.db.QueryContext(ctx, getTischSaldiAktiveSitzung)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []GetTischSaldiOffeneSitzungRow{}
+	items := []GetTischSaldiAktiveSitzungRow{}
 	for rows.Next() {
-		var i GetTischSaldiOffeneSitzungRow
+		var i GetTischSaldiAktiveSitzungRow
 		if err := rows.Scan(&i.TischID, &i.SaldoCents); err != nil {
 			return nil, err
 		}
@@ -191,14 +191,15 @@ const tischHatOffenenSaldo = `-- name: TischHatOffenenSaldo :one
 SELECT EXISTS (
     SELECT 1
     FROM tisch_sessions tss
-    JOIN kassensitzungen k ON k.z_nr = tss.kassensitzung_nr AND k.status = 'offen'
+    JOIN kassensitzungen k ON k.z_nr = tss.kassensitzung_nr AND k.status <> 'abgeschlossen'
     WHERE tss.tisch_id = $1
       AND tss.saldo_cents > 0
 )::bool AS hat_offenen_saldo
 `
 
-// Schutz-Guard: true, wenn der Tisch in der offenen Kassensitzung einen
-// offenen Saldo (> 0) trägt. Ohne offene Sitzung immer false.
+// Schutz-Guard: true, wenn der Tisch in der aktiven Kassensitzung einen offenen
+// Saldo (> 0) trägt. Er gilt auch hinter der Abschluss-Barriere: Ein dort gelöschter
+// Tisch wäre nicht mehr kassierbar und würde jeden weiteren Abschluss sperren.
 func (q *Queries) TischHatOffenenSaldo(ctx context.Context, tischID int) (bool, error) {
 	row := q.db.QueryRowContext(ctx, tischHatOffenenSaldo, tischID)
 	var hat_offenen_saldo bool

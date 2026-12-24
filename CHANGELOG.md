@@ -37,6 +37,7 @@ Erste stabile Version von jotti, dem kostenlosen Kassensystem für Vereinsfeste.
 - Einlagen und Entnahmen (Geldtransit) buchen.
 - Kassensturz: Ist-Bestand eingeben, Differenz berechnen und die Abweichung automatisch verbuchen; die Differenz wird durchgängig als Ist minus Soll ausgewiesen.
 - Tagesabschluss (Z-Bon) mit fortlaufender, nie zurücksetzbarer Nummer.
+- Ein Tisch mit offenem Saldo lässt sich auch während des Kassenabschlusses nicht löschen oder deaktivieren. Bisher konnte er danach jeden Abschluss sperren.
 
 ### Abrechnung und Reporting
 

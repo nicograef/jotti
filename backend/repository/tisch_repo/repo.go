@@ -46,10 +46,10 @@ func (r Repository) GetAlleTischNamen(ctx context.Context) (map[int]string, erro
 	return namen, nil
 }
 
-// GetTischSaldiOffeneSitzung maps tischID to saldoCents from the tisch_sessions projection of the
-// offene Kassensitzung; without one the map is empty.
-func (r Repository) GetTischSaldiOffeneSitzung(ctx context.Context) (map[int]int, error) {
-	rows, err := r.q.GetTischSaldiOffeneSitzung(ctx)
+// GetTischSaldiAktiveSitzung maps tischID to saldoCents from the tisch_sessions projection of the
+// active Kassensitzung; without one the map is empty.
+func (r Repository) GetTischSaldiAktiveSitzung(ctx context.Context) (map[int]int, error) {
+	rows, err := r.q.GetTischSaldiAktiveSitzung(ctx)
 	if err != nil {
 		return nil, db.Error(err)
 	}

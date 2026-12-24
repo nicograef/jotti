@@ -108,7 +108,7 @@ func (c Command) TischLoeschen(ctx context.Context, id int) error {
 }
 
 // applyTischStatusChange lehnt bei guardSaldo (Deaktivieren, Löschen) einen
-// Tisch mit offenem Saldo in der offenen Kassensitzung ab — das Backend erzwingt
+// Tisch mit offenem Saldo in der aktiven Kassensitzung ab — das Backend erzwingt
 // den Schutz unabhängig davon, was das Frontend anbietet.
 func (c Command) applyTischStatusChange(ctx context.Context, id int, guardSaldo bool, successMsg string, action func(*tisch.Tisch)) error {
 	log := logging.FromContext(ctx)
