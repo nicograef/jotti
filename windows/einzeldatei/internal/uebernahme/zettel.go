@@ -42,7 +42,7 @@ func LoescheZettel(p layout.Paths) error { return sicherung.LoescheZettel(p, zet
 
 // Schliesse schließt eine offene Übernahme ab. Ab dann gelten die Daten von jotti.exe.
 func Schliesse(ctx context.Context, p layout.Paths) error {
-	err := sicherung.Umbenennen(ctx, filepath.Join(p.Auftraege, zettelDatei), filepath.Join(p.Auftraege, fertigDatei))
+	err := layout.Umbenennen(ctx, filepath.Join(p.Auftraege, zettelDatei), filepath.Join(p.Auftraege, fertigDatei))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
 	}

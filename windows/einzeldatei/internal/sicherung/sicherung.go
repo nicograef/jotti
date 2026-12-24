@@ -249,7 +249,7 @@ func kopiere(ctx context.Context, quelle io.Reader, ziel string) error {
 	if err = errors.Join(err, out.Close()); err != nil {
 		return errors.Join(err, entferne(neu))
 	}
-	return Umbenennen(ctx, neu, ziel)
+	return layout.Umbenennen(ctx, neu, ziel)
 }
 
 // Kopiere legt quelle als ziel ab und ersetzt eine vorhandene Datei erst durch eine vollständige.
@@ -267,21 +267,6 @@ func Kopiere(ctx context.Context, quelle, ziel string) error {
 		return fmt.Errorf("%s ist keine Datei", quelle)
 	}
 	return kopiere(ctx, in, ziel)
-}
-
-// Umbenennen wartet bis zu zehn Sekunden auf Virenscanner, die frische Dateien noch offen halten.
-func Umbenennen(ctx context.Context, von, nach string) error {
-	for versuch := 1; ; versuch++ {
-		err := os.Rename(von, nach)
-		if err == nil || versuch == 20 || errors.Is(err, fs.ErrNotExist) {
-			return err
-		}
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(500 * time.Millisecond):
-		}
-	}
 }
 
 // HoechsteMigration ist die höchste Nummer der Dateien NN_<name>.up.sql in migrations.

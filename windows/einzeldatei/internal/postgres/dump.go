@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/layout"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/sicherung"
 )
 
@@ -47,7 +48,7 @@ func (c Cluster) Abschliessen(ctx context.Context, ziel string) error {
 	if err := aufDiePlatte(teil); err != nil {
 		return err
 	}
-	return sicherung.Umbenennen(ctx, teil, ziel)
+	return layout.Umbenennen(ctx, teil, ziel)
 }
 
 // Lesbar liest eine .dump-Datei von Anfang bis Ende.

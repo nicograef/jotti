@@ -305,7 +305,7 @@ func programmordner(ctx context.Context, ein *eingabe, paths layout.Paths) error
 	if err != nil {
 		return err
 	}
-	if err := layout.CopyExe(exe, paths.Exe); err != nil {
+	if err := layout.CopyExe(ctx, exe, paths.Exe); err != nil {
 		return ratlos("jotti.exe konnte nicht nach %s kopiert werden: %w", paths.Program, err)
 	}
 	if err := laufzeit.New(filepath.Dir(exe), paths.Laufzeit, os.Stdout, ein.Bestaetigen).Sicherstellen(ctx); errors.Is(err, laufzeit.ErrUnklar) {

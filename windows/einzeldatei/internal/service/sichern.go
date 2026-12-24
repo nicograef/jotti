@@ -175,7 +175,7 @@ func (s Stack) uebernimm(ctx context.Context, cfg config.Config, cluster postgre
 	if err != nil {
 		return fmt.Errorf("uebernahme aus Docker: %w", err)
 	}
-	return sicherung.Umbenennen(context.WithoutCancel(ctx), neu.Data, s.Paths.PGData)
+	return layout.Umbenennen(context.WithoutCancel(ctx), neu.Data, s.Paths.PGData)
 }
 
 // errHalbeMigration heißt: Ein Stromausfall hat eine Migration unterbrochen.
