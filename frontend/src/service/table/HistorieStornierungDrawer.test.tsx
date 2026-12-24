@@ -113,10 +113,14 @@ describe('HistorieStornierungDrawer', () => {
     expect(screen.getByText(/Kommentar ist erforderlich/)).toBeVisible()
     expect(button).toBeDisabled()
 
-    await user.type(
-      screen.getByPlaceholderText('Kommentar (erforderlich)'),
-      'Falsch bestellt',
-    )
+    // Zwei Emojis sind vier UTF-16-Einheiten, für Schema und Backend aber zwei Zeichen.
+    const kommentar = screen.getByPlaceholderText('Kommentar (erforderlich)')
+    await user.click(kommentar)
+    await user.paste('👍👍')
+    expect(kommentar).toHaveValue('👍👍')
+    expect(button).toBeDisabled()
+
+    await user.paste('👍')
     expect(button).toBeEnabled()
   })
 })

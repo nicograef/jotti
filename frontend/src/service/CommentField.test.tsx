@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { zeichenAnzahl } from '@/lib/zeichen'
+
 import { KommentarField } from './CommentField'
 
 afterEach(() => {
@@ -15,7 +17,7 @@ function RequiredHarness() {
   return (
     <KommentarField
       required
-      invalid={kommentar.trim().length < 3}
+      invalid={zeichenAnzahl(kommentar.trim()) < 3}
       onChange={setKommentar}
     />
   )

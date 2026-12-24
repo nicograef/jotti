@@ -12,6 +12,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { useActionSubmit } from '@/hooks/use-action-submit'
 import { useMengen } from '@/hooks/use-mengen'
 import { useOffenerVorgang } from '@/hooks/use-offener-vorgang'
+import { zeichenAnzahl } from '@/lib/zeichen'
 
 import { AbschlussFehler } from './AbschlussFehler'
 import { ActionHint } from './ActionHint'
@@ -59,7 +60,7 @@ export function StornoDrawer({
   const selectedPositionen = selectPositionen(positionen, mengen)
   const totalPrice = calculateTotalPrice(selectedPositionen)
   const noPositionenSelected = selectedPositionen.length === 0
-  const kommentarInvalid = kommentar.trim().length < 3
+  const kommentarInvalid = zeichenAnzahl(kommentar.trim()) < 3
   // Grund am Button nur für die Positionsauswahl: Die Kommentar-Pflicht nennt
   // bereits das KommentarField dauerhaft, ein zweiter Hinweis wäre redundant.
   const hinweisGrund = noPositionenSelected ? 'Positionen auswählen' : null
