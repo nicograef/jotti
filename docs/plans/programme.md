@@ -23,7 +23,7 @@ QA steht für `plan-qa-automatisierung`, UI für `plan-ui-ux`, WEB für `plan-we
 | oberflaeche | UI 16, 17 ohne Service-Teil                  | verwaltung                             | 5463, 8092              | fertig |
 | pruefstand  | EZ 16, 17                                    | EZ 11; Landen nach EZ 12 und UI 17     | 5464, 8095              | läuft  |
 | startseite  | WEB 4, 5, 6 ohne neue Bilder und Umzugstexte | website; Landen nach EZ 13 und WEB 3   | 5467, 8093              | läuft  |
-| bilder | WEB 3 | oberflaeche | 5462, 8091 | fertig |
+| bilder      | WEB 3                                        | oberflaeche                            | 5462, 8091              | fertig |
 
 ## Regeln
 
