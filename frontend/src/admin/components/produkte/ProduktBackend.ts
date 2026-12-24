@@ -72,14 +72,9 @@ export class ProduktBackend {
 
   public async createProdukt(
     newProdukt: z.infer<typeof CreateProduktSchema>,
-  ): Promise<number> {
+  ): Promise<void> {
     const body = CreateProduktSchema.parse(newProdukt)
-    const { id } = await this.backend.post(
-      'admin/create-produkt',
-      body,
-      z.object({ id: ProduktIdSchema }),
-    )
-    return id
+    await this.backend.post('admin/create-produkt', body)
   }
 
   public async updateProdukt(
@@ -108,14 +103,9 @@ export class ProduktBackend {
 
   public async createVariante(
     newVariante: z.infer<typeof CreateVarianteSchema>,
-  ): Promise<number> {
+  ): Promise<void> {
     const body = CreateVarianteSchema.parse(newVariante)
-    const { id } = await this.backend.post(
-      'admin/create-variante',
-      body,
-      z.object({ id: VarianteIdSchema }),
-    )
-    return id
+    await this.backend.post('admin/create-variante', body)
   }
 
   public async updateVariante(

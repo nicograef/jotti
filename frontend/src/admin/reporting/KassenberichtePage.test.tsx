@@ -23,7 +23,6 @@ const sommerfestTag1: AbgeschlosseneSitzung = {
   datum: '2026-07-05',
   bezeichnung: 'Sommerfest Tag 1',
   umsatzGesamtCents: 341200,
-  abgeschlossenAm: '2026-07-05T21:12:00Z',
 }
 
 function makeReport(): ReportingData {

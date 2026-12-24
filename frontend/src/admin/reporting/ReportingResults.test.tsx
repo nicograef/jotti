@@ -107,7 +107,6 @@ const sitzung: AbgeschlosseneSitzung = {
   datum: '2026-07-05',
   bezeichnung: 'Sommerfest Tag 1',
   umsatzGesamtCents: 12345,
-  abgeschlossenAm: '2026-07-05T21:12:00Z',
 }
 
 afterEach(() => {

@@ -81,17 +81,12 @@ export class KasseBackend {
   async kassensitzungEroeffnen(
     bezeichnung: string,
     betragCents: number,
-  ): Promise<number> {
+  ): Promise<void> {
     const body = KassensitzungEroeffnenSchema.parse({
       bezeichnung,
       betragCents,
     })
-    const { zNr } = await this.backend.post(
-      'admin/kassensitzung-eroeffnen',
-      body,
-      z.object({ zNr: z.number().int() }),
-    )
-    return zNr
+    await this.backend.post('admin/kassensitzung-eroeffnen', body)
   }
 
   async geldtransitBuchen(

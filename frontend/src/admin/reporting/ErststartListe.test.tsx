@@ -234,7 +234,6 @@ describe('ErststartListe', () => {
             datum: '2026-06-18',
             bezeichnung: 'Sommerfest',
             umsatzGesamtCents: 0,
-            abgeschlossenAm: '2026-06-18T22:00:00Z',
           },
         ],
       }),

@@ -55,7 +55,7 @@ function renderUsers(
       onEdit={vi.fn<(user: User) => void>()}
       onStatusChange={vi.fn<() => void>()}
       onResetPassword={onResetPassword}
-      onDeleted={vi.fn<(userId: number) => void>()}
+      onDeleted={vi.fn<() => void>()}
       {...overrides}
     />,
     fake,

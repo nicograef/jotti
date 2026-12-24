@@ -41,7 +41,7 @@ type FormData = z.infer<typeof FormDataSchema>
 interface EditTischDialogProps {
   tisch: Tisch
   updated: () => void
-  deleted: (tischId: number) => void
+  deleted: () => void
   close: () => void
 }
 
@@ -87,7 +87,7 @@ export function EditTischDialog(props: EditTischDialogProps) {
   const onDelete = async () => {
     await runDelete(async () => {
       await tischBackend.deleteTisch(props.tisch.id)
-      props.deleted(props.tisch.id)
+      props.deleted()
       props.close()
     })
   }

@@ -14,7 +14,6 @@ import { Steuersatz, STEUERSATZ_LABEL } from '@/lib/produktSchemas'
 
 export function SteuersatzField<AllFormFields extends FieldValues>({
   form,
-  placeholder,
 }: FieldProps<{ steuersatz: Steuersatz } & AllFormFields>) {
   const id = useId()
   return (
@@ -31,7 +30,7 @@ export function SteuersatzField<AllFormFields extends FieldValues>({
             onValueChange={field.onChange}
           >
             <SelectTrigger id={id} aria-invalid={fieldState.invalid}>
-              <SelectValue placeholder={placeholder ?? 'Auswählen'} />
+              <SelectValue placeholder="Auswählen" />
             </SelectTrigger>
             <SelectContent>
               {Object.values(Steuersatz).map((steuersatz) => (

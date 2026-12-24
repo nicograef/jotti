@@ -31,13 +31,12 @@ import { EuroInput } from './EuroInput'
 
 export interface FieldProps<TField extends FieldValues> {
   form: UseFormReturn<TField>
-  placeholder?: string
 }
 
 export function NameField<AllFormFields extends FieldValues>({
   form,
   placeholder,
-}: FieldProps<{ name: string } & AllFormFields>) {
+}: FieldProps<{ name: string } & AllFormFields> & { placeholder?: string }) {
   const id = useId()
   return (
     <Controller
@@ -64,7 +63,6 @@ export function NameField<AllFormFields extends FieldValues>({
 export function UsernameField<AllFormFields extends FieldValues>({
   form,
   withLabel,
-  placeholder,
 }: FieldProps<{ username: string } & AllFormFields> & {
   // Anmelde- und Passwortformular zeigen nur den Platzhalter.
   withLabel?: boolean
@@ -86,7 +84,7 @@ export function UsernameField<AllFormFields extends FieldValues>({
               field.onChange(username)
             }}
             aria-invalid={fieldState.invalid}
-            placeholder={placeholder ?? 'Benutzername'}
+            placeholder="Benutzername"
             autoComplete="off"
           />
           {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
@@ -144,12 +142,11 @@ function PasswordInput<AllFormFields extends FieldValues>({
 
 export function PasswordField<AllFormFields extends FieldValues>({
   form,
-  placeholder,
 }: FieldProps<{ password: string } & AllFormFields>) {
   return (
     <PasswordInput
       form={form}
-      placeholder={placeholder ?? 'Passwort'}
+      placeholder="Passwort"
       autoComplete="current-password"
     />
   )
@@ -157,12 +154,11 @@ export function PasswordField<AllFormFields extends FieldValues>({
 
 export function NewPasswordField<AllFormFields extends FieldValues>({
   form,
-  placeholder,
 }: FieldProps<{ password: string } & AllFormFields>) {
   return (
     <PasswordInput
       form={form}
-      placeholder={placeholder ?? 'Neues Passwort'}
+      placeholder="Neues Passwort"
       autoComplete="off"
     />
   )

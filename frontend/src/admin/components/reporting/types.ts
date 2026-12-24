@@ -85,14 +85,11 @@ const ProduktStatistikSchema = z.object({
 })
 export type ProduktStatistik = z.infer<typeof ProduktStatistikSchema>
 
-// Nur abgeschlossene Sitzungen; abgeschlossenAm stammt aus dem
-// Tagesabschluss-Event.
 export const AbgeschlosseneSitzungSchema = z.object({
   zNr: z.number().int(),
   datum: z.string(),
   bezeichnung: z.string(),
   umsatzGesamtCents: z.number().int(),
-  abgeschlossenAm: z.string().nullable(),
 })
 export type AbgeschlosseneSitzung = z.infer<typeof AbgeschlosseneSitzungSchema>
 

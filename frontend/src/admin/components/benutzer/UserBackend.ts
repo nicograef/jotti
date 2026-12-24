@@ -4,7 +4,7 @@ import type { BackendClient } from '@/lib/Backend'
 import { OnetimePasswordSchema } from '@/lib/identity'
 import { UserRole } from '@/lib/identity'
 
-import { type User, UserIdSchema, UserSchema } from './User'
+import { type User, UserSchema } from './User'
 
 export const CreateUserSchema = UserSchema.pick({
   name: true,
@@ -39,14 +39,14 @@ export class UserBackend {
     name: string,
     username: string,
     role: UserRole,
-  ): Promise<{ id: number; onetimePassword: string }> {
+  ): Promise<string> {
     const body = CreateUserSchema.parse({ name, username, role })
-    const { id, onetimePassword } = await this.backend.post(
+    const { onetimePassword } = await this.backend.post(
       'admin/create-user',
       body,
-      z.object({ id: UserIdSchema, onetimePassword: OnetimePasswordSchema }),
+      z.object({ onetimePassword: OnetimePasswordSchema }),
     )
-    return { id, onetimePassword }
+    return onetimePassword
   }
 
   public async updateUser(

@@ -1,4 +1,6 @@
-import { type Tisch, WEITERE_GRUPPE } from '@/admin/components/tische/Tisch'
+import type { Tisch } from '@/admin/components/tische/Tisch'
+
+const WEITERE_GRUPPE = 'Weitere'
 
 export interface TischGruppe {
   name: string

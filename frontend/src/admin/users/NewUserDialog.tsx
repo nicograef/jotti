@@ -53,7 +53,7 @@ export function NewUserDialog(props: NewUserDialogProps) {
 
   const onSubmit = async (data: FormData) => {
     await run(async () => {
-      const { onetimePassword } = await userBackend.createUser(
+      const onetimePassword = await userBackend.createUser(
         data.name,
         data.username,
         data.role,

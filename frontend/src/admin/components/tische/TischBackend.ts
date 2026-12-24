@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import type { BackendClient } from '@/lib/Backend'
 
-import { type Tisch, TischIdSchema, TischSchema } from './Tisch'
+import { type Tisch, TischSchema } from './Tisch'
 
 export const TischAnzahlSchema = z
   .number({ error: 'Gib an, wie viele Tische du brauchst.' })
@@ -39,14 +39,9 @@ export class TischBackend {
 
   public async createTisch(
     newTisch: z.infer<typeof CreateTischSchema>,
-  ): Promise<number[]> {
+  ): Promise<void> {
     const body = CreateTischSchema.parse(newTisch)
-    const { ids } = await this.backend.post(
-      'admin/create-tisch',
-      body,
-      z.object({ ids: z.array(TischIdSchema) }),
-    )
-    return ids
+    await this.backend.post('admin/create-tisch', body)
   }
 
   public async updateTisch(

@@ -64,13 +64,10 @@ export class ZusatzdruckerBackend {
   }
 
   // Ein neuer Zusatzdrucker startet ohne Drucker-IP und mit „Pro Position“.
-  public async anlegen(name: string): Promise<number> {
-    const { id } = await this.backend.post(
-      'admin/create-zusatzdrucker',
-      { name: ZusatzdruckerNameSchema.parse(name) },
-      z.object({ id: z.number() }),
-    )
-    return id
+  public async anlegen(name: string): Promise<void> {
+    await this.backend.post('admin/create-zusatzdrucker', {
+      name: ZusatzdruckerNameSchema.parse(name),
+    })
   }
 
   public async aendern(zusatzdrucker: Zusatzdrucker): Promise<void> {

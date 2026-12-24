@@ -28,7 +28,6 @@ const ROLLE_BESCHREIBUNG: Record<UserRole, string> = {
 
 export function RoleField<AllFormFields extends FieldValues>({
   form,
-  placeholder,
   disabled,
 }: FieldProps<{ role: UserRole } & AllFormFields> & { disabled?: boolean }) {
   const id = useId()
@@ -52,7 +51,7 @@ export function RoleField<AllFormFields extends FieldValues>({
             disabled={disabled}
           >
             <SelectTrigger id={id} aria-invalid={fieldState.invalid}>
-              <SelectValue placeholder={placeholder ?? 'Auswählen'} />
+              <SelectValue placeholder="Auswählen" />
             </SelectTrigger>
             <SelectContent>
               {Object.values(UserRole).map((rolle) => (

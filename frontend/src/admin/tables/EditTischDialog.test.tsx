@@ -34,7 +34,7 @@ function renderDialog(t: Tisch) {
     <EditTischDialog
       tisch={t}
       updated={vi.fn<() => void>()}
-      deleted={vi.fn<(tischId: number) => void>()}
+      deleted={vi.fn<() => void>()}
       close={vi.fn<() => void>()}
     />,
     fake,

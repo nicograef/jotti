@@ -15,7 +15,7 @@ interface UsersProps {
   onEdit: (user: User) => void
   onStatusChange: () => void
   onResetPassword: (userId: number) => Promise<void>
-  onDeleted: (userId: number) => void
+  onDeleted: () => void
 }
 
 export function Users(props: UsersProps) {
@@ -48,7 +48,7 @@ export function Users(props: UsersProps) {
   const deleteUser = (userId: number) =>
     runDelete(async () => {
       await userBackend.deleteUser(userId)
-      props.onDeleted(userId)
+      props.onDeleted()
     })
 
   if (props.users.length === 0 && !props.loading) {

@@ -18,7 +18,6 @@ import {
 
 export function CategoryField<AllFormFields extends FieldValues>({
   form,
-  placeholder,
 }: FieldProps<{ kategorie: Kategorie } & AllFormFields>) {
   const id = useId()
   return (
@@ -35,7 +34,7 @@ export function CategoryField<AllFormFields extends FieldValues>({
             onValueChange={field.onChange}
           >
             <SelectTrigger id={id} aria-invalid={fieldState.invalid}>
-              <SelectValue placeholder={placeholder ?? 'Auswählen'} />
+              <SelectValue placeholder="Auswählen" />
             </SelectTrigger>
             <SelectContent>
               {KATEGORIE_ORDER.map((kategorie) => (
