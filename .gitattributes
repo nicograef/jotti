@@ -1,3 +1,2 @@
-*.cmd text eol=crlf
 # Byte for byte as pg_dump wrote it, also on a Windows checkout.
 windows/einzeldatei/testdata/*.sql -text

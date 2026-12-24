@@ -4,8 +4,8 @@
 # Usage:
 #   make check-repo   # or: ./scripts/check-links.sh
 #
-# A path counts as relative to the mentioning file, to the repo root (ops scripts
-# name docs/ that way) or to packaging/windows/, the root of the release ZIP.
+# A path counts as relative to the mentioning file or to the repo root (ops scripts
+# name docs/ that way).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -46,7 +46,7 @@ while IFS=: read -r file lineno raw; do
 
   dir=.
   [[ "$file" == */* ]] && dir="${file%/*}"
-  [[ -f "$dir/$link" || -f "$link" || -f "packaging/windows/$link" ]] && continue
+  [[ -f "$dir/$link" || -f "$link" ]] && continue
 
   error "$file:$lineno: dead link to '$link'"
   violations=$((violations + 1))

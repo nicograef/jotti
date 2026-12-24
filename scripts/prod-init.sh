@@ -135,7 +135,7 @@ echo "    make prod-up     — Restart the stack"
 echo "    make prod-down   — Stop all services"
 echo "    make prod-logs   — Follow logs"
 echo ""
-# Admin one-time login code from the backend logs (like the Windows starter).
+# Admin one-time login code from the backend logs.
 otp_code="$(admin_otp_from_logs "$COMPOSE_FILE")"
 if [[ -n "$otp_code" ]]; then
   info "First-time setup — admin one-time login code (user 'admin'): $otp_code"

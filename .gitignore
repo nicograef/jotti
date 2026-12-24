@@ -54,8 +54,6 @@ logs
 .playwright-mcp/
 
 # ── jotti ────────────────────────────────────────────────────────────────────
-# Windows starter state in a Linux dev run; on Windows it lives in %PROGRAMDATA%\jotti
-last-version
 # pg_dump output of make prod-backup
 /backups/
 # Playwright reports and the Astro build cache

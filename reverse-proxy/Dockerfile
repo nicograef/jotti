@@ -1,4 +1,4 @@
-# Custom image for the LAN stack (docker-compose.local.yml / release) and the
+# Custom image for the LAN stack (docker-compose.local.yml) and the
 # self-hosted production stack (docker-compose.prod.yml). Bundles Caddy — built with
 # the acme-dns DNS provider (DNS-01 wildcard certificates) and caddy-ratelimit (the
 # public /api/ rate limit) — plus jotti-reverse-proxy as the entrypoint, which
