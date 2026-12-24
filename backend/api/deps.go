@@ -4,11 +4,11 @@ import (
 	"database/sql"
 
 	direktverkaufApp "github.com/nicograef/jotti/backend/api/kasse/direktverkauf/application"
+	kassenfuehrungApp "github.com/nicograef/jotti/backend/api/kasse/kassenfuehrung/application"
 	pfandrueckgabeApp "github.com/nicograef/jotti/backend/api/kasse/pfandrueckgabe/application"
 	tischgeschaeftApp "github.com/nicograef/jotti/backend/api/kasse/tischgeschaeft/application"
 	reportingApp "github.com/nicograef/jotti/backend/api/reporting/application"
 	produktApp "github.com/nicograef/jotti/backend/api/stammdaten/produkt/application"
-	tischApp "github.com/nicograef/jotti/backend/api/stammdaten/tisch/application"
 
 	"github.com/nicograef/jotti/backend/config"
 	"github.com/nicograef/jotti/backend/domain/tse"
@@ -72,8 +72,11 @@ func (d Deps) produktQuery() produktApp.Query {
 	return produktApp.Query{ProduktRepo: d.ProduktRepo}
 }
 
-func (d Deps) tischCommand() tischApp.Command {
-	return tischApp.Command{TischRepo: d.TischRepo}
+func (d Deps) kassenfuehrungQuery() kassenfuehrungApp.Query {
+	return kassenfuehrungApp.Query{
+		KassenjournalRepo:   d.KassenjournalRepo,
+		KassensitzungenRepo: d.KassensitzungenRepo,
+	}
 }
 
 func (d Deps) reportingQuery() reportingApp.Query {

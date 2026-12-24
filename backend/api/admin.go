@@ -66,7 +66,7 @@ func mountAdminStammdaten(r *routeMux, deps Deps) {
 	pq := produktHTTP.QueryHandler{Query: deps.produktQuery()}
 	r.HandleFunc("/get-all-produkte", pq.GetAllProdukteHandler())
 
-	tc := tischHTTP.CommandHandler{Command: deps.tischCommand()}
+	tc := tischHTTP.CommandHandler{Command: tischApp.Command{TischRepo: deps.TischRepo}}
 	r.HandleFunc("/update-tisch", tc.TischAktualisierenHandler())
 	r.HandleFunc("/create-tisch", tc.TischErstellenHandler())
 	r.HandleFunc("/activate-tisch", tc.TischAktivierenHandler())
@@ -102,7 +102,7 @@ func mountAdminKasse(r *routeMux, deps Deps) {
 	r.HandleFunc("/geldtransit-buchen", kc.GeldtransitBuchenHandler())
 	r.HandleFunc("/kasse-abschliessen", kc.KasseAbschliessenHandler())
 
-	kq := kasseHTTP.QueryHandler{Query: kasseApp.Query{KassenjournalRepo: deps.KassenjournalRepo, KassensitzungenRepo: deps.KassensitzungenRepo}}
+	kq := kasseHTTP.QueryHandler{Query: deps.kassenfuehrungQuery()}
 	r.HandleFunc("/get-aktive-kassensitzung", kq.GetAktiveKassensitzungHandler())
 	r.HandleFunc("/get-kassenbestand", kq.GetKassenbestandHandler())
 	r.HandleFunc("/get-geldtransit-liste", kq.GetGeldtransitListeHandler())

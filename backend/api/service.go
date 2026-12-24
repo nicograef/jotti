@@ -7,7 +7,6 @@ import (
 	belegHTTP "github.com/nicograef/jotti/backend/api/druck/beleg/http"
 	direktverkaufApp "github.com/nicograef/jotti/backend/api/kasse/direktverkauf/application"
 	direktverkaufHTTP "github.com/nicograef/jotti/backend/api/kasse/direktverkauf/http"
-	kassenfuehrungApp "github.com/nicograef/jotti/backend/api/kasse/kassenfuehrung/application"
 	kassenfuehrungHTTP "github.com/nicograef/jotti/backend/api/kasse/kassenfuehrung/http"
 	pfandrueckgabeApp "github.com/nicograef/jotti/backend/api/kasse/pfandrueckgabe/application"
 	pfandrueckgabeHTTP "github.com/nicograef/jotti/backend/api/kasse/pfandrueckgabe/http"
@@ -68,10 +67,7 @@ func NewServiceApi(deps Deps) (http.Handler, []string) {
 	rq := reportingHTTP.QueryHandler{Query: deps.reportingQuery()}
 	r.HandleFunc("/get-eigene-uebersicht", rq.GetEigeneUebersichtHandler())
 
-	kq := kassenfuehrungHTTP.QueryHandler{Query: kassenfuehrungApp.Query{
-		KassenjournalRepo:   deps.KassenjournalRepo,
-		KassensitzungenRepo: deps.KassensitzungenRepo,
-	}}
+	kq := kassenfuehrungHTTP.QueryHandler{Query: deps.kassenfuehrungQuery()}
 	r.HandleFunc("/get-kassenstatus", kq.GetKassenstatusHandler())
 
 	return r.Handler(), r.Paths()
