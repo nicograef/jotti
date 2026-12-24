@@ -87,10 +87,6 @@ func (s *spyEventRepo) WriteEventsAtomic(_ context.Context, kassensitzungNr int,
 }
 
 // The lookups find nothing: the idempotency path is not exercised in these unit tests.
-func (s *spyEventRepo) ReadDirektverkaufEvents(_ context.Context, _ int) ([]event.Event, error) {
-	return nil, nil
-}
-
 func (s *spyEventRepo) ReadPfandrueckgabeEvents(_ context.Context, _, _ int) ([]event.Event, error) {
 	return nil, nil
 }

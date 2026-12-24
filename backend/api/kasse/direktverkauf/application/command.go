@@ -18,7 +18,6 @@ type eventRepo interface {
 	WriteEvent(ctx context.Context, e event.Event, streamType kasse.StreamType, kassensitzungNr int) (int, error)
 	WriteEventsAtomic(ctx context.Context, kassensitzungNr int, events []kassenjournal_repo.NeuesEvent) error
 	ReadEventsBySubject(ctx context.Context, subject string) ([]event.Event, error)
-	ReadDirektverkaufEvents(ctx context.Context, kassensitzungNr int) ([]event.Event, error)
 	ReadPfandrueckgabeEvents(ctx context.Context, kassensitzungNr int, tischID int) ([]event.Event, error)
 	GetDirektverkauf(ctx context.Context, verkaufID string) (event.Event, bool, error)
 	GetPfandrueckgabe(ctx context.Context, rueckgabeID string) (event.Event, bool, error)
