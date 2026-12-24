@@ -8,7 +8,7 @@
 #   1. Validates .env: a pinned version and strong, non-placeholder secrets.
 #   2. Checks that the domain resolves to this server.
 #   3. Refuses a downgrade and takes a backup when this server already holds jotti data.
-#   4. Pulls and starts the pinned stack and waits for backend health and HTTPS;
+#   4. Pulls and starts the pinned stack and waits for a healthy stack and HTTPS;
 #      Caddy obtains the Let's Encrypt certificate itself (HTTP-01/TLS-ALPN).
 #   5. Prints the admin one-time login code from the backend logs.
 set -euo pipefail
@@ -96,15 +96,14 @@ fi
 info "Pulling pinned images..."
 docker compose -f "$COMPOSE_FILE" pull
 
-info "Starting the production stack and waiting for a healthy backend..."
+info "Starting the production stack and waiting for a healthy stack..."
 save_deploy_state "$DEPLOYED" "$VERSION" "$PREDUMP"
-if ! docker compose -f "$COMPOSE_FILE" up -d || ! wait_for_healthy jotti-backend; then
-  error "The backend did not become healthy."
+if ! start_stack "$COMPOSE_FILE"; then
   [[ -z "$PREDUMP" ]] || error "The backup from before this start: $PREDUMP"
-  fatal "Check logs with: docker compose -f $COMPOSE_FILE logs -f"
+  fatal "jotti $VERSION did not come up healthy. Fix the cause, then run 'make prod-init' again."
 fi
 save_deploy_state "$VERSION" "" ""
-info "Backend healthy."
+info "Backend and reverse proxy healthy."
 
 info "Waiting for HTTPS / certificate issuance (this can take a moment)..."
 https_ok=false

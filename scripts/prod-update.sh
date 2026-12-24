@@ -7,8 +7,8 @@
 # What it does:
 #   1. Refuses a downgrade and any version that is not a pinned vX.Y.Z tag.
 #   2. Takes a backup BEFORE any migration runs, starting Postgres if it is down.
-#   3. Pulls, applies and waits for a healthy backend; on failure it prints a
-#      copy-pasteable rollback path and exits non-zero. A rerun after a failed
+#   3. Pulls, applies and waits for a healthy backend and reverse proxy; on failure it
+#      prints a copy-pasteable rollback path and exits non-zero. A rerun after a failed
 #      update keeps that rollback path.
 #   4. Removes jotti images other than the target and the previous release.
 set -euo pipefail
@@ -44,6 +44,7 @@ rollback_guidance() {
   local previous="${DEPLOYED:-<previous version>}"
   echo "" >&2
   error "Update failed: the stack did not come up healthy."
+  warn "If the logs name a cause you can fix, such as a value in .env, fix it and run 'make prod-update' again."
   echo "" >&2
   warn "The backup from before the update:"
   warn "  $PREDUMP"
@@ -65,15 +66,14 @@ if ! docker compose -f "$COMPOSE_FILE" pull; then
   fatal "Check that $COMPOSE_FILE comes from the $TARGET_VERSION project files: each release ships its own."
 fi
 
-# --remove-orphans stops the containers of services the new compose file dropped.
-info "Applying the update (this runs database migrations) and waiting for a healthy backend..."
+info "Applying the update (this runs database migrations) and waiting for a healthy stack..."
 save_deploy_state "$DEPLOYED" "$TARGET_VERSION" "$PREDUMP"
-if ! docker compose -f "$COMPOSE_FILE" up -d --remove-orphans || ! wait_for_healthy jotti-backend; then
+if ! start_stack "$COMPOSE_FILE"; then
   rollback_guidance
   exit 1
 fi
 save_deploy_state "$TARGET_VERSION" "" ""
-info "Backend healthy."
+info "Backend and reverse proxy healthy."
 
 # The target and the previous release stay: the previous one is the rollback path.
 if [[ -n "$DEPLOYED" ]]; then
