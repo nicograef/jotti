@@ -25,19 +25,19 @@ import type { Produkt } from '@/lib/produktSchemas'
 
 import { PfandVarianteField } from './PfandVarianteField'
 import { pfandOptionen } from './pfandVerknuepfung'
-import { PriceField } from './PriceField'
+import { PreisField } from './PreisField'
 
 const FormDataSchema = CreateVarianteSchema.omit({ produktId: true })
 type FormData = z.infer<typeof FormDataSchema>
 
-interface NewVariantDialogProps {
+interface NewVarianteDialogProps {
   produkt: Produkt
   katalog: Produkt[]
   created: (variante: FormData) => void
   children: ReactNode
 }
 
-export function NewVariantDialog(props: NewVariantDialogProps) {
+export function NewVarianteDialog(props: NewVarianteDialogProps) {
   const [open, setOpen] = useState(false)
   const optionen = pfandOptionen(props.katalog, props.produkt)
   const form = useForm<FormData>({
@@ -85,7 +85,7 @@ export function NewVariantDialog(props: NewVariantDialogProps) {
         </DialogHeader>
         <DialogBody>
           <form
-            id="variant-form"
+            id="variante-form"
             onSubmit={(e) => {
               e.preventDefault()
               void form.handleSubmit(onSubmit)()
@@ -93,7 +93,7 @@ export function NewVariantDialog(props: NewVariantDialogProps) {
           >
             <FieldGroup>
               <NameField form={form} placeholder="z.B. Klein, Groß, 0.5L" />
-              <PriceField form={form} />
+              <PreisField form={form} />
               {optionen.length > 0 && (
                 <PfandVarianteField form={form} optionen={optionen} />
               )}
@@ -108,7 +108,7 @@ export function NewVariantDialog(props: NewVariantDialogProps) {
           </DialogClose>
           <Button
             type="submit"
-            form="variant-form"
+            form="variante-form"
             disabled={loading || !form.formState.isValid}
           >
             {loading ? <Spinner /> : null} Variante anlegen

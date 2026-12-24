@@ -1,17 +1,17 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { VariantNamePreis } from './VariantNamePreis'
+import { VarianteNamePreis } from './VarianteNamePreis'
 
 afterEach(() => {
   cleanup()
 })
 
-describe('VariantNamePreis', () => {
+describe('VarianteNamePreis', () => {
   it('renders name and formatted price as two separate elements', () => {
     render(
       <div className="flex">
-        <VariantNamePreis name="Normal" preisCents={350} />
+        <VarianteNamePreis name="Normal" preisCents={350} />
       </div>,
     )
 

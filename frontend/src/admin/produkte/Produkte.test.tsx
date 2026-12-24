@@ -78,8 +78,8 @@ function produkteUi(produkte: Produkt[], onChanged = vi.fn<() => void>()) {
           .fn<(produktId: number) => Promise<void>>()
           .mockResolvedValue(undefined)}
         onChanged={onChanged}
-        onVariantCreated={vi.fn<(variante: { name: string }) => void>()}
-        onVariantDeleted={vi.fn<() => void>()}
+        onVarianteCreated={vi.fn<(variante: { name: string }) => void>()}
+        onVarianteDeleted={vi.fn<() => void>()}
       />
     </TooltipProvider>
   )

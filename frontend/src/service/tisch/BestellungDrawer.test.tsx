@@ -9,7 +9,7 @@ import { testProdukt } from '@/test/fixtures'
 
 import {
   calculateAnzahl,
-  calculateTotalPrice,
+  calculateGesamtPreis,
   toBestellungData,
 } from '../drawerUtils'
 import { ServiceDock } from '../ServiceDock'
@@ -44,15 +44,18 @@ function BestellungDrawerHarness(
 // Der Aktionsbutton rendert per Portal in den ServiceDock; deshalb wird der
 // Drawer hier in ein Dock eingebettet (leiste bleibt leer).
 function renderDrawer(mengen: Record<number, number>) {
-  const { receiptItems, inputItems } = toBestellungData([testProdukt], mengen)
+  const { belegPositionen, inputPositionen } = toBestellungData(
+    [testProdukt],
+    mengen,
+  )
   render(
     <ServiceDock leiste={null}>
       <BestellungDrawerHarness
         tisch={tisch}
-        receiptItems={receiptItems}
-        positionen={inputItems}
-        totalCents={calculateTotalPrice(receiptItems)}
-        anzahl={calculateAnzahl(inputItems)}
+        belegPositionen={belegPositionen}
+        positionen={inputPositionen}
+        gesamtCents={calculateGesamtPreis(belegPositionen)}
+        anzahl={calculateAnzahl(inputPositionen)}
         bestellungAufgenommen={vi.fn<() => void>()}
       />
     </ServiceDock>,

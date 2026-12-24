@@ -16,8 +16,9 @@ import { AbschlussFehler } from '../AbschlussFehler'
 import { AbschlussHeader } from '../AbschlussHeader'
 import { AbschlussLeer } from '../AbschlussLeer'
 import { AufklappZeile } from '../AufklappZeile'
+import { BelegListe, type BelegPosition } from '../BelegListe'
 import { BLATT_FUSS } from '../blattFuss'
-import { KommentarField } from '../CommentField'
+import { KommentarField } from '../KommentarField'
 import { pfandBackend } from '../pfand/hooks'
 import { PfandAbschnitt } from '../pfand/PfandAbschnitt'
 import {
@@ -25,7 +26,6 @@ import {
   pfandAuswahl,
   type PfandVorgang,
 } from '../pfand/pfandAuswahl'
-import { Receipt, type ReceiptPosition } from '../Receipt'
 import type { PfandVerrechnung as PfandVerrechnungEingabe } from '../schemas'
 import { kassierSperre } from '../versuchsSperre'
 import { BarzahlungFelder } from './BarzahlungFelder'
@@ -41,8 +41,8 @@ interface KassierAbschlussProps {
   leerHinweis: string
   // Beschriftung des Kauf-Buttons und Name der Aktion in der Fehlermeldung.
   aktion: { button: string; fehlerLabel: string }
-  receiptItems: ReceiptPosition[]
-  totalCents: number
+  belegPositionen: BelegPosition[]
+  gesamtCents: number
   // Nur Direktverkauf: die Tisch-Zahlung kommentiert keine Positionen.
   kommentarBearbeiten?: ((id: string, text: string) => void) | undefined
   // Liegt im Vorgang der Seite, damit ein Retry nach dem Aushängen denselben Inhalt trägt.
@@ -163,7 +163,7 @@ function useKassierAktionen({
   })
   const loading = kauf.loading || pfandAuszahlung.loading
   if (
-    props.receiptItems.length === 0 &&
+    props.belegPositionen.length === 0 &&
     props.zustand === 'frei' &&
     kauf.fehler !== null
   ) {
@@ -280,7 +280,7 @@ function KassierInhalt({
   mitAbschluss: boolean
   gesperrt: boolean
 }) {
-  const noPositionenSelected = props.receiptItems.length === 0
+  const noPositionenSelected = props.belegPositionen.length === 0
   const pfandAngebot = props.pfandProdukte.length > 0
   const mitPfand = pfand.summeCents > 0
   // Mit Pfand ist nur die positive Differenz bar zu kassieren. Der Platz bleibt, weil das Pfand darunter steht.
@@ -333,8 +333,8 @@ function KassierInhalt({
                 </p>
               )}
             </div>
-            <Receipt
-              positionen={props.receiptItems}
+            <BelegListe
+              positionen={props.belegPositionen}
               kommentarBearbeiten={props.kommentarBearbeiten}
             />
           </>
@@ -347,7 +347,7 @@ function KassierInhalt({
             steuerung={pfand.steuerung}
             summeCents={pfand.summeCents}
             disabled={gesperrt}
-            kaufsummeCents={noPositionenSelected ? null : props.totalCents}
+            kaufsummeCents={noPositionenSelected ? null : props.gesamtCents}
           />
         )}
         {mitAbschluss && (
@@ -374,13 +374,13 @@ function KassierInhalt({
 // Gemeinsamer Abschluss von Zahlung und Direktverkauf: Barzahlung mit Rückgeld
 // und Trinkgeld, Pfand verrechnet oder allein ausgezahlt.
 export function KassierAbschluss(props: KassierAbschlussProps) {
-  const noPositionenSelected = props.receiptItems.length === 0
+  const noPositionenSelected = props.belegPositionen.length === 0
   const pfand = pfandAuswahl(props.pfandProdukte, props.pfandVorgang)
   const mitPfand = pfand.summeCents > 0
-  const zuZahlenCents = props.totalCents - pfand.summeCents
+  const zuZahlenCents = props.gesamtCents - pfand.summeCents
 
   // Ohne Positionskommentare: Sie ändern weder Gast noch Betrag.
-  const auswahl = props.receiptItems
+  const auswahl = props.belegPositionen
     .map((position) => `${position.id}:${String(position.menge)}`)
     .join()
   const eingaben = useBarzahlungEingaben(auswahl, zuZahlenCents)

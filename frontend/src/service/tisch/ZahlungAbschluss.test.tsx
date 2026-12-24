@@ -74,7 +74,7 @@ function renderSpalte(fake = backend(), pfandProdukte: Produkt[] = []) {
       variant="spalte"
       tisch={tisch}
       positionenToPay={[{ ...position, menge: 2 }]}
-      totalCents={700}
+      gesamtCents={700}
       restNachZahlungCents={200}
       zahlungKassiert={zahlungKassiert}
     />,
@@ -93,7 +93,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
         variant="spalte"
         tisch={tisch}
         positionenToPay={[]}
-        totalCents={0}
+        gesamtCents={0}
         restNachZahlungCents={900}
         zahlungKassiert={vi.fn<() => void>()}
       />,
@@ -115,7 +115,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
         pfandProdukte={[testPfandProdukt]}
         tisch={tisch}
         positionenToPay={[]}
-        totalCents={0}
+        gesamtCents={0}
         restNachZahlungCents={900}
         zahlungKassiert={vi.fn<() => void>()}
         pfandAusgezahlt={pfandAusgezahlt}
@@ -161,7 +161,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
         pfandProdukte={[testPfandProdukt]}
         tisch={tisch}
         positionenToPay={[{ ...position, menge: 2 }]}
-        totalCents={700}
+        gesamtCents={700}
         restNachZahlungCents={200}
         zahlungKassiert={vi.fn<() => void>()}
         pfandAusgezahlt={vi.fn<() => void>()}
@@ -268,7 +268,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
       <ZahlungAbschlussHarness
         {...props}
         positionenToPay={[a]}
-        totalCents={350}
+        gesamtCents={350}
       />,
       backend(),
     )
@@ -280,7 +280,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
       <ZahlungAbschlussHarness
         {...props}
         positionenToPay={[b]}
-        totalCents={350}
+        gesamtCents={350}
       />,
     )
     expect(screen.getByLabelText('Erhalten')).toHaveValue('')
@@ -310,7 +310,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
       <ZahlungAbschlussHarness
         {...props}
         positionenToPay={[]}
-        totalCents={0}
+        gesamtCents={0}
       />,
       backend(),
     )
@@ -322,7 +322,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
       <ZahlungAbschlussHarness
         {...props}
         positionenToPay={[{ ...position, menge: 2 }]}
-        totalCents={700}
+        gesamtCents={700}
       />,
     )
     await user.click(screen.getByRole('button', { name: 'Variante entfernen' }))
@@ -352,7 +352,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
       <ZahlungAbschlussHarness
         {...props}
         positionenToPay={[{ ...position, menge: 2 }]}
-        totalCents={700}
+        gesamtCents={700}
       />,
       fake,
     )
@@ -370,7 +370,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
       <ZahlungAbschlussHarness
         {...props}
         positionenToPay={[]}
-        totalCents={0}
+        gesamtCents={0}
       />,
     )
     expect(
@@ -407,7 +407,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
       <ZahlungAbschlussHarness
         {...props}
         positionenToPay={[{ ...position, menge: 2 }]}
-        totalCents={700}
+        gesamtCents={700}
       />,
       fake,
     )
@@ -431,7 +431,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
       <ZahlungAbschlussHarness
         {...props}
         positionenToPay={[{ ...position, menge: 1 }]}
-        totalCents={350}
+        gesamtCents={350}
       />,
     )
     await kassieren(3)
@@ -476,7 +476,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
         pfandProdukte={[testPfandProdukt]}
         tisch={tisch}
         positionenToPay={[]}
-        totalCents={0}
+        gesamtCents={0}
         restNachZahlungCents={900}
         zahlungKassiert={vi.fn<() => void>()}
         pfandAusgezahlt={vi.fn<() => void>()}

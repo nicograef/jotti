@@ -81,10 +81,10 @@ test.describe('Admin verwaltet Produkte und Varianten', () => {
       .getByRole('button', { name: 'Variante', exact: true })
       .click()
 
-    const newVariantDialog = page.getByRole('dialog')
-    await newVariantDialog.getByLabel('Name').fill('0,5l')
-    await newVariantDialog.getByLabel('Preis').fill('2,80')
-    await newVariantDialog
+    const newVarianteDialog = page.getByRole('dialog')
+    await newVarianteDialog.getByLabel('Name').fill('0,5l')
+    await newVarianteDialog.getByLabel('Preis').fill('2,80')
+    await newVarianteDialog
       .getByRole('button', { name: 'Variante anlegen' })
       .click()
     await expect(

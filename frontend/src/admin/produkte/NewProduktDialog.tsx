@@ -25,7 +25,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { useFormActionSubmit } from '@/hooks/use-form-action-submit'
 import { Kategorie } from '@/lib/produktSchemas'
 
-import { CategoryField } from './CategoryField'
+import { KategorieField } from './KategorieField'
 import { PfandField } from './PfandField'
 import { SteuersatzField } from './SteuersatzField'
 
@@ -118,7 +118,7 @@ export function NewProduktDialog(props: NewProduktDialogProps) {
                 autoComplete="off"
                 description="Weitere Größen legst du danach an."
               />
-              <CategoryField form={form} />
+              <KategorieField form={form} />
               <SteuersatzField form={form} />
               <PfandField form={form} />
             </FieldGroup>

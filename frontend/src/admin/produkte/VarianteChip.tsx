@@ -2,19 +2,19 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 
 import { Richtung } from '@/admin/components/produkte/Produkt'
-import { VariantNamePreis } from '@/components/common/VariantNamePreis'
+import { VarianteNamePreis } from '@/components/common/VarianteNamePreis'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { EntityStatus } from '@/lib/entityStatus'
 import type { Produkt, Variante } from '@/lib/produktSchemas'
 import { cn } from '@/lib/utils'
 
-import { EditVariantDialog } from './EditVariantDialog'
+import { EditVarianteDialog } from './EditVarianteDialog'
 
-interface VariantChipProps {
+interface VarianteChipProps {
   produkt: Produkt
   katalog: Produkt[]
-  variant: Variante
+  variante: Variante
   loading: boolean
   isFirst: boolean
   isLast: boolean
@@ -28,9 +28,9 @@ interface VariantChipProps {
 // Die Chevrons zeigen nach links und rechts, weil die Chips horizontal
 // umbrechen — die Pfeilrichtung folgt der sichtbaren Anordnung, nicht der
 // Richtungs-Benennung der API.
-export function VariantChip(props: VariantChipProps) {
+export function VarianteChip(props: VarianteChipProps) {
   const [editOpen, setEditOpen] = useState(false)
-  const isActive = props.variant.status === EntityStatus.ACTIVE
+  const isActive = props.variante.status === EntityStatus.ACTIVE
   const verschiebbar = !(props.isFirst && props.isLast)
 
   // `relative z-10` is required: the Switch's invisible hit-area extension (after:-inset-x-3) otherwise
@@ -52,9 +52,9 @@ export function VariantChip(props: VariantChipProps) {
             variant="ghost"
             className={chevronClass}
             disabled={props.loading || props.isFirst}
-            aria-label={`Variante „${props.variant.name}" nach vorne`}
+            aria-label={`Variante „${props.variante.name}" nach vorne`}
             onClick={() => {
-              void props.onMove(props.variant.id, Richtung.HOCH)
+              void props.onMove(props.variante.id, Richtung.HOCH)
             }}
           >
             <ChevronLeft />
@@ -64,16 +64,16 @@ export function VariantChip(props: VariantChipProps) {
         <button
           type="button"
           className="relative z-10 flex min-w-0 cursor-pointer items-center gap-1.5"
-          aria-label={`Variante „${props.variant.name}" bearbeiten`}
+          aria-label={`Variante „${props.variante.name}" bearbeiten`}
           onClick={() => {
             setEditOpen(true)
           }}
         >
-          <VariantNamePreis
-            name={props.variant.name}
-            preisCents={props.variant.preisCents}
+          <VarianteNamePreis
+            name={props.variante.name}
+            preisCents={props.variante.preisCents}
           />
-          {props.variant.pfandVarianteId !== null && (
+          {props.variante.pfandVarianteId !== null && (
             <span className="shrink-0 text-xs text-muted-foreground">
               + Pfand
             </span>
@@ -91,14 +91,14 @@ export function VariantChip(props: VariantChipProps) {
           checked={isActive}
           aria-label={
             isActive
-              ? `Variante „${props.variant.name}" deaktivieren`
-              : `Variante „${props.variant.name}" aktivieren`
+              ? `Variante „${props.variante.name}" deaktivieren`
+              : `Variante „${props.variante.name}" aktivieren`
           }
           onCheckedChange={(checked) => {
             if (checked) {
-              void props.onActivate(props.variant.id)
+              void props.onActivate(props.variante.id)
             } else {
-              void props.onDeactivate(props.variant.id)
+              void props.onDeactivate(props.variante.id)
             }
           }}
         />
@@ -109,9 +109,9 @@ export function VariantChip(props: VariantChipProps) {
             variant="ghost"
             className={chevronClass}
             disabled={props.loading || props.isLast}
-            aria-label={`Variante „${props.variant.name}" nach hinten`}
+            aria-label={`Variante „${props.variante.name}" nach hinten`}
             onClick={() => {
-              void props.onMove(props.variant.id, Richtung.RUNTER)
+              void props.onMove(props.variante.id, Richtung.RUNTER)
             }}
           >
             <ChevronRight />
@@ -120,10 +120,10 @@ export function VariantChip(props: VariantChipProps) {
       </span>
 
       {editOpen && (
-        <EditVariantDialog
+        <EditVarianteDialog
           produkt={props.produkt}
           katalog={props.katalog}
-          variant={props.variant}
+          variante={props.variante}
           updated={props.onUpdated}
           deleted={props.onDeleted}
           close={() => {

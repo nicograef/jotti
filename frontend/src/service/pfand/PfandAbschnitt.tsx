@@ -41,7 +41,7 @@ export function PfandAbschnitt(props: PfandAbschnittProps) {
         <fieldset disabled={props.disabled} className="disabled:opacity-50">
           <ProduktListe
             produkte={props.pfandProdukte}
-            variantMengen={props.steuerung.mengen}
+            varianteMengen={props.steuerung.mengen}
             onAdd={props.steuerung.add}
             onRemove={(id) => {
               // Auch ein mit Auswahl wiederhergestellter Abschnitt bleibt nach dem letzten Minus offen.

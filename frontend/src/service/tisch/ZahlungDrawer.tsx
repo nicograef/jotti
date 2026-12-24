@@ -5,7 +5,7 @@ import type { Vorgang } from '@/hooks/use-vorgang'
 import type { Produkt } from '@/lib/produktSchemas'
 
 import { DockActionButton } from '../DockActionButton'
-import { calculateTotalPrice, toMengen } from '../drawerUtils'
+import { calculateGesamtPreis, toMengen } from '../drawerUtils'
 import { pfandAuswahl, type PfandVorgang } from '../pfand/pfandAuswahl'
 import { PfandZurueckKnopf } from '../PfandZurueckKnopf'
 import { DockActionSlot } from '../ServiceDock'
@@ -26,7 +26,7 @@ interface ZahlungDrawerProps {
   ueberholt: boolean
   // Von ZahlungTab einmal abgeleitet, wie für die Spalte.
   positionenToPay: Position[]
-  totalCents: number
+  gesamtCents: number
   anzahl: number
   restNachZahlungCents: number | null
   vorgang: Vorgang<string>
@@ -145,10 +145,10 @@ export function ZahlungDrawer(props: ZahlungDrawerProps) {
             anzahl={allesKassieren ? undefined : props.anzahl}
             summeCents={
               !allesKassieren
-                ? props.totalCents
+                ? props.gesamtCents
                 : props.ueberholt
                   ? undefined
-                  : calculateTotalPrice(props.positionen)
+                  : calculateGesamtPreis(props.positionen)
             }
             // Ein ungeklärtes Pfand geht vor; „Pfand zurück" führt zu ihm.
             disabled={
@@ -164,7 +164,7 @@ export function ZahlungDrawer(props: ZahlungDrawerProps) {
         pfandVorgang={props.pfandVorgang}
         tisch={props.tisch}
         positionenToPay={props.positionenToPay}
-        totalCents={props.totalCents}
+        gesamtCents={props.gesamtCents}
         restNachZahlungCents={props.restNachZahlungCents}
         vorgang={props.vorgang}
         hinweis={props.hinweis}

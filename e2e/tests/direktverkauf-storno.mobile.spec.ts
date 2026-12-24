@@ -12,7 +12,7 @@ import {
 // am Handy-Viewport. Festbändchen Erwachsene (5,00 €) und Kinder (3,00 €) sind
 // deterministisch: die Historie wird über den frisch getätigten Verkauf
 // identifiziert (nicht über Position in der Liste). Storno ist nur
-// Admin/Serviceleitung erlaubt (AuthSingleton.canCancel), daher meldet sich
+// Admin/Serviceleitung erlaubt (AuthSingleton.canStornieren), daher meldet sich
 // die Spec als Serviceleitung an — die auch selbst verkaufen darf.
 
 test.describe('Servicekraft tätigt einen Direktverkauf und storniert ihn', () => {

@@ -7,11 +7,11 @@ import type { Vorgang } from '@/hooks/use-vorgang'
 import { AbschlussContainer } from '../AbschlussContainer'
 import { AbschlussHeader } from '../AbschlussHeader'
 import { AbschlussLeer } from '../AbschlussLeer'
+import type { BelegPosition } from '../BelegListe'
+import { BelegListe } from '../BelegListe'
 import { BLATT_FUSS } from '../blattFuss'
-import { KommentarField } from '../CommentField'
 import { GesamtZeile } from '../GesamtZeile'
-import type { ReceiptPosition } from '../Receipt'
-import { Receipt } from '../Receipt'
+import { KommentarField } from '../KommentarField'
 import type { KommentiertePositionInput } from '../schemas'
 import { VersuchsMeldung } from '../VersuchsHinweis'
 import { versuchsHinweis } from '../versuchsSperre'
@@ -20,9 +20,9 @@ import type { Tisch } from './Tisch'
 
 interface BestellungAbschlussProps {
   tisch: Tisch
-  receiptItems: ReceiptPosition[]
+  belegPositionen: BelegPosition[]
   positionen: KommentiertePositionInput[]
-  totalCents: number
+  gesamtCents: number
   // Liefert Kommentar und bestellungId; beide überstehen das Aushängen des Abschlusses.
   vorgang: Vorgang<number>
   bestellungAufgenommen: () => void
@@ -69,8 +69,8 @@ export function BestellungAbschluss(props: BestellungAbschlussProps) {
           <AbschlussLeer>Produkte auswählen, um zu bestellen.</AbschlussLeer>
         ) : (
           <>
-            <Receipt
-              positionen={props.receiptItems}
+            <BelegListe
+              positionen={props.belegPositionen}
               kommentarBearbeiten={
                 frei
                   ? (id, text) => {
@@ -90,7 +90,7 @@ export function BestellungAbschluss(props: BestellungAbschlussProps) {
           props.variant === 'sheet' ? BLATT_FUSS : 'mx-auto w-full max-w-sm'
         }
       >
-        <GesamtZeile label="Gesamt" betrag={props.totalCents} />
+        <GesamtZeile label="Gesamt" betrag={props.gesamtCents} />
         <VersuchsMeldung
           fehler={fehler}
           hinweis={versuchsHinweis(props.vorgang)}

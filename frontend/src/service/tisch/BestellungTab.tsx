@@ -5,7 +5,7 @@ import type { Produkt } from '@/lib/produktSchemas'
 import { AuswahlSperre } from '../AuswahlSperre'
 import {
   calculateAnzahl,
-  calculateTotalPrice,
+  calculateGesamtPreis,
   toBestellungData,
 } from '../drawerUtils'
 import { mitPfand, pfandVerknuepfungen } from '../pfandKopplung'
@@ -34,12 +34,12 @@ export function BestellungTab({
   const isMobile = useIsMobile()
   const { mengen, setAll, reset } = vorgang.steuerung
   const verknuepfungen = pfandVerknuepfungen(produkte)
-  const { receiptItems, inputItems } = toBestellungData(
+  const { belegPositionen, inputPositionen } = toBestellungData(
     produkte,
     mengen,
     vorgang.positionsKommentare,
   )
-  const totalCents = calculateTotalPrice(receiptItems)
+  const gesamtCents = calculateGesamtPreis(belegPositionen)
 
   if (produkteLoading) {
     return <ProduktListeSkeleton />
@@ -54,7 +54,7 @@ export function BestellungTab({
     <AuswahlSperre gesperrt={vorgang.zustand !== 'frei'}>
       <ProduktListe
         produkte={produkte}
-        variantMengen={mengen}
+        varianteMengen={mengen}
         onAdd={(id) => {
           setAll((vorher) => mitPfand(vorher, id, 'plus', verknuepfungen))
         }}
@@ -74,9 +74,9 @@ export function BestellungTab({
           <BestellungAbschluss
             variant="spalte"
             tisch={tisch}
-            receiptItems={receiptItems}
-            positionen={inputItems}
-            totalCents={totalCents}
+            belegPositionen={belegPositionen}
+            positionen={inputPositionen}
+            gesamtCents={gesamtCents}
             vorgang={vorgang}
             bestellungAufgenommen={bestellungAufgenommen}
           />
@@ -89,10 +89,10 @@ export function BestellungTab({
     <>
       <BestellungDrawer
         tisch={tisch}
-        receiptItems={receiptItems}
-        positionen={inputItems}
-        totalCents={totalCents}
-        anzahl={calculateAnzahl(inputItems)}
+        belegPositionen={belegPositionen}
+        positionen={inputPositionen}
+        gesamtCents={gesamtCents}
+        anzahl={calculateAnzahl(inputPositionen)}
         vorgang={vorgang}
         bestellungAufgenommen={bestellungAufgenommen}
       />

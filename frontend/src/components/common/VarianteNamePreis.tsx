@@ -2,7 +2,7 @@ import { formatEuro } from '@/lib/utils'
 
 // Must sit in a flex container: the name grows and truncates (min-w-0 flex-1 truncate), the price keeps its width (shrink-0).
 // The Service order list does not use it, since its variant names wrap to stay distinguishable.
-export function VariantNamePreis({
+export function VarianteNamePreis({
   name,
   preisCents,
 }: {

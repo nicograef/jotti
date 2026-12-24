@@ -17,15 +17,15 @@ import { zeichenAnzahl } from '@/lib/zeichen'
 import { AbschlussFehler } from './AbschlussFehler'
 import { ActionHint } from './ActionHint'
 import { BLATT_FUSS } from './blattFuss'
-import { KommentarField } from './CommentField'
 import {
   type AuswaehlbarePosition,
-  calculateTotalPrice,
+  calculateGesamtPreis,
   selectPositionen,
   toAuswahlPositionen,
   toPositionRefs,
 } from './drawerUtils'
 import { GesamtZeile } from './GesamtZeile'
+import { KommentarField } from './KommentarField'
 import { PositionAuswahlListe } from './PositionAuswahlListe'
 import type { PositionRef } from './schemas'
 
@@ -58,7 +58,7 @@ export function StornoDrawer({
   useOffenerVorgang(kommentar.trim() !== '')
 
   const selectedPositionen = selectPositionen(positionen, mengen)
-  const totalPrice = calculateTotalPrice(selectedPositionen)
+  const gesamtPreis = calculateGesamtPreis(selectedPositionen)
   const noPositionenSelected = selectedPositionen.length === 0
   const kommentarInvalid = zeichenAnzahl(kommentar.trim()) < 3
   // Grund am Button nur für die Positionsauswahl: Die Kommentar-Pflicht nennt
@@ -96,7 +96,7 @@ export function StornoDrawer({
         </DrawerBody>
         <DrawerFooter className={BLATT_FUSS}>
           {!noPositionenSelected && (
-            <GesamtZeile label="Stornierung gesamt" betrag={totalPrice} />
+            <GesamtZeile label="Stornierung gesamt" betrag={gesamtPreis} />
           )}
           <KommentarField
             required

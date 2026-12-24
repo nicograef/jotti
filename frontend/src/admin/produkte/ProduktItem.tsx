@@ -40,9 +40,9 @@ import { useActionSubmit } from '@/hooks/use-action-submit'
 import { EntityStatus } from '@/lib/entityStatus'
 import type { Produkt } from '@/lib/produktSchemas'
 
-import { NewVariantDialog } from './NewVariantDialog'
+import { NewVarianteDialog } from './NewVarianteDialog'
 import { verliertPfand } from './pfandVerknuepfung'
-import { VariantChip } from './VariantChip'
+import { VarianteChip } from './VarianteChip'
 
 interface ProduktItemProps {
   loading: boolean
@@ -53,8 +53,8 @@ interface ProduktItemProps {
   onEdit: (produkt: Produkt) => void
   onDelete: (produktId: number) => Promise<void>
   onChanged: () => void
-  onVariantCreated: (variante: { name: string }) => void
-  onVariantDeleted: () => void
+  onVarianteCreated: (variante: { name: string }) => void
+  onVarianteDeleted: () => void
 }
 
 export function ProduktItem(props: ProduktItemProps) {
@@ -63,50 +63,51 @@ export function ProduktItem(props: ProduktItemProps) {
   const { loading: deleteLoading, run: runDeleteProdukt } = useActionSubmit({
     actionLabel: 'Produkt löschen',
   })
-  const { loading: activateVariantLoading, run: runActivateVariant } =
+  const { loading: activateVarianteLoading, run: runActivateVariante } =
     useActionSubmit({ actionLabel: 'Variante aktivieren' })
-  const { loading: deactivateVariantLoading, run: runDeactivateVariant } =
+  const { loading: deactivateVarianteLoading, run: runDeactivateVariante } =
     useActionSubmit({ actionLabel: 'Variante deaktivieren' })
   const {
-    loading: deactivateAllVariantsLoading,
-    run: runDeactivateAllVariants,
+    loading: deactivateAlleVariantenLoading,
+    run: runDeactivateAlleVarianten,
   } = useActionSubmit({ actionLabel: 'Varianten deaktivieren' })
   const { loading: moveProduktLoading, run: runMoveProdukt } = useActionSubmit({
     actionLabel: 'Produkt verschieben',
   })
-  const { loading: moveVariantLoading, run: runMoveVariant } = useActionSubmit({
-    actionLabel: 'Variante verschieben',
-  })
-  const { loading: sortVariantsLoading, run: runSortVariants } =
+  const { loading: moveVarianteLoading, run: runMoveVariante } =
+    useActionSubmit({
+      actionLabel: 'Variante verschieben',
+    })
+  const { loading: sortVariantenLoading, run: runSortVarianten } =
     useActionSubmit({ actionLabel: 'Varianten sortieren' })
 
-  const variantLoading =
-    activateVariantLoading ||
-    deactivateVariantLoading ||
-    deactivateAllVariantsLoading ||
-    moveVariantLoading ||
-    sortVariantsLoading
+  const varianteLoading =
+    activateVarianteLoading ||
+    deactivateVarianteLoading ||
+    deactivateAlleVariantenLoading ||
+    moveVarianteLoading ||
+    sortVariantenLoading
 
-  const activeVarianten = props.produkt.varianten.filter(
+  const aktiveVarianten = props.produkt.varianten.filter(
     (v) => v.status === EntityStatus.ACTIVE,
   )
 
-  const handleActivateVariant = async (variantId: number) => {
-    await runActivateVariant(async () => {
-      await produktBackend.aktiviereVariante(variantId)
+  const handleActivateVariante = async (varianteId: number) => {
+    await runActivateVariante(async () => {
+      await produktBackend.aktiviereVariante(varianteId)
       props.onChanged()
     })
   }
 
-  const handleDeactivateVariant = async (variantId: number) => {
-    await runDeactivateVariant(async () => {
-      await produktBackend.deaktiviereVariante(variantId)
+  const handleDeactivateVariante = async (varianteId: number) => {
+    await runDeactivateVariante(async () => {
+      await produktBackend.deaktiviereVariante(varianteId)
       props.onChanged()
     })
   }
 
-  const handleDeactivateAllVariants = async () => {
-    await runDeactivateAllVariants(async () => {
+  const handleDeactivateAlleVarianten = async () => {
+    await runDeactivateAlleVarianten(async () => {
       await produktBackend.deaktiviereAlleVarianten(props.produkt.id)
       props.onChanged()
     })
@@ -119,15 +120,15 @@ export function ProduktItem(props: ProduktItemProps) {
     })
   }
 
-  const handleMoveVariant = async (variantId: number, richtung: Richtung) => {
-    await runMoveVariant(async () => {
-      await produktBackend.verschiebeVariante(variantId, richtung)
+  const handleMoveVariante = async (varianteId: number, richtung: Richtung) => {
+    await runMoveVariante(async () => {
+      await produktBackend.verschiebeVariante(varianteId, richtung)
       props.onChanged()
     })
   }
 
-  const handleSortVariants = async () => {
-    await runSortVariants(async () => {
+  const handleSortVarianten = async () => {
+    await runSortVarianten(async () => {
       await produktBackend.sortiereVariantenAlphabetisch(props.produkt.id)
       props.onChanged()
     })
@@ -148,26 +149,26 @@ export function ProduktItem(props: ProduktItemProps) {
       </span>
 
       <div className="flex flex-1 flex-wrap items-center gap-2 max-sm:min-w-0 max-sm:basis-full">
-        {props.produkt.varianten.map((variant, index) => (
-          <VariantChip
-            key={variant.id}
+        {props.produkt.varianten.map((variante, index) => (
+          <VarianteChip
+            key={variante.id}
             produkt={props.produkt}
             katalog={props.katalog}
-            variant={variant}
-            loading={props.loading || variantLoading}
+            variante={variante}
+            loading={props.loading || varianteLoading}
             isFirst={index === 0}
             isLast={index === props.produkt.varianten.length - 1}
-            onActivate={handleActivateVariant}
-            onDeactivate={handleDeactivateVariant}
-            onMove={handleMoveVariant}
+            onActivate={handleActivateVariante}
+            onDeactivate={handleDeactivateVariante}
+            onMove={handleMoveVariante}
             onUpdated={props.onChanged}
-            onDeleted={props.onVariantDeleted}
+            onDeleted={props.onVarianteDeleted}
           />
         ))}
-        <NewVariantDialog
+        <NewVarianteDialog
           produkt={props.produkt}
           katalog={props.katalog}
-          created={props.onVariantCreated}
+          created={props.onVarianteCreated}
         >
           <button
             type="button"
@@ -175,7 +176,7 @@ export function ProduktItem(props: ProduktItemProps) {
           >
             <Plus className="size-3.5" /> Variante
           </button>
-        </NewVariantDialog>
+        </NewVarianteDialog>
       </div>
 
       <div className="flex shrink-0 items-center gap-1">
@@ -237,14 +238,14 @@ export function ProduktItem(props: ProduktItemProps) {
               <Pen /> Bearbeiten
             </DropdownMenuItem>
             <DropdownMenuItem
-              disabled={props.produkt.varianten.length < 2 || variantLoading}
-              onSelect={() => void handleSortVariants()}
+              disabled={props.produkt.varianten.length < 2 || varianteLoading}
+              onSelect={() => void handleSortVarianten()}
             >
               <ArrowDownAZ /> Varianten alphabetisch sortieren
             </DropdownMenuItem>
             <DropdownMenuItem
-              disabled={activeVarianten.length === 0 || variantLoading}
-              onSelect={() => void handleDeactivateAllVariants()}
+              disabled={aktiveVarianten.length === 0 || varianteLoading}
+              onSelect={() => void handleDeactivateAlleVarianten()}
             >
               <PowerOff /> Alle Varianten deaktivieren
             </DropdownMenuItem>

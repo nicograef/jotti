@@ -13,7 +13,7 @@ import { testPfandProdukt, testProdukt } from '@/test/fixtures'
 import { anyUuid, UUID } from '@/test/matchers'
 import { renderWithBackend } from '@/test/render'
 
-import type { ReceiptPosition } from '../Receipt'
+import type { BelegPosition } from '../BelegListe'
 import type { DirektverkaufTaetigen } from './Direktverkauf'
 import { DirektverkaufAbschluss } from './DirektverkaufAbschluss'
 import { DirektverkaufTab } from './DirektverkaufTab'
@@ -45,7 +45,7 @@ afterEach(() => {
   cleanup()
 })
 
-const receiptItems: ReceiptPosition[] = [
+const belegPositionen: BelegPosition[] = [
   { id: '1', name: 'Bratwurst Normal', einzelpreisCents: 350, menge: 2 },
 ]
 const positionen = [{ produktId: 1, varianteId: 1, menge: 2 }]
@@ -65,9 +65,9 @@ function renderSpalte(fake = backend()) {
       pfandProdukte={[]}
       pfandAusgezahlt={vi.fn<() => void>()}
       variant="spalte"
-      receiptItems={receiptItems}
+      belegPositionen={belegPositionen}
       positionen={positionen}
-      totalCents={700}
+      gesamtCents={700}
       verkaufAbgeschlossen={verkaufAbgeschlossen}
       verkaufVerworfen={vi.fn<() => void>()}
     />,
@@ -92,9 +92,9 @@ function ErhaltenResetHarness() {
         pfandProdukte={[]}
         pfandAusgezahlt={vi.fn<() => void>()}
         variant="spalte"
-        receiptItems={leer ? [] : receiptItems}
+        belegPositionen={leer ? [] : belegPositionen}
         positionen={leer ? [] : positionen}
-        totalCents={leer ? 0 : 700}
+        gesamtCents={leer ? 0 : 700}
         verkaufAbgeschlossen={vi.fn<() => void>()}
         verkaufVerworfen={vi.fn<() => void>()}
       />
@@ -112,9 +112,9 @@ describe('DirektverkaufAbschluss (Spalte)', () => {
         pfandProdukte={[]}
         pfandAusgezahlt={vi.fn<() => void>()}
         variant="spalte"
-        receiptItems={[]}
+        belegPositionen={[]}
         positionen={[]}
-        totalCents={0}
+        gesamtCents={0}
         verkaufAbgeschlossen={vi.fn<() => void>()}
         verkaufVerworfen={vi.fn<() => void>()}
       />,
@@ -135,9 +135,9 @@ describe('DirektverkaufAbschluss (Spalte)', () => {
       <DirektverkaufAbschlussHarness
         variant="spalte"
         pfandProdukte={[testPfandProdukt]}
-        receiptItems={[]}
+        belegPositionen={[]}
         positionen={[]}
-        totalCents={0}
+        gesamtCents={0}
         verkaufAbgeschlossen={vi.fn<() => void>()}
         verkaufVerworfen={vi.fn<() => void>()}
         pfandAusgezahlt={pfandAusgezahlt}
@@ -171,9 +171,9 @@ describe('DirektverkaufAbschluss (Spalte)', () => {
       <DirektverkaufAbschlussHarness
         variant="spalte"
         pfandProdukte={[testPfandProdukt]}
-        receiptItems={receiptItems}
+        belegPositionen={belegPositionen}
         positionen={positionen}
-        totalCents={700}
+        gesamtCents={700}
         verkaufAbgeschlossen={vi.fn<() => void>()}
         verkaufVerworfen={vi.fn<() => void>()}
         pfandAusgezahlt={vi.fn<() => void>()}

@@ -23,7 +23,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { useFormActionSubmit } from '@/hooks/use-form-action-submit'
 import type { Produkt } from '@/lib/produktSchemas'
 
-import { CategoryField } from './CategoryField'
+import { KategorieField } from './KategorieField'
 import { PfandField } from './PfandField'
 import { SteuersatzField } from './SteuersatzField'
 
@@ -103,7 +103,7 @@ export function EditProduktDialog(props: EditProduktDialogProps) {
           >
             <FieldGroup>
               <NameField form={form} placeholder="Produktname eingeben" />
-              <CategoryField form={form} />
+              <KategorieField form={form} />
               <SteuersatzField form={form} />
               <PfandField form={form} />
             </FieldGroup>

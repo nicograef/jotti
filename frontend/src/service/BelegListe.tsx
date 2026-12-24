@@ -3,9 +3,9 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { formatEuro } from '@/lib/utils'
 
-import { PositionsKommentarFeld } from './CommentField'
+import { PositionsKommentarFeld } from './KommentarField'
 
-export interface ReceiptPosition {
+export interface BelegPosition {
   // Eindeutig je Zeile: zwei Runden derselben Variante ergeben zwei Positionen
   // mit gleichem Namen und Preis.
   id: string
@@ -15,13 +15,13 @@ export interface ReceiptPosition {
   kommentar?: string
 }
 
-export function Receipt({
+export function BelegListe({
   positionen,
-  totalPrice,
+  gesamtPreis,
   kommentarBearbeiten,
 }: {
-  positionen: ReceiptPosition[]
-  totalPrice?: number
+  positionen: BelegPosition[]
+  gesamtPreis?: number
   // Gesetzt, wenn jede Zeile ihren Positionskommentar bearbeiten lässt.
   kommentarBearbeiten?: ((id: string, text: string) => void) | undefined
 }) {
@@ -53,10 +53,10 @@ export function Receipt({
           </div>
         ))}
       </div>
-      {totalPrice !== undefined && (
+      {gesamtPreis !== undefined && (
         <div className="flex justify-between font-bold px-4 pt-2 pb-4 border-t-2">
           <div>Gesamt</div>
-          <div>{formatEuro(totalPrice)}</div>
+          <div>{formatEuro(gesamtPreis)}</div>
         </div>
       )}
     </>
@@ -69,7 +69,7 @@ function PositionsKommentar({
   position,
   bearbeiten,
 }: {
-  position: ReceiptPosition
+  position: BelegPosition
   bearbeiten: (id: string, text: string) => void
 }) {
   const [geoeffnet, setGeoeffnet] = useState(false)

@@ -3,7 +3,7 @@ import { CircleCheck } from 'lucide-react'
 import type { MengenSteuerung } from '@/hooks/use-mengen'
 import { formatEuro } from '@/lib/utils'
 
-import { calculateTotalPrice, toMengen } from '../drawerUtils'
+import { calculateGesamtPreis, toMengen } from '../drawerUtils'
 
 /**
  * `'alle'` — every position, `'meine'` — Kassieren (only the caller's own). Both with the correct grammatical number and the selection sum.
@@ -69,7 +69,7 @@ export function AlleAuswaehlenButton({
           : 'Auswahl aufheben'
         : formatAlleAuswaehlenLabel(
             positionen.length,
-            calculateTotalPrice(positionen),
+            calculateGesamtPreis(positionen),
             variante,
           )}
     </button>

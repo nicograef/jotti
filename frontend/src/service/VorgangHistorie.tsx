@@ -22,10 +22,10 @@ import {
 } from '@/lib/utils'
 
 import { type BelegStatus, useBelegDrucken } from './beleg'
-import { Kommentar } from './CommentField'
-import { toReceiptItems } from './drawerUtils'
+import { BelegListe } from './BelegListe'
+import { toBelegPositionen } from './drawerUtils'
 import { HistorieSkeletonGrid } from './HistorieSkeletonGrid'
-import { Receipt } from './Receipt'
+import { Kommentar } from './KommentarField'
 import type {
   GebuchtePosition,
   PositionRef,
@@ -149,7 +149,7 @@ export function VorgangHistorie({
             belegAnfordern(detail.id, stornierungId)
           }}
           onStornieren={
-            AuthSingleton.canCancel && detail.offenePositionen.length > 0
+            AuthSingleton.canStornieren && detail.offenePositionen.length > 0
               ? () => {
                   setStornoVorgang(detail)
                   setDetail(null)
@@ -221,9 +221,9 @@ function Details({
           </DrawerDescription>
         </DrawerHeader>
         <DrawerBody className="mx-auto w-full max-w-sm">
-          <Receipt
-            positionen={toReceiptItems(verkauf.positionen)}
-            totalPrice={verkauf.gesamtbetragCents}
+          <BelegListe
+            positionen={toBelegPositionen(verkauf.positionen)}
+            gesamtPreis={verkauf.gesamtbetragCents}
           />
           {verkauf.kommentar && (
             <div className="px-4">

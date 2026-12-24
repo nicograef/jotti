@@ -2,7 +2,7 @@ import type { MengenSteuerung } from '@/hooks/use-mengen'
 import type { Vorgang } from '@/hooks/use-vorgang'
 import type { Produkt } from '@/lib/produktSchemas'
 
-import { calculateTotalPrice, toBestellungData } from '../drawerUtils'
+import { calculateGesamtPreis, toBestellungData } from '../drawerUtils'
 import type { PositionInput } from '../schemas'
 
 // Die Seite hält den Pfand-Vorgang; seine vorgangId ist die rueckgabeId. Eine
@@ -21,14 +21,14 @@ export function pfandAuswahl(
   pfandProdukte: Produkt[],
   vorgang: PfandVorgang,
 ): PfandAuswahl {
-  const { receiptItems, inputItems } = toBestellungData(
+  const { belegPositionen, inputPositionen } = toBestellungData(
     pfandProdukte,
     vorgang.steuerung.mengen,
   )
   return {
     steuerung: vorgang.steuerung,
     rueckgabeId: vorgang.vorgangId,
-    positionen: inputItems,
-    summeCents: calculateTotalPrice(receiptItems),
+    positionen: inputPositionen,
+    summeCents: calculateGesamtPreis(belegPositionen),
   }
 }

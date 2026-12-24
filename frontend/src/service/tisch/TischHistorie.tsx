@@ -30,10 +30,10 @@ import {
 } from '@/lib/utils'
 
 import { useBelegDrucken } from '../beleg'
-import { Kommentar } from '../CommentField'
-import { toReceiptItems } from '../drawerUtils'
+import { BelegListe, type BelegPosition } from '../BelegListe'
+import { toBelegPositionen } from '../drawerUtils'
 import { HistorieSkeletonGrid } from '../HistorieSkeletonGrid'
-import { Receipt, type ReceiptPosition } from '../Receipt'
+import { Kommentar } from '../KommentarField'
 import type { Bestellung } from './Bestellung'
 import { HistorieStornierungDrawer } from './HistorieStornierungDrawer'
 import { HistorieUmbuchungDrawer } from './HistorieUmbuchungDrawer'
@@ -56,8 +56,8 @@ interface Zeilenmodell {
   date: string
   userName: string
   kommentar: string
-  positionen: ReceiptPosition[]
-  totalPrice: number
+  positionen: BelegPosition[]
+  gesamtPreis: number
 }
 
 function zeilenmodell(item: TischHistorieEintrag): Zeilenmodell {
@@ -72,8 +72,8 @@ function zeilenmodell(item: TischHistorieEintrag): Zeilenmodell {
         date: item.aufgenommenAm,
         userName: item.userName,
         kommentar: item.kommentar,
-        positionen: toReceiptItems(item.positionen),
-        totalPrice: item.gesamtPreisCents,
+        positionen: toBelegPositionen(item.positionen),
+        gesamtPreis: item.gesamtPreisCents,
       }
     case 'zahlung':
       return {
@@ -85,8 +85,8 @@ function zeilenmodell(item: TischHistorieEintrag): Zeilenmodell {
         date: item.kassiertAm,
         userName: item.userName,
         kommentar: item.kommentar,
-        positionen: toReceiptItems(item.positionen),
-        totalPrice: item.gesamtZahlungCents,
+        positionen: toBelegPositionen(item.positionen),
+        gesamtPreis: item.gesamtZahlungCents,
       }
     case 'umbuchung': {
       const istZugang = item.tischId === item.zielTischId
@@ -101,8 +101,8 @@ function zeilenmodell(item: TischHistorieEintrag): Zeilenmodell {
         date: item.umgebuchtAm,
         userName: item.userName,
         kommentar: item.benutzerKommentar,
-        positionen: toReceiptItems(item.positionen),
-        totalPrice: item.gesamtCents,
+        positionen: toBelegPositionen(item.positionen),
+        gesamtPreis: item.gesamtCents,
       }
     }
     case 'stornierung':
@@ -115,8 +115,8 @@ function zeilenmodell(item: TischHistorieEintrag): Zeilenmodell {
         date: item.storniertAm,
         userName: item.userName,
         kommentar: item.kommentar,
-        positionen: toReceiptItems(item.positionen),
-        totalPrice: item.gesamtStornierungCents,
+        positionen: toBelegPositionen(item.positionen),
+        gesamtPreis: item.gesamtStornierungCents,
       }
     default: {
       const unbekannt: never = item
@@ -150,7 +150,7 @@ export function TischHistorie({
         <ItemGroup className="grid grid-cols-1 gap-2 lg:grid-cols-2 2xl:grid-cols-3 my-4">
           {historie.map((item) => (
             <div key={item.id} role="listitem">
-              <HistoryRow
+              <HistorieRow
                 {...zeilenmodell(item)}
                 onClick={() => {
                   setDetail(item)
@@ -221,7 +221,7 @@ function HistorieDetail({
 
   const canStornieren =
     (detail.art === 'bestellung' || detail.art === 'umbuchung') &&
-    AuthSingleton.canCancel &&
+    AuthSingleton.canStornieren &&
     detail.stornierbarePositionen.length > 0
   // Umbuchen ist geldneutral und für jede Servicekraft erlaubt (Endpunkt /service).
   const canUmbuchen =
@@ -233,7 +233,7 @@ function HistorieDetail({
       title={zeile.title}
       date={zeile.date}
       positionen={zeile.positionen}
-      totalPrice={zeile.totalPrice}
+      gesamtPreis={zeile.gesamtPreis}
       userName={detail.userName}
       tischName={tisch.name}
       kommentar={zeile.kommentar}
@@ -293,7 +293,7 @@ const betragKlassen: Record<Betragsfarbe, string> = {
   neutral: 'text-foreground',
 }
 
-function HistoryRow({
+function HistorieRow({
   icon: Icon,
   iconWrapper,
   title,
@@ -352,7 +352,7 @@ function Details({
   tischName,
   kommentar,
   positionen,
-  totalPrice,
+  gesamtPreis,
   primaryAction,
   onStornieren,
   onUmbuchen,
@@ -363,8 +363,8 @@ function Details({
   userName: string
   tischName: string
   kommentar: string
-  positionen: ReceiptPosition[]
-  totalPrice: number
+  positionen: BelegPosition[]
+  gesamtPreis: number
   primaryAction?: PrimaryAction | undefined
   onStornieren?: (() => void) | undefined
   onUmbuchen?: (() => void) | undefined
@@ -386,7 +386,7 @@ function Details({
           </DrawerDescription>
         </DrawerHeader>
         <DrawerBody className="mx-auto w-full max-w-sm">
-          <Receipt positionen={positionen} totalPrice={totalPrice} />
+          <BelegListe positionen={positionen} gesamtPreis={gesamtPreis} />
           {kommentar && (
             <div className="px-4">
               <Kommentar value={kommentar} />

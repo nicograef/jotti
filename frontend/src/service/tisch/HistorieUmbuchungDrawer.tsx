@@ -19,15 +19,15 @@ import { useOffenerVorgang } from '@/hooks/use-offener-vorgang'
 import { AbschlussFehler } from '../AbschlussFehler'
 import { ActionHint } from '../ActionHint'
 import { BLATT_FUSS } from '../blattFuss'
-import { KommentarField } from '../CommentField'
 import {
-  calculateTotalPrice,
+  calculateGesamtPreis,
   selectPositionen,
   toAuswahlPositionen,
   toMengen,
   toPositionRefs,
 } from '../drawerUtils'
 import { GesamtZeile } from '../GesamtZeile'
+import { KommentarField } from '../KommentarField'
 import { PositionAuswahlListe } from '../PositionAuswahlListe'
 import { mitVersuchsSchluessel } from '../versuchsSchluessel'
 import { AlleAuswaehlenButton } from './AlleAuswaehlenButton'
@@ -82,7 +82,7 @@ export function HistorieUmbuchungDrawer({
 
   const { mengen, add, remove } = auswahl
   const selectedPositionen = selectPositionen(positionen, mengen)
-  const totalPrice = calculateTotalPrice(selectedPositionen)
+  const gesamtPreis = calculateGesamtPreis(selectedPositionen)
   const noPositionenSelected = selectedPositionen.length === 0
   const keinZielTischVerfuegbar = zielTische.length === 0
   // Grund am Button nur für die behebbaren Bedingungen: fehlt gänzlich ein
@@ -166,7 +166,7 @@ export function HistorieUmbuchungDrawer({
         </DrawerBody>
         <DrawerFooter className={BLATT_FUSS}>
           {!noPositionenSelected && (
-            <GesamtZeile label="Umbuchung gesamt" betrag={totalPrice} />
+            <GesamtZeile label="Umbuchung gesamt" betrag={gesamtPreis} />
           )}
           <div className="space-y-1">
             <p className="text-sm font-medium">Ziel-Tisch</p>

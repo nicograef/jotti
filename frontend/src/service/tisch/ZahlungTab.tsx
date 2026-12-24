@@ -18,7 +18,7 @@ import { cn, formatEuro, formatPositionName } from '@/lib/utils'
 import { AuswahlSperre } from '../AuswahlSperre'
 import {
   calculateAnzahl,
-  calculateTotalPrice,
+  calculateGesamtPreis,
   selectPositionen,
 } from '../drawerUtils'
 import { HistorieSkeletonGrid } from '../HistorieSkeletonGrid'
@@ -84,7 +84,7 @@ export function ZahlungTab({
 
   const { meinePositionen, fremdeGruppen } = nachBesteller(positionen)
   const positionenToPay = selectPositionen(positionen, mengen)
-  const auswahlSumme = calculateTotalPrice(positionenToPay)
+  const auswahlSumme = calculateGesamtPreis(positionenToPay)
   const auswahlAnzahl = calculateAnzahl(positionenToPay)
   const restNachZahlung = ueberholt ? null : tisch.saldoCents - auswahlSumme
 
@@ -184,7 +184,7 @@ export function ZahlungTab({
             pfandVorgang={pfandVorgang}
             tisch={tisch}
             positionenToPay={positionenToPay}
-            totalCents={auswahlSumme}
+            gesamtCents={auswahlSumme}
             restNachZahlungCents={restNachZahlung}
             vorgang={vorgang}
             hinweis={hinweis}
@@ -206,7 +206,7 @@ export function ZahlungTab({
         positionen={positionen}
         ueberholt={ueberholt}
         positionenToPay={positionenToPay}
-        totalCents={auswahlSumme}
+        gesamtCents={auswahlSumme}
         anzahl={auswahlAnzahl}
         restNachZahlungCents={restNachZahlung}
         vorgang={vorgang}

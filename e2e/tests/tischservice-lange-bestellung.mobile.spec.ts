@@ -93,7 +93,7 @@ test.describe('Drawer-Sticky-Footer bei langer Positionsliste', () => {
   })
 
   // „Tisch 15" ist im Demo-Drehbuch unbenutzt; Storno ist nur der Serviceleitung
-  // (bzw. Admin) erlaubt (AuthSingleton.canCancel).
+  // (bzw. Admin) erlaubt (AuthSingleton.canStornieren).
   test('Stornierung: Summe, Pflicht-Kommentar und Aktion bleiben im Viewport', async ({
     page,
     request,

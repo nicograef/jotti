@@ -3,7 +3,7 @@ import type { FieldPath, FieldValues } from 'react-hook-form'
 import { EuroField, type FieldProps } from '@/components/common/FormFields'
 
 /** Euro input for a product's gross price (Brutto), bound to the `preisCents` form field. */
-export function PriceField<AllFormFields extends FieldValues>({
+export function PreisField<AllFormFields extends FieldValues>({
   form,
 }: FieldProps<{ preisCents: number } & AllFormFields>) {
   return (

@@ -17,9 +17,9 @@ import { Stepper } from './Stepper'
 
 interface ProduktListeComponentProps {
   produkte: Produkt[]
-  variantMengen: Record<number, number>
-  onAdd: (variantId: number) => void
-  onRemove: (variantId: number) => void
+  varianteMengen: Record<number, number>
+  onAdd: (varianteId: number) => void
+  onRemove: (varianteId: number) => void
   // Für eine Liste, deren Überschrift das einzige Produkt schon benennt.
   ohneProduktnamen?: boolean
 }
@@ -99,17 +99,17 @@ export function ProduktListe(props: ProduktListeComponentProps) {
                 </h2>
               )}
               <div>
-                {produkt.varianten.map((variant) => (
-                  <VariantRow
-                    key={variant.id}
-                    variant={variant}
-                    pfandCents={verknuepfungen.get(variant.id)?.preisCents}
-                    menge={props.variantMengen[variant.id] ?? 0}
+                {produkt.varianten.map((variante) => (
+                  <VarianteRow
+                    key={variante.id}
+                    variante={variante}
+                    pfandCents={verknuepfungen.get(variante.id)?.preisCents}
+                    menge={props.varianteMengen[variante.id] ?? 0}
                     onAdd={() => {
-                      props.onAdd(variant.id)
+                      props.onAdd(variante.id)
                     }}
                     onRemove={() => {
-                      props.onRemove(variant.id)
+                      props.onRemove(variante.id)
                     }}
                   />
                 ))}
@@ -124,14 +124,14 @@ export function ProduktListe(props: ProduktListeComponentProps) {
 
 // Variant names wrap, never truncate: „Schorle weiß, sauer" and „Schorle weiß, süß" would truncate alike.
 // The quantity slot has the full Stepper width (8.25 rem), so the first tap neither rewraps the name nor shifts rows.
-function VariantRow({
-  variant,
+function VarianteRow({
+  variante,
   pfandCents,
   menge,
   onAdd,
   onRemove,
 }: {
-  variant: Variante
+  variante: Variante
   pfandCents: number | undefined
   menge: number
   onAdd: () => void
@@ -146,10 +146,10 @@ function VariantRow({
     >
       <div className="min-w-0 flex-1">
         <div className="break-words text-[15px] font-medium leading-snug">
-          {variant.name}
+          {variante.name}
         </div>
         <div className="text-sm tabular-nums text-muted-foreground">
-          {formatEuro(variant.preisCents)}
+          {formatEuro(variante.preisCents)}
         </div>
         {pfandCents !== undefined && (
           <div className="text-sm tabular-nums text-muted-foreground">

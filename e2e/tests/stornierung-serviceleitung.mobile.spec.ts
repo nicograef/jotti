@@ -14,7 +14,7 @@ import {
 // Stornierung über die Serviceleitung, beide Arten: die geldneutrale Korrektur
 // (Position noch unbezahlt) und die kassenwirksame Warenrücknahme (Position
 // bereits bezahlt). „Tisch 15" ist im Demo-Drehbuch des laufenden Tages
-// unbenutzt. Storno ist nur Admin/Serviceleitung erlaubt (AuthSingleton.canCancel).
+// unbenutzt. Storno ist nur Admin/Serviceleitung erlaubt (AuthSingleton.canStornieren).
 // Die Historien-Karte einer Bestellung zeigt nur Art und Betrag („Bestellung
 // +2,50 €"), keine Produktnamen — die beiden Bestellungen bekommen deshalb
 // bewusst unterschiedliche Preise, damit sie über den Betrag eindeutig

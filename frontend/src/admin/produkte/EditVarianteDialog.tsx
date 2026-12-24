@@ -36,29 +36,29 @@ import type { Produkt, Variante } from '@/lib/produktSchemas'
 
 import { PfandVarianteField } from './PfandVarianteField'
 import { pfandOptionen, verliertPfand } from './pfandVerknuepfung'
-import { PriceField } from './PriceField'
+import { PreisField } from './PreisField'
 
 const FormDataSchema = UpdateVarianteSchema.omit({ id: true })
 type FormData = z.infer<typeof FormDataSchema>
 
-interface EditVariantDialogProps {
+interface EditVarianteDialogProps {
   produkt: Produkt
   katalog: Produkt[]
-  variant: Variante
+  variante: Variante
   updated: () => void
   deleted: () => void
   close: () => void
 }
 
-export function EditVariantDialog(props: EditVariantDialogProps) {
+export function EditVarianteDialog(props: EditVarianteDialogProps) {
   const [deleteOpen, setDeleteOpen] = useState(false)
   const optionen = pfandOptionen(props.katalog, props.produkt)
 
   const form = useForm<FormData>({
     defaultValues: {
-      name: props.variant.name,
-      preisCents: props.variant.preisCents,
-      pfandVarianteId: props.variant.pfandVarianteId,
+      name: props.variante.name,
+      preisCents: props.variante.preisCents,
+      pfandVarianteId: props.variante.pfandVarianteId,
     },
     resolver: zodResolver(FormDataSchema),
     mode: 'onTouched',
@@ -80,7 +80,7 @@ export function EditVariantDialog(props: EditVariantDialogProps) {
   const onSubmit = async (data: FormData) => {
     await run(async () => {
       await produktBackend.updateVariante({
-        id: props.variant.id,
+        id: props.variante.id,
         ...data,
       })
       props.updated()
@@ -90,7 +90,7 @@ export function EditVariantDialog(props: EditVariantDialogProps) {
 
   const onDelete = async () => {
     await runDelete(async () => {
-      await produktBackend.deleteVariante(props.produkt.id, props.variant.id)
+      await produktBackend.deleteVariante(props.produkt.id, props.variante.id)
       setDeleteOpen(false)
       props.deleted()
       props.close()
@@ -108,7 +108,7 @@ export function EditVariantDialog(props: EditVariantDialogProps) {
         </DialogHeader>
         <DialogBody>
           <form
-            id="edit-variant-form"
+            id="edit-variante-form"
             onSubmit={(e) => {
               e.preventDefault()
               void form.handleSubmit(onSubmit)()
@@ -116,7 +116,7 @@ export function EditVariantDialog(props: EditVariantDialogProps) {
           >
             <FieldGroup>
               <NameField form={form} placeholder="z.B. Klein, Groß, 0.5L" />
-              <PriceField form={form} />
+              <PreisField form={form} />
               {optionen.length > 0 && (
                 <PfandVarianteField form={form} optionen={optionen} />
               )}
@@ -142,7 +142,7 @@ export function EditVariantDialog(props: EditVariantDialogProps) {
             </DialogClose>
             <Button
               type="submit"
-              form="edit-variant-form"
+              form="edit-variante-form"
               disabled={loading || !form.formState.isValid}
             >
               {loading ? <Spinner /> : null} Speichern
@@ -156,9 +156,9 @@ export function EditVariantDialog(props: EditVariantDialogProps) {
           <AlertDialogHeader>
             <AlertDialogTitle>Variante löschen?</AlertDialogTitle>
             <AlertDialogDescription>
-              Die Variante &quot;{props.variant.name}&quot; wird unwiderruflich
+              Die Variante &quot;{props.variante.name}&quot; wird unwiderruflich
               gelöscht.
-              {verliertPfand(props.katalog, [props.variant.id]) &&
+              {verliertPfand(props.katalog, [props.variante.id]) &&
                 ' Verknüpfte Varianten verlieren ihr Pfand.'}
             </AlertDialogDescription>
           </AlertDialogHeader>

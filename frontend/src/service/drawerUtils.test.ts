@@ -5,7 +5,7 @@ import { testPosition } from '@/test/fixtures'
 
 import {
   aufrundenVorschlaege,
-  calculateTotalPrice,
+  calculateGesamtPreis,
   calculateZahlungsbetraege,
   scheinVorschlaege,
   selectPositionen,
@@ -37,7 +37,7 @@ describe('selectPositionen', () => {
   })
 })
 
-describe('calculateTotalPrice', () => {
+describe('calculateGesamtPreis', () => {
   it.each([
     [[], 0],
     [[{ einzelpreisCents: 200, menge: 3 }], 600],
@@ -48,8 +48,8 @@ describe('calculateTotalPrice', () => {
       ],
       950,
     ],
-  ])('sums %j to %i cents', (items, expected) => {
-    expect(calculateTotalPrice(items)).toBe(expected)
+  ])('sums %j to %i cents', (positionen, expected) => {
+    expect(calculateGesamtPreis(positionen)).toBe(expected)
   })
 })
 
@@ -158,14 +158,14 @@ describe('toBestellungData', () => {
   }
 
   it('sets the receipt preview name to {Produkt} {Variante}', () => {
-    const { receiptItems } = toBestellungData([pommes], { 7: 2 })
+    const { belegPositionen } = toBestellungData([pommes], { 7: 2 })
 
-    expect(receiptItems).toEqual([
+    expect(belegPositionen).toEqual([
       { id: '7', name: 'Pommes mit Ketchup', einzelpreisCents: 300, menge: 2 },
     ])
   })
 
   it('ignores variants without a selected quantity', () => {
-    expect(toBestellungData([pommes], {}).receiptItems).toEqual([])
+    expect(toBestellungData([pommes], {}).belegPositionen).toEqual([])
   })
 })

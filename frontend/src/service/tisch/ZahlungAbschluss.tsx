@@ -2,7 +2,7 @@ import type { Vorgang } from '@/hooks/use-vorgang'
 import { BackendError } from '@/lib/Backend'
 import type { Produkt } from '@/lib/produktSchemas'
 
-import { toPositionRefs, toReceiptItems } from '../drawerUtils'
+import { toBelegPositionen, toPositionRefs } from '../drawerUtils'
 import { KassierAbschluss } from '../kassieren/KassierAbschluss'
 import type { PfandVorgang } from '../pfand/pfandAuswahl'
 import type { Position } from './Bestellung'
@@ -16,7 +16,7 @@ interface ZahlungAbschlussProps {
   tisch: Tisch
   // Zu kassierende Positionen; `menge` ist die Auswahl-Menge, nicht die volle Position.
   positionenToPay: Position[]
-  totalCents: number
+  gesamtCents: number
   // `null`, solange der Stand eine Buchung noch nicht enthält.
   restNachZahlungCents: number | null
   // Kassieren-Vorgang von TischPage: Kommentar und zahlungId überstehen wie die
@@ -40,8 +40,8 @@ export function ZahlungAbschluss(props: ZahlungAbschlussProps) {
       }}
       leerHinweis="Positionen auswählen, um zu kassieren."
       aktion={{ button: 'Kassieren', fehlerLabel: 'Zahlung kassieren' }}
-      receiptItems={toReceiptItems(props.positionenToPay)}
-      totalCents={props.totalCents}
+      belegPositionen={toBelegPositionen(props.positionenToPay)}
+      gesamtCents={props.gesamtCents}
       kommentar={props.vorgang.kommentar}
       setKommentar={props.vorgang.setKommentar}
       kommentarAufTipp

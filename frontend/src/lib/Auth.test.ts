@@ -99,7 +99,7 @@ describe('Auth', () => {
 
       expect(AuthSingleton.isAdmin).toBe(true)
       expect(AuthSingleton.isServiceleitung).toBe(false)
-      expect(AuthSingleton.canCancel).toBe(true)
+      expect(AuthSingleton.canStornieren).toBe(true)
     })
 
     it('detects serviceleitung role', () => {
@@ -110,7 +110,7 @@ describe('Auth', () => {
 
       expect(AuthSingleton.isAdmin).toBe(false)
       expect(AuthSingleton.isServiceleitung).toBe(true)
-      expect(AuthSingleton.canCancel).toBe(true)
+      expect(AuthSingleton.canStornieren).toBe(true)
     })
 
     it('detects service role', () => {
@@ -119,7 +119,7 @@ describe('Auth', () => {
 
       expect(AuthSingleton.isAdmin).toBe(false)
       expect(AuthSingleton.isServiceleitung).toBe(false)
-      expect(AuthSingleton.canCancel).toBe(false)
+      expect(AuthSingleton.canStornieren).toBe(false)
     })
   })
 

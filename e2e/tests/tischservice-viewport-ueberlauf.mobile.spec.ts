@@ -49,7 +49,7 @@ test.describe('Servicekraft-Screens bei 390px: kein Überlauf, fingergroße Bedi
     // Text (teils lange Varianten-Namen), dass ein fehlender Basis-Track überliefe.
     await oeffneTisch(page, 'Tisch 3')
 
-    // Bestellen-Tab: die Varianten-Liste (VariantRow) mit teils langen Namen.
+    // Bestellen-Tab: die Varianten-Liste (VarianteRow) mit teils langen Namen.
     // Dieser Check ist die 390px-Überlauf-Regression für den Bestellen-Screen
     // (Akzeptanzkriterium: kein horizontaler Überlauf). Die Zeile kürzt nicht —
     // der Name bricht um, der Preis steht darunter, der Stepper sitzt in einem

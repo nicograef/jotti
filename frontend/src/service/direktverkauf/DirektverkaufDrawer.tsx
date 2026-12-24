@@ -4,10 +4,10 @@ import { Drawer, DrawerTrigger } from '@/components/ui/drawer'
 import type { Vorgang } from '@/hooks/use-vorgang'
 import type { Produkt } from '@/lib/produktSchemas'
 
+import type { BelegPosition } from '../BelegListe'
 import { DockActionButton } from '../DockActionButton'
 import { pfandAuswahl, type PfandVorgang } from '../pfand/pfandAuswahl'
 import { PfandZurueckKnopf } from '../PfandZurueckKnopf'
-import type { ReceiptPosition } from '../Receipt'
 import type { KommentiertePositionInput } from '../schemas'
 import { DockActionSlot } from '../ServiceDock'
 import { VersuchsHinweis } from '../VersuchsHinweis'
@@ -17,10 +17,10 @@ import { DirektverkaufAbschluss } from './DirektverkaufAbschluss'
 interface DirektverkaufDrawerProps {
   pfandProdukte: Produkt[]
   pfandVorgang: PfandVorgang
-  receiptItems: ReceiptPosition[]
+  belegPositionen: BelegPosition[]
   positionen: KommentiertePositionInput[]
   anzahl: number
-  totalCents: number
+  gesamtCents: number
   vorgang: Vorgang<number>
   verkaufAbgeschlossen: () => void
   verkaufVerworfen: () => void
@@ -63,7 +63,7 @@ export function DirektverkaufDrawer(props: DirektverkaufDrawerProps) {
         <DockActionButton
           label="Kassieren"
           anzahl={knoepfe.kassieren ? props.anzahl : undefined}
-          summeCents={knoepfe.kassieren ? props.totalCents : undefined}
+          summeCents={knoepfe.kassieren ? props.gesamtCents : undefined}
           disabled={!knoepfe.kassieren}
         />
       </DrawerTrigger>
@@ -71,9 +71,9 @@ export function DirektverkaufDrawer(props: DirektverkaufDrawerProps) {
         variant="sheet"
         pfandProdukte={props.pfandProdukte}
         pfandVorgang={props.pfandVorgang}
-        receiptItems={props.receiptItems}
+        belegPositionen={props.belegPositionen}
         positionen={props.positionen}
-        totalCents={props.totalCents}
+        gesamtCents={props.gesamtCents}
         vorgang={props.vorgang}
         verkaufAbgeschlossen={() => {
           setOpen(false)

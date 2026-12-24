@@ -23,7 +23,7 @@ vi.mock('sonner', () => ({
   },
 }))
 
-// Serviceleitung so the cancellation path (canCancel) applies.
+// Serviceleitung so the cancellation path (canStornieren) applies.
 beforeEach(() => {
   signIn({ role: 'serviceleitung' })
 })
@@ -199,7 +199,7 @@ describe('VorgangHistorie', () => {
     expect(onErfolg).toHaveBeenCalledWith('Stornierung gebucht.')
   })
 
-  it('offers no cancellation to a service role without canCancel', async () => {
+  it('offers no cancellation to a service role without canStornieren', async () => {
     signIn({ role: 'service' })
     const user = userEvent.setup()
     renderHistorie([verkauf])

@@ -16,8 +16,8 @@ interface ProdukteProps {
   onDelete: (produktId: number) => Promise<void>
   // Jede Änderung ohne eigene Meldung: die Liste lädt neu.
   onChanged: () => void
-  onVariantCreated: (variante: { name: string }) => void
-  onVariantDeleted: () => void
+  onVarianteCreated: (variante: { name: string }) => void
+  onVarianteDeleted: () => void
 }
 
 export function Produkte(props: ProdukteProps) {
@@ -64,8 +64,8 @@ export function Produkte(props: ProdukteProps) {
                   onEdit={props.onEdit}
                   onDelete={props.onDelete}
                   onChanged={props.onChanged}
-                  onVariantCreated={props.onVariantCreated}
-                  onVariantDeleted={props.onVariantDeleted}
+                  onVarianteCreated={props.onVarianteCreated}
+                  onVarianteDeleted={props.onVarianteDeleted}
                 />
               ))}
             </div>

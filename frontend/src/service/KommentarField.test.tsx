@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { zeichenAnzahl } from '@/lib/zeichen'
 
-import { KommentarField } from './CommentField'
+import { KommentarField } from './KommentarField'
 
 afterEach(() => {
   cleanup()

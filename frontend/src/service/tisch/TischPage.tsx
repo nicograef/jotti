@@ -271,7 +271,7 @@ function TischSeite({ tischId }: { tischId: number }) {
 
   // „Alles kassieren" soll auch meinen, was ein anderes Handy inzwischen gebucht hat.
   const beimReiterwechsel = (reiter: string) => {
-    if (reiter === 'payment') void reloadState()
+    if (reiter === 'zahlung') void reloadState()
   }
 
   const tisch = {
@@ -294,13 +294,13 @@ function TischSeite({ tischId }: { tischId: number }) {
 
   const tabsList = (
     <TabsList size="touch" className="w-full">
-      <TabsTrigger value="order" className="flex-1" disabled={tabsLocked}>
+      <TabsTrigger value="bestellung" className="flex-1" disabled={tabsLocked}>
         Bestellen
       </TabsTrigger>
-      <TabsTrigger value="payment" className="flex-1" disabled={tabsLocked}>
+      <TabsTrigger value="zahlung" className="flex-1" disabled={tabsLocked}>
         Kassieren
       </TabsTrigger>
-      <TabsTrigger value="history" className="flex-1" disabled={tabsLocked}>
+      <TabsTrigger value="historie" className="flex-1" disabled={tabsLocked}>
         Historie
       </TabsTrigger>
     </TabsList>
@@ -358,7 +358,7 @@ function TischSeite({ tischId }: { tischId: number }) {
         <>
           {kopf}
           <Tabs
-            defaultValue="order"
+            defaultValue="bestellung"
             onValueChange={beimReiterwechsel}
             className="mt-4 flach:mt-1"
           >
@@ -370,13 +370,13 @@ function TischSeite({ tischId }: { tischId: number }) {
                 </>
               }
             >
-              <TabsContent value="order" className={dockFreiraum}>
+              <TabsContent value="bestellung" className={dockFreiraum}>
                 {bestellenInhalt}
               </TabsContent>
-              <TabsContent value="payment" className={dockFreiraum}>
+              <TabsContent value="zahlung" className={dockFreiraum}>
                 {kassierenInhalt}
               </TabsContent>
-              <TabsContent value="history" className={dockFreiraum}>
+              <TabsContent value="historie" className={dockFreiraum}>
                 {historieInhalt}
               </TabsContent>
             </ServiceDock>
@@ -385,7 +385,7 @@ function TischSeite({ tischId }: { tischId: number }) {
       ) : (
         // Höhenbegrenzte Flex-Spalte; der aktive Tab füllt via flex-1 den Rest.
         <Tabs
-          defaultValue="order"
+          defaultValue="bestellung"
           onValueChange={beimReiterwechsel}
           className="flex h-full flex-col"
         >
@@ -394,14 +394,14 @@ function TischSeite({ tischId }: { tischId: number }) {
             {tabsLockedHinweis}
             {tabsList}
           </div>
-          <TabsContent value="order" className="min-h-0 flex-1">
+          <TabsContent value="bestellung" className="min-h-0 flex-1">
             {bestellenInhalt}
           </TabsContent>
-          <TabsContent value="payment" className="min-h-0 flex-1">
+          <TabsContent value="zahlung" className="min-h-0 flex-1">
             {kassierenInhalt}
           </TabsContent>
           <TabsContent
-            value="history"
+            value="historie"
             className="min-h-0 flex-1 overflow-y-auto"
           >
             {historieInhalt}

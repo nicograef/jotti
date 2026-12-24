@@ -1,14 +1,14 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { Receipt } from './Receipt'
+import { BelegListe } from './BelegListe'
 
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
 })
 
-describe('Receipt', () => {
+describe('BelegListe', () => {
   // Zwei Bestellrunden derselben Variante: gleicher Name, gleicher Preis.
   it('hält zwei gleichnamige Positionen zum selben Preis auseinander', () => {
     const fehler = vi
@@ -16,7 +16,7 @@ describe('Receipt', () => {
       .mockImplementation(() => undefined)
 
     render(
-      <Receipt
+      <BelegListe
         positionen={[
           { id: 'a', name: 'Bier 0,5', einzelpreisCents: 400, menge: 2 },
           { id: 'b', name: 'Bier 0,5', einzelpreisCents: 400, menge: 1 },

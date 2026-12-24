@@ -1,9 +1,9 @@
 import type { Vorgang } from '@/hooks/use-vorgang'
 import type { Produkt } from '@/lib/produktSchemas'
 
+import type { BelegPosition } from '../BelegListe'
 import { KassierAbschluss } from '../kassieren/KassierAbschluss'
 import type { PfandVorgang } from '../pfand/pfandAuswahl'
-import type { ReceiptPosition } from '../Receipt'
 import type { KommentiertePositionInput } from '../schemas'
 import { versuchsHinweis } from '../versuchsSperre'
 import { direktverkaufBackend } from './hooks'
@@ -11,9 +11,9 @@ import { direktverkaufBackend } from './hooks'
 interface DirektverkaufAbschlussProps {
   pfandProdukte: Produkt[]
   pfandVorgang: PfandVorgang
-  receiptItems: ReceiptPosition[]
+  belegPositionen: BelegPosition[]
   positionen: KommentiertePositionInput[]
-  totalCents: number
+  gesamtCents: number
   // Liefert Kommentar und verkaufId; beide überstehen das Aushängen des Abschlusses.
   vorgang: Vorgang<number>
   verkaufAbgeschlossen: () => void
@@ -37,8 +37,8 @@ export function DirektverkaufAbschluss(props: DirektverkaufAbschlussProps) {
         button: 'Verkauf abschließen',
         fehlerLabel: 'Verkauf abschließen',
       }}
-      receiptItems={props.receiptItems}
-      totalCents={props.totalCents}
+      belegPositionen={props.belegPositionen}
+      gesamtCents={props.gesamtCents}
       kommentarBearbeiten={(id, text) => {
         props.vorgang.setPositionsKommentar(Number(id), text)
       }}

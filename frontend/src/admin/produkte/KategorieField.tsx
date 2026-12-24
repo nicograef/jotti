@@ -16,7 +16,7 @@ import {
   KATEGORIE_ORDER,
 } from '@/lib/produktSchemas'
 
-export function CategoryField<AllFormFields extends FieldValues>({
+export function KategorieField<AllFormFields extends FieldValues>({
   form,
 }: FieldProps<{ kategorie: Kategorie } & AllFormFields>) {
   const id = useId()

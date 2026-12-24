@@ -5,7 +5,7 @@ import type { Produkt } from '@/lib/produktSchemas'
 import { AuswahlSperre } from '../AuswahlSperre'
 import {
   calculateAnzahl,
-  calculateTotalPrice,
+  calculateGesamtPreis,
   toBestellungData,
 } from '../drawerUtils'
 import type { PfandVorgang } from '../pfand/pfandAuswahl'
@@ -37,13 +37,13 @@ export function DirektverkaufTab({
   const { mengen, setAll, reset } = vorgang.steuerung
   const verknuepfungen = pfandVerknuepfungen(produkte)
 
-  const { receiptItems, inputItems } = toBestellungData(
+  const { belegPositionen, inputPositionen } = toBestellungData(
     produkte,
     mengen,
     vorgang.positionsKommentare,
   )
-  const total = calculateTotalPrice(receiptItems)
-  const anzahl = calculateAnzahl(inputItems)
+  const gesamtCents = calculateGesamtPreis(belegPositionen)
+  const anzahl = calculateAnzahl(inputPositionen)
 
   if (produkteLoading) {
     return <ProduktListeSkeleton />
@@ -64,7 +64,7 @@ export function DirektverkaufTab({
     >
       <ProduktListe
         produkte={produkte}
-        variantMengen={mengen}
+        varianteMengen={mengen}
         onAdd={(id) => {
           setAll((vorher) => mitPfand(vorher, id, 'plus', verknuepfungen))
         }}
@@ -85,9 +85,9 @@ export function DirektverkaufTab({
             variant="spalte"
             pfandProdukte={pfandProdukte}
             pfandVorgang={pfandVorgang}
-            receiptItems={receiptItems}
-            positionen={inputItems}
-            totalCents={total}
+            belegPositionen={belegPositionen}
+            positionen={inputPositionen}
+            gesamtCents={gesamtCents}
             vorgang={vorgang}
             verkaufAbgeschlossen={verkaufAbgeschlossen}
             verkaufVerworfen={reset}
@@ -103,10 +103,10 @@ export function DirektverkaufTab({
       <DirektverkaufDrawer
         pfandProdukte={pfandProdukte}
         pfandVorgang={pfandVorgang}
-        receiptItems={receiptItems}
-        positionen={inputItems}
+        belegPositionen={belegPositionen}
+        positionen={inputPositionen}
         anzahl={anzahl}
-        totalCents={total}
+        gesamtCents={gesamtCents}
         vorgang={vorgang}
         verkaufAbgeschlossen={verkaufAbgeschlossen}
         verkaufVerworfen={reset}

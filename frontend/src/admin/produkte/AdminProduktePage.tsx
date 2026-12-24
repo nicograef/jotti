@@ -74,11 +74,11 @@ export function AdminProduktePage() {
           }}
           onDelete={onProduktDelete}
           onChanged={invalidateProdukte}
-          onVariantCreated={(variante) => {
+          onVarianteCreated={(variante) => {
             invalidateProdukte()
             toast.success(`Variante "${variante.name}" wurde angelegt.`)
           }}
-          onVariantDeleted={() => {
+          onVarianteDeleted={() => {
             invalidateProdukte()
             toast.success('Variante wurde gelöscht.')
           }}

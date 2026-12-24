@@ -13,7 +13,7 @@ import { testProdukt } from '@/test/fixtures'
 import { anyUuid } from '@/test/matchers'
 import { renderWithBackend } from '@/test/render'
 
-import type { ReceiptPosition } from '../Receipt'
+import type { BelegPosition } from '../BelegListe'
 import type { BestellungAufnehmen } from './Bestellung'
 import { BestellungAbschluss } from './BestellungAbschluss'
 import { BestellungTab } from './BestellungTab'
@@ -43,7 +43,7 @@ function BestellungAbschlussHarness(
 }
 
 const tisch: Tisch = { id: 1, name: 'Stammtisch', saldoCents: 0 }
-const receiptItems: ReceiptPosition[] = [
+const belegPositionen: BelegPosition[] = [
   { id: '1', name: 'Bratwurst Normal', einzelpreisCents: 350, menge: 2 },
 ]
 const positionen = [{ produktId: 1, varianteId: 1, menge: 2 }]
@@ -58,9 +58,9 @@ function renderSpalte(
     <BestellungAbschlussHarness
       variant="spalte"
       tisch={tisch}
-      receiptItems={receiptItems}
+      belegPositionen={belegPositionen}
       positionen={positionen}
-      totalCents={700}
+      gesamtCents={700}
       bestellungAufgenommen={bestellungAufgenommen}
     />,
     fake,
@@ -77,9 +77,9 @@ describe('BestellungAbschluss (Spalte)', () => {
       <BestellungAbschlussHarness
         variant="spalte"
         tisch={tisch}
-        receiptItems={[]}
+        belegPositionen={[]}
         positionen={[]}
-        totalCents={0}
+        gesamtCents={0}
         bestellungAufgenommen={vi.fn<() => void>()}
       />,
       new FakeBackend(),

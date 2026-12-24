@@ -3,8 +3,8 @@ import { useState } from 'react'
 import { Drawer, DrawerTrigger } from '@/components/ui/drawer'
 import type { Vorgang } from '@/hooks/use-vorgang'
 
+import type { BelegPosition } from '../BelegListe'
 import { DockActionButton } from '../DockActionButton'
-import type { ReceiptPosition } from '../Receipt'
 import type { KommentiertePositionInput } from '../schemas'
 import { DockActionSlot } from '../ServiceDock'
 import { VersuchsHinweis } from '../VersuchsHinweis'
@@ -15,9 +15,9 @@ import type { Tisch } from './Tisch'
 interface BestellungDrawerProps {
   tisch: Tisch
   // Von BestellungTab einmal abgeleitet, wie für die Spalte.
-  receiptItems: ReceiptPosition[]
+  belegPositionen: BelegPosition[]
   positionen: KommentiertePositionInput[]
-  totalCents: number
+  gesamtCents: number
   anzahl: number
   vorgang: Vorgang<number>
   bestellungAufgenommen: () => void
@@ -44,16 +44,16 @@ export function BestellungDrawer(props: BestellungDrawerProps) {
         <DockActionButton
           label="Bestellung überprüfen"
           anzahl={props.anzahl}
-          summeCents={props.totalCents}
+          summeCents={props.gesamtCents}
           disabled={gesperrt}
         />
       </DrawerTrigger>
       <BestellungAbschluss
         variant="sheet"
         tisch={props.tisch}
-        receiptItems={props.receiptItems}
+        belegPositionen={props.belegPositionen}
         positionen={props.positionen}
-        totalCents={props.totalCents}
+        gesamtCents={props.gesamtCents}
         vorgang={props.vorgang}
         bestellungAufgenommen={() => {
           setOpen(false)

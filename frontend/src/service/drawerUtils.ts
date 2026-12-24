@@ -1,8 +1,8 @@
 import type { Produkt } from '@/lib/produktSchemas'
 import { formatPositionName } from '@/lib/utils'
 
+import type { BelegPosition } from './BelegListe'
 import type { AuswahlPosition } from './PositionAuswahlListe'
-import type { ReceiptPosition } from './Receipt'
 import type { KommentiertePositionInput, PositionRef } from './schemas'
 
 // Minimale Positionsform, die toAuswahlPositionen benötigt (Position und
@@ -49,11 +49,11 @@ export function calculateAnzahl(positionen: { menge: number }[]): number {
   return positionen.reduce((anzahl, position) => anzahl + position.menge, 0)
 }
 
-export function calculateTotalPrice(
+export function calculateGesamtPreis(
   positionen: { einzelpreisCents: number; menge: number }[],
 ): number {
   return positionen.reduce(
-    (total, position) => total + position.einzelpreisCents * position.menge,
+    (summe, position) => summe + position.einzelpreisCents * position.menge,
     0,
   )
 }
@@ -117,10 +117,10 @@ export function toBestellungData(
   ausgewaehlteMengen: Record<number, number>,
   positionsKommentare: Partial<Record<number, string>> = {},
 ): {
-  receiptItems: ReceiptPosition[]
-  inputItems: KommentiertePositionInput[]
+  belegPositionen: BelegPosition[]
+  inputPositionen: KommentiertePositionInput[]
 } {
-  const items = produkte.flatMap((p) =>
+  const positionen = produkte.flatMap((p) =>
     p.varianten.flatMap((v) => {
       const menge = ausgewaehlteMengen[v.id] ?? 0
       if (menge <= 0) return []
@@ -139,14 +139,14 @@ export function toBestellungData(
   )
 
   return {
-    receiptItems: items.map((i) => ({
+    belegPositionen: positionen.map((i) => ({
       id: String(i.varianteId),
       name: i.name,
       einzelpreisCents: i.einzelpreisCents,
       menge: i.menge,
       ...(i.kommentar === undefined ? {} : { kommentar: i.kommentar }),
     })),
-    inputItems: items.map((i) => ({
+    inputPositionen: positionen.map((i) => ({
       produktId: i.produktId,
       varianteId: i.varianteId,
       menge: i.menge,
@@ -155,7 +155,7 @@ export function toBestellungData(
   }
 }
 
-export function toReceiptItems(
+export function toBelegPositionen(
   positionen: {
     positionId: string
     produktName: string
@@ -164,7 +164,7 @@ export function toReceiptItems(
     menge: number
     kommentar?: string
   }[],
-): ReceiptPosition[] {
+): BelegPosition[] {
   return positionen.map((p) => ({
     id: p.positionId,
     name: formatPositionName(p.produktName, p.varianteName),

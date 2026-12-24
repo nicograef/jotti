@@ -51,7 +51,7 @@ class Auth {
     return this.token?.role === UserRole.SERVICELEITUNG
   }
 
-  public get canCancel(): boolean {
+  public get canStornieren(): boolean {
     return this.isAdmin || this.isServiceleitung
   }
 
