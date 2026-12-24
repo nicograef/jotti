@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -18,6 +19,9 @@ type Kennzahlen struct {
 	Journal      int64            `json:"journal"`      // höchste ID in kassenjournal
 	Seriennummer string           `json:"seriennummer"` // der Kasse
 	Zeilen       map[string]int64 `json:"zeilen"`       // je Tabelle im Schema public
+	Inhalt       string           `json:"inhalt"`       // Prüfsumme über jede Buchung in kassenjournal
+	Zaehler      map[string]int64 `json:"zaehler"`      // Stand je Sequenz; 0 heißt unbenutzt
+	Trigger      int64            `json:"trigger"`      // aktive Trigger, darunter der Schutz des Journals
 }
 
 // Abweichung ist ein Wert, der in Quelle und Ziel verschieden ist.
@@ -45,6 +49,11 @@ const (
 		'schema', (SELECT version FROM public.schema_migrations),
 		'journal', (SELECT coalesce(max(id), 0) FROM public.kassenjournal),
 		'seriennummer', (SELECT seriennummer FROM public.kassenidentitaet),
+		'inhalt', (SELECT md5(coalesce(string_agg(md5(jsonb_build_array(id, user_id, user_name, type, subject, version,
+			extract(epoch FROM timestamp), data, kassensitzung_nr)::text), '' ORDER BY id), '')) FROM public.kassenjournal),
+		'zaehler', (SELECT json_object_agg(sequencename, coalesce(last_value, 0)) FROM pg_sequences WHERE schemaname = 'public'),
+		'trigger', (SELECT count(*) FROM pg_trigger AS t JOIN pg_class AS c ON c.oid = t.tgrelid
+			WHERE c.relnamespace = 'public'::regnamespace AND NOT t.tgisinternal AND t.tgenabled <> 'D'),
 		'zeilen', (SELECT json_object_agg(name, n) FROM (%s) AS zaehlung))`
 )
 
@@ -89,22 +98,25 @@ func Abgleich(quelle, ziel Kennzahlen) []Abweichung {
 	vergleiche("Schema-Version", strconv.Itoa(quelle.Schema), strconv.Itoa(ziel.Schema))
 	vergleiche("hoechste Journal-ID", strconv.FormatInt(quelle.Journal, 10), strconv.FormatInt(ziel.Journal, 10))
 	vergleiche("Seriennummer der Kasse", quelle.Seriennummer, ziel.Seriennummer)
-	for name := range quelle.Zeilen {
-		vergleiche("Zeilen in "+name, zeilen(quelle, name), zeilen(ziel, name))
-	}
-	for name := range ziel.Zeilen {
-		if _, da := quelle.Zeilen[name]; !da {
-			vergleiche("Zeilen in "+name, zeilen(quelle, name), zeilen(ziel, name))
+	vergleiche("Pruefsumme der Buchungen", quelle.Inhalt, ziel.Inhalt)
+	vergleiche("aktive Trigger", strconv.FormatInt(quelle.Trigger, 10), strconv.FormatInt(ziel.Trigger, 10))
+	jeName := func(was, fehlt string, q, z map[string]int64) {
+		alle := maps.Clone(q)
+		maps.Copy(alle, z)
+		for name := range alle {
+			vergleiche(was+name, wert(q, name, fehlt), wert(z, name, fehlt))
 		}
 	}
+	jeName("Zeilen in ", "keine Tabelle", quelle.Zeilen, ziel.Zeilen)
+	jeName("Zaehler ", "keiner", quelle.Zaehler, ziel.Zaehler)
 	slices.SortStableFunc(a, func(x, y Abweichung) int { return cmp.Compare(x.Was, y.Was) })
 	return a
 }
 
-func zeilen(k Kennzahlen, tabelle string) string {
-	n, da := k.Zeilen[tabelle]
+func wert(werte map[string]int64, name, fehlt string) string {
+	n, da := werte[name]
 	if !da {
-		return "keine Tabelle"
+		return fehlt
 	}
 	return strconv.FormatInt(n, 10)
 }

@@ -82,6 +82,7 @@ func TestUebernahme_DemoSzenario(t *testing.T) {
 	if k.Journal < 100 || k.Zeilen["kassenjournal"] < 100 || k.Seriennummer != z.Seriennummer {
 		t.Fatalf("Kennzahlen = %+v, want das Demo-Szenario", k)
 	}
+	pruefeErkannt(t, ziel, k)
 	// Zugänge und TSE-Konfiguration müssen Wert für Wert gleich sein; dafür genügt die Zeilenzahl nicht.
 	for _, tabelle := range []string{"users", "tse_konfiguration", "tse_stammdaten"} {
 		text := "SELECT string_agg(z::text, '|' ORDER BY z::text) FROM " + tabelle + " AS z"
@@ -97,6 +98,33 @@ func TestUebernahme_DemoSzenario(t *testing.T) {
 	}
 	if _, err := ziel.ExecContext(t.Context(), "DELETE FROM kassenjournal"); err == nil {
 		t.Error("nach dem Einspielen fehlt der Schutz des Journals")
+	}
+}
+
+// pruefeErkannt ändert db so, wie es keine Zeilenzahl zeigt, und nimmt jede Änderung zurück.
+func pruefeErkannt(t *testing.T, db *sql.DB, quelle Kennzahlen) {
+	t.Helper()
+	for _, tc := range []struct{ aendere, was string }{
+		{"SET LOCAL TimeZone = 'Asia/Tokyo'", ""},
+		{"ALTER TABLE kassenjournal DISABLE TRIGGER USER; UPDATE kassenjournal SET timestamp = timestamp + interval '1 hour'; " +
+			"ALTER TABLE kassenjournal ENABLE TRIGGER USER", "Pruefsumme der Buchungen"},
+		{"ALTER TABLE kassenjournal DISABLE TRIGGER USER", "aktive Trigger"},
+		{"ALTER TABLE kassenjournal ALTER COLUMN id RESTART WITH 1", "Zaehler kassenjournal_id_seq"},
+	} {
+		tx, err := db.BeginTx(t.Context(), nil)
+		ok(t, err)
+		_, err = tx.ExecContext(t.Context(), tc.aendere)
+		ok(t, err)
+		k, err := liesKennzahlen(t.Context(), func(ctx context.Context, sql string) (wert string, err error) {
+			err = tx.QueryRowContext(ctx, sql).Scan(&wert)
+			return wert, err
+		})
+		ok(t, err)
+		a := Abgleich(quelle, k)
+		if tc.was == "" && len(a) != 0 || tc.was != "" && (len(a) != 1 || a[0].Was != tc.was) {
+			t.Errorf("%s: Abgleich = %v, want %q", tc.aendere, a, tc.was)
+		}
+		ok(t, tx.Rollback())
 	}
 }
 
