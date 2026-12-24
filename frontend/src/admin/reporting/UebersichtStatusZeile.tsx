@@ -76,6 +76,8 @@ export function UebersichtStatusZeile({
   kasseFehler,
   kasseText,
   tseFehler,
+  tseNeutral,
+  tseTitel,
   tseText,
   druckFehler,
   druckNeutral,
@@ -86,6 +88,8 @@ export function UebersichtStatusZeile({
   kasseFehler: boolean
   kasseText: string
   tseFehler: boolean
+  tseNeutral: boolean
+  tseTitel: string
   tseText: string
   druckFehler: boolean
   druckNeutral: boolean
@@ -103,9 +107,10 @@ export function UebersichtStatusZeile({
       />
       <StatusZelle
         icon={ShieldCheck}
-        titel={tseFehler ? 'TSE benötigt Aufmerksamkeit' : 'TSE signiert'}
+        titel={tseTitel}
         text={tseText}
         fehler={tseFehler}
+        neutral={tseNeutral}
         behebenHref="/admin/finanzamt"
       />
       <StatusZelle

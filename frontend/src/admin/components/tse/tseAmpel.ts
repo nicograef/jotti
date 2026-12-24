@@ -8,8 +8,29 @@ export function istTestUmgebung(tseStatus: TSEStatus | undefined): boolean {
   return tseStatus?.istKonfiguriert === true && tseStatus.umgebung === 'TEST'
 }
 
+// Ohne Antwort oder ohne Umgebung (fiskaly nicht erreichbar) ist offen, ob die TSE gültig signiert.
+export function istTSEUnbekannt(tseStatus: TSEStatus | undefined): boolean {
+  return (
+    tseStatus === undefined ||
+    (tseStatus.istKonfiguriert && tseStatus.umgebung === '')
+  )
+}
+
+// Eingerichtet und nachweislich nicht in der Test-Umgebung.
+export function istTSEBereit(
+  tseStatus: TSEStatus | undefined,
+): tseStatus is TSEStatus {
+  return (
+    tseStatus?.istKonfiguriert === true &&
+    !istTSEUnbekannt(tseStatus) &&
+    !istTestUmgebung(tseStatus)
+  )
+}
+
 export interface TSEAmpel {
   fehler: boolean
+  // Weder Fehler noch Normalzustand ist belegt.
+  unbekannt: boolean
   ueberschrift: string
   nichtKonfiguriert: boolean
   rueckstand: boolean
@@ -17,36 +38,35 @@ export interface TSEAmpel {
   testUmgebung: boolean
 }
 
+function ampelUeberschrift(ampel: Omit<TSEAmpel, 'ueberschrift'>): string {
+  if (ampel.nichtKonfiguriert) return 'TSE ist nicht eingerichtet'
+  if (ampel.signaturFehlgeschlagen || ampel.rueckstand) {
+    return 'TSE braucht Aufmerksamkeit'
+  }
+  if (ampel.testUmgebung) return 'TSE läuft in der Test-Umgebung'
+  if (ampel.unbekannt) return 'TSE-Status unbekannt'
+  return 'Ja — TSE signiert normal'
+}
+
 export function tseAmpel(
   tseStatus: TSEStatus | undefined,
-  tseLoading: boolean,
   queue: TSESignaturQueue | undefined,
 ): TSEAmpel {
-  const nichtKonfiguriert = !tseLoading && !tseStatus?.istKonfiguriert
+  const nichtKonfiguriert = tseStatus?.istKonfiguriert === false
   const rueckstand = !nichtKonfiguriert && queue?.rueckstandKritisch === true
   const signaturFehlgeschlagen =
     !nichtKonfiguriert && (queue?.fehlgeschlageneAuftraege ?? 0) > 0
-  const testUmgebung = !nichtKonfiguriert && istTestUmgebung(tseStatus)
+  const testUmgebung = istTestUmgebung(tseStatus)
   const fehler =
     nichtKonfiguriert || rueckstand || signaturFehlgeschlagen || testUmgebung
 
-  let ueberschrift: string
-  if (nichtKonfiguriert) {
-    ueberschrift = 'TSE ist nicht eingerichtet'
-  } else if (signaturFehlgeschlagen || rueckstand) {
-    ueberschrift = 'TSE braucht Aufmerksamkeit'
-  } else if (testUmgebung) {
-    ueberschrift = 'TSE läuft in der Test-Umgebung'
-  } else {
-    ueberschrift = 'Ja — TSE signiert normal'
-  }
-
-  return {
+  const ampel = {
     fehler,
-    ueberschrift,
+    unbekannt: !fehler && (istTSEUnbekannt(tseStatus) || queue === undefined),
     nichtKonfiguriert,
     rueckstand,
     signaturFehlgeschlagen,
     testUmgebung,
   }
+  return { ...ampel, ueberschrift: ampelUeberschrift(ampel) }
 }

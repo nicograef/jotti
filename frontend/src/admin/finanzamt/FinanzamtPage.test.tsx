@@ -87,8 +87,8 @@ function backend({
     .respond('admin/get-tse-stoerungen', { stoerungen })
 }
 
-// While the TSE status loads, the traffic light shows green and the checklist
-// shows the TSE step as open; assertions wait until every query has settled.
+// While the TSE status loads, page and checklist show it as unknown;
+// assertions wait until every query has settled.
 async function renderPage(fake: FakeBackend = backend()) {
   const { queryClient } = renderWithBackend(<FinanzamtPage />, fake)
   await waitFor(() => {
@@ -143,6 +143,25 @@ describe('FinanzamtPage — Einrichtungs-Checkliste', () => {
     expect(
       screen.getByRole('link', { name: 'TSE einrichten' }),
     ).toHaveAttribute('href', '/admin/tse-einrichtung')
+  })
+
+  it('nennt den TSE-Status unbekannt, wenn seine Abfragen scheitern', async () => {
+    await renderPage(
+      backend()
+        .fail('admin/get-tse-status')
+        .fail('admin/get-tse-signatur-queue')
+        .fail('admin/get-tse-stoerungen'),
+    )
+
+    expect(screen.getByText('2 · TSE-Status unbekannt')).toBeInTheDocument()
+    expect(screen.getByText('TSE-Status unbekannt')).toHaveClass(
+      'text-muted-foreground',
+    )
+    expect(
+      screen.queryByText(
+        /darf nicht kassiert werden|signiert normal|nicht eingerichtet|Kein Vorgang fehlgeschlagen|ohne Ausfall/,
+      ),
+    ).not.toBeInTheDocument()
   })
 
   it('zeigt einen Ladefehler statt der leeren Checkliste, wenn die Betreiber-Query fehlschlägt', async () => {

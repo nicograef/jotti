@@ -3,13 +3,6 @@
   "overrides": [
     // Ratchet: value only shrinks
     {
-      "files": ["src/admin/finanzamt/EinrichtungSection.tsx"],
-      "rules": {
-        "complexity": ["error", 18]
-      }
-    },
-    // Ratchet: value only shrinks
-    {
       "files": ["src/admin/kasse/KassensitzungPage.tsx"],
       "rules": {
         "complexity": ["error", 17]
@@ -17,23 +10,9 @@
     },
     // Ratchet: value only shrinks
     {
-      "files": ["src/admin/reporting/AdminDashboardPage.tsx"],
-      "rules": {
-        "complexity": ["error", 20]
-      }
-    },
-    // Ratchet: value only shrinks
-    {
       "files": ["src/admin/tse/TSEKonfigurationSection.tsx"],
       "rules": {
         "complexity": ["error", 19]
-      }
-    },
-    // Ratchet: value only shrinks
-    {
-      "files": ["src/admin/components/tse/tseAmpel.ts"],
-      "rules": {
-        "complexity": ["error", 16]
       }
     },
     // Ratchet: value only shrinks

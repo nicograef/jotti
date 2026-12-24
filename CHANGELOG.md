@@ -65,6 +65,7 @@ Erste stabile Version von jotti, dem kostenlosen Kassensystem für Vereinsfeste.
 - Fehlgeschlagene TSE-Signaturen meldet die Finanzamt-Seite vor dem Signatur-Rückstand.
 - Ein neues oder zurückgesetztes Passwort meldet alle Sitzungen der Person ab.
 - Eine TSE in der fiskaly-TEST-Umgebung zeigt jotti als nicht gesetzeskonform an.
+- Ist der Status der TSE nicht abrufbar, sagt jotti das. Bisher stand dort „nicht eingerichtet“ oder „signiert normal“.
 - Eine defekte oder gelöschte TSE lässt sich im Einrichtungs-Wizard durch eine neue ersetzen.
 - Ein falscher Admin-PIN oder PUK zählt bei fiskaly nur noch als ein Fehlversuch.
 - Gesetzeskonforme Belegausgabe mit TSE-Signatur, QR-Code, Steuersatz und Betreiberadresse.

@@ -15,7 +15,10 @@ import {
   useLiveReporting,
 } from '@/admin/components/reporting/hooks'
 import { useTSEAmpel } from '@/admin/components/tse/hooks'
-import { TSE_TEST_WARNUNG } from '@/admin/components/tse/tseAmpel'
+import {
+  TSE_TEST_WARNUNG,
+  type TSEAmpel,
+} from '@/admin/components/tse/tseAmpel'
 import { formatAnzahl, formatEuro, formatUhrzeit } from '@/lib/utils'
 
 import { ErststartListe } from './ErststartListe'
@@ -37,13 +40,20 @@ function useErststart(): { erststart: boolean; isPending: boolean } {
   }
 }
 
+function tseTitel({ fehler, unbekannt }: TSEAmpel): string {
+  if (fehler) return 'TSE benötigt Aufmerksamkeit'
+  return unbekannt ? 'TSE-Status unbekannt' : 'TSE signiert'
+}
+
 function tseText({
+  unbekannt,
   nichtKonfiguriert,
   signaturFehlgeschlagen,
   rueckstand,
   testUmgebung,
   queue,
 }: ReturnType<typeof useTSEAmpel>): string {
+  if (unbekannt) return 'Gerade nicht abrufbar'
   if (nichtKonfiguriert) return 'Nicht konfiguriert'
   if (signaturFehlgeschlagen) {
     return `${formatAnzahl(queue?.fehlgeschlageneAuftraege ?? 0, 'Vorgang konnte', 'Vorgänge konnten')} nicht signiert werden`
@@ -143,6 +153,8 @@ export function AdminDashboardPage() {
             kasseFehler={abschlussUnterbrochen}
             kasseText={kasseText}
             tseFehler={tse.fehler}
+            tseNeutral={tse.unbekannt}
+            tseTitel={tseTitel(tse)}
             tseText={tseText(tse)}
             druckFehler={druck.fehler}
             druckNeutral={druck.neutral}

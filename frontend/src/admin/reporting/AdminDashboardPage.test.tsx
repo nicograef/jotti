@@ -266,6 +266,19 @@ describe('AdminDashboardPage Status-Zeile', () => {
     },
   )
 
+  it('nennt den TSE-Status unbekannt, wenn seine Abfrage scheitert', async () => {
+    const { queryClient } = renderWithBackend(
+      <AdminDashboardPage />,
+      backend().fail('admin/get-tse-status'),
+    )
+
+    expect(await screen.findByText('TSE-Status unbekannt')).toBeInTheDocument()
+    await alleGeladen(queryClient)
+    expect(
+      screen.queryByText(/TSE signiert|TSE benötigt|\(normal\)/),
+    ).not.toBeInTheDocument()
+  })
+
   it('zeigt bei fehlgeschlagenen Druckaufträgen die Drucker-Fehlerzelle mit Beheben-Link', async () => {
     const { queryClient } = renderWithBackend(
       <AdminDashboardPage />,

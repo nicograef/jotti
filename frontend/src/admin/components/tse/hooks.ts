@@ -118,8 +118,8 @@ function useTSESignaturQueue(): TSESignaturQueue | undefined {
   return data
 }
 
-export function useTSEStoerungen(): { stoerungen: TSEStoerung[] } {
-  const { data = [] } = useQuery({
+export function useTSEStoerungen(): { stoerungen: TSEStoerung[] | undefined } {
+  const { data } = useQuery({
     queryKey: [TSE_STOERUNGEN_KEY],
     queryFn: () => tseBackend.getTSEStoerungen(),
   })
@@ -140,7 +140,7 @@ export function useTSEStatus(): {
 export function useTSEAmpel(): TSEAmpel & {
   queue: TSESignaturQueue | undefined
 } {
-  const { tseStatus, isPending } = useTSEStatus()
+  const { tseStatus } = useTSEStatus()
   const queue = useTSESignaturQueue()
-  return { ...tseAmpel(tseStatus, isPending, queue), queue }
+  return { ...tseAmpel(tseStatus, queue), queue }
 }

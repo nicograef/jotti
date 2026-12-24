@@ -11,8 +11,11 @@ import { StatusDot } from '@/admin/components/StatusDot'
 import { useTSEStatus } from '@/admin/components/tse/hooks'
 import {
   istTestUmgebung,
+  istTSEBereit,
+  istTSEUnbekannt,
   TSE_TEST_WARNUNG,
 } from '@/admin/components/tse/tseAmpel'
+import type { TSEStatus } from '@/admin/components/tse/TSEBackend'
 import { WarnKarte } from '@/admin/components/WarnKarte'
 import { LadefehlerAlert } from '@/components/common/LadefehlerAlert'
 import { Button } from '@/components/ui/button'
@@ -30,11 +33,13 @@ function SchrittKarte({
   nummer,
   titel,
   erledigt,
+  punktLabel = 'offen',
   children,
 }: {
   nummer: number
   titel: string
   erledigt: boolean
+  punktLabel?: string
   children: React.ReactNode
 }) {
   return (
@@ -43,12 +48,69 @@ function SchrittKarte({
         {erledigt ? (
           <Check className="size-4 text-primary" aria-hidden />
         ) : (
-          <StatusDot zustand="neutral" label="offen" />
+          <StatusDot zustand="neutral" label={punktLabel} />
         )}
         {nummer} · {titel}
       </span>
       {children}
     </div>
+  )
+}
+
+function TSEEinrichtenLink() {
+  return (
+    <NavLink
+      to="/admin/tse-einrichtung"
+      className="w-fit text-sm font-medium text-primary hover:underline"
+    >
+      TSE einrichten
+    </NavLink>
+  )
+}
+
+function TSESchritt({ tseStatus }: { tseStatus: TSEStatus | undefined }) {
+  if (istTSEUnbekannt(tseStatus)) {
+    return (
+      <SchrittKarte
+        nummer={2}
+        titel="TSE-Status unbekannt"
+        erledigt={false}
+        punktLabel="unbekannt"
+      >
+        <span className="text-sm leading-relaxed text-muted-foreground">
+          Der Status der TSE ist gerade nicht abrufbar.
+        </span>
+        <TSEEinrichtenLink />
+      </SchrittKarte>
+    )
+  }
+
+  if (istTSEBereit(tseStatus)) {
+    return (
+      <SchrittKarte nummer={2} titel="TSE aktiv" erledigt>
+        <span className="text-sm leading-relaxed text-muted-foreground">
+          {`Cloud-TSE verbunden (Umgebung ${tseStatus.umgebung}). Signiert jeden Vorgang automatisch.`}
+        </span>
+        {/* Einziger Einstieg in den Assistenten: ohne ihn käme man von
+            TEST nicht nach LIVE. */}
+        <TSEEinrichtenLink />
+      </SchrittKarte>
+    )
+  }
+
+  return (
+    <WarnKarte title="2 · TSE aktiv">
+      <div className="flex flex-col items-start gap-1.5">
+        <span className="text-muted-foreground">
+          {istTestUmgebung(tseStatus)
+            ? TSE_TEST_WARNUNG
+            : 'Ohne aktive TSE darf nicht kassiert werden.'}
+        </span>
+        <Button asChild variant="outline" size="sm" className="w-fit">
+          <NavLink to="/admin/tse-einrichtung">TSE einrichten</NavLink>
+        </Button>
+      </div>
+    </WarnKarte>
   )
 }
 
@@ -62,7 +124,7 @@ export function EinrichtungSection() {
     setElsterMeldung,
     nimmElsterMeldungZurueck,
   } = useBetreiber()
-  const { tseStatus, isPending: tseLoading } = useTSEStatus()
+  const { tseStatus } = useTSEStatus()
   const { kassenidentitaet } = useKassenidentitaet()
 
   const [formOffen, setFormOffen] = useState(false)
@@ -109,8 +171,7 @@ export function EinrichtungSection() {
   }
 
   const vereinsdatenOk = daten.istVollstaendig
-  const tseTest = istTestUmgebung(tseStatus)
-  const tseOk = !tseLoading && (tseStatus?.istKonfiguriert ?? false) && !tseTest
+  const tseOk = istTSEBereit(tseStatus)
   const gemeldetAm = daten.elsterGemeldetAm
   const meldungOk = gemeldetAm !== null
 
@@ -169,34 +230,7 @@ export function EinrichtungSection() {
             </button>
           </SchrittKarte>
 
-          {tseOk ? (
-            <SchrittKarte nummer={2} titel="TSE aktiv" erledigt>
-              <span className="text-sm leading-relaxed text-muted-foreground">
-                {`Cloud-TSE verbunden${tseStatus?.umgebung ? ` (Umgebung ${tseStatus.umgebung})` : ''}. Signiert jeden Vorgang automatisch.`}
-              </span>
-              {/* Einziger Einstieg in den Assistenten: ohne ihn käme man von
-                  TEST nicht nach LIVE. */}
-              <NavLink
-                to="/admin/tse-einrichtung"
-                className="w-fit text-sm font-medium text-primary hover:underline"
-              >
-                TSE einrichten
-              </NavLink>
-            </SchrittKarte>
-          ) : (
-            <WarnKarte title="2 · TSE aktiv">
-              <div className="flex flex-col items-start gap-1.5">
-                <span className="text-muted-foreground">
-                  {tseTest
-                    ? TSE_TEST_WARNUNG
-                    : 'Ohne aktive TSE darf nicht kassiert werden.'}
-                </span>
-                <Button asChild variant="outline" size="sm" className="w-fit">
-                  <NavLink to="/admin/tse-einrichtung">TSE einrichten</NavLink>
-                </Button>
-              </div>
-            </WarnKarte>
-          )}
+          <TSESchritt tseStatus={tseStatus} />
 
           {meldungOk ? (
             <SchrittKarte

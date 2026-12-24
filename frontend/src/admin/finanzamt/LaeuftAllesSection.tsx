@@ -1,6 +1,6 @@
 import { ChevronDown } from 'lucide-react'
 
-import { StatusDot } from '@/admin/components/StatusDot'
+import { StatusDot, type StatusDotZustand } from '@/admin/components/StatusDot'
 import { useTSEAmpel, useTSEStoerungen } from '@/admin/components/tse/hooks'
 import type {
   TSESignaturQueue,
@@ -76,18 +76,16 @@ function DetailCollapsible({
   )
 }
 
+const NICHT_ABRUFBAR = 'Gerade nicht abrufbar.'
+
 // Fehlgeschlagene Signaturen stehen vorn: sie bleiben unabhängig von der
 // Warteschlange liegen, bis der Kassenabschluss sie als Ausfall ausweist.
-function SignaturPanel({
-  queue,
-  rueckstand,
-}: {
-  queue: TSESignaturQueue | undefined
-  rueckstand: boolean
-}) {
-  const offene = queue?.offeneAuftraege ?? 0
-  const fehlgeschlagen = queue?.fehlgeschlageneAuftraege ?? 0
-  const rueckstandSekunden = queue?.rueckstandSekunden ?? 0
+function signaturKlartext(
+  queue: TSESignaturQueue,
+  rueckstand: boolean,
+): string {
+  const offene = queue.offeneAuftraege
+  const fehlgeschlagen = queue.fehlgeschlageneAuftraege
 
   const saetze: string[] = []
   if (fehlgeschlagen > 0) {
@@ -98,7 +96,7 @@ function SignaturPanel({
   if (offene === 0) {
     saetze.push('Keine Vorgänge in der Warteschlange.')
   } else {
-    const warten = `${formatAnzahl(offene, 'Vorgang wartet', 'Vorgänge warten')} (ältester ${formatDauer(rueckstandSekunden)})`
+    const warten = `${formatAnzahl(offene, 'Vorgang wartet', 'Vorgänge warten')} (ältester ${formatDauer(queue.rueckstandSekunden)})`
     if (rueckstand) {
       saetze.push(`${warten} — der Rückstand ist zu groß.`)
     } else if (fehlgeschlagen === 0) {
@@ -112,13 +110,21 @@ function SignaturPanel({
   if (fehlgeschlagen === 0) {
     saetze.push('Kein Vorgang fehlgeschlagen.')
   }
-  const klartext = saetze.join(' ')
+  return saetze.join(' ')
+}
 
+function SignaturPanel({
+  queue,
+  rueckstand,
+}: {
+  queue: TSESignaturQueue | undefined
+  rueckstand: boolean
+}) {
   return (
     <div className="flex flex-col gap-1 rounded-lg border p-4">
       <span className="text-sm font-semibold">Signatur-Warteschlange</span>
       <span className="text-sm leading-relaxed text-muted-foreground">
-        {klartext}
+        {queue ? signaturKlartext(queue, rueckstand) : NICHT_ABRUFBAR}
       </span>
       {queue && (
         <DetailCollapsible label="Technische Details">
@@ -181,12 +187,18 @@ function StoerungRow({ stoerung }: { stoerung: TSEStoerung }) {
   )
 }
 
-function StoerungPanel({ stoerungen }: { stoerungen: TSEStoerung[] }) {
-  const anzahl = stoerungen.length
+function StoerungPanel({
+  stoerungen,
+}: {
+  stoerungen: TSEStoerung[] | undefined
+}) {
+  const anzahl = stoerungen?.length ?? 0
   const klartext =
-    anzahl === 0
-      ? 'Keine dokumentierte Störung — die TSE-Signierung läuft ohne Ausfall.'
-      : `${formatAnzahl(anzahl, 'dokumentierte Störung', 'dokumentierte Störungen')}. Wird automatisch für die gesetzliche Ausfalldokumentation geführt.`
+    stoerungen === undefined
+      ? NICHT_ABRUFBAR
+      : anzahl === 0
+        ? 'Keine dokumentierte Störung — die TSE-Signierung läuft ohne Ausfall.'
+        : `${formatAnzahl(anzahl, 'dokumentierte Störung', 'dokumentierte Störungen')}. Wird automatisch für die gesetzliche Ausfalldokumentation geführt.`
 
   return (
     <div className="flex flex-col gap-1 rounded-lg border p-4">
@@ -194,7 +206,7 @@ function StoerungPanel({ stoerungen }: { stoerungen: TSEStoerung[] }) {
       <span className="text-sm leading-relaxed text-muted-foreground">
         {klartext}
       </span>
-      {anzahl > 0 && (
+      {stoerungen !== undefined && anzahl > 0 && (
         <DetailCollapsible label="Protokoll ansehen">
           <div className="max-h-96 overflow-auto rounded-md border px-4">
             {stoerungen.map((stoerung) => (
@@ -207,9 +219,20 @@ function StoerungPanel({ stoerungen }: { stoerungen: TSEStoerung[] }) {
   )
 }
 
+const ZUSTAND_TEXT: Record<StatusDotZustand, string> = {
+  ok: 'text-primary',
+  fehler: 'text-destructive',
+  neutral: 'text-muted-foreground',
+}
+
 export function LaeuftAllesSection() {
   const { queue, ...ampel } = useTSEAmpel()
   const { stoerungen } = useTSEStoerungen()
+  const zustand: StatusDotZustand = ampel.fehler
+    ? 'fehler'
+    : ampel.unbekannt
+      ? 'neutral'
+      : 'ok'
 
   return (
     <Card>
@@ -218,13 +241,10 @@ export function LaeuftAllesSection() {
         <span
           className={cn(
             'inline-flex items-center gap-2 text-sm font-medium',
-            ampel.fehler ? 'text-destructive' : 'text-primary',
+            ZUSTAND_TEXT[zustand],
           )}
         >
-          <StatusDot
-            zustand={ampel.fehler ? 'fehler' : 'ok'}
-            label={ampel.ueberschrift}
-          />
+          <StatusDot zustand={zustand} label={ampel.ueberschrift} />
           {ampel.ueberschrift}
         </span>
       </CardHeader>
