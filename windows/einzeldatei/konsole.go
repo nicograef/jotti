@@ -203,9 +203,9 @@ func einrichten(ctx context.Context, ein *eingabe, paths layout.Paths, zustand s
 	if docker != nil {
 		return uebernehmen(ctx, ein, paths, docker)
 	}
-	var fremd []string
-	if zustand == service.NichtEingerichtet {
-		fremd = eigeneDateien(paths)
+	fremd, err := nichtUebernommen(paths, zustand)
+	if err != nil {
+		return err
 	}
 	if err := datenverzeichnis(paths, fremd); err != nil {
 		return err
@@ -316,6 +316,19 @@ func programmordner(ctx context.Context, ein *eingabe, paths layout.Paths) error
 // eigeneDateien gehören zu einer Datenbank des Dienstes; ohne sie stammen sie nicht von jotti.exe.
 func eigeneDateien(paths layout.Paths) []string {
 	return []string{paths.Zugang, paths.InstallState, paths.LastVersion, paths.Caddy, paths.Auftraege}
+}
+
+// nichtUebernommen nennt die Dateien, die ohne Datenbank nicht gelten. Neben einem eingerichteten Dienst
+// ist das nur last-version: pruefeDocker hat die leere Kasse schon erfragt, und mit ihr verweigerte der Dienst sie.
+func nichtUebernommen(paths layout.Paths, zustand service.Zustand) ([]string, error) {
+	if zustand == service.NichtEingerichtet {
+		return eigeneDateien(paths), nil
+	}
+	datenbank, err := vorhanden(paths.PGData)
+	if err != nil || datenbank {
+		return nil, err
+	}
+	return []string{paths.LastVersion}, nil
 }
 
 // uebernimmNurEigenes verlangt, dass der Dienst selbst pgdata angelegt hat. Ohne Datenbank legt es
