@@ -10,6 +10,7 @@ import type {
 import type { Zusatzdrucker } from '@/admin/components/druck/ZusatzdruckerBackend'
 import { at } from '@/test/at'
 import { FakeBackend } from '@/test/FakeBackend'
+import { refetchAll } from '@/test/refetch'
 import { renderWithBackend } from '@/test/render'
 
 import { DruckstationConfigPage } from './DruckstationConfigPage'
@@ -262,6 +263,44 @@ describe('DruckstationConfigPage — Stationskarten', () => {
     ])
   })
 
+  it('schreibt eine woanders geänderte IP beim Verlassen des Felds nicht zurück', async () => {
+    const user = userEvent.setup()
+    const fake = backend({ druckstationen: [makeStation({})] })
+    const { queryClient } = await renderPage(fake)
+    const input = screen.getByLabelText('Drucker-IP')
+    // Zurückgetippt ist nicht geändert.
+    await user.type(input, '1{Backspace}')
+    await user.tab()
+
+    fake.respond('admin/get-druckstationen', {
+      druckstationen: [makeStation({ druckerIp: '192.168.1.60' })],
+    })
+    await refetchAll(queryClient)
+    expect(input).toHaveValue('192.168.1.60')
+
+    await user.click(input)
+    await user.tab()
+    expect(fake.bodies('admin/update-druckstationen')).toEqual([])
+  })
+
+  it('behält eine getippte IP, wenn das Speichern scheitert', async () => {
+    const user = userEvent.setup()
+    const fake = backend({ druckstationen: [makeStation({})] }).fail(
+      'admin/update-druckstationen',
+    )
+    await renderPage(fake)
+
+    const input = screen.getByLabelText('Drucker-IP')
+    await user.clear(input)
+    await user.type(input, '192.168.1.99')
+    await user.tab()
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalled()
+    })
+    expect(input).toHaveValue('192.168.1.99')
+  })
+
   it('behält eine gespeicherte IP, wenn das Nachladen danach scheitert', async () => {
     const user = userEvent.setup()
     const fake = backend({ druckstationen: [makeStation({})] })
@@ -450,6 +489,31 @@ describe('DruckstationConfigPage — Zusatzdrucker', () => {
     expect(
       screen.getByRole('button', { name: 'Drucker hinzufügen' }),
     ).toBeInTheDocument()
+  })
+
+  it('schreibt einen woanders geänderten Namen beim Verlassen des Felds nicht zurück', async () => {
+    const user = userEvent.setup()
+    const theke: Zusatzdrucker = {
+      id: 3,
+      name: 'Theke',
+      druckerIp: '',
+      bonmodus: 'pro_position',
+      produkte: [],
+    }
+    const fake = backend({ zusatzdrucker: [theke] })
+    const { queryClient } = await renderPage(fake)
+
+    fake.respond('admin/get-zusatzdrucker', {
+      zusatzdrucker: [{ ...theke, name: 'Bar' }],
+      produktAuswahl: [],
+    })
+    await refetchAll(queryClient)
+    const input = screen.getByLabelText('Name')
+    expect(input).toHaveValue('Bar')
+
+    await user.click(input)
+    await user.tab()
+    expect(fake.bodies('admin/update-zusatzdrucker')).toEqual([])
   })
 
   it('legt einen Zusatzdrucker mit dem eingegebenen Namen an', async () => {

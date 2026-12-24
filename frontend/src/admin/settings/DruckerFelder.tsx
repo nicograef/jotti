@@ -96,22 +96,28 @@ export function DruckerIpFeld({
   onSpeichern: (druckerIp: string) => Promise<boolean>
   aktion: ReactNode
 }) {
-  const [druckerIp, setDruckerIp] = useState(gespeicherteIp)
+  // null = nichts getippt; dann folgt das Feld dem gespeicherten Stand.
+  const [entwurf, setEntwurf] = useState<string | null>(null)
   const [ipError, setIpError] = useState<string | null>(null)
   const [ipGespeichert, setIpGespeichert] = useState(false)
 
   const speichereIp = async () => {
-    if (druckerIp === gespeicherteIp) {
+    if (entwurf === null) {
+      return
+    }
+    if (entwurf === gespeicherteIp) {
+      setEntwurf(null)
       setIpError(null)
       return
     }
-    const fehler = validateDruckerIp(druckerIp)
+    const fehler = validateDruckerIp(entwurf)
     if (fehler !== null) {
       setIpError(fehler)
       return
     }
     setIpError(null)
-    if (await onSpeichern(druckerIp)) {
+    if (await onSpeichern(entwurf)) {
+      setEntwurf(null)
       setIpGespeichert(true)
       setTimeout(() => {
         setIpGespeichert(false)
@@ -134,10 +140,10 @@ export function DruckerIpFeld({
           </Label>
           <Input
             id={id}
-            value={druckerIp}
+            value={entwurf ?? gespeicherteIp}
             disabled={disabled}
             onChange={(e) => {
-              setDruckerIp(e.target.value)
+              setEntwurf(e.target.value)
               if (ipError !== null) {
                 setIpError(null)
               }

@@ -206,7 +206,8 @@ function ZusatzdruckerCard({
   zuordnungEntfernen: (produktId: number) => Promise<void>
 }) {
   const { id, name: gespeicherterName } = zusatzdrucker
-  const [name, setName] = useState(gespeicherterName)
+  // null = nichts getippt; dann folgt das Feld dem gespeicherten Stand.
+  const [nameEntwurf, setNameEntwurf] = useState<string | null>(null)
   const [nameError, setNameError] = useState<string | null>(null)
   const { loading: saving, run: runSave } = useActionSubmit({
     actionLabel: 'Drucker speichern',
@@ -227,17 +228,21 @@ function ZusatzdruckerCard({
     })
 
   const speichereName = async () => {
-    const { data, error } = ZusatzdruckerNameSchema.safeParse(name)
+    if (nameEntwurf === null) {
+      return
+    }
+    const { data, error } = ZusatzdruckerNameSchema.safeParse(nameEntwurf)
     if (error) {
       setNameError(error.issues[0]?.message ?? null)
       return
     }
     setNameError(null)
-    setName(data)
-    if (data === gespeicherterName) {
-      return
+    if (
+      data === gespeicherterName ||
+      (await speichere({ name: data }, `Name „${data}“ gespeichert.`))
+    ) {
+      setNameEntwurf(null)
     }
-    await speichere({ name: data }, `Name „${data}“ gespeichert.`)
   }
 
   const waehleBonmodus = async (bonmodus: Bonmodus) => {
@@ -271,10 +276,10 @@ function ZusatzdruckerCard({
         </Label>
         <Input
           id={`zusatzdrucker-name-${String(id)}`}
-          value={name}
+          value={nameEntwurf ?? gespeicherterName}
           disabled={saving}
           onChange={(e) => {
-            setName(e.target.value)
+            setNameEntwurf(e.target.value)
             if (nameError !== null) {
               setNameError(null)
             }
