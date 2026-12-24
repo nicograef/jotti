@@ -255,6 +255,15 @@ reaches_vm() {
   curl -kfsS -o /dev/null --max-time 10 "https://127.0.0.1:$HTTPS_PORT/api/health" 2>/dev/null
 }
 
+# wait_reachable WHAT — right after the start a published port can still be closed to the network.
+wait_reachable() {
+  local deadline=$((SECONDS + 60))
+  until reaches_vm; do
+    ((SECONDS < deadline)) || fatal "$1 does not answer from outside."
+    sleep 2
+  done
+}
+
 require_healthy() {
   wait_healthy 60
   reaches_vm || fatal "$1: jotti does not answer from outside."
@@ -321,19 +330,21 @@ PS
 # start_docker — starts Docker Desktop in the user's session and waits for its engine.
 start_docker() {
   in_vm <<'PS'
-# Its window would take the keyboard from jotti.exe.
-$file = "$env:APPDATA\Docker\settings-store.json"
-if (Test-Path $file) {
-  $settings = Get-Content $file -Raw | ConvertFrom-Json
-  $settings | Add-Member OpenUIOnStartupDisabled $true -Force
-  [IO.File]::WriteAllText($file, ($settings | ConvertTo-Json))
-}
 $action = New-ScheduledTaskAction -Execute "$env:ProgramFiles\Docker\Docker\Docker Desktop.exe"
 $user = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited
 Register-ScheduledTask -TaskName docker-desktop -Action $action -Principal $user -Force | Out-Null
 Start-ScheduledTask -TaskName docker-desktop
 PS
   wait_vm 600 "the Docker engine" <<<'(& "$env:ProgramFiles\Docker\Docker\resources\bin\docker.exe" info -f "{{.OSType}}" 2>$null) -eq "linux"'
+  # Its sign-in window would take the keyboard from jotti.exe. A user closes it; the engine keeps running.
+  in_vm <<'PS'
+$cmd = "foreach (`$i in 1..30) { `$w = Get-Process 'Docker Desktop' | Where-Object MainWindowHandle -ne 0; if (`$w) { Start-Sleep 5; `$w.CloseMainWindow(); break }; Start-Sleep 1 }"
+$action = New-ScheduledTaskAction -Execute powershell.exe -Argument "-NoProfile -WindowStyle Hidden -Command `"$cmd`""
+$user = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited
+Register-ScheduledTask -TaskName docker-fenster -Action $action -Principal $user -Force | Out-Null
+Start-ScheduledTask -TaskName docker-fenster
+do { Start-Sleep 1 } while ((Get-ScheduledTask docker-fenster).State -eq 'Running')
+PS
 }
 
 # ensure_docker_layer — Docker Desktop over $BASE, kept for later runs.
@@ -430,7 +441,7 @@ PS
   CODE_ON_SCREEN=1 # the console of jotti-start.exe prints it
   wait_healthy 900
   admit_laptop
-  reaches_vm || fatal "$UMZUG does not answer from outside."
+  wait_reachable "$UMZUG"
 
   code="$(in_vm <<'PS'
 $log = & "$env:ProgramFiles\Docker\Docker\resources\bin\docker.exe" logs jotti-backend-local 2>&1 | Out-String
@@ -513,7 +524,8 @@ mode_umzug() {
     start_layer "$DOCKER" "$WORK"
     run_club
     if [[ "$zustand" == gestoppt ]]; then
-      in_vm <<<"cmd.exe /c \"echo.| \$HOME\\Downloads\\jotti-windows-$UMZUG\\jotti-stop.cmd\" 2>&1 | Out-Null"
+      # PowerShell would take what docker writes to stderr as an error.
+      in_vm <<<"cmd.exe /c \"echo.| \$HOME\\Downloads\\jotti-windows-$UMZUG\\jotti-stop.cmd >NUL 2>&1\""
       volumes="$(old_volumes)"
     fi
     containers="$(old_containers | cut -d' ' -f1,2)"
