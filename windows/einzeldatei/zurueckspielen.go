@@ -112,7 +112,7 @@ func zurueckspielen(ctx context.Context, ein *eingabe, paths layout.Paths) error
 			_ = sicherung.LoescheBeginn(paths)
 		}
 	}()
-	if err := service.Stop(ctx); err != nil {
+	if err := beendeDienst(ctx); err != nil {
 		return ratlos("jotti laesst sich nicht beenden: %w", err)
 	}
 	vorher, err := loeseAuftragAb(ctx, paths)
@@ -203,7 +203,7 @@ func zurueckVomEinspielen(ctx context.Context, auftrag sicherung.Auftrag, paths 
 		return mitDump(ursache, auftrag.Datei)
 	}
 	fmt.Printf("%v\nDer vorige Stand wird wiederhergestellt ...\n", ursache)
-	if err := service.Stop(ctx); err != nil {
+	if err := beendeDienst(ctx); err != nil {
 		return errors.Join(ursache, err)
 	}
 	// Erst nach dem Halt steht fest, wie weit der Dienst kam.

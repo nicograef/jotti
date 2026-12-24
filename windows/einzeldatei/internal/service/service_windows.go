@@ -139,7 +139,8 @@ func Start() error {
 	})
 }
 
-// Stop beendet den Dienst und wartet, bis auch Postgres beendet ist.
+// Stop beendet den Dienst und wartet, bis er steht. Nach einem Absturz läuft Postgres trotzdem weiter;
+// das beendet erst StopOrphans.
 func Stop(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, stopTimeout)
 	defer cancel()

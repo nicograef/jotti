@@ -49,7 +49,7 @@ func aktualisieren(ctx context.Context, ein *eingabe, neu layout.Paths, alt stri
 		return err
 	}
 	fmt.Printf("jotti %s wird beendet ...\n", alt)
-	if err := service.Stop(ctx); err != nil {
+	if err := beendeDienst(ctx); err != nil {
 		return ratlos("jotti %s laesst sich nicht beenden: %w", alt, err)
 	}
 	if err := datenverzeichnis(neu, nil); err != nil {
@@ -119,7 +119,7 @@ func zurueckVomUpdate(ctx context.Context, update sicherung.Update, neu layout.P
 		return mitDump(ursache, update.Dump)
 	}
 	fmt.Printf("%v\nDas Update ist gescheitert. jotti %s wird wiederhergestellt ...\n", ursache, update.Von)
-	if err := service.Stop(ctx); err != nil {
+	if err := beendeDienst(ctx); err != nil {
 		return errors.Join(ursache, err)
 	}
 	// Erst nach dem Halt steht fest, wie weit der Dienst kam.
@@ -169,7 +169,7 @@ func entfernen(ctx context.Context, ein *eingabe, paths layout.Paths) (bool, err
 		fmt.Println("Nichts geaendert.")
 		return false, nil
 	}
-	if err := service.Stop(ctx); err != nil {
+	if err := beendeDienst(ctx); err != nil {
 		return false, ratlos("jotti laesst sich nicht beenden: %w", err)
 	}
 	if err := service.Remove(); err != nil {

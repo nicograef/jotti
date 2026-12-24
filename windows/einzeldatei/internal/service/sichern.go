@@ -277,12 +277,8 @@ func pruefeEingespielt(ctx context.Context, db *sql.DB, hoechste int) error {
 // legt beim ersten Mal den Cluster an. hatDaten meldet, ob es vorher schon einen gab.
 func (s Stack) bereiteDatenVor(ctx context.Context, cfg config.Config, cluster postgres.Cluster) (hatDaten bool, err error) {
 	bootCtx := context.WithoutCancel(ctx)
-	einspielen := cluster
-	einspielen.Data = einspielOrdner(s.Paths)
-	for _, c := range []postgres.Cluster{cluster, einspielen} {
-		if err := c.StopOrphan(bootCtx); err != nil {
-			return false, err
-		}
+	if err := StopOrphans(bootCtx, cluster, s.Paths); err != nil {
+		return false, err
 	}
 	if msg := host.CheckPorts(bootCtx, []string{LoopbackAddr(PostgresPort)}); msg != "" {
 		return false, errors.New(msg)
@@ -314,6 +310,14 @@ func (s Stack) bereiteDatenVor(ctx context.Context, cfg config.Config, cluster p
 		return false, fmt.Errorf("datenbank konnte nicht angelegt werden: %w", err)
 	}
 	return false, nil
+}
+
+// StopOrphans stoppt, was ein abgestürzter Dienst an Postgres hinterließ: auf pgdata und auf dem Ordner
+// daneben, in den ein Backup oder eine Übernahme läuft.
+func StopOrphans(ctx context.Context, cluster postgres.Cluster, p layout.Paths) error {
+	einspielen := cluster
+	einspielen.Data = einspielOrdner(p)
+	return errors.Join(cluster.StopOrphan(ctx), einspielen.StopOrphan(ctx))
 }
 
 func einspielOrdner(p layout.Paths) string { return p.PGData + "-einspielen" }

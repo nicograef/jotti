@@ -194,7 +194,7 @@ func einrichten(ctx context.Context, ein *eingabe, paths layout.Paths, zustand s
 	}
 	if zustand != service.NichtEingerichtet {
 		fmt.Println("Die installierte Version wird beendet ...")
-		if err := service.Stop(ctx); err != nil {
+		if err := beendeDienst(ctx); err != nil {
 			return ratlos("Die installierte Version laesst sich nicht beenden: %w", err)
 		}
 	}
@@ -448,6 +448,30 @@ func updateHinweis(current, latest string) string {
 		latest, downloadURL)
 }
 
+// beendeDienst hält den Dienst an und danach jeden Postmaster, den ein abgestürzter Dienst hinterließ:
+// Erst dann gibt Windows die Datenbank und die Programmdateien frei.
+func beendeDienst(ctx context.Context) error {
+	if err := service.Stop(ctx); err != nil {
+		return err
+	}
+	_, exe, err := service.Status()
+	if err != nil {
+		return err
+	}
+	paths, err := pfade(version)
+	if err != nil {
+		return err
+	}
+	installiert := paths.VersionOf(exe)
+	if installiert == "" {
+		return nil // Ein fremdes Programm hat keinen Postmaster in unserem Datenordner.
+	}
+	if paths, err = pfade(installiert); err != nil {
+		return err
+	}
+	return service.StopOrphans(context.WithoutCancel(ctx), werkzeuge(paths), paths)
+}
+
 func starteDienst(ctx context.Context, paths layout.Paths) error {
 	// jotti-start.exe setzt die Rechte dieses Ordners auf den angemeldeten Benutzer; der Dienst läse dann nichts.
 	if err := sperreDatenordner(paths); err != nil {
@@ -581,7 +605,7 @@ func zeigeMenue(ctx context.Context) (paths layout.Paths, laeuft bool, err error
 	}
 	if zustand == service.Beendet {
 		fmt.Println("jotti wird gerade beendet ...")
-		if err := service.Stop(ctx); err != nil {
+		if err := beendeDienst(ctx); err != nil {
 			return paths, false, ratlos("jotti laesst sich nicht beenden: %w", err)
 		}
 	}
@@ -617,7 +641,7 @@ func waehleAus(ctx context.Context, ein *eingabe, paths layout.Paths, auswahl st
 	switch {
 	case auswahl == "1" && laeuft:
 		fmt.Println("jotti wird beendet ...")
-		if err := service.Stop(ctx); err != nil {
+		if err := beendeDienst(ctx); err != nil {
 			return ratlos("jotti laesst sich nicht beenden: %w", err)
 		}
 		fmt.Println("jotti ist beendet.")
