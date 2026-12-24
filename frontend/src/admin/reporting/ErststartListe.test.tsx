@@ -202,6 +202,29 @@ describe('ErststartListe', () => {
     expect(screen.getByText('nur zum Testen')).toBeInTheDocument()
   })
 
+  it('nennt eine Zeile ohne Antwort unbekannt statt offen', async () => {
+    renderUebersicht(
+      frisch()
+        .fail('admin/get-betreiber')
+        .fail('admin/get-tse-status')
+        .fail('admin/get-all-produkte')
+        .fail('admin/get-all-tische')
+        .fail('admin/get-all-users')
+        .fail('admin/get-druckstationen'),
+    )
+
+    expect(await zustaende()).toEqual({
+      Vereinsdaten: 'unbekannt',
+      TSE: 'unbekannt',
+      Produkte: 'unbekannt',
+      Tische: 'unbekannt',
+      Helfer: 'unbekannt',
+      Drucker: 'unbekannt',
+      'Kasse öffnen': 'offen',
+    })
+    expect(screen.getAllByText('gerade nicht abrufbar')).toHaveLength(6)
+  })
+
   it('verschwindet nach dem ersten Abschluss', async () => {
     const { queryClient } = renderUebersicht(
       frisch().respond('admin/get-abgeschlossene-kassensitzungen', {

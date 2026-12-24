@@ -55,6 +55,7 @@ Erste stabile Version von jotti, dem kostenlosen Kassensystem für Vereinsfeste.
 ### Verwaltung, Sicherheit und Compliance
 
 - Admin-Bereich für Produkte (mit Varianten und Steuersätzen), Tische, Benutzer und Betreiber-Stammdaten.
+- Laden Produkte, Tische oder Helfer nicht, sagt der Admin-Bereich das. Er behauptet nicht mehr, es gebe keine.
 - Eine Variante bearbeiten geht immer vom aktuellen Stand aus. Ein auf einem anderen Gerät geänderter Preis wird nicht zurückgesetzt.
 - Anzeigereihenfolge der Produkte und Varianten im Admin-Bereich festlegen; die Bestellliste im Service folgt ihr.
 - Rollenmodell mit den Rollen Admin, Serviceleitung und Service.

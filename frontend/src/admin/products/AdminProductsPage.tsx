@@ -8,6 +8,7 @@ import {
   produktBackend,
   useAllProdukte,
 } from '@/admin/components/produkte/hooks'
+import { LadefehlerAlert } from '@/components/common/LadefehlerAlert'
 import type { Produkt } from '@/lib/produktSchemas'
 
 import { AdminPageHeader } from '../components/AdminPageHeader'
@@ -18,7 +19,7 @@ import { Products } from './Products'
 
 export function AdminProductsPage() {
   const queryClient = useQueryClient()
-  const { isPending, produkte } = useAllProdukte()
+  const { isPending, isLoadingError, refetch, produkte } = useAllProdukte()
   const { druckstationen } = useDruckstationen()
   const [zuBearbeiten, setZuBearbeiten] = useState<Produkt | null>(null)
 
@@ -46,7 +47,7 @@ export function AdminProductsPage() {
       )}
       <AdminPageHeader
         titel="Produkte & Preise"
-        unterzeile={produktUnterzeile(produkte)}
+        unterzeile={isLoadingError ? undefined : produktUnterzeile(produkte)}
         glowFarben={['green', 'blue']}
         aktionen={
           <NewProductDialog
@@ -57,24 +58,32 @@ export function AdminProductsPage() {
           />
         }
       />
-      <Products
-        loading={isPending}
-        products={produkte}
-        druckstationen={druckstationen}
-        onEdit={(produkt) => {
-          setZuBearbeiten(produkt)
-        }}
-        onDelete={onProduktDelete}
-        onChanged={invalidateProdukte}
-        onVariantCreated={(variante) => {
-          invalidateProdukte()
-          toast.success(`Variante "${variante.name}" wurde angelegt.`)
-        }}
-        onVariantDeleted={() => {
-          invalidateProdukte()
-          toast.success('Variante wurde gelöscht.')
-        }}
-      />
+      {isLoadingError ? (
+        <LadefehlerAlert
+          titel="Produkte konnten nicht geladen werden"
+          onErneutVersuchen={() => void refetch()}
+          className="mt-4"
+        />
+      ) : (
+        <Products
+          loading={isPending}
+          products={produkte}
+          druckstationen={druckstationen}
+          onEdit={(produkt) => {
+            setZuBearbeiten(produkt)
+          }}
+          onDelete={onProduktDelete}
+          onChanged={invalidateProdukte}
+          onVariantCreated={(variante) => {
+            invalidateProdukte()
+            toast.success(`Variante "${variante.name}" wurde angelegt.`)
+          }}
+          onVariantDeleted={() => {
+            invalidateProdukte()
+            toast.success('Variante wurde gelöscht.')
+          }}
+        />
+      )}
     </>
   )
 }

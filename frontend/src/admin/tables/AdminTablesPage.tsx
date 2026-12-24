@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 
 import { ALLE_TISCHE_KEY, useAllTische } from '@/admin/components/tische/hooks'
 import type { Tisch } from '@/admin/components/tische/Tisch'
+import { LadefehlerAlert } from '@/components/common/LadefehlerAlert'
 import { EntityStatus } from '@/lib/entityStatus'
 import { formatAnzahl } from '@/lib/utils'
 
@@ -14,7 +15,7 @@ import { Tische } from './Tische'
 
 export function AdminTablesPage() {
   const queryClient = useQueryClient()
-  const { isPending, tische } = useAllTische()
+  const { isPending, isLoadingError, refetch, tische } = useAllTische()
   const [zuBearbeiten, setZuBearbeiten] = useState<Tisch | null>(null)
 
   const invalidateTische = () =>
@@ -51,7 +52,7 @@ export function AdminTablesPage() {
       )}
       <AdminPageHeader
         titel="Tische"
-        unterzeile={unterzeile}
+        unterzeile={isLoadingError ? undefined : unterzeile}
         aktionen={
           <NewTischDialog
             tische={tische}
@@ -66,16 +67,24 @@ export function AdminTablesPage() {
           />
         }
       />
-      <Tische
-        loading={isPending}
-        tische={tische}
-        onEdit={(tisch) => {
-          setZuBearbeiten(tisch)
-        }}
-        onStatusChange={() => {
-          invalidateTische()
-        }}
-      />
+      {isLoadingError ? (
+        <LadefehlerAlert
+          titel="Tische konnten nicht geladen werden"
+          onErneutVersuchen={() => void refetch()}
+          className="mt-4"
+        />
+      ) : (
+        <Tische
+          loading={isPending}
+          tische={tische}
+          onEdit={(tisch) => {
+            setZuBearbeiten(tisch)
+          }}
+          onStatusChange={() => {
+            invalidateTische()
+          }}
+        />
+      )}
     </>
   )
 }

@@ -8,6 +8,7 @@ import {
   userBackend,
 } from '@/admin/components/benutzer/hooks'
 import type { User } from '@/admin/components/benutzer/User'
+import { LadefehlerAlert } from '@/components/common/LadefehlerAlert'
 import { useActionSubmit } from '@/hooks/use-action-submit'
 import { AuthSingleton } from '@/lib/Auth'
 import { EntityStatus } from '@/lib/entityStatus'
@@ -23,7 +24,7 @@ import { Users } from './Users'
 
 export function AdminUsersPage() {
   const queryClient = useQueryClient()
-  const { isPending, users } = useAllUsers()
+  const { isPending, isLoadingError, refetch, users } = useAllUsers()
   const [einmalcode, setEinmalcode] = useState<Einmalcode | null>(null)
   const [zuBearbeiten, setZuBearbeiten] = useState<User | null>(null)
 
@@ -77,7 +78,7 @@ export function AdminUsersPage() {
       )}
       <AdminPageHeader
         titel="Helfer & Zugänge"
-        unterzeile={unterzeile}
+        unterzeile={isLoadingError ? undefined : unterzeile}
         glowFarben={['blue', 'red']}
         aktionen={
           <NewUserDialog
@@ -95,21 +96,28 @@ export function AdminUsersPage() {
         }
       />
       <div className="mt-4 grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_320px]">
-        <Users
-          loading={isPending}
-          users={users}
-          onEdit={(user) => {
-            setZuBearbeiten(user)
-          }}
-          onStatusChange={() => {
-            invalidateUsers()
-          }}
-          onResetPassword={resetPassword}
-          onDeleted={() => {
-            invalidateUsers()
-            toast.success('Helfer wurde gelöscht.')
-          }}
-        />
+        {isLoadingError ? (
+          <LadefehlerAlert
+            titel="Helfer konnten nicht geladen werden"
+            onErneutVersuchen={() => void refetch()}
+          />
+        ) : (
+          <Users
+            loading={isPending}
+            users={users}
+            onEdit={(user) => {
+              setZuBearbeiten(user)
+            }}
+            onStatusChange={() => {
+              invalidateUsers()
+            }}
+            onResetPassword={resetPassword}
+            onDeleted={() => {
+              invalidateUsers()
+              toast.success('Helfer wurde gelöscht.')
+            }}
+          />
+        )}
         <HelferPanels />
       </div>
     </>
