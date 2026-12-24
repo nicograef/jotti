@@ -17,6 +17,7 @@ Erste stabile Version von jotti, dem kostenlosen Kassensystem für Vereinsfeste.
 - Bestellungen auf einen anderen Tisch umbuchen.
 - Tisch-Übersicht mit offenem Saldo, Positionen und Bestellhistorie.
 - Direktverkauf ohne Tisch: bestellen und kassieren in einem Schritt, mit Historie und Storno.
+- Wer im Direktverkauf oder bei der Pfandrückgabe einen Stornobeleg druckt, liest danach „Stornobeleg“ statt „Kassenbeleg“.
 - Pfandrückgabe: Pfandgut bar auszahlen oder beim Kassieren und im Direktverkauf verrechnen. Admins kennzeichnen Pfand-Produkte, die Serviceleitung storniert Rückgaben positionsgenau.
 - Auto-Pfand: Admins verknüpfen eine Variante mit einem Pfand gleichen Steuersatzes. Beim Bestellen kommt das Pfand mit, am Tisch und im Direktverkauf. Abholbons lassen Pfand-Positionen weg.
 

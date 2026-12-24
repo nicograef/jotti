@@ -1,6 +1,6 @@
 import { act, cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { toast } from 'sonner'
+import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { BackendError, VerbindungsFehler } from '@/lib/Backend'
@@ -291,9 +291,9 @@ describe('DirektverkaufPage', () => {
   })
 
   it.each([
-    ['Kassenbeleg drucken', { verkaufId }],
-    ['Stornobeleg drucken', { verkaufId, stornierungId }],
-  ])('sends %s with the Direktverkauf Beleg body', async (button, body) => {
+    ['Kassenbeleg', { verkaufId }],
+    ['Stornobeleg', { verkaufId, stornierungId }],
+  ])('druckt und meldet den %s eines Direktverkaufs', async (beleg, body) => {
     const user = userEvent.setup()
     const fake = backend()
       .respond('service/get-direktverkauf-historie', {
@@ -304,11 +304,14 @@ describe('DirektverkaufPage', () => {
 
     await user.click(screen.getByRole('tab', { name: 'Historie' }))
     await user.click(await screen.findByRole('button', { name: /Verkauf/ }))
-    await user.click(screen.getByRole('button', { name: button }))
+    await user.click(screen.getByRole('button', { name: `${beleg} drucken` }))
 
     await waitFor(() => {
-      expect(fake.bodies('service/beleg-drucken')).toEqual([body])
+      expect(toast.success).toHaveBeenCalledWith(
+        `${beleg} in die Druckwarteschlange eingereiht.`,
+      )
     })
+    expect(fake.bodies('service/beleg-drucken')).toEqual([body])
   })
 
   it('sendet den Storno und behält die stornierungId nur für denselben Inhalt', async () => {

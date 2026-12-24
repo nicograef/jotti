@@ -80,7 +80,7 @@ export function VorgangHistorie({
   const belegAnfordern = (id: string, stornierungId?: string) => {
     drucken(
       () => belegDrucken(id, stornierungId),
-      'Kassenbeleg in die Druckwarteschlange eingereiht.',
+      `${stornierungId ? 'Stornobeleg' : 'Kassenbeleg'} in die Druckwarteschlange eingereiht.`,
     )
   }
 
