@@ -45,6 +45,10 @@ function produkt(overrides: Partial<Produkt>): Produkt {
   }
 }
 
+function bierMitPreis(preisCents: number): Produkt {
+  return produkt({ varianten: [variante({ id: 7, preisCents })] })
+}
+
 const druckstationen: DruckstationConfig[] = []
 
 function backend(): FakeBackend {
@@ -60,12 +64,8 @@ function backend(): FakeBackend {
     .respond('admin/create-variante', { id: 11 })
 }
 
-function renderProducts(
-  products: Produkt[],
-  fake = backend(),
-  onChanged = vi.fn<() => void>(),
-) {
-  renderWithBackend(
+function productsUi(products: Produkt[], onChanged = vi.fn<() => void>()) {
+  return (
     <TooltipProvider>
       <Products
         loading={false}
@@ -79,9 +79,16 @@ function renderProducts(
         onVariantCreated={vi.fn<(variante: { name: string }) => void>()}
         onVariantDeleted={vi.fn<() => void>()}
       />
-    </TooltipProvider>,
-    fake,
+    </TooltipProvider>
   )
+}
+
+function renderProducts(
+  products: Produkt[],
+  fake = backend(),
+  onChanged = vi.fn<() => void>(),
+) {
+  renderWithBackend(productsUi(products, onChanged), fake)
   return fake
 }
 
@@ -101,6 +108,30 @@ describe('Products', () => {
     ])
     expect(screen.getByText('Pommes')).toBeInTheDocument()
     expect(screen.getByText('Cola')).toBeInTheDocument()
+  })
+
+  it('edits a variant from the reloaded values, not the first loaded ones', async () => {
+    const user = userEvent.setup()
+    const fake = backend().respond('admin/update-variante', {})
+    const { rerender } = renderWithBackend(
+      productsUi([bierMitPreis(350)]),
+      fake,
+    )
+
+    rerender(productsUi([bierMitPreis(400)]))
+    await user.click(
+      screen.getByRole('button', { name: /Standard.*bearbeiten/ }),
+    )
+    const name = screen.getByLabelText('Name')
+    await user.clear(name)
+    await user.type(name, 'Klein')
+    await user.click(screen.getByRole('button', { name: 'Speichern' }))
+
+    await waitFor(() => {
+      expect(fake.bodies('admin/update-variante')).toEqual([
+        { id: 7, name: 'Klein', preisCents: 400, pfandVarianteId: null },
+      ])
+    })
   })
 
   it('deactivates a variant via the chip switch without a dialog', async () => {

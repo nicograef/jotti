@@ -42,7 +42,6 @@ const FormDataSchema = UpdateVarianteSchema.omit({ id: true })
 type FormData = z.infer<typeof FormDataSchema>
 
 interface EditVariantDialogProps {
-  open: boolean
   product: Produkt
   katalog: Produkt[]
   variant: Variante
@@ -75,14 +74,7 @@ export function EditVariantDialog(props: EditVariantDialogProps) {
   })
 
   const onOpenChange = (isOpen: boolean) => {
-    if (!isOpen) {
-      form.reset({
-        name: props.variant.name,
-        preisCents: props.variant.preisCents,
-        pfandVarianteId: props.variant.pfandVarianteId,
-      })
-      props.close()
-    }
+    if (!isOpen) props.close()
   }
 
   const onSubmit = async (data: FormData) => {
@@ -106,7 +98,7 @@ export function EditVariantDialog(props: EditVariantDialogProps) {
   }
 
   return (
-    <Dialog open={props.open} onOpenChange={onOpenChange}>
+    <Dialog open onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-100">
         <DialogHeader className="mb-4">
           <DialogTitle>Variante bearbeiten</DialogTitle>

@@ -119,17 +119,18 @@ export function VariantChip(props: VariantChipProps) {
         )}
       </span>
 
-      <EditVariantDialog
-        open={editOpen}
-        product={props.product}
-        katalog={props.katalog}
-        variant={props.variant}
-        updated={props.onUpdated}
-        deleted={props.onDeleted}
-        close={() => {
-          setEditOpen(false)
-        }}
-      />
+      {editOpen && (
+        <EditVariantDialog
+          product={props.product}
+          katalog={props.katalog}
+          variant={props.variant}
+          updated={props.onUpdated}
+          deleted={props.onDeleted}
+          close={() => {
+            setEditOpen(false)
+          }}
+        />
+      )}
     </>
   )
 }
