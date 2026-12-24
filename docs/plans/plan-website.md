@@ -19,12 +19,12 @@ Phasen 1 und 2 laufen sofort. Phasen 3 bis 6 gehören in Etappe 5 der Roadmap (`
 - **Auffrischen, nicht neu gestalten.** Farben, Verlauf, Space Grotesk, Karten, Telefon im Hero, Geräterahmen, Animationen, Kopfzeile und der Schalter für Hell und Dunkel bleiben.
   Es ändert sich nur, was falsch, doppelt, zu klein oder zu weit hinten ist. Wer eine Phase baut, erfindet keinen neuen Stil dazu.
 - **Das Fest steht vorn, nicht der Entwickler.** Über Nico steht nur ein kleiner, ruhiger Absatz am Ende der Startseite, direkt vor der Fußzeile.
-- **Lesbarkeit.** Kein Text in Seiten und Komponenten liegt unter 15 px. Bons sind Abbilder und dürfen kleiner sein; sie nutzen die Festbreitenschrift des Systems.
+- **Lesbarkeit.** Kein Text in Seiten und Komponenten liegt unter 15 px, außer dem Absatz über den Entwickler mit 14 px. Bons sind Abbilder und dürfen kleiner sein; sie nutzen die Festbreitenschrift des Systems.
 - **Ton.** „ihr" wie im Leitfaden, „Helfer" und „Servicekräfte", kurze Sätze, keine Wortpaare als Slogan. Fachbegriffe folgen `docs/language.md`: Bondrucker, Kassenbeleg, Tagesabschluss, Kassensitzung.
   Technische Wörter wie „self-hosted", „BYOD" oder „append-only" werden zu ihrer Wirkung.
-- **Ein Name für den Einstieg.** Jeder Knopf heißt „jotti starten" und führt auf `/fuer-vereine/`. Die Adresse bleibt, weil Mails und Datenschutzerklärung sie nennen.
+- **Ein Name für den Einstieg.** Jeder Knopf heißt „Mit jotti loslegen", in der Kopfzeile am Handy „Loslegen", und führt auf `/fuer-vereine/`. Die Adresse bleibt, weil Mails und Datenschutzerklärung sie nennen.
 - **Seiten.** `/`, `/fuer-vereine/`, `/nutzungsbedingungen/` (neu), `/docs/…`, Impressum, Datenschutz.
-  Kopfzeile und Handy-Menü: „Funktionen", „Kosten" (`/#preis`), „Ablauf", „Leitfaden", Knopf „jotti starten". Die übrigen Anker bleiben gültig.
+  Kopfzeile und Handy-Menü: „Funktionen", „Kosten" (`/#preis`), „Ablauf", „Leitfaden", Knopf „Mit jotti loslegen". Die übrigen Anker bleiben gültig.
 - **Installationsweg an einer Stelle.** Nur `website/src/components/Herunterladen.astro` (neu) sagt, was man unter Windows lädt, und das ist von Anfang an `jotti.exe`.
 - **Der Bon bleibt wahr.** Die Startseite zeigt das Textraster, das `TestBons_Textraster` aus dem echten Formatierer schreibt. Ändert sich der Bon, ändert sich die Seite.
 - **Bilder aus dem Skript.** Die Startseite zeigt App-Bilder hell und dunkel, der Leitfaden nur hell. App-Bilder erzeugt `e2e/website/screenshots.mjs`, Windows-Bilder `scripts/windows-vm.sh`. Keine Stockfotos, keine generierten Bilder.
@@ -243,7 +243,7 @@ Leitfaden, nach `docs/leitfaden/bilder/`. Admin-Bilder als Aufnahme des Inhaltsb
 - **Hinweiskästen.** Die Zitate mit Emoji werden GitHub-Hinweise: ⚠️ `[!WARNING]`, ⛔ `[!CAUTION]`, 💡 `[!TIP]`, alle übrigen `[!NOTE]`.
   `remarkDocLinks()` macht daraus Starlights `caution`, `danger`, `tip` und `note` (Knoten `containerDirective`). Ein unbekannter Typ bricht den Bau ab.
 - **Serverbefehle** wie `make prod-init` und Hinweise auf `.env` stehen nur auf den Seiten zum eigenen Server.
-- **Kopf der Anleitung.** Logo über Starlights Option `logo`. `DocsLinks.astro` überschreibt `SocialIcons` und zeigt den Knopf „jotti starten", auch im Handy-Menü.
+- **Kopf der Anleitung.** Logo über Starlights Option `logo`. `DocsLinks.astro` überschreibt `SocialIcons` und zeigt den Knopf „Mit jotti loslegen", auch im Handy-Menü.
 - `starlight.css`: Fließtext 17 px wie auf der Startseite.
 
 ### Acceptance criteria
@@ -273,6 +273,7 @@ Leitfaden, nach `docs/leitfaden/bilder/`. Admin-Bilder als Aufnahme des Inhaltsb
 
 Neun Abschnitte unter dem Hero, mit den vorhandenen Ankern und im vorhandenen Stil. Neu sortiert wird nur der Preis; der Absatz `autor` kommt dazu. Helle und getönte Flächen wechseln sich weiter ab.
 
+- **Hero.** Der erste Knopf heißt „Mit jotti loslegen", der zweite „Erst mal ansehen" und führt zu `/#features`.
 - **`features`** bleibt.
 - **`preis`** rückt direkt dahinter. Überschrift „Was kostet das?". Die große Karte mit 0 € bleibt; die zweite Karte nennt TSE, Bondrucker und Server mit den Beträgen aus Phase 1. Bei der TSE steht „gesetzlich vorgeschriebene Signatur".
 - **`ablauf`** behält die vier Schritte. Darunter liegen zwei Bons derselben Bestellung nebeneinander, „Küche" und „Theke", mit dem Satz „Jede Station druckt nur, was sie ausgibt."
@@ -280,17 +281,15 @@ Neun Abschnitte unter dem Hero, mit den vorhandenen Ankern und im vorhandenen St
   - `TestBons_Textraster` bekommt dafür zwei Fälle: Tisch 1, 18:12 Uhr, Bedienung maria. Küche: 2x Bratwurst Normal, 2x Pommes Groß. Theke: 2x Hugo 0,2l.
   - Der Bau im Container bekommt den Ordner `testdata/`, die Bereichszeile `website` in `scripts/areas` ebenso.
 - **`betriebsarten`** behält beide Karten mit Bild und höchstens zwei Punkten je Karte. Der Kasten darunter wird ein Satz: Der Modus gilt je Gerät, beide laufen gleichzeitig. Dazu der Link „Welcher Modus passt?" in den Leitfaden.
-- **`fuerwen`** behält „Geeignet für" und „Nicht geeignet für"; „Feste ohne Internet" kommt zur zweiten Liste.
+- **`fuerwen`** heißt „Passt jotti zu euch?", darunter „jotti ist auf Vereinsfeste zugeschnitten." Der Abschnitt behält „Geeignet für" und „Nicht geeignet für"; „Feste ohne Internet" kommt zur zweiten Liste.
 - **`sicherheit`** heißt „Was das Finanzamt verlangt" und hat zwei Karten statt sechs, daneben oder darunter das Bild `auswertung`:
   - „Das macht jotti": jeden Vorgang mit der TSE signieren; Belege mit QR-Code drucken; jede Buchung unveränderbar festhalten; den Export fürs Finanzamt erstellen (DSFinV-K).
   - „Das macht ihr", je mit Link in den Leitfaden. Einmal: TSE-Vertrag schließen, Kasse innerhalb eines Monats melden, Verfahrensdokumentation ausfüllen. An jedem Festtag: Belege anbieten, Export sichern und 10 Jahre aufbewahren.
-  - Der Hinweis bleibt: Eine geprüfte Konformität wird nicht zugesichert, verantwortlich ist der Verein.
-- **`faq`** verliert „Was kostet jotti?" und „Für welche Vereine ist jotti gedacht?", weil die Abschnitte es sagen. Zwei Fragen kommen dazu:
+- **`faq`** verliert „Was kostet jotti?" und „Für welche Vereine ist jotti gedacht?", weil die Abschnitte es sagen. Eine Frage kommt dazu:
   - „Was, wenn das Internet ausfällt?" Ihr verkauft weiter, jotti signiert später nach. Lädt die gewohnte Adresse nicht, nehmt ihr die zweite Adresse auf der Status-Seite. Die Browserwarnung bestätigt ihr einmal.
-  - „Was, wenn jotti nicht mehr weiterentwickelt wird?" Das Programm läuft auf eurem Rechner weiter, eure Daten bleiben dort. Es fehlen dann neue Versionen und die Adresse ohne Browserwarnung.
 - **`download`** behält die Karte. Den Inhalt liefert `Herunterladen.astro` (unten).
 - **`autor`** (`Autor.astro`, neu) steht als Letztes vor der Fußzeile: klein, ohne Karte, ohne Verlauf, ohne große Überschrift.
-  - Ein rundes Bild mit 72 px, daneben ein kurzer Text und der Link auf `https://nicograef.de`:
+  - Ein rundes Bild mit 40 px, daneben ein kurzer, gedämpfter Text in 14 px und der Link auf `https://nicograef.de`:
     „jotti entwickelt Nico Gräf, Softwareentwickler in Freiburg, neben seinem Beruf. 35 Vereine und Organisationen haben die Vereinbarung geschlossen. Einer davon nahm an zwei Festtagen über 1.600 Tischbestellungen auf."
   - Die Zahlen kommen beim Bau frisch aus `docs/feldfeedback.md`. Kein Verein wird genannt.
   - Das Bild ist `public/assets/img/nico-small.webp` aus dem Repo `nicograef/website`, nur zugeschnitten, als `website/src/assets/nico.webp`.
@@ -307,7 +306,7 @@ Neun Abschnitte unter dem Hero, mit den vorhandenen Ankern und im vorhandenen St
 
 **Entfällt.** `Screenshots.astro`, seine Klassen `device-browser*` in `landing.css` und die fünf Bildpaare aus Phase 3, die niemand mehr einbindet.
 
-**Text ab 15 px** in allen Komponenten der Startseite.
+**Text ab 15 px** in allen Komponenten der Startseite außer `Autor.astro`.
 
 **Vorschaubild.** `node e2e/website/screenshots.mjs og` nimmt den Hero neu auf.
 
@@ -325,7 +324,7 @@ Neun Abschnitte unter dem Hero, mit den vorhandenen Ankern und im vorhandenen St
 - [ ] Der Bau im Container findet die Raster: `docker build -f reverse-proxy/Dockerfile --target website-builder .`
 - [ ] Gates sind grün: `make check-website check-e2e check-backend check-scripts check-repo`
 
-## Phase 5: „jotti starten" führt durch drei Schritte
+## Phase 5: „Mit jotti loslegen" führt durch drei Schritte
 
 **Depends on**: 4
 
@@ -333,20 +332,20 @@ Neun Abschnitte unter dem Hero, mit den vorhandenen Ankern und im vorhandenen St
 
 ### What to build
 
-- `/fuer-vereine/` heißt „jotti starten" und führt durch drei nummerierte Schritte untereinander, im vorhandenen Stil:
+- `/fuer-vereine/` heißt „Mit jotti loslegen". Oben stehen kompakt die vier Vorteile der bisherigen Seite, darunter drei nummerierte Schritte untereinander, im vorhandenen Stil:
   1. **Vereinbarung schließen.** Das Formular, darüber zwei Sätze: „Eine E-Mail genügt. Es gibt keine Freigabe und keine Zugangsdaten."
   2. **Herunterladen.** `Herunterladen.astro`, dieselbe Komponente wie auf der Startseite.
   3. **Einrichten.** Link auf „Installation und Start" und die Checkliste.
-  - Darunter: Österreich und Schweiz, Spam-Ordner, direkte Mailadresse. Die Liste „Das ist drin" entfällt, die Startseite sagt es.
+  - Darunter: Österreich und Schweiz, Spam-Ordner, direkte Mailadresse.
 - Nach dem Absenden zeigt das Formular den Mailtext zum Kopieren und den Link zu Schritt 2. Formular, Prüfung und Kopier-Fallback arbeiten wie bisher.
-- Text ab 15 px auf allen Seiten und im Layout.
+- Text ab 15 px auf allen Seiten und im Layout, außer in `Autor.astro`.
 - `website/public/icons/apple-touch-icon.png` (neu, 180 px, aus `assets/jotti-logo-icon-light.png`) ersetzt die 530 KB große Kopie. `assets/README.md` nennt die Datei.
 
 ### Acceptance criteria
 
 - [ ] Drei Schritte in der richtigen Reihenfolge: `make website-build && grep -oE 'Vereinbarung schließen|Herunterladen|Einrichten' website/dist/fuer-vereine/index.html | awk '!s[$0]++' | tr '\n' ' ' | grep -x 'Vereinbarung schließen Herunterladen Einrichten '`
 - [ ] Auch diese Seite lädt die Datei direkt: `grep -q 'releases/latest/download/jotti.exe' website/dist/fuer-vereine/index.html`
-- [ ] Kein Text unter 15 px: `! grep -rnE 'text-(xs|sm)\b|text-\[(1[0-4](\.[0-9]+)?px|0\.[0-8][0-9]*rem)\]' website/src --include='*.astro' --include='*.tsx'`
+- [ ] Kein Text unter 15 px, außer im Absatz über den Entwickler: `! grep -rnE 'text-(xs|sm)\b|text-\[(1[0-4](\.[0-9]+)?px|0\.[0-8][0-9]*rem)\]' website/src --include='*.astro' --include='*.tsx' --exclude=Autor.astro`
 - [ ] Das Touch-Icon ist klein: `test "$(stat -c %s website/public/icons/apple-touch-icon.png)" -lt 40000 && test ! -e website/public/icons/jotti-logo-icon-light.png`
 - [ ] Linkprüfung ohne Treffer
 - [ ] Gates sind grün: `make check-website check-repo`
