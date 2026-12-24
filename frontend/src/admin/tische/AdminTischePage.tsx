@@ -13,7 +13,7 @@ import { EditTischDialog } from './EditTischDialog'
 import { NewTischDialog } from './NewTischDialog'
 import { Tische } from './Tische'
 
-export function AdminTablesPage() {
+export function AdminTischePage() {
   const queryClient = useQueryClient()
   const { isPending, isLoadingError, refetch, tische } = useAllTische()
   const [zuBearbeiten, setZuBearbeiten] = useState<Tisch | null>(null)

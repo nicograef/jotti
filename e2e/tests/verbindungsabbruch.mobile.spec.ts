@@ -18,7 +18,7 @@ const TISCH = 'Tisch 3'
 const BESTELLEN = 'service/bestellung-aufnehmen'
 const UNGEKLAERT = 'Letzter Versuch ohne Antwort. Erst nochmal tippen.'
 // Eigene Datei: Der Browser lädt den Code der Tischseite getrennt vom Einstieg.
-const TISCHSEITE_CODE = /\/assets\/TablePage-[^/]+\.js$/
+const TISCHSEITE_CODE = /\/assets\/TischPage-[^/]+\.js$/
 
 // Wasser zu 2,00 € im offenen Prüf-Blatt, noch nicht abgeschickt.
 async function pruefeWasser(page: Page) {

@@ -172,15 +172,15 @@ const pommes: Produkt = {
 // Die Positionskommentare laufen vom Abschluss über den Vorgang zurück in die
 // Positionen, die der Tab baut; der Harness nimmt deshalb den ganzen Tab.
 function TabHarness({
-  products = [testProdukt, pommes],
+  produkte = [testProdukt, pommes],
 }: {
-  products?: Produkt[]
+  produkte?: Produkt[]
 }) {
   return (
     <BestellungTab
       tisch={tisch}
-      products={products}
-      productsLoading={false}
+      produkte={produkte}
+      produkteLoading={false}
       vorgang={useVorgang<number>({ art: 'bestellung', tischId: 1 })}
       onErfolg={vi.fn<(nachricht: string) => void>()}
     />
@@ -275,7 +275,7 @@ describe('BestellungAbschluss (Positionskommentar)', () => {
       new VerbindungsFehler('keine-antwort'),
     )
     const { rerender } = renderWithBackend(
-      <TabHarness products={[testProdukt]} />,
+      <TabHarness produkte={[testProdukt]} />,
       fake,
     )
     await user.click(
@@ -284,7 +284,7 @@ describe('BestellungAbschluss (Positionskommentar)', () => {
     await user.click(aufnehmen())
     await screen.findByText(/Keine Antwort von der Kasse/)
 
-    rerender(<TabHarness products={[pommes]} />)
+    rerender(<TabHarness produkte={[pommes]} />)
     await user.click(aufnehmen())
     await waitFor(() => {
       expect(fake.bodies('service/bestellung-aufnehmen')).toHaveLength(2)

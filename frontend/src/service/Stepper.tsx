@@ -11,7 +11,7 @@ interface StepperProps {
   removeLabel: string
   addDisabled?: boolean
   // Hides Minus and quantity at 0, where a disabled Minus in every row would crowd the order list.
-  // The caller must reserve the full Stepper width (ProductList: 8.25 rem), else the first tap shifts the rows.
+  // The caller must reserve the full Stepper width (ProduktListe: 8.25 rem), else the first tap shifts the rows.
   minusNurAbEins?: boolean
   // Plus fängt jeden Tipp in der umgebenden `relative` Zeile, Minus liegt darüber.
   ganzeZeile?: boolean

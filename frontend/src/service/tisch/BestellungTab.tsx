@@ -9,7 +9,7 @@ import {
   toBestellungData,
 } from '../drawerUtils'
 import { mitPfand, pfandVerknuepfungen } from '../pfandKopplung'
-import { ProductList, ProductListSkeleton } from '../ProductList'
+import { ProduktListe, ProduktListeSkeleton } from '../ProduktListe'
 import { ServiceSplitLayout } from '../ServiceSplitLayout'
 import { BestellungAbschluss } from './BestellungAbschluss'
 import { BestellungDrawer } from './BestellungDrawer'
@@ -17,32 +17,32 @@ import type { Tisch } from './Tisch'
 
 interface BestellungTabProps {
   tisch: Tisch
-  products: Produkt[]
-  productsLoading: boolean
-  // Bestell-Korb (Variante-ID → Menge) samt bestellungId, von TablePage gehoben.
+  produkte: Produkt[]
+  produkteLoading: boolean
+  // Bestell-Korb (Variante-ID → Menge) samt bestellungId, von TischPage gehoben.
   vorgang: Vorgang<number>
   onErfolg: (nachricht: string) => void
 }
 
 export function BestellungTab({
   tisch,
-  products,
-  productsLoading,
+  produkte,
+  produkteLoading,
   vorgang,
   onErfolg,
 }: BestellungTabProps) {
   const isMobile = useIsMobile()
   const { mengen, setAll, reset } = vorgang.steuerung
-  const verknuepfungen = pfandVerknuepfungen(products)
+  const verknuepfungen = pfandVerknuepfungen(produkte)
   const { receiptItems, inputItems } = toBestellungData(
-    products,
+    produkte,
     mengen,
     vorgang.positionsKommentare,
   )
   const totalCents = calculateTotalPrice(receiptItems)
 
-  if (productsLoading) {
-    return <ProductListSkeleton />
+  if (produkteLoading) {
+    return <ProduktListeSkeleton />
   }
 
   const bestellungAufgenommen = () => {
@@ -50,10 +50,10 @@ export function BestellungTab({
     onErfolg('Bestellung wurde aufgenommen.')
   }
 
-  const productList = (
+  const produktListe = (
     <AuswahlSperre gesperrt={vorgang.zustand !== 'frei'}>
-      <ProductList
-        products={products}
+      <ProduktListe
+        produkte={produkte}
         variantMengen={mengen}
         onAdd={(id) => {
           setAll((vorher) => mitPfand(vorher, id, 'plus', verknuepfungen))
@@ -69,7 +69,7 @@ export function BestellungTab({
   if (!isMobile) {
     return (
       <ServiceSplitLayout
-        auswahl={productList}
+        auswahl={produktListe}
         abschluss={
           <BestellungAbschluss
             variant="spalte"
@@ -96,7 +96,7 @@ export function BestellungTab({
         vorgang={vorgang}
         bestellungAufgenommen={bestellungAufgenommen}
       />
-      {productList}
+      {produktListe}
     </>
   )
 }

@@ -5,7 +5,7 @@ import type { Produkt } from '@/lib/produktSchemas'
 import { formatEuro } from '@/lib/utils'
 
 import { AufklappZeile } from '../AufklappZeile'
-import { ProductList } from '../ProductList'
+import { ProduktListe } from '../ProduktListe'
 import { PfandVerrechnung } from './PfandVerrechnung'
 
 interface PfandAbschnittProps {
@@ -39,8 +39,8 @@ export function PfandAbschnitt(props: PfandAbschnittProps) {
       />
       {offen && (
         <fieldset disabled={props.disabled} className="disabled:opacity-50">
-          <ProductList
-            products={props.pfandProdukte}
+          <ProduktListe
+            produkte={props.pfandProdukte}
             variantMengen={props.steuerung.mengen}
             onAdd={props.steuerung.add}
             onRemove={(id) => {

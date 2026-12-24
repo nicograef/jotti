@@ -12,8 +12,8 @@ import {
   ServiceDirektverkaufLoader,
   ServiceGuard,
   ServiceIndexRedirect,
-  ServiceTableGuard,
   ServiceTischauswahlLoader,
+  ServiceTischGuard,
 } from './routes'
 
 vi.mock('sonner', () => ({
@@ -29,14 +29,14 @@ function locationOf(result: unknown): string {
   return result.headers.get('Location') ?? ''
 }
 
-describe('ServiceTableGuard', () => {
+describe('ServiceTischGuard', () => {
   beforeEach(() => {
     localStorage.clear()
   })
 
   it('redirects to table selection for invalid tischId', () => {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the guard reads only params
-    const result = ServiceTableGuard({
+    const result = ServiceTischGuard({
       params: { tischId: 'abc' },
     } as never)
 
@@ -47,7 +47,7 @@ describe('ServiceTableGuard', () => {
     ServiceDirektverkaufLoader()
 
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the guard reads only params
-    const result = ServiceTableGuard({
+    const result = ServiceTischGuard({
       params: { tischId: '12' },
     } as never)
 

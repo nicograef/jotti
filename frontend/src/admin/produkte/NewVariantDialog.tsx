@@ -31,7 +31,7 @@ const FormDataSchema = CreateVarianteSchema.omit({ produktId: true })
 type FormData = z.infer<typeof FormDataSchema>
 
 interface NewVariantDialogProps {
-  product: Produkt
+  produkt: Produkt
   katalog: Produkt[]
   created: (variante: FormData) => void
   children: ReactNode
@@ -39,7 +39,7 @@ interface NewVariantDialogProps {
 
 export function NewVariantDialog(props: NewVariantDialogProps) {
   const [open, setOpen] = useState(false)
-  const optionen = pfandOptionen(props.katalog, props.product)
+  const optionen = pfandOptionen(props.katalog, props.produkt)
   const form = useForm<FormData>({
     defaultValues: {
       name: '',
@@ -58,7 +58,7 @@ export function NewVariantDialog(props: NewVariantDialogProps) {
   const onSubmit = async (data: FormData) => {
     await run(async () => {
       await produktBackend.createVariante({
-        produktId: props.product.id,
+        produktId: props.produkt.id,
         ...data,
       })
       form.reset()

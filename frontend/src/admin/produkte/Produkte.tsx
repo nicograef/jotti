@@ -5,12 +5,12 @@ import { EmptyState } from '@/components/common/EmptyState'
 import type { Produkt } from '@/lib/produktSchemas'
 
 import { HinweisKarte } from '../components/HinweisKarte'
-import { groupProdukteByKategorie, kategorieZusatz } from './productGrouping'
-import { ProductItem } from './ProductItem'
+import { groupProdukteByKategorie, kategorieZusatz } from './produktGrouping'
+import { ProduktItem } from './ProduktItem'
 
-interface ProductsProps {
+interface ProdukteProps {
   loading: boolean
-  products: Produkt[]
+  produkte: Produkt[]
   druckstationen: DruckstationConfig[]
   onEdit: (produkt: Produkt) => void
   onDelete: (produktId: number) => Promise<void>
@@ -20,8 +20,8 @@ interface ProductsProps {
   onVariantDeleted: () => void
 }
 
-export function Products(props: ProductsProps) {
-  if (props.products.length === 0 && !props.loading) {
+export function Produkte(props: ProdukteProps) {
+  if (props.produkte.length === 0 && !props.loading) {
     return (
       <EmptyState
         icon={Package}
@@ -31,7 +31,7 @@ export function Products(props: ProductsProps) {
     )
   }
 
-  const gruppen = groupProdukteByKategorie(props.products)
+  const gruppen = groupProdukteByKategorie(props.produkte)
 
   return (
     <div className="my-4 flex flex-col gap-8">
@@ -53,12 +53,12 @@ export function Products(props: ProductsProps) {
               )}
             </h2>
             <div className="rounded-lg border px-4">
-              {gruppe.produkte.map((product, index) => (
-                <ProductItem
-                  key={product.id}
+              {gruppe.produkte.map((produkt, index) => (
+                <ProduktItem
+                  key={produkt.id}
                   loading={props.loading}
-                  product={product}
-                  katalog={props.products}
+                  produkt={produkt}
+                  katalog={props.produkte}
                   isFirst={index === 0}
                   isLast={index === gruppe.produkte.length - 1}
                   onEdit={props.onEdit}

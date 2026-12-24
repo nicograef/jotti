@@ -34,12 +34,12 @@ import { ZahlungDrawer } from './ZahlungDrawer'
 
 interface ZahlungTabProps {
   pfandProdukte: Produkt[]
-  // Wie die Kassieren-Auswahl von TablePage gehoben und je Tisch zurückgesetzt.
+  // Wie die Kassieren-Auswahl von TischPage gehoben und je Tisch zurückgesetzt.
   pfandVorgang: PfandVorgang
   tisch: Tisch
   positionen: UnbezahltePosition[]
   // Kassieren-Auswahl (Position-ID → Menge, gedeckelt auf die unbezahlte
-  // Menge) samt Kommentar, von TablePage gehoben, damit sie den Tab-Wechsel überlebt.
+  // Menge) samt Kommentar, von TischPage gehoben, damit sie den Tab-Wechsel überlebt.
   vorgang: Vorgang<string>
   // Der Stand kann eine Buchung noch nicht enthalten: Nichts daraus auf einmal kassieren.
   ueberholt: boolean

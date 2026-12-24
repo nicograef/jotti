@@ -10,43 +10,43 @@ import {
 } from '../drawerUtils'
 import type { PfandVorgang } from '../pfand/pfandAuswahl'
 import { mitPfand, pfandVerknuepfungen } from '../pfandKopplung'
-import { ProductList, ProductListSkeleton } from '../ProductList'
+import { ProduktListe, ProduktListeSkeleton } from '../ProduktListe'
 import { ServiceSplitLayout } from '../ServiceSplitLayout'
 import { DirektverkaufAbschluss } from './DirektverkaufAbschluss'
 import { DirektverkaufDrawer } from './DirektverkaufDrawer'
 
 interface DirektverkaufTabProps {
-  products: Produkt[]
+  produkte: Produkt[]
   pfandProdukte: Produkt[]
   // Von DirektverkaufPage gehoben, damit Korb, verkaufId, Pfand und rueckgabeId einen Blick in die Historie überstehen.
   vorgang: Vorgang<number>
   pfandVorgang: PfandVorgang
-  productsLoading: boolean
+  produkteLoading: boolean
   onErfolg: (nachricht: string) => void
 }
 
 export function DirektverkaufTab({
-  products,
+  produkte,
   pfandProdukte,
   vorgang,
   pfandVorgang,
-  productsLoading,
+  produkteLoading,
   onErfolg,
 }: DirektverkaufTabProps) {
   const isMobile = useIsMobile()
   const { mengen, setAll, reset } = vorgang.steuerung
-  const verknuepfungen = pfandVerknuepfungen(products)
+  const verknuepfungen = pfandVerknuepfungen(produkte)
 
   const { receiptItems, inputItems } = toBestellungData(
-    products,
+    produkte,
     mengen,
     vorgang.positionsKommentare,
   )
   const total = calculateTotalPrice(receiptItems)
   const anzahl = calculateAnzahl(inputItems)
 
-  if (productsLoading) {
-    return <ProductListSkeleton />
+  if (produkteLoading) {
+    return <ProduktListeSkeleton />
   }
 
   const verkaufAbgeschlossen = () => {
@@ -58,12 +58,12 @@ export function DirektverkaufTab({
     onErfolg('Pfand ausgezahlt.')
   }
 
-  const productList = (
+  const produktListe = (
     <AuswahlSperre
       gesperrt={vorgang.zustand !== 'frei' || pfandVorgang.zustand !== 'frei'}
     >
-      <ProductList
-        products={products}
+      <ProduktListe
+        produkte={produkte}
         variantMengen={mengen}
         onAdd={(id) => {
           setAll((vorher) => mitPfand(vorher, id, 'plus', verknuepfungen))
@@ -79,7 +79,7 @@ export function DirektverkaufTab({
   if (!isMobile) {
     return (
       <ServiceSplitLayout
-        auswahl={productList}
+        auswahl={produktListe}
         abschluss={
           <DirektverkaufAbschluss
             variant="spalte"
@@ -112,7 +112,7 @@ export function DirektverkaufTab({
         verkaufVerworfen={reset}
         pfandAusgezahlt={pfandAusgezahlt}
       />
-      {productList}
+      {produktListe}
     </>
   )
 }

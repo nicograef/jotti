@@ -44,7 +44,7 @@ test.describe('Kassenabschluss beendet die laufende Kassensitzung', () => {
     await oeffneTisch(page, TISCH)
     await bestellePosition(page, 'Kaffee', 'Tasse') // 2,00 €
     await kassierePosition(page, 'Kaffee Tasse')
-    // Saldo im Tisch-Header (tischSaldo, siehe TablePage): der Tisch ist
+    // Saldo im Tisch-Header (tischSaldo, siehe TischPage): der Tisch ist
     // nach dem Kassieren ausgeglichen.
     await expect(tischSaldo(page)).toHaveText('0,00 €')
 

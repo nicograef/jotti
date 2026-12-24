@@ -69,7 +69,7 @@ const bier: Produkt = {
 }
 
 function renderDirektverkauf(
-  products: Produkt[] = [testProdukt],
+  produkte: Produkt[] = [testProdukt],
   pfandProdukte: Produkt[] = [],
 ) {
   const fake = backend()
@@ -79,8 +79,8 @@ function renderDirektverkauf(
     <ServiceDock leiste={null}>
       <DirektverkaufTabHarness
         pfandProdukte={pfandProdukte}
-        products={products}
-        productsLoading={false}
+        produkte={produkte}
+        produkteLoading={false}
         onErfolg={vi.fn<(nachricht: string) => void>()}
       />
     </ServiceDock>,
@@ -202,8 +202,8 @@ describe('DirektverkaufTab', () => {
     renderWithBackend(
       <DirektverkaufTabHarness
         pfandProdukte={[testPfandProdukt]}
-        products={[testProdukt]}
-        productsLoading={false}
+        produkte={[testProdukt]}
+        produkteLoading={false}
         onErfolg={vi.fn<(nachricht: string) => void>()}
       />,
       fake,
@@ -253,8 +253,8 @@ describe('DirektverkaufTab', () => {
     renderWithBackend(
       <DirektverkaufTabHarness
         pfandProdukte={[]}
-        products={[testProdukt]}
-        productsLoading={false}
+        produkte={[testProdukt]}
+        produkteLoading={false}
         onErfolg={vi.fn<(nachricht: string) => void>()}
       />,
       backend(),
@@ -302,8 +302,8 @@ describe('DirektverkaufTab mit Auto-Pfand', () => {
     renderWithBackend(
       <DirektverkaufTabHarness
         pfandProdukte={[]}
-        products={[bierMitPfand, testPfandProdukt]}
-        productsLoading={false}
+        produkte={[bierMitPfand, testPfandProdukt]}
+        produkteLoading={false}
         onErfolg={vi.fn<(nachricht: string) => void>()}
       />,
       fake,

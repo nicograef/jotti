@@ -16,7 +16,7 @@ import {
 // Der erste Tap darf deshalb weder den Namen neu umbrechen noch die Zeilen
 // darunter verschieben, sonst landet der zweite Tap auf der Nachbarzeile.
 // Geprüft wird am gerenderten DOM, nicht an Klassennamen. Beide Bildschirme,
-// die sich die ProductList teilen, sind abgedeckt: der Bestellen-Tab eines
+// die sich die ProduktListe teilen, sind abgedeckt: der Bestellen-Tab eines
 // Tisches und der Direktverkauf.
 
 // Zwei Handy-Lagen, beide unter der lg-Schwelle (1024 px) und damit im

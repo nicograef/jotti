@@ -12,12 +12,12 @@ import { LadefehlerAlert } from '@/components/common/LadefehlerAlert'
 import type { Produkt } from '@/lib/produktSchemas'
 
 import { AdminPageHeader } from '../components/AdminPageHeader'
-import { EditProductDialog } from './EditProductDialog'
-import { NewProductDialog } from './NewProductDialog'
-import { produktUnterzeile } from './productGrouping'
-import { Products } from './Products'
+import { EditProduktDialog } from './EditProduktDialog'
+import { NewProduktDialog } from './NewProduktDialog'
+import { Produkte } from './Produkte'
+import { produktUnterzeile } from './produktGrouping'
 
-export function AdminProductsPage() {
+export function AdminProduktePage() {
   const queryClient = useQueryClient()
   const { isPending, isLoadingError, refetch, produkte } = useAllProdukte()
   const { druckstationen } = useDruckstationen()
@@ -35,8 +35,8 @@ export function AdminProductsPage() {
   return (
     <>
       {zuBearbeiten && (
-        <EditProductDialog
-          product={zuBearbeiten}
+        <EditProduktDialog
+          produkt={zuBearbeiten}
           updated={() => {
             invalidateProdukte()
           }}
@@ -50,7 +50,7 @@ export function AdminProductsPage() {
         unterzeile={isLoadingError ? undefined : produktUnterzeile(produkte)}
         glowFarben={['green', 'blue']}
         aktionen={
-          <NewProductDialog
+          <NewProduktDialog
             created={(produkt) => {
               invalidateProdukte()
               toast.success(`Produkt "${produkt.name}" wurde angelegt.`)
@@ -65,9 +65,9 @@ export function AdminProductsPage() {
           className="mt-4"
         />
       ) : (
-        <Products
+        <Produkte
           loading={isPending}
-          products={produkte}
+          produkte={produkte}
           druckstationen={druckstationen}
           onEdit={(produkt) => {
             setZuBearbeiten(produkt)

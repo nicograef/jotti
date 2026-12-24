@@ -300,9 +300,9 @@ const pommes: Produkt = {
 function TabHarness() {
   return (
     <DirektverkaufTab
-      products={[testProdukt, pommes]}
+      produkte={[testProdukt, pommes]}
       pfandProdukte={[]}
-      productsLoading={false}
+      produkteLoading={false}
       vorgang={useVorgang<number>({ art: 'direktverkauf', tischId: 0 })}
       pfandVorgang={useVorgang<number>({ art: 'pfand', tischId: 0 })}
       onErfolg={vi.fn<(nachricht: string) => void>()}

@@ -11,10 +11,10 @@ import { FakeBackend } from '@/test/FakeBackend'
 import { refetchAll } from '@/test/refetch'
 import { renderWithBackend } from '@/test/render'
 
-import { AdminProductsPage } from './AdminProductsPage'
-import { EditProductDialog } from './EditProductDialog'
-import { NewProductDialog } from './NewProductDialog'
-import { Products } from './Products'
+import { AdminProduktePage } from './AdminProduktePage'
+import { EditProduktDialog } from './EditProduktDialog'
+import { NewProduktDialog } from './NewProduktDialog'
+import { Produkte } from './Produkte'
 
 vi.mock('sonner', () => ({
   toast: {
@@ -66,12 +66,12 @@ function backend(): FakeBackend {
     .respond('admin/create-variante', { id: 11 })
 }
 
-function productsUi(products: Produkt[], onChanged = vi.fn<() => void>()) {
+function produkteUi(produkte: Produkt[], onChanged = vi.fn<() => void>()) {
   return (
     <TooltipProvider>
-      <Products
+      <Produkte
         loading={false}
-        products={products}
+        produkte={produkte}
         druckstationen={druckstationen}
         onEdit={vi.fn<(produkt: Produkt) => void>()}
         onDelete={vi
@@ -85,20 +85,20 @@ function productsUi(products: Produkt[], onChanged = vi.fn<() => void>()) {
   )
 }
 
-function renderProducts(
-  products: Produkt[],
+function renderProdukte(
+  produkte: Produkt[],
   fake = backend(),
   onChanged = vi.fn<() => void>(),
 ) {
-  renderWithBackend(productsUi(products, onChanged), fake)
+  renderWithBackend(produkteUi(produkte, onChanged), fake)
   return fake
 }
 
 afterEach(cleanup)
 
-describe('Products', () => {
+describe('Produkte', () => {
   it('groups products into Essen and Getränke sections in order', () => {
-    renderProducts([
+    renderProdukte([
       produkt({ id: 1, name: 'Cola', kategorie: 'getraenk' }),
       produkt({ id: 2, name: 'Pommes', kategorie: 'essen' }),
     ])
@@ -116,11 +116,11 @@ describe('Products', () => {
     const user = userEvent.setup()
     const fake = backend().respond('admin/update-variante', {})
     const { rerender } = renderWithBackend(
-      productsUi([bierMitPreis(350)]),
+      produkteUi([bierMitPreis(350)]),
       fake,
     )
 
-    rerender(productsUi([bierMitPreis(400)]))
+    rerender(produkteUi([bierMitPreis(400)]))
     await user.click(
       screen.getByRole('button', { name: /Standard.*bearbeiten/ }),
     )
@@ -138,7 +138,7 @@ describe('Products', () => {
 
   it('deactivates a variant via the chip switch without a dialog', async () => {
     const user = userEvent.setup()
-    const fake = renderProducts([
+    const fake = renderProdukte([
       produkt({ id: 1, name: 'Bier', varianten: [variante({ id: 7 })] }),
     ])
 
@@ -156,7 +156,7 @@ describe('Products', () => {
     const user = userEvent.setup()
     const onChanged = vi.fn<() => void>()
     const fake = backend()
-    renderProducts(
+    renderProdukte(
       [
         produkt({
           id: 1,
@@ -188,7 +188,7 @@ describe('Products', () => {
 
   it('moves a produkt down and disables the arrows at the ends of a kategorie', async () => {
     const user = userEvent.setup()
-    const fake = renderProducts([
+    const fake = renderProdukte([
       produkt({ id: 1, name: 'Pommes' }),
       produkt({ id: 2, name: 'Brezel' }),
     ])
@@ -210,7 +210,7 @@ describe('Products', () => {
   })
 
   it('hides the variant chevrons when a produkt has a single variante', () => {
-    renderProducts([
+    renderProdukte([
       produkt({
         id: 1,
         name: 'Kuchen',
@@ -228,7 +228,7 @@ describe('Products', () => {
 
   it('moves a variante within its produkt', async () => {
     const user = userEvent.setup()
-    const fake = renderProducts([
+    const fake = renderProdukte([
       produkt({
         id: 1,
         name: 'Bier',
@@ -253,10 +253,10 @@ describe('Products', () => {
   })
 })
 
-describe('Products - alphabetische Variantensortierung', () => {
+describe('Produkte - alphabetische Variantensortierung', () => {
   it('sorts the varianten of a produkt from the actions menu', async () => {
     const user = userEvent.setup()
-    const fake = renderProducts([
+    const fake = renderProdukte([
       produkt({
         id: 4,
         name: 'Weine',
@@ -281,7 +281,7 @@ describe('Products - alphabetische Variantensortierung', () => {
 
   it('disables the sort entry for a produkt with a single variante', async () => {
     const user = userEvent.setup()
-    renderProducts([
+    renderProdukte([
       produkt({ id: 5, name: 'Brezel', varianten: [variante({ id: 9 })] }),
     ])
 
@@ -296,15 +296,15 @@ describe('Products - alphabetische Variantensortierung', () => {
 describe('Produkt-Formulare', () => {
   it.each([
     {
-      dialog: 'NewProductDialog',
+      dialog: 'NewProduktDialog',
       submit: 'Produkt anlegen',
       endpoint: 'admin/create-produkt',
       open: 'Neues Produkt',
       renderDialog: (fake: FakeBackend) => {
         renderWithBackend(
-          <NewProductDialog
+          <NewProduktDialog
             created={vi.fn<
-              ComponentProps<typeof NewProductDialog>['created']
+              ComponentProps<typeof NewProduktDialog>['created']
             >()}
           />,
           fake,
@@ -312,14 +312,14 @@ describe('Produkt-Formulare', () => {
       },
     },
     {
-      dialog: 'EditProductDialog',
+      dialog: 'EditProduktDialog',
       submit: 'Speichern',
       endpoint: 'admin/update-produkt',
       open: null,
       renderDialog: (fake: FakeBackend) => {
         renderWithBackend(
-          <EditProductDialog
-            product={produkt({ id: 3, name: 'Pfand' })}
+          <EditProduktDialog
+            produkt={produkt({ id: 3, name: 'Pfand' })}
             updated={vi.fn<() => void>()}
             close={vi.fn<() => void>()}
           />,
@@ -354,8 +354,8 @@ describe('Produkt-Formulare', () => {
     const user = userEvent.setup()
     const fake = backend()
     renderWithBackend(
-      <NewProductDialog
-        created={vi.fn<ComponentProps<typeof NewProductDialog>['created']>()}
+      <NewProduktDialog
+        created={vi.fn<ComponentProps<typeof NewProduktDialog>['created']>()}
       />,
       fake,
     )
@@ -382,7 +382,7 @@ describe('Produkt-Formulare', () => {
   })
 
   it('marks a Pfand-Produkt with a badge', () => {
-    renderProducts([
+    renderProdukte([
       produkt({ id: 1, name: 'Pfand', pfand: true }),
       produkt({ id: 2, name: 'Pommes' }),
     ])
@@ -427,7 +427,7 @@ describe('Pfand-Verknüpfung', () => {
   })
 
   it('Pfand-Verknüpfung: ohne passende Pfand-Variante fehlt das Feld Pfand', async () => {
-    renderProducts([bier, tellerpfand])
+    renderProdukte([bier, tellerpfand])
 
     await oeffneNeueVariante('Bier')
 
@@ -438,7 +438,7 @@ describe('Pfand-Verknüpfung', () => {
   })
 
   it('Pfand-Verknüpfung: bietet nur das Pfand gleichen Steuersatzes an und sendet pfandVarianteId', async () => {
-    const fake = renderProducts([bier, glaspfand, tellerpfand])
+    const fake = renderProdukte([bier, glaspfand, tellerpfand])
 
     const user = await oeffneNeueVariante('Bier')
     await user.type(await screen.findByLabelText('Name'), '0,3 l')
@@ -459,7 +459,7 @@ describe('Pfand-Verknüpfung', () => {
   })
 
   it('Pfand-Verknüpfung: der Chip einer verknüpften Variante zeigt + Pfand', () => {
-    renderProducts([
+    renderProdukte([
       produkt({
         ...bier,
         varianten: [variante({ id: 10, name: '0,5 l', pfandVarianteId: 20 })],
@@ -501,7 +501,7 @@ describe('Lösch-Dialoge: Verknüpfte Varianten verlieren ihr Pfand', () => {
       false,
     ],
   ])('Produkt löschen %s', async (_titel, pfandVarianteId, erwartet) => {
-    renderProducts([bierMit(pfandVarianteId), glaspfand])
+    renderProdukte([bierMit(pfandVarianteId), glaspfand])
     const user = userEvent.setup()
     const zeile = screen.getByText('Glaspfand').parentElement
     if (zeile === null) throw new Error('Zeile Glaspfand fehlt')
@@ -525,7 +525,7 @@ describe('Lösch-Dialoge: Verknüpfte Varianten verlieren ihr Pfand', () => {
       false,
     ],
   ])('Variante löschen %s', async (_titel, pfandVarianteId, erwartet) => {
-    renderProducts([bierMit(pfandVarianteId), glaspfand])
+    renderProdukte([bierMit(pfandVarianteId), glaspfand])
     const user = userEvent.setup()
 
     await user.click(
@@ -542,14 +542,14 @@ describe('Lösch-Dialoge: Verknüpfte Varianten verlieren ihr Pfand', () => {
   })
 })
 
-describe('AdminProductsPage', () => {
+describe('AdminProduktePage', () => {
   it('names a failed load instead of an empty list, and keeps a loaded list', async () => {
     const fake = new FakeBackend()
       .respond('admin/get-druckstationen', { druckstationen: [] })
       .fail('admin/get-all-produkte')
     const { queryClient } = renderWithBackend(
       <TooltipProvider>
-        <AdminProductsPage />
+        <AdminProduktePage />
       </TooltipProvider>,
       fake,
     )

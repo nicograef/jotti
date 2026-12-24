@@ -9,7 +9,7 @@ import { erwarteBuendigeKategorieleisteImSplit } from '../support/viewport'
 // Die Leiste klebt bündig an der Oberkante der Auswahl-Spalte, nicht 56 px tiefer
 // (top-14). Sie erzeugt keinen horizontalen Scrollbalken der
 // Spalte. Unter lg deckt tischservice-viewport-ueberlauf.mobile.spec.ts den
-// Überlauf ab. Geprüft werden beide Bildschirme mit ProductList: Tisch-„Bestellen"
+// Überlauf ab. Geprüft werden beide Bildschirme mit ProduktListe: Tisch-„Bestellen"
 // und Direktverkauf.
 
 // Zwei Regime ≥ lg: 1024 px (lg, nicht xl) und 1280 px (xl). Eine an xl gebundene
@@ -39,7 +39,7 @@ test.describe('Sticky-Kategorieleiste im Split-Layout ab lg', () => {
         await oeffneTisch(page, 'Tisch 3')
 
         // Der Bestellen-Tab ist Default und rendert ab lg das Split-Layout mit
-        // der ProductList als linker Auswahl-Spalte. Der Essen-Chip ist die
+        // der ProduktListe als linker Auswahl-Spalte. Der Essen-Chip ist die
         // Default-Kategorie (Seed belegt Essen/Getränke/Sonstiges ⇒ die Leiste
         // rendert) und dient als zugänglicher Startpunkt für die DOM-Messung.
         const essenChip = page.getByRole('button', {
@@ -65,7 +65,7 @@ test.describe('Sticky-Kategorieleiste im Split-Layout ab lg', () => {
         await expect(page.getByRole('tab', { name: 'Verkaufen' })).toBeVisible()
 
         // Der Verkaufen-Tab ist Default und rendert ab lg dasselbe Split-Layout
-        // mit der ProductList als linker Auswahl-Spalte.
+        // mit der ProduktListe als linker Auswahl-Spalte.
         const essenChip = page.getByRole('button', {
           name: 'Essen',
           exact: true,

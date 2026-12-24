@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 import { EditVariantDialog } from './EditVariantDialog'
 
 interface VariantChipProps {
-  product: Produkt
+  produkt: Produkt
   katalog: Produkt[]
   variant: Variante
   loading: boolean
@@ -121,7 +121,7 @@ export function VariantChip(props: VariantChipProps) {
 
       {editOpen && (
         <EditVariantDialog
-          product={props.product}
+          produkt={props.produkt}
           katalog={props.katalog}
           variant={props.variant}
           updated={props.onUpdated}

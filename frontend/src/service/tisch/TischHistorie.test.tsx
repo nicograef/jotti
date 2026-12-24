@@ -424,7 +424,7 @@ describe('TischHistorie', () => {
   })
 
   // Storno und Umbuchung melden den Erfolg als Pop-Text an den Aufrufer; der
-  // Drawer schließt, der Refetch läuft beim Pop-Schließen in TablePage.
+  // Drawer schließt, der Refetch läuft beim Pop-Schließen in TischPage.
   it('meldet den Storno-Erfolg über den Pop-Text und schließt den Drawer', async () => {
     const user = userEvent.setup()
     const onErfolg = vi.fn<(nachricht: string) => void>()

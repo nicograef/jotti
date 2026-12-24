@@ -10,8 +10,8 @@ import type { Handler } from '@/test/FakeBackend'
 import { FakeBackend } from '@/test/FakeBackend'
 import { renderWithBackend } from '@/test/render'
 
-import { TableSelectionPage } from './TableSelectionPage'
 import type { AktiverTisch } from './Tisch'
+import { TischAuswahlPage } from './TischAuswahlPage'
 
 const navigate = vi.fn<NavigateFunction>()
 vi.mock('react-router', () => ({
@@ -62,7 +62,7 @@ function kachelNamen(): (string | null)[] {
 }
 
 function renderPage(fake: FakeBackend) {
-  return renderWithBackend(<TableSelectionPage />, fake)
+  return renderWithBackend(<TischAuswahlPage />, fake)
 }
 
 function einmalFehler(danach: unknown) {
@@ -85,7 +85,7 @@ afterEach(() => {
   signOut()
 })
 
-describe('TableSelectionPage', () => {
+describe('TischAuswahlPage', () => {
   it('zeigt alle Tische in der gelieferten Reihenfolge, eigene offene als eigene Gruppe', async () => {
     const user = userEvent.setup()
     renderPage(
@@ -172,7 +172,7 @@ describe('TableSelectionPage', () => {
   })
 })
 
-describe('TableSelectionPage bei Ladefehler', () => {
+describe('TischAuswahlPage bei Ladefehler', () => {
   it('zeigt einen Fehlerzustand statt der Leer-Defaults', async () => {
     renderPage(
       backend()
@@ -231,7 +231,7 @@ describe('TableSelectionPage bei Ladefehler', () => {
   })
 })
 
-describe('TableSelectionPage im Vorgangs-Register', () => {
+describe('TischAuswahlPage im Vorgangs-Register', () => {
   it('meldet die Tischsuche als reine Anzeige nicht', async () => {
     const user = userEvent.setup()
     renderPage(backend(tische(21)))

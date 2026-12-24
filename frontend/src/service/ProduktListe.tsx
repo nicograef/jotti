@@ -15,8 +15,8 @@ import { cn, formatEuro } from '@/lib/utils'
 import { pfandVerknuepfungen } from './pfandKopplung'
 import { Stepper } from './Stepper'
 
-interface ProductListComponentProps {
-  products: Produkt[]
+interface ProduktListeComponentProps {
+  produkte: Produkt[]
   variantMengen: Record<number, number>
   onAdd: (variantId: number) => void
   onRemove: (variantId: number) => void
@@ -24,20 +24,20 @@ interface ProductListComponentProps {
   ohneProduktnamen?: boolean
 }
 
-function belegteKategorien(products: Produkt[]): Kategorie[] {
+function belegteKategorien(produkte: Produkt[]): Kategorie[] {
   return KATEGORIE_ORDER.filter((kategorie) =>
-    products.some((p) => p.kategorie === kategorie),
+    produkte.some((p) => p.kategorie === kategorie),
   )
 }
 
-export function ProductList(props: ProductListComponentProps) {
-  const kategorien = belegteKategorien(props.products)
-  const verknuepfungen = pfandVerknuepfungen(props.products)
+export function ProduktListe(props: ProduktListeComponentProps) {
+  const kategorien = belegteKategorien(props.produkte)
+  const verknuepfungen = pfandVerknuepfungen(props.produkte)
   const [aktiveKategorie, setAktiveKategorie] = useState<Kategorie | undefined>(
     kategorien[0],
   )
 
-  if (props.products.length === 0) {
+  if (props.produkte.length === 0) {
     return (
       <EmptyState
         icon={Package}
@@ -51,7 +51,7 @@ export function ProductList(props: ProductListComponentProps) {
     aktiveKategorie && kategorien.includes(aktiveKategorie)
       ? aktiveKategorie
       : kategorien[0]
-  const sichtbareProdukte = props.products.filter(
+  const sichtbareProdukte = props.produkte.filter(
     (p) => p.kategorie === angezeigteKategorie,
   )
 
@@ -91,15 +91,15 @@ export function ProductList(props: ProductListComponentProps) {
         )}
       >
         <div className="grid grid-cols-1 gap-x-8 gap-y-5 @3xl:grid-cols-2">
-          {sichtbareProdukte.map((product) => (
-            <div key={product.id}>
+          {sichtbareProdukte.map((produkt) => (
+            <div key={produkt.id}>
               {!props.ohneProduktnamen && (
                 <h2 className="mb-1 text-base font-semibold break-words">
-                  {product.name}
+                  {produkt.name}
                 </h2>
               )}
               <div>
-                {product.varianten.map((variant) => (
+                {produkt.varianten.map((variant) => (
                   <VariantRow
                     key={variant.id}
                     variant={variant}
@@ -172,7 +172,7 @@ function VariantRow({
   )
 }
 
-export function ProductListSkeleton() {
+export function ProduktListeSkeleton() {
   return (
     <div className="mt-4 space-y-5">
       {Array.from({ length: 2 }).map((_, gruppe) => (

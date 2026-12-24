@@ -71,7 +71,7 @@ export async function waehleVariante(
     variante,
     'Variante hinzufügen',
   )
-  // Bis die Produkte geladen sind, steht nur ProductListSkeleton im DOM; die
+  // Bis die Produkte geladen sind, steht nur ProduktListeSkeleton im DOM; die
   // nicht wartenden isVisible-Prüfungen unten liefen sonst ins Leere.
   await expect(
     page.getByRole('button', { name: 'Variante hinzufügen' }).first(),
@@ -240,7 +240,7 @@ export async function waehleAlleVollAus(page: Page): Promise<void> {
   }
 }
 
-// Saldo im Tisch-Header (siehe TablePage).
+// Saldo im Tisch-Header (siehe TischPage).
 export function tischSaldo(page: Page): Locator {
   return page.locator('[data-slot="tisch-saldo"]')
 }

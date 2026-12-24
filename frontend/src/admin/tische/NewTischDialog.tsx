@@ -127,7 +127,7 @@ export function NewTischDialog(props: NewTischDialogProps) {
         </DialogHeader>
         <DialogBody>
           <form
-            id="table-form"
+            id="tisch-form"
             onSubmit={(e) => {
               e.preventDefault()
               void form.handleSubmit(onSubmit)()
@@ -201,7 +201,7 @@ export function NewTischDialog(props: NewTischDialogProps) {
           </DialogClose>
           <Button
             type="submit"
-            form="table-form"
+            form="tisch-form"
             disabled={loading || !form.formState.isValid}
           >
             {loading ? <Spinner /> : null}{' '}

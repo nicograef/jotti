@@ -24,14 +24,14 @@
     },
     // Ratchet: value only shrinks
     {
-      "files": ["src/service/tisch/TablePage.tsx"],
+      "files": ["src/service/tisch/TischPage.tsx"],
       "rules": {
         "complexity": ["error", 16]
       }
     },
     // Ratchet: value only shrinks
     {
-      "files": ["src/service/tisch/TableSelectionPage.tsx"],
+      "files": ["src/service/tisch/TischAuswahlPage.tsx"],
       "rules": {
         "complexity": ["error", 16]
       }

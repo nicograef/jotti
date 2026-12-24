@@ -45,7 +45,7 @@ export function ServiceGuard() {
   return undefined
 }
 
-export function ServiceTableGuard({ params }: LoaderFunctionArgs) {
+export function ServiceTischGuard({ params }: LoaderFunctionArgs) {
   const tischId = Number(params.tischId)
   if (!Number.isInteger(tischId) || tischId <= 0) {
     return redirect('/service/tische')
@@ -73,7 +73,7 @@ export function ServiceDirektverkaufLoader() {
 
 const tischauswahl = seite(
   async () =>
-    (await import('./service/tisch/TableSelectionPage')).TableSelectionPage,
+    (await import('./service/tisch/TischAuswahlPage')).TischAuswahlPage,
 )
 const direktverkauf = seite(
   async () =>
@@ -81,7 +81,7 @@ const direktverkauf = seite(
       .DirektverkaufPage,
 )
 const tischseite = seite(
-  async () => (await import('./service/tisch/TablePage')).TablePage,
+  async () => (await import('./service/tisch/TischPage')).TischPage,
 )
 
 export const router = createBrowserRouter([
@@ -122,16 +122,16 @@ export const router = createBrowserRouter([
             path: 'produkte',
             lazy: seite(
               async () =>
-                (await import('./admin/produkte/AdminProductsPage'))
-                  .AdminProductsPage,
+                (await import('./admin/produkte/AdminProduktePage'))
+                  .AdminProduktePage,
             ),
           },
           {
             path: 'tische',
             lazy: seite(
               async () =>
-                (await import('./admin/tische/AdminTablesPage'))
-                  .AdminTablesPage,
+                (await import('./admin/tische/AdminTischePage'))
+                  .AdminTischePage,
             ),
           },
           {
@@ -202,7 +202,7 @@ export const router = createBrowserRouter([
           {
             path: 'tische/:tischId',
             lazy: tischseite,
-            loader: ServiceTableGuard,
+            loader: ServiceTischGuard,
           },
         ],
       },

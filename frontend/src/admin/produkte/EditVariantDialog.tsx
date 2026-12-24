@@ -42,7 +42,7 @@ const FormDataSchema = UpdateVarianteSchema.omit({ id: true })
 type FormData = z.infer<typeof FormDataSchema>
 
 interface EditVariantDialogProps {
-  product: Produkt
+  produkt: Produkt
   katalog: Produkt[]
   variant: Variante
   updated: () => void
@@ -52,7 +52,7 @@ interface EditVariantDialogProps {
 
 export function EditVariantDialog(props: EditVariantDialogProps) {
   const [deleteOpen, setDeleteOpen] = useState(false)
-  const optionen = pfandOptionen(props.katalog, props.product)
+  const optionen = pfandOptionen(props.katalog, props.produkt)
 
   const form = useForm<FormData>({
     defaultValues: {
@@ -90,7 +90,7 @@ export function EditVariantDialog(props: EditVariantDialogProps) {
 
   const onDelete = async () => {
     await runDelete(async () => {
-      await produktBackend.deleteVariante(props.product.id, props.variant.id)
+      await produktBackend.deleteVariante(props.produkt.id, props.variant.id)
       setDeleteOpen(false)
       props.deleted()
       props.close()

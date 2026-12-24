@@ -9,7 +9,7 @@ import { FakeBackend } from '@/test/FakeBackend'
 import { refetchAll } from '@/test/refetch'
 import { renderWithBackend } from '@/test/render'
 
-import { AdminTablesPage } from './AdminTablesPage'
+import { AdminTischePage } from './AdminTischePage'
 import { NewTischDialog } from './NewTischDialog'
 import { Tische } from './Tische'
 
@@ -176,10 +176,10 @@ describe('NewTischDialog', () => {
   })
 })
 
-describe('AdminTablesPage', () => {
+describe('AdminTischePage', () => {
   it('names a failed load instead of an empty list, and keeps a loaded list', async () => {
     const fake = new FakeBackend().fail('admin/get-all-tische')
-    const { queryClient } = renderWithBackend(<AdminTablesPage />, fake)
+    const { queryClient } = renderWithBackend(<AdminTischePage />, fake)
 
     expect(
       await screen.findByText('Tische konnten nicht geladen werden'),

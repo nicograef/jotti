@@ -9,7 +9,7 @@ import {
   groupProdukteByKategorie,
   kategorieZusatz,
   produktUnterzeile,
-} from './productGrouping'
+} from './produktGrouping'
 
 function produkt(overrides: Partial<Produkt>): Produkt {
   return {

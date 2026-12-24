@@ -15,7 +15,7 @@ import { ServiceDock } from '../ServiceDock'
 import { BestellungTab } from './BestellungTab'
 import type { Tisch } from './Tisch'
 
-// Der Bestell-Korb liegt in TablePage; für die isolierten Komponenten-Tests
+// Der Bestell-Korb liegt in TischPage; für die isolierten Komponenten-Tests
 // stellt dieser Harness die gehobene Steuerung bereit.
 function BestellungHarness(
   props: Omit<ComponentProps<typeof BestellungTab>, 'vorgang'>,
@@ -84,8 +84,8 @@ describe('BestellungTab Aktionsleiste', () => {
       <ServiceDock leiste={null}>
         <BestellungHarness
           tisch={tisch}
-          products={[testProdukt]}
-          productsLoading={false}
+          produkte={[testProdukt]}
+          produkteLoading={false}
           onErfolg={vi.fn<(nachricht: string) => void>()}
         />
       </ServiceDock>,
@@ -112,8 +112,8 @@ describe('BestellungTab Aktionsleiste', () => {
     renderWithBackend(
       <BestellungHarness
         tisch={tisch}
-        products={[testProdukt]}
-        productsLoading={false}
+        produkte={[testProdukt]}
+        produkteLoading={false}
         onErfolg={vi.fn<(nachricht: string) => void>()}
       />,
       backend(),
@@ -143,8 +143,8 @@ function bestellungUi() {
     <ServiceDock leiste={null}>
       <BestellungHarness
         tisch={tisch}
-        products={[testProdukt]}
-        productsLoading={false}
+        produkte={[testProdukt]}
+        produkteLoading={false}
         onErfolg={vi.fn<(nachricht: string) => void>()}
       />
     </ServiceDock>
@@ -200,8 +200,8 @@ describe('BestellungTab mit Auto-Pfand', () => {
     renderWithBackend(
       <BestellungHarness
         tisch={tisch}
-        products={[bier, testPfandProdukt]}
-        productsLoading={false}
+        produkte={[bier, testPfandProdukt]}
+        produkteLoading={false}
         onErfolg={vi.fn<(nachricht: string) => void>()}
       />,
       fake,

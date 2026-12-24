@@ -17,8 +17,8 @@ import {
 } from '@/test/fixtures'
 import { renderWithBackend, setViewportWidth } from '@/test/render'
 
-import { TablePage } from './TablePage'
 import type { TischSession, UnbezahltePosition } from './Tisch'
+import { TischPage } from './TischPage'
 
 // Position ids are UUIDs; `nr` keeps them apart.
 function position(nr: number): UnbezahltePosition {
@@ -87,14 +87,14 @@ afterEach(() => {
 })
 
 function renderPage(fake: FakeBackend = backend()) {
-  return renderWithBackend(<TablePage />, fake)
+  return renderWithBackend(<TischPage />, fake)
 }
 
 function abbruch(): never {
   throw new BackendError(400, 'test_fehler')
 }
 
-describe('TablePage', () => {
+describe('TischPage', () => {
   // Schon eine der beiden Abfragen reicht für den Fehlerzustand.
   it.each(['service/get-tisch-state', 'service/get-tisch-historie'])(
     'zeigt bei Fehler von %s einen Fehlerzustand statt der Leer-Defaults',
@@ -201,7 +201,7 @@ describe('TablePage', () => {
     expect(badge).toHaveAttribute('data-variant', 'warn')
   })
 
-  // Radix hängt inaktive Tab-Inhalte aus; ohne den nach TablePage gehobenen
+  // Radix hängt inaktive Tab-Inhalte aus; ohne den nach TischPage gehobenen
   // State ginge die Auswahl beim Tab-Wechsel verloren.
   it('behält den Bestell-Korb über einen Tab-Wechsel hinweg', async () => {
     getTischState.mockReturnValue(stammtisch)
@@ -339,7 +339,7 @@ describe('TablePage', () => {
 
     // Anderer Tisch: nur der :tischId-Param wechselt.
     testState.tischId = '2'
-    rerender(<TablePage />)
+    rerender(<TischPage />)
 
     await waitFor(() => {
       expect(
@@ -348,7 +348,7 @@ describe('TablePage', () => {
     })
 
     testState.tischId = '1'
-    rerender(<TablePage />)
+    rerender(<TischPage />)
     await waitFor(() => {
       expect(
         screen.getByRole('button', { name: /Bestellung überprüfen/ }),
@@ -532,7 +532,7 @@ describe('TablePage', () => {
 
     // Anderer Tisch: nur der :tischId-Param wechselt.
     testState.tischId = '2'
-    rerender(<TablePage />)
+    rerender(<TischPage />)
 
     // Erst den geladenen Tisch 2 abwarten: während des Ladens fehlt der Button ohnehin.
     await screen.findByRole('heading', { name: 'Stammtisch', level: 1 })
@@ -556,7 +556,7 @@ describe('TablePage', () => {
 
     // Anderer Tisch: nur der :tischId-Param wechselt.
     testState.tischId = '2'
-    rerender(<TablePage />)
+    rerender(<TischPage />)
     expect(VorgangsRegisterSingleton.anzahlOffen()).toBe(0)
 
     unmount()
@@ -639,7 +639,7 @@ describe('TablePage', () => {
 
     getTischState.mockReturnValue(stammtisch)
     testState.tischId = '1'
-    rerender(<TablePage />)
+    rerender(<TischPage />)
     await screen.findByText('Stammtisch')
     await user.click(screen.getByRole('tab', { name: 'Historie' }))
     await user.click(screen.getByRole('button', { name: /^Bestellung/ }))
@@ -656,7 +656,7 @@ describe('TablePage', () => {
 
     getTischState.mockImplementation(abbruch)
     testState.tischId = '2'
-    rerender(<TablePage />)
+    rerender(<TischPage />)
     await screen.findByText('Nebentisch')
     expect(screen.queryByText('3,50 €')).not.toBeInTheDocument()
   })

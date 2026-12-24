@@ -44,9 +44,9 @@ import { NewVariantDialog } from './NewVariantDialog'
 import { verliertPfand } from './pfandVerknuepfung'
 import { VariantChip } from './VariantChip'
 
-interface ProductItemProps {
+interface ProduktItemProps {
   loading: boolean
-  product: Produkt
+  produkt: Produkt
   katalog: Produkt[]
   isFirst: boolean
   isLast: boolean
@@ -57,10 +57,10 @@ interface ProductItemProps {
   onVariantDeleted: () => void
 }
 
-export function ProductItem(props: ProductItemProps) {
+export function ProduktItem(props: ProduktItemProps) {
   const [deleteOpen, setDeleteOpen] = useState(false)
 
-  const { loading: deleteLoading, run: runDeleteProduct } = useActionSubmit({
+  const { loading: deleteLoading, run: runDeleteProdukt } = useActionSubmit({
     actionLabel: 'Produkt löschen',
   })
   const { loading: activateVariantLoading, run: runActivateVariant } =
@@ -71,7 +71,7 @@ export function ProductItem(props: ProductItemProps) {
     loading: deactivateAllVariantsLoading,
     run: runDeactivateAllVariants,
   } = useActionSubmit({ actionLabel: 'Varianten deaktivieren' })
-  const { loading: moveProductLoading, run: runMoveProduct } = useActionSubmit({
+  const { loading: moveProduktLoading, run: runMoveProdukt } = useActionSubmit({
     actionLabel: 'Produkt verschieben',
   })
   const { loading: moveVariantLoading, run: runMoveVariant } = useActionSubmit({
@@ -87,7 +87,7 @@ export function ProductItem(props: ProductItemProps) {
     moveVariantLoading ||
     sortVariantsLoading
 
-  const activeVarianten = props.product.varianten.filter(
+  const activeVarianten = props.produkt.varianten.filter(
     (v) => v.status === EntityStatus.ACTIVE,
   )
 
@@ -107,14 +107,14 @@ export function ProductItem(props: ProductItemProps) {
 
   const handleDeactivateAllVariants = async () => {
     await runDeactivateAllVariants(async () => {
-      await produktBackend.deaktiviereAlleVarianten(props.product.id)
+      await produktBackend.deaktiviereAlleVarianten(props.produkt.id)
       props.onChanged()
     })
   }
 
-  const handleMoveProduct = async (richtung: Richtung) => {
-    await runMoveProduct(async () => {
-      await produktBackend.verschiebeProdukt(props.product.id, richtung)
+  const handleMoveProdukt = async (richtung: Richtung) => {
+    await runMoveProdukt(async () => {
+      await produktBackend.verschiebeProdukt(props.produkt.id, richtung)
       props.onChanged()
     })
   }
@@ -128,14 +128,14 @@ export function ProductItem(props: ProductItemProps) {
 
   const handleSortVariants = async () => {
     await runSortVariants(async () => {
-      await produktBackend.sortiereVariantenAlphabetisch(props.product.id)
+      await produktBackend.sortiereVariantenAlphabetisch(props.produkt.id)
       props.onChanged()
     })
   }
 
   const handleDelete = async () => {
-    await runDeleteProduct(async () => {
-      await props.onDelete(props.product.id)
+    await runDeleteProdukt(async () => {
+      await props.onDelete(props.produkt.id)
       setDeleteOpen(false)
     })
   }
@@ -143,20 +143,20 @@ export function ProductItem(props: ProductItemProps) {
   return (
     <div className="flex flex-wrap items-start gap-x-4 gap-y-2 border-b py-3 last:border-b-0">
       <span className="flex min-w-32 shrink-0 items-center gap-2 pt-1 font-medium">
-        {props.product.name}
-        {props.product.pfand && <Badge variant="secondary">Pfand</Badge>}
+        {props.produkt.name}
+        {props.produkt.pfand && <Badge variant="secondary">Pfand</Badge>}
       </span>
 
       <div className="flex flex-1 flex-wrap items-center gap-2 max-sm:min-w-0 max-sm:basis-full">
-        {props.product.varianten.map((variant, index) => (
+        {props.produkt.varianten.map((variant, index) => (
           <VariantChip
             key={variant.id}
-            product={props.product}
+            produkt={props.produkt}
             katalog={props.katalog}
             variant={variant}
             loading={props.loading || variantLoading}
             isFirst={index === 0}
-            isLast={index === props.product.varianten.length - 1}
+            isLast={index === props.produkt.varianten.length - 1}
             onActivate={handleActivateVariant}
             onDeactivate={handleDeactivateVariant}
             onMove={handleMoveVariant}
@@ -165,7 +165,7 @@ export function ProductItem(props: ProductItemProps) {
           />
         ))}
         <NewVariantDialog
-          product={props.product}
+          produkt={props.produkt}
           katalog={props.katalog}
           created={props.onVariantCreated}
         >
@@ -183,9 +183,9 @@ export function ProductItem(props: ProductItemProps) {
           size="icon-sm"
           variant="ghost"
           className="cursor-pointer rounded-full"
-          aria-label={`Produkt „${props.product.name}" nach oben`}
-          disabled={props.loading || moveProductLoading || props.isFirst}
-          onClick={() => void handleMoveProduct(Richtung.HOCH)}
+          aria-label={`Produkt „${props.produkt.name}" nach oben`}
+          disabled={props.loading || moveProduktLoading || props.isFirst}
+          onClick={() => void handleMoveProdukt(Richtung.HOCH)}
         >
           <ChevronUp />
         </Button>
@@ -193,9 +193,9 @@ export function ProductItem(props: ProductItemProps) {
           size="icon-sm"
           variant="ghost"
           className="cursor-pointer rounded-full"
-          aria-label={`Produkt „${props.product.name}" nach unten`}
-          disabled={props.loading || moveProductLoading || props.isLast}
-          onClick={() => void handleMoveProduct(Richtung.RUNTER)}
+          aria-label={`Produkt „${props.produkt.name}" nach unten`}
+          disabled={props.loading || moveProduktLoading || props.isLast}
+          onClick={() => void handleMoveProdukt(Richtung.RUNTER)}
         >
           <ChevronDown />
         </Button>
@@ -208,7 +208,7 @@ export function ProductItem(props: ProductItemProps) {
               className="cursor-pointer rounded-full"
               aria-label="Produkt bearbeiten"
               onClick={() => {
-                props.onEdit(props.product)
+                props.onEdit(props.produkt)
               }}
             >
               <Pen />
@@ -231,13 +231,13 @@ export function ProductItem(props: ProductItemProps) {
           <DropdownMenuContent align="end">
             <DropdownMenuItem
               onSelect={() => {
-                props.onEdit(props.product)
+                props.onEdit(props.produkt)
               }}
             >
               <Pen /> Bearbeiten
             </DropdownMenuItem>
             <DropdownMenuItem
-              disabled={props.product.varianten.length < 2 || variantLoading}
+              disabled={props.produkt.varianten.length < 2 || variantLoading}
               onSelect={() => void handleSortVariants()}
             >
               <ArrowDownAZ /> Varianten alphabetisch sortieren
@@ -266,11 +266,11 @@ export function ProductItem(props: ProductItemProps) {
           <AlertDialogHeader>
             <AlertDialogTitle>Produkt löschen?</AlertDialogTitle>
             <AlertDialogDescription>
-              Das Produkt &quot;{props.product.name}&quot; und alle zugehörigen
+              Das Produkt &quot;{props.produkt.name}&quot; und alle zugehörigen
               Varianten werden unwiderruflich gelöscht.
               {verliertPfand(
                 props.katalog,
-                props.product.varianten.map((v) => v.id),
+                props.produkt.varianten.map((v) => v.id),
               ) && ' Verknüpfte Varianten verlieren ihr Pfand.'}
             </AlertDialogDescription>
           </AlertDialogHeader>

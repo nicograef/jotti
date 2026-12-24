@@ -16,8 +16,8 @@ import {
 import { renderWithBackend, setViewportWidth } from '@/test/render'
 
 import { AKTIVE_TISCHE_KEY, tischBackend } from './hooks'
-import { TablePage } from './TablePage'
 import type { TischSession } from './Tisch'
+import { TischPage } from './TischPage'
 
 vi.mock('react-router', () => ({
   useParams: () => ({ tischId: '1' }),
@@ -35,7 +35,7 @@ afterEach(() => {
   signOut()
 })
 
-describe('TablePage lädt nach einer Buchung die Tischübersicht nach', () => {
+describe('TischPage lädt nach einer Buchung die Tischübersicht nach', () => {
   type Benutzer = ReturnType<typeof userEvent.setup>
 
   const bestellung = {
@@ -147,7 +147,7 @@ describe('TablePage lädt nach einer Buchung die Tischübersicht nach', () => {
       .respond('service/pfand-zurueckgeben', {})
       .respond('service/bestellung-umbuchen', {})
     const user = userEvent.setup()
-    const { queryClient } = renderWithBackend(<TablePage />, fake)
+    const { queryClient } = renderWithBackend(<TischPage />, fake)
     // Die Tischübersicht war schon offen; ihre Abfrage ruht jetzt im Cache.
     await act(() =>
       queryClient.query({
@@ -166,7 +166,7 @@ describe('TablePage lädt nach einer Buchung die Tischübersicht nach', () => {
   })
 })
 
-describe('TablePage bietet am Handy nur den aktuellen Stand zum Kassieren an', () => {
+describe('TischPage bietet am Handy nur den aktuellen Stand zum Kassieren an', () => {
   const eigene = testUnbezahltePosition()
   const offen: TischSession = {
     tischId: 1,
@@ -203,7 +203,7 @@ describe('TablePage bietet am Handy nur den aktuellen Stand zum Kassieren an', (
       .respond('service/zahlung-kassieren', {})
       .respond('service/pfand-zurueckgeben', {})
     const user = userEvent.setup()
-    const { queryClient, unmount } = renderWithBackend(<TablePage />, fake)
+    const { queryClient, unmount } = renderWithBackend(<TischPage />, fake)
     await screen.findByRole('heading', { name: 'Stammtisch', level: 1 })
     return { user, fake, getTischState, queryClient, unmount }
   }
@@ -316,7 +316,7 @@ describe('TablePage bietet am Handy nur den aktuellen Stand zum Kassieren an', (
     )
     unmount()
 
-    renderWithBackend(<TablePage />, fake)
+    renderWithBackend(<TischPage />, fake)
     await screen.findByRole('heading', { name: 'Stammtisch', level: 1 })
     await user.click(screen.getByRole('tab', { name: 'Kassieren' }))
     expect(

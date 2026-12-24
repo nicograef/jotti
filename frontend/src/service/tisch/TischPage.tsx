@@ -192,7 +192,7 @@ function TischKopf({
 
 // Der key gibt jedem Tisch eigenen Zustand: Korb, Auswahl und Kommentar kommen
 // aus der Ablage seines Tischs.
-export function TablePage() {
+export function TischPage() {
   const { tischId } = useParams<{ tischId: string }>()
   return <TischSeite key={tischId} tischId={Number(tischId)} />
 }
@@ -321,8 +321,8 @@ function TischSeite({ tischId }: { tischId: number }) {
     ) : (
       <BestellungTab
         tisch={tisch}
-        products={produkte}
-        productsLoading={produkteLoading}
+        produkte={produkte}
+        produkteLoading={produkteLoading}
         vorgang={bestellung}
         onErfolg={zeigeErfolg}
       />

@@ -69,11 +69,11 @@ export function DirektverkaufPage() {
     />
   ) : (
     <DirektverkaufTab
-      products={produkte}
+      produkte={produkte}
       pfandProdukte={pfandProdukte}
       vorgang={verkauf}
       pfandVorgang={pfandVorgang}
-      productsLoading={isPending}
+      produkteLoading={isPending}
       onErfolg={zeigeErfolg}
     />
   )

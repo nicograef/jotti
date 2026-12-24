@@ -113,14 +113,14 @@ export function scheinVorschlaege(betragCents: number): number[] {
 // Ein Positionskommentar landet getrimmt an Eingabe- und Belegzeile seiner
 // Variante; ein leerer fehlt, damit der Request dem ohne Kommentar gleicht.
 export function toBestellungData(
-  products: Produkt[],
+  produkte: Produkt[],
   ausgewaehlteMengen: Record<number, number>,
   positionsKommentare: Partial<Record<number, string>> = {},
 ): {
   receiptItems: ReceiptPosition[]
   inputItems: KommentiertePositionInput[]
 } {
-  const items = products.flatMap((p) =>
+  const items = produkte.flatMap((p) =>
     p.varianten.flatMap((v) => {
       const menge = ausgewaehlteMengen[v.id] ?? 0
       if (menge <= 0) return []

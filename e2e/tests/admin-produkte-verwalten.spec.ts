@@ -55,10 +55,10 @@ test.describe('Admin verwaltet Produkte und Varianten', () => {
     ).toBeVisible()
 
     await page.getByRole('button', { name: 'Neues Produkt' }).click()
-    const newProductDialog = page.getByRole('dialog')
-    await newProductDialog.getByLabel('Name', { exact: true }).fill('Eistee')
-    await newProductDialog.getByLabel('Preis').fill('2,20')
-    await newProductDialog
+    const newProduktDialog = page.getByRole('dialog')
+    await newProduktDialog.getByLabel('Name', { exact: true }).fill('Eistee')
+    await newProduktDialog.getByLabel('Preis').fill('2,20')
+    await newProduktDialog
       .getByRole('button', { name: 'Produkt anlegen' })
       .click()
     await expect(

@@ -32,11 +32,11 @@ import { SteuersatzField } from './SteuersatzField'
 const FormDataSchema = CreateProduktSchema
 type FormData = z.infer<typeof FormDataSchema>
 
-interface NewProductDialogProps {
-  created: (product: FormData) => void
+interface NewProduktDialogProps {
+  created: (produkt: FormData) => void
 }
 
-export function NewProductDialog(props: NewProductDialogProps) {
+export function NewProduktDialog(props: NewProduktDialogProps) {
   const [open, setOpen] = useState(false)
   const form = useForm<FormData>({
     defaultValues: {
@@ -97,7 +97,7 @@ export function NewProductDialog(props: NewProductDialogProps) {
         </DialogHeader>
         <DialogBody>
           <form
-            id="product-form"
+            id="produkt-form"
             onSubmit={(e) => {
               e.preventDefault()
               void form.handleSubmit(onSubmit)()
@@ -132,7 +132,7 @@ export function NewProductDialog(props: NewProductDialogProps) {
           </DialogClose>
           <Button
             type="submit"
-            form="product-form"
+            form="produkt-form"
             disabled={loading || !form.formState.isValid}
           >
             {loading ? <Spinner /> : null} Produkt anlegen

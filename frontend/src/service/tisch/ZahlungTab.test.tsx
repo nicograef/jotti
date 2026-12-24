@@ -16,7 +16,7 @@ import { ServiceDock } from '../ServiceDock'
 import type { Tisch, UnbezahltePosition } from './Tisch'
 import { ZahlungTab } from './ZahlungTab'
 
-// Der Kassieren-Vorgang liegt in TablePage; dieser Harness stellt ihn
+// Der Kassieren-Vorgang liegt in TischPage; dieser Harness stellt ihn
 // inklusive der Deckelung auf die unbezahlte Menge bereit.
 function ZahlungHarness(
   props: Omit<ComponentProps<typeof ZahlungTab>, 'vorgang' | 'pfandVorgang'>,

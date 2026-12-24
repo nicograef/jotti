@@ -30,24 +30,24 @@ import { SteuersatzField } from './SteuersatzField'
 const FormDataSchema = UpdateProduktSchema.omit({ id: true })
 type FormData = z.infer<typeof FormDataSchema>
 
-interface EditProductDialogProps {
-  product: Produkt
+interface EditProduktDialogProps {
+  produkt: Produkt
   updated: () => void
   close: () => void
 }
 
-export function EditProductDialog(props: EditProductDialogProps) {
+export function EditProduktDialog(props: EditProduktDialogProps) {
   const form = useForm<FormData>({
     defaultValues: {
-      name: props.product.name,
-      kategorie: props.product.kategorie,
-      steuersatz: props.product.steuersatz,
-      pfand: props.product.pfand,
+      name: props.produkt.name,
+      kategorie: props.produkt.kategorie,
+      steuersatz: props.produkt.steuersatz,
+      pfand: props.produkt.pfand,
     },
     resolver: zodResolver(FormDataSchema),
     mode: 'onTouched',
   })
-  const previousKategorie = useRef(props.product.kategorie)
+  const previousKategorie = useRef(props.produkt.kategorie)
   const kategorie = useWatch({ control: form.control, name: 'kategorie' })
 
   useEffect(() => {
@@ -76,7 +76,7 @@ export function EditProductDialog(props: EditProductDialogProps) {
   const onSubmit = async (data: FormData) => {
     await run(async () => {
       await produktBackend.updateProdukt({
-        id: props.product.id,
+        id: props.produkt.id,
         ...data,
       })
       props.updated()
@@ -88,14 +88,14 @@ export function EditProductDialog(props: EditProductDialogProps) {
     <Dialog open onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader className="mb-4">
-          <DialogTitle>{props.product.name}</DialogTitle>
+          <DialogTitle>{props.produkt.name}</DialogTitle>
           <DialogDescription>
             Du kannst Name, Kategorie, Steuersatz und Pfand des Produkts ändern.
           </DialogDescription>
         </DialogHeader>
         <DialogBody>
           <form
-            id="product-form"
+            id="produkt-form"
             onSubmit={(e) => {
               e.preventDefault()
               void form.handleSubmit(onSubmit)()
@@ -117,7 +117,7 @@ export function EditProductDialog(props: EditProductDialogProps) {
           </DialogClose>
           <Button
             type="submit"
-            form="product-form"
+            form="produkt-form"
             disabled={loading || !form.formState.isValid}
           >
             {loading ? <Spinner /> : null} Speichern
