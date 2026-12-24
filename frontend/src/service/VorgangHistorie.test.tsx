@@ -196,8 +196,7 @@ describe('VorgangHistorie', () => {
       [{ positionId, menge: 1 }],
       'Rückgabe',
     )
-    // Statt sofortigem Refetch meldet der Storno den Erfolg über den Pop-Text;
-    // der Refetch folgt beim Schließen des Pops auf der Seite.
+    // Die Seite lädt darauf nach und zeigt den Text im Pop.
     expect(onErfolg).toHaveBeenCalledWith('Stornierung gebucht.')
   })
 

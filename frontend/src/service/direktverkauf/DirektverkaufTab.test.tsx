@@ -4,7 +4,6 @@ import type { ComponentProps } from 'react'
 import type { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { useErfolgsPop } from '@/hooks/use-erfolgs-pop'
 import { useVorgang } from '@/hooks/use-vorgang'
 import { BackendError } from '@/lib/Backend'
 import type { Produkt } from '@/lib/produktSchemas'
@@ -15,7 +14,6 @@ import { testProdukt, testVariante } from '@/test/fixtures'
 import { anyUuid } from '@/test/matchers'
 import { renderWithBackend, setViewportWidth } from '@/test/render'
 
-import { ErfolgsPop } from '../ErfolgsPop'
 import { ServiceDock } from '../ServiceDock'
 import { DirektverkaufTab } from './DirektverkaufTab'
 
@@ -339,55 +337,5 @@ describe('DirektverkaufTab mit Auto-Pfand', () => {
         ],
       }),
     ])
-  })
-})
-
-// Verdrahtet wie die Buchungsseiten: Der Erfolg öffnet den Pop, der Refetch
-// (hier `reload`) läuft erst beim Schließen.
-function DirektverkaufMitPop({ reload }: { reload: () => void }) {
-  const { zeigeErfolg, pop } = useErfolgsPop(reload)
-  return (
-    <ServiceDock leiste={null}>
-      <DirektverkaufTabHarness
-        pfandProdukte={[]}
-        products={[testProdukt]}
-        productsLoading={false}
-        onErfolg={zeigeErfolg}
-      />
-      <ErfolgsPop {...pop} />
-    </ServiceDock>
-  )
-}
-
-describe('Erfolgs-Pop im Buchungsflow', () => {
-  it('öffnet den Pop ohne Erfolgs-Toast und lädt erst nach dem Schließen nach', async () => {
-    const { toast } = await import('sonner')
-    const user = userEvent.setup()
-    const reload = vi.fn<() => void>()
-    const fake = new FakeBackend().respond('service/direktverkauf-taetigen', {})
-    renderWithBackend(<DirektverkaufMitPop reload={reload} />, fake)
-
-    await user.click(
-      screen.getByRole('button', { name: 'Variante hinzufügen' }),
-    )
-    await user.click(screen.getByRole('button', { name: /Kassieren/ }))
-    await screen.findByRole('dialog')
-    await user.click(
-      screen.getByRole('button', { name: 'Verkauf abschließen' }),
-    )
-
-    await screen.findByText('Verkauf abgeschlossen.')
-    expect(reload).not.toHaveBeenCalled()
-    expect(toast.success).not.toHaveBeenCalled()
-
-    await waitFor(
-      () => {
-        expect(
-          screen.queryByText('Verkauf abgeschlossen.'),
-        ).not.toBeInTheDocument()
-      },
-      { timeout: 2000 },
-    )
-    expect(reload).toHaveBeenCalledTimes(1)
   })
 })

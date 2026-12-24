@@ -1,5 +1,4 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useCallback } from 'react'
 
 import { LadefehlerAlert } from '@/components/common/LadefehlerAlert'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -37,13 +36,15 @@ export function DirektverkaufPage() {
   const verkauf = useVorgang<number>({ art: 'direktverkauf', tischId: 0 })
   const pfandVorgang = useVorgang<number>({ art: 'pfand', tischId: 0 })
 
-  const reload = useCallback(() => {
+  const { zeigeErfolg: zeigePop, pop } = useErfolgsPop()
+
+  const zeigeErfolg = (nachricht: string) => {
     void reloadHistorie()
     void queryClient.invalidateQueries({
       queryKey: [PFANDRUECKGABE_HISTORIE_KEY],
     })
-  }, [reloadHistorie, queryClient])
-  const { zeigeErfolg, pop } = useErfolgsPop(reload)
+    zeigePop(nachricht)
+  }
 
   const tabTrigger = (
     <TabsList size="touch" className="w-full">

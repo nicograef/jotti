@@ -290,6 +290,29 @@ describe('DirektverkaufPage', () => {
     expect(wiederholung.rueckgabeId).toBe(erster.rueckgabeId)
   })
 
+  it('lädt die Historie sofort nach dem Verkauf, noch unter dem Pop', async () => {
+    const user = userEvent.setup()
+    const fake = backend([], [testProdukt]).respond(
+      'service/direktverkauf-taetigen',
+      {},
+    )
+    renderWithBackend(<DirektverkaufPage />, fake)
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Variante hinzufügen' }),
+    )
+    expect(fake.bodies('service/get-direktverkauf-historie')).toHaveLength(1)
+    await user.click(screen.getByRole('button', { name: /Kassieren/ }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Verkauf abschließen' }),
+    )
+
+    await screen.findByText('Verkauf abgeschlossen.')
+    expect(fake.bodies('service/get-direktverkauf-historie')).toHaveLength(2)
+    expect(screen.getByText('Verkauf abgeschlossen.')).toBeInTheDocument()
+    expect(toast.success).not.toHaveBeenCalled()
+  })
+
   it.each([
     ['Kassenbeleg', { verkaufId }],
     ['Stornobeleg', { verkaufId, stornierungId }],
