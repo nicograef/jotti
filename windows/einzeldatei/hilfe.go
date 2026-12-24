@@ -3,10 +3,10 @@ package main
 import (
 	"bufio"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/layout"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/logfile"
@@ -15,20 +15,38 @@ import (
 
 const kontakt = "graef.nico@gmail.com"
 
-// ratlosError ist ein Fehler, dessen Meldung selbst keinen nächsten Schritt nennt.
-type ratlosError struct{ error }
+// auswegError ist ein Fehler, dessen Meldung selbst den nächsten Schritt nennt.
+type auswegError struct{ error }
 
-func (e ratlosError) Unwrap() error { return e.error }
+func (e auswegError) Unwrap() error { return e.error }
 
+func ausweg(format string, args ...any) error {
+	return auswegError{fmt.Errorf(format, args...)}
+}
+
+// ratlos ist ein Konsolentext ohne eigenen nächsten Schritt; zeigeFehler ergänzt ihn.
 func ratlos(format string, args ...any) error {
-	return ratlosError{fmt.Errorf(format, args...)}
+	return fmt.Errorf(format, args...)
+}
+
+// nenntAusweg verlangt von verbundenen Fehlern, dass jeder seinen nächsten Schritt nennt.
+func nenntAusweg(err error) bool {
+	if _, ok := err.(auswegError); ok { //nolint:errorlint // die Kette läuft hier Glied für Glied
+		return true
+	}
+	switch e := err.(type) { //nolint:errorlint // ebenso
+	case interface{ Unwrap() []error }:
+		return !slices.ContainsFunc(e.Unwrap(), func(err error) bool { return !nenntAusweg(err) })
+	case interface{ Unwrap() error }:
+		return nenntAusweg(e.Unwrap())
+	}
+	return false
 }
 
 // zeigeFehler druckt err und, wo die Meldung keinen Ausweg nennt, die gemeinsame Schlusszeile.
 func zeigeFehler(err error) {
 	fmt.Println(err)
-	var ohneAusweg ratlosError
-	if !errors.As(err, &ohneAusweg) {
+	if nenntAusweg(err) {
 		return
 	}
 	logs := "logs im Datenordner von jotti"

@@ -94,22 +94,22 @@ func (i Installer) Sicherstellen(ctx context.Context) error {
 		return ctx.Err()
 	case liegtDaneben:
 		// Der nächste Start nähme sonst wieder dieselbe Datei.
-		return fmt.Errorf("%w\n"+
-			"  So geht es weiter: Diese Datei loeschen und jotti.exe mit Internet erneut starten:\n"+
+		return fmt.Errorf("  So geht es weiter: Diese Datei loeschen und jotti.exe mit Internet erneut starten:\n"+
 			"  %s\n"+
 			"  Ohne Internet: Die Datei durch einen frischen Download von einem anderen Rechner ersetzen,\n"+
-			"  etwa per USB-Stick: %s", err, daneben, paketURL)
+			"  etwa per USB-Stick: %s\n"+
+			"  Ursache: %w", daneben, paketURL, err)
 	default:
-		return fmt.Errorf("%w\n"+
-			"  So geht es weiter: jotti.exe erneut starten, sobald dieser Rechner Internet hat.\n"+
+		return fmt.Errorf("  So geht es weiter: jotti.exe erneut starten, sobald dieser Rechner Internet hat.\n"+
 			"  Oder an einem anderen Rechner herunterladen: %s\n"+
-			"  Die Datei %s per USB-Stick neben jotti.exe legen und jotti.exe erneut starten", err, paketURL, paketName)
+			"  Die Datei %s per USB-Stick neben jotti.exe legen und jotti.exe erneut starten.\n"+
+			"  Ursache: %w", paketURL, paketName, err)
 	}
 }
 
 func (i Installer) installieren(ctx context.Context, system, quelle string, liegtDaneben bool) error {
-	i.sage("Auf diesem Rechner fehlt die Visual-C++-Laufzeit von Microsoft.")
-	i.sage("Die Datenbank von jotti braucht sie; jotti installiert sie jetzt.")
+	i.sage("Auf diesem Rechner fehlt Visual C++, ein Paket von Microsoft.")
+	i.sage("Die Datenbank von jotti braucht es; jotti installiert es jetzt.")
 	i.sage("  Herausgeber: Microsoft Corporation")
 	i.sage("  Quelle: " + quelle)
 	i.sage("  Lizenzbedingungen: " + lizenzURL)
@@ -151,7 +151,7 @@ func (i Installer) starten(ctx context.Context, paket, quelle, system string) er
 	}
 	defer freigeben()
 
-	i.sage("Visual-C++-Laufzeit wird installiert ...")
+	i.sage("Visual C++ wird installiert ...")
 	// Eine abgebrochene Installation bliebe halb im System.
 	code, err := i.ausfuehren(context.WithoutCancel(ctx), paket, "/install", "/quiet", "/norestart")
 	if err != nil {
@@ -169,14 +169,14 @@ func (i Installer) starten(ctx context.Context, paket, quelle, system string) er
 		return err
 	}
 	if !da {
-		return fmt.Errorf("%s endet mit Code %d, die Laufzeit fehlt aber weiter in %s", paketName, code, system)
+		return fmt.Errorf("%s endet mit Code %d, Visual C++ fehlt aber weiter in %s", paketName, code, system)
 	}
-	i.sage("Visual-C++-Laufzeit ist installiert.")
+	i.sage("Visual C++ ist installiert.")
 	return nil
 }
 
 func (i Installer) herunterladen(ctx context.Context, ziel string) error {
-	i.sage("Visual-C++-Laufzeit wird heruntergeladen (rund 19 MB, bei langsamem Internet einige Minuten) ...")
+	i.sage("Visual C++ wird heruntergeladen (rund 19 MB, bei langsamem Internet einige Minuten) ...")
 	for versuch := 1; ; versuch++ {
 		err := i.laden(ctx, ziel)
 		if err == nil {

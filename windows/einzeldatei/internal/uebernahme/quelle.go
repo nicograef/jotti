@@ -35,7 +35,7 @@ const (
 )
 
 // ErrOffeneSitzung heißt: Die Kasse in der Docker-Installation ist nicht abgeschlossen.
-var ErrOffeneSitzung = errors.New("in der Docker-Installation ist noch eine Kassensitzung offen")
+var ErrOffeneSitzung = errors.New("in der Docker-Installation ist noch ein Kassentag offen")
 
 // ErrContainerFehlt heißt: docker compose down hat die Installation seit dem Halt entfernt; ihre Volumes bleiben.
 var ErrContainerFehlt = errors.New("die Docker-Installation wurde inzwischen mit jotti-stop.cmd beendet. " +

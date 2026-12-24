@@ -34,3 +34,20 @@ func AdoptData(dir, pgdata, dienstSID string, names []string) (aside []string, e
 	}
 	return aside, nil
 }
+
+// ReturnStateDir gibt dem angemeldeten Benutzer das Zustandsverzeichnis fuer die Docker-Installation
+// zurueck, dazu die vorhandenen Ordner in subdirs, die PreparePrivateDir ihm genommen hat.
+func ReturnStateDir(dir, programm string, subdirs ...string) error {
+	if err := PrepareStateDir(dir, programm, ""); err != nil {
+		return err
+	}
+	for _, sub := range subdirs {
+		if _, err := os.Lstat(sub); errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err := PrepareStateDir(sub, programm, ""); err != nil {
+			return err
+		}
+	}
+	return nil
+}

@@ -33,7 +33,7 @@ func datenSichern(ctx context.Context, ein *eingabe, paths layout.Paths) error {
 		return nil
 	}
 	if info, err := os.Stat(ordner); err != nil || !filepath.IsAbs(ordner) || !info.IsDir() {
-		return fmt.Errorf("%s ist kein Ordner auf diesem Rechner", ordner)
+		return ausweg("%s ist kein Ordner auf diesem Rechner. Bitte noch einmal 5 waehlen und den Buchstaben des Sticks aus dem Explorer eingeben", ordner)
 	}
 	cfg, err := service.LoadConfig(paths.Env)
 	if err != nil {
@@ -44,12 +44,12 @@ func datenSichern(ctx context.Context, ein *eingabe, paths layout.Paths) error {
 	name := sicherung.Name(time.Now(), paths.Version)
 	zwischen := filepath.Join(paths.Auftraege, name)
 	if err := werkzeuge(paths).Dump(ctx, service.Zugang(cfg), zwischen); err != nil {
-		return err
+		return ratlos("Die Daten lassen sich nicht sichern: %w", err)
 	}
 	defer os.Remove(zwischen) //nolint:errcheck // nur die Zwischenablage
 	ziel := filepath.Join(ordner, name)
 	if err := sicherung.Kopiere(ctx, zwischen, ziel); err != nil {
-		return fmt.Errorf("kopieren nach %s: %w", ordner, err)
+		return ausweg("Die Sicherung laesst sich nicht nach %s kopieren. Bitte dort Platz schaffen oder einen anderen Stick nehmen.\n  Ursache: %w", ordner, err)
 	}
 	info, err := os.Stat(ziel)
 	if err != nil {
@@ -77,7 +77,7 @@ func zurueckspielen(ctx context.Context, ein *eingabe, paths layout.Paths) error
 		// Der Dienst darf fremde Ordner und USB-Sticks nicht lesen.
 		datei = filepath.Join(paths.Auftraege, "einspielen-"+time.Now().Format("20060102-150405")+strings.ToLower(filepath.Ext(quelle)))
 		if err := sicherung.Kopiere(ctx, quelle, datei); err != nil {
-			return fmt.Errorf("%s laesst sich nicht lesen: %w", quelle, err)
+			return ausweg("%s laesst sich nicht lesen. Bitte den Stick neu einstecken und noch einmal 3 waehlen.\n  Ursache: %w", quelle, err)
 		}
 	}
 	uebergeben := false
@@ -88,7 +88,10 @@ func zurueckspielen(ctx context.Context, ein *eingabe, paths layout.Paths) error
 	}()
 
 	if err := pruefeBackup(ctx, paths, datei); err != nil {
-		return fmt.Errorf("%s laesst sich nicht einspielen: %w", quelle, err)
+		if errors.Is(err, errNeuer) {
+			return ausweg("%s laesst sich nicht einspielen: %w", quelle, err)
+		}
+		return ausweg("%s laesst sich nicht einspielen. Bitte ein anderes Backup waehlen.\n  Ursache: %w", quelle, err)
 	}
 	ziel, err := versionFuer(quelle, paths)
 	if err != nil {
@@ -114,7 +117,7 @@ func zurueckspielen(ctx context.Context, ein *eingabe, paths layout.Paths) error
 	}
 	vorher, err := loeseAuftragAb(ctx, paths)
 	if err != nil {
-		return ratlos("Ein angefangenes Einspielen laesst sich nicht zuruecknehmen: %w", err)
+		return ratlos("Ein angefangenes Zurueckspielen laesst sich nicht abbrechen: %w", err)
 	}
 	uebergeben = true
 	return spieleEin(ctx, sicherung.Auftrag{
@@ -229,7 +232,8 @@ func zurueckVomEinspielen(ctx context.Context, auftrag sicherung.Auftrag, paths 
 	if err := starteDienst(ctx, vorher); err != nil {
 		return errors.Join(ursache, err)
 	}
-	return fmt.Errorf("Das Backup liess sich nicht einspielen. jotti %s laeuft wieder mit dem vorigen Stand", auftrag.Vorher) //nolint:staticcheck // Konsolentext
+	return ausweg("Das Backup liess sich nicht einspielen. jotti %s laeuft wieder mit dem vorigen Stand.\n"+
+		"  Bitte im Menue mit 3 ein anderes Backup waehlen", auftrag.Vorher)
 }
 
 // waehleBackup zeigt backups\, das jüngste zuerst, und nimmt eine Nummer oder den Pfad einer Datei.
@@ -250,15 +254,17 @@ func waehleBackup(ctx context.Context, ein *eingabe, paths layout.Paths) (string
 	}
 	if n, err := strconv.Atoi(auswahl); err == nil {
 		if n < 1 || n > len(dateien) {
-			return "", fmt.Errorf("%d steht nicht zur Auswahl", n)
+			return "", ausweg("%d steht nicht zur Auswahl. Bitte noch einmal 3 waehlen", n)
 		}
 		return filepath.Join(paths.Backups, dateien[n-1]), nil
 	}
 	if !filepath.IsAbs(auswahl) || !istBackup(auswahl) {
-		return "", fmt.Errorf("%s ist kein vollstaendiger Pfad einer .dump- oder .sql-Datei", auswahl)
+		return "", ausweg("%s ist kein vollstaendiger Pfad einer .dump- oder .sql-Datei. Bitte noch einmal 3 waehlen und den Pfad aus dem Explorer kopieren", auswahl)
 	}
 	return filepath.Clean(auswahl), nil
 }
+
+var errNeuer = errors.New("Es stammt aus einer neueren Version. Bitte zuerst die neue Version herunterladen: " + downloadURL) //nolint:staticcheck // Konsolentext
 
 func istBackup(name string) bool {
 	return slices.Contains([]string{".dump", ".sql"}, strings.ToLower(filepath.Ext(name)))
@@ -309,7 +315,7 @@ func pruefeBackup(ctx context.Context, paths layout.Paths, datei string) error {
 		return err
 	}
 	if schema > hoechste {
-		return fmt.Errorf("sie stammt aus einer neueren Version. Neue Version herunterladen: %s", downloadURL)
+		return errNeuer
 	}
 	return nil
 }

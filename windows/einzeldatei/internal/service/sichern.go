@@ -145,7 +145,7 @@ func (s Stack) uebernimm(ctx context.Context, cfg config.Config, cluster postgre
 		return err
 	}
 	if zettel.Dump == "" {
-		return errors.New("die Uebernahme aus Docker wurde vor dem Dump unterbrochen")
+		return errors.New("die Uebernahme aus Docker wurde unterbrochen, bevor die Kopie eurer Daten fertig war")
 	}
 	slog.Info("Daten aus der Docker-Installation werden eingespielt", "datei", zettel.Dump)
 	neu := cluster

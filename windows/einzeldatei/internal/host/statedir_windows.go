@@ -43,7 +43,7 @@ func PrepareStateDir(dir, programm, dienstSID string) error {
 	if dienstSID == "" {
 		interactive, process, err := stateDirUsers()
 		if err != nil {
-			return errors.New(core.DiagnoseZustandsverzeichnisRechte(dir, err, programm))
+			return errors.New(core.DiagnoseZustandsverzeichnisRechte(dir, err, programm, hatDatenbank(dir)))
 		}
 		account, owners = interactive, []string{interactive, process}
 	}
@@ -51,14 +51,20 @@ func PrepareStateDir(dir, programm, dienstSID string) error {
 	var foreign *foreignDirError
 	switch {
 	case errors.As(err, &foreign) && foreign.owner == "":
-		return errors.New(core.DiagnoseZustandsverzeichnisFremd(dir, foreign.Error(), programm))
+		return errors.New(core.DiagnoseZustandsverzeichnisFremd(dir, foreign.Error(), programm, hatDatenbank(dir)))
 	case errors.As(err, &foreign):
 		return errors.New(core.DiagnoseZustandsverzeichnisFremd(dir,
-			"gehoert "+accountName(foreign.owner)+" statt SYSTEM, den Administratoren oder "+accountName(account), programm))
+			"gehoert "+accountName(foreign.owner)+" statt SYSTEM, den Administratoren oder "+accountName(account), programm, hatDatenbank(dir)))
 	case err != nil:
-		return errors.New(core.DiagnoseZustandsverzeichnisRechte(dir, err, programm))
+		return errors.New(core.DiagnoseZustandsverzeichnisRechte(dir, err, programm, hatDatenbank(dir)))
 	}
 	return nil
+}
+
+// hatDatenbank zaehlt jeden anderen Befund als "fehlt" als Datenbank: Der Rat zum Umbenennen braucht Gewissheit.
+func hatDatenbank(dir string) bool {
+	_, err := os.Lstat(filepath.Join(dir, "pgdata"))
+	return !errors.Is(err, os.ErrNotExist)
 }
 
 // PreparePrivateDir legt einen Unterordner des Zustandsverzeichnisses mit eigener,

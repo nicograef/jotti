@@ -39,10 +39,10 @@ func aktualisieren(ctx context.Context, ein *eingabe, neu layout.Paths, alt stri
 	if auftrag != nil {
 		fmt.Println("Ein angefangenes Einspielen wird zuerst beendet ...")
 		if err := starten(ctx, altePfade); err != nil {
-			return fmt.Errorf("%w\n  Bitte jotti.exe noch einmal doppelklicken und auf die Frage nach dem Update mit n antworten:\n"+
+			return ausweg("%w\n  Bitte jotti.exe noch einmal doppelklicken und auf die Frage nach dem Update mit n antworten:\n"+
 				"  Das fuehrt ins Menue, und dort spielt 3 ein anderes Backup ein", err)
 		}
-		return errors.New("Das Einspielen ist beendet. Fuer das Update bitte jotti.exe noch einmal doppelklicken") //nolint:staticcheck // Konsolentext
+		return ausweg("Das Einspielen ist beendet. Fuer das Update bitte jotti.exe noch einmal doppelklicken")
 	}
 	// Was ohne Halt geht, zuerst: Ein voller Datenträger lässt so die alte Version laufen.
 	if err := programmordner(ctx, ein, neu); err != nil {
@@ -144,7 +144,8 @@ func zurueckVomUpdate(ctx context.Context, update sicherung.Update, neu layout.P
 	if err := starteDienst(ctx, alt); err != nil {
 		return mitDump(ratlos("Das Update ist gescheitert, und jotti %s startet nicht: %w", update.Von, err), stand.Dump)
 	}
-	return fmt.Errorf("Das Update auf %s ist gescheitert. jotti %s laeuft wieder mit allen Daten", neu.Version, update.Von) //nolint:staticcheck // Konsolentext
+	return ausweg("Das Update auf %s ist gescheitert. jotti %s laeuft wieder mit allen Daten.\n"+
+		"  Bitte weiter damit verkaufen und das Update nach dem Fest noch einmal versuchen", neu.Version, update.Von)
 }
 
 func mitDump(err error, dump string) error {
@@ -161,7 +162,7 @@ func entfernen(ctx context.Context, ein *eingabe, paths layout.Paths) (bool, err
 		return false, err
 	}
 	if strings.HasPrefix(strings.ToLower(eigene), strings.ToLower(paths.ProgramRoot)+`\`) {
-		return false, errors.New("Bitte die heruntergeladene jotti.exe starten; diese hier liegt in dem Ordner, der geloescht wird") //nolint:staticcheck // Konsolentext
+		return false, ausweg("Bitte die heruntergeladene jotti.exe starten; diese hier liegt in dem Ordner, der geloescht wird")
 	}
 	fmt.Printf("Entfernt werden das Programm, der Dienst und die Firewall-Freigabe.\nEure Daten bleiben in %s.\n", paths.Data)
 	if !frage(ctx, ein, "jotti von diesem Rechner entfernen?") {
@@ -172,7 +173,7 @@ func entfernen(ctx context.Context, ein *eingabe, paths layout.Paths) (bool, err
 		return false, ratlos("jotti laesst sich nicht beenden: %w", err)
 	}
 	if err := service.Remove(); err != nil {
-		return false, ratlos("Der Windows-Dienst jotti laesst sich nicht entfernen: %w", err)
+		return false, ratlos("jotti laesst sich nicht aus Windows entfernen: %w", err)
 	}
 	if !host.RemoveFirewallRule(ctx, firewallRule) {
 		fmt.Printf("Hinweis: Die Firewall-Regel %s liess sich nicht loeschen.\n", firewallRule)

@@ -37,7 +37,7 @@ func (e AbweichungError) Error() string {
 	for i, a := range e {
 		texte[i] = fmt.Sprintf("%s: %s in Docker, %s hier", a.Was, a.Quelle, a.Ziel)
 	}
-	return "die uebernommenen Daten weichen ab (" + strings.Join(texte, "; ") + ")"
+	return "die Kopie stimmt nicht mit euren Daten in Docker ueberein (" + strings.Join(texte, "; ") + ")"
 }
 
 const (

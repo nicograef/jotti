@@ -165,7 +165,8 @@ func TestPreparePrivateDirACL(t *testing.T) {
 }
 
 // TestPrivateDirUeberstehtRueckgabe: Nach einer abgebrochenen Uebernahme gehoert das Zustandsverzeichnis
-// wieder dem angemeldeten Benutzer. Die Zugangsdaten der Einzeldatei darunter liest er trotzdem nicht.
+// wieder dem angemeldeten Benutzer, samt den Backups, in die er mit der alten Installation sichert.
+// Die Zugangsdaten der Einzeldatei darunter liest er trotzdem nicht.
 func TestPrivateDirUeberstehtRueckgabe(t *testing.T) {
 	state := filepath.Join(programDataTempDir(t), "jotti")
 	if err := PrepareStateDir(state, "jotti.exe", testDienstSID); err != nil {
@@ -180,10 +181,31 @@ func TestPrivateDirUeberstehtRueckgabe(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := PrepareStateDir(state, "jotti.exe", ""); err != nil {
+	backups := filepath.Join(state, "backups")
+	if err := PreparePrivateDir(backups, testDienstSID); err != nil {
+		t.Fatal(err)
+	}
+	dump := filepath.Join(backups, "manuell-20270102-030405.sql")
+	if err := os.WriteFile(dump, []byte("x\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	user, _, err := stateDirUsers()
+	if err != nil {
 		t.Fatal(err)
 	}
 
+	if err := ReturnStateDir(state, "jotti.exe", backups, filepath.Join(state, "fehlt")); err != nil {
+		t.Fatal(err)
+	}
+
+	for path, flags := range map[string]byte{backups: aceFlagsDirInherit, dump: aceFlagInherited} {
+		_, got := readDACL(t, path)
+		assertACEs(t, path, got, []ace{
+			{aceTypeAllowed, flags, maskFullAccess, "S-1-5-18"},
+			{aceTypeAllowed, flags, maskFullAccess, "S-1-5-32-544"},
+			{aceTypeAllowed, flags, maskModify, user},
+		})
+	}
 	for path, flags := range map[string]byte{zugang: aceFlagsDirInherit, env: aceFlagInherited} {
 		_, got := readDACL(t, path)
 		assertACEs(t, path, got, []ace{
@@ -325,6 +347,27 @@ func TestPrepareDirRefusesForeignOwner(t *testing.T) {
 			}
 			assertUntouched(t, dir)
 		})
+	}
+}
+
+// Liegt in einem abgewiesenen Ordner die Datenbank, raet die Meldung nicht zum Umbenennen.
+func TestPrepareStateDirSchuetztDatenbank(t *testing.T) {
+	for _, datenbank := range []bool{false, true} {
+		dir := filepath.Join(programDataTempDir(t), "jotti")
+		if err := os.Mkdir(dir, 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if datenbank {
+			if err := os.Mkdir(filepath.Join(dir, "pgdata"), 0o750); err != nil {
+				t.Fatal(err)
+			}
+		}
+		setOwner(t, dir, sidUsers)
+
+		err := PrepareStateDir(dir, "jotti.exe", testDienstSID)
+		if err == nil || strings.Contains(err.Error(), "im Explorer umbenennen") == datenbank {
+			t.Errorf("mit Datenbank = %t: %v", datenbank, err)
+		}
 	}
 }
 

@@ -699,7 +699,7 @@ mode_betrieb() {
   icacls "$(cygpath -w "$data")" //setowner '*S-1-5-32-544' //T >/dev/null
   console_open "$old"
   console_expect 'aber seine Datenbank fehlt'
-  console_say ''
+  console_say neun
   console_expect 'Nichts geaendert'
   console_close 1 'Enter schliesst dieses Fenster'
   [[ ! -e "$data/pgdata" ]] || fail "An empty database was created beside old traces."
@@ -806,13 +806,13 @@ mode_uebernahme() {
 
   touch "$UEBERNAHME_QUELLE/offen"
   offered "$exe" j
-  console_expect 'noch eine Kassensitzung offen'
+  console_expect 'noch ein Kassentag offen'
   console_close 1 'Enter schliesst dieses Fenster'
   ! grep -qE ' (stop|run) ' "$UEBERNAHME_QUELLE/befehle.log" || fail "The open Kassensitzung was found only after the stop."
   docker_as_before "$RUNNING" "Open Kassensitzung"
   mv "$UEBERNAHME_QUELLE/offen" "$UEBERNAHME_QUELLE/offen-kopie"
   offered "$exe" j
-  taken_back "Kassensitzung opened in between" 'noch eine Kassensitzung offen'
+  taken_back "Kassensitzung opened in between" 'noch ein Kassentag offen'
   rm "$UEBERNAHME_QUELLE/offen-kopie"
 
   cp "$UEBERNAHME_QUELLE/kennzahlen.json" "$UEBERNAHME_QUELLE/kennzahlen.gut"
@@ -851,7 +851,7 @@ mode_uebernahme() {
   done
   "$stub" proxy &
   proxy=$!
-  taken_back "Docker proxy on port 443" 'Port 443 ist durch'
+  taken_back "Docker proxy on port 443" 'benutzt Port 443, den jotti braucht'
   kill "$proxy"
   wait "$proxy" || true
 
