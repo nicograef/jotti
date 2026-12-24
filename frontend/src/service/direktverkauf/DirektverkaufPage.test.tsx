@@ -8,7 +8,7 @@ import type { Produkt } from '@/lib/produktSchemas'
 import { signIn, signOut } from '@/test/auth'
 import type { Handler } from '@/test/FakeBackend'
 import { FakeBackend } from '@/test/FakeBackend'
-import { testProdukt, testVariante } from '@/test/fixtures'
+import { testPfandProdukt, testProdukt } from '@/test/fixtures'
 import { renderWithBackend, setViewportWidth } from '@/test/render'
 
 import { DirektverkaufPage } from './DirektverkaufPage'
@@ -32,16 +32,6 @@ afterEach(() => {
   vi.clearAllMocks()
   setViewportWidth(1024)
 })
-
-const pfandProdukt: Produkt = {
-  ...testProdukt,
-  id: 9,
-  name: 'Pfand',
-  kategorie: 'sonstiges',
-  steuersatz: 'regel',
-  pfand: true,
-  varianten: [{ ...testVariante, id: 19, name: 'Glas', preisCents: 200 }],
-}
 
 const verkaufId = '00000000-0000-4000-8000-000000000001'
 const stornierungId = '00000000-0000-4000-8000-000000000003'
@@ -130,7 +120,7 @@ describe('DirektverkaufPage', () => {
     const user = userEvent.setup()
     const erste = renderWithBackend(
       <DirektverkaufPage />,
-      backend([pfandProdukt], [testProdukt]),
+      backend([testPfandProdukt], [testProdukt]),
     )
     await user.click(
       await screen.findByRole('button', { name: 'Variante hinzufügen' }),
@@ -139,7 +129,7 @@ describe('DirektverkaufPage', () => {
 
     renderWithBackend(
       <DirektverkaufPage />,
-      backend([pfandProdukt], [testProdukt]),
+      backend([testPfandProdukt], [testProdukt]),
     )
     await user.click(
       await screen.findByRole('button', { name: /Kassieren.*3,50/ }),
@@ -255,7 +245,7 @@ describe('DirektverkaufPage', () => {
         throw new VerbindungsFehler('keine-antwort')
       })
       .mockReturnValue({})
-    const fake = backend([pfandProdukt]).respond(
+    const fake = backend([testPfandProdukt]).respond(
       'service/pfand-zurueckgeben',
       pfandZurueckgeben,
     )

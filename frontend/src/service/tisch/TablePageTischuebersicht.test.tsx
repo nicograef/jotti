@@ -8,10 +8,10 @@ import { VorgangsRegisterSingleton } from '@/lib/VorgangsRegister'
 import { signIn, signOut } from '@/test/auth'
 import { FakeBackend } from '@/test/FakeBackend'
 import {
+  testPfandProdukt,
   testPosition,
   testProdukt,
   testUnbezahltePosition,
-  testVariante,
 } from '@/test/fixtures'
 import { renderWithBackend, setViewportWidth } from '@/test/render'
 
@@ -22,16 +22,6 @@ import type { TischSession } from './Tisch'
 vi.mock('react-router', () => ({
   useParams: () => ({ tischId: '1' }),
 }))
-
-const pfandProdukt: Produkt = {
-  ...testProdukt,
-  id: 9,
-  name: 'Pfand',
-  kategorie: 'sonstiges',
-  steuersatz: 'regel',
-  pfand: true,
-  varianten: [{ ...testVariante, id: 19, name: 'Glas', preisCents: 200 }],
-}
 
 beforeEach(() => {
   VorgangsRegisterSingleton.zuruecksetzen()
@@ -143,7 +133,7 @@ describe('TablePage lädt nach einer Buchung die Tischübersicht nach', () => {
       .respond('service/get-tisch-historie', { historie: [bestellung] })
       .respond('service/get-aktive-produkte', {
         produkte: [testProdukt],
-        pfandProdukte: [pfandProdukt],
+        pfandProdukte: [testPfandProdukt],
       })
       .respond('service/get-pfandrueckgabe-historie', { historie: [] })
       .respond('serviceleitung/stornierung-erteilen', {})
@@ -282,7 +272,7 @@ describe('TablePage bietet am Handy nur den aktuellen Stand zum Kassieren an', (
   })
   // „Alles kassieren" mit einem Pfand; der Server kennt die Position nicht mehr als offen.
   async function lasseAbweisen() {
-    const seite = await oeffneKassieren([pfandProdukt])
+    const seite = await oeffneKassieren([testPfandProdukt])
     const { user, fake, getTischState } = seite
     fake.fail(
       'service/zahlung-kassieren',

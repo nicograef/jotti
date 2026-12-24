@@ -9,11 +9,7 @@ import { VerbindungsFehler } from '@/lib/Backend'
 import type { Produkt } from '@/lib/produktSchemas'
 import { signIn, signOut } from '@/test/auth'
 import { FakeBackend } from '@/test/FakeBackend'
-import {
-  testProdukt,
-  testUnbezahltePosition,
-  testVariante,
-} from '@/test/fixtures'
+import { testPfandProdukt, testUnbezahltePosition } from '@/test/fixtures'
 import { renderWithBackend, setViewportWidth } from '@/test/render'
 
 import { ServiceDock } from '../ServiceDock'
@@ -85,16 +81,6 @@ const fremdePosition: UnbezahltePosition = {
   bestellerUserId: 2,
   bestellerName: 'Kollegin',
   eigene: false,
-}
-
-const pfandProdukt: Produkt = {
-  ...testProdukt,
-  id: 9,
-  name: 'Pfand',
-  kategorie: 'sonstiges',
-  steuersatz: 'regel',
-  pfand: true,
-  varianten: [{ ...testVariante, id: 19, name: 'Glas', preisCents: 200 }],
 }
 
 function zahlung(
@@ -230,7 +216,7 @@ describe('ZahlungTab ohne Auswahl', () => {
 
   it('nimmt „Alles kassieren" mit „Abbrechen" samt Pfand und Bargeld zurück', async () => {
     const user = userEvent.setup()
-    renderZahlung([position, fremdePosition], [pfandProdukt])
+    renderZahlung([position, fremdePosition], [testPfandProdukt])
     const alles = { name: /^Alles kassieren · 9,50/ }
 
     await user.click(screen.getByRole('button', alles))
@@ -267,7 +253,7 @@ describe('ZahlungTab ohne Auswahl', () => {
 
   it('behält beim Verlassen mit offenem Blatt das Pfand von vorher', async () => {
     const user = userEvent.setup()
-    const { unmount } = renderZahlung([position], [pfandProdukt])
+    const { unmount } = renderZahlung([position], [testPfandProdukt])
     await user.click(screen.getByRole('button', { name: 'Pfand zurück' }))
     await user.click(
       screen.getByRole('button', { name: 'Variante hinzufügen' }),
@@ -280,7 +266,7 @@ describe('ZahlungTab ohne Auswahl', () => {
     )
     unmount()
 
-    renderZahlung([position], [pfandProdukt])
+    renderZahlung([position], [testPfandProdukt])
     expect(
       screen.getByRole('button', { name: /^Pfand zurück · 2,00/ }),
     ).toBeEnabled()
@@ -301,7 +287,7 @@ describe('ZahlungTab ohne Auswahl', () => {
 
   it('zeigt mit Auswahl Anzahl und Summe statt „Alles kassieren"', async () => {
     const user = userEvent.setup()
-    renderZahlung([position], [pfandProdukt])
+    renderZahlung([position], [testPfandProdukt])
 
     await user.click(pluszeichen())
 
@@ -324,7 +310,7 @@ describe('ZahlungTab ohne Auswahl', () => {
 
   it('öffnet mit „Pfand zurück" nur das Pfand und wählt nichts aus', async () => {
     const user = userEvent.setup()
-    renderZahlung([position], [pfandProdukt])
+    renderZahlung([position], [testPfandProdukt])
 
     await user.click(screen.getByRole('button', { name: 'Pfand zurück' }))
 
@@ -338,7 +324,7 @@ describe('ZahlungTab ohne Auswahl', () => {
   })
 
   it('zeigt am beglichenen Tisch nur die Pfandrückgabe', () => {
-    renderZahlung([], [pfandProdukt])
+    renderZahlung([], [testPfandProdukt])
 
     expect(
       screen.getByText('Alles bezahlt. Hier ist nichts offen.'),
@@ -351,7 +337,7 @@ describe('ZahlungTab ohne Auswahl', () => {
 
   it('nennt ein stehen gelassenes Pfand im Dock, auch neben einer Auswahl', async () => {
     const user = userEvent.setup()
-    renderZahlung([position], [pfandProdukt])
+    renderZahlung([position], [testPfandProdukt])
     await user.click(screen.getByRole('button', { name: 'Pfand zurück' }))
     const blatt = await screen.findByRole('dialog')
     await user.click(
@@ -369,7 +355,7 @@ describe('ZahlungTab ohne Auswahl', () => {
     const user = userEvent.setup()
     renderZahlung(
       [position],
-      [pfandProdukt],
+      [testPfandProdukt],
       new FakeBackend().respond('service/pfand-zurueckgeben', () => {
         throw new VerbindungsFehler('keine-antwort')
       }),
@@ -403,7 +389,7 @@ describe('ZahlungTab ohne Auswahl', () => {
     const user = userEvent.setup()
     const { fake } = renderZahlung(
       [position, fremdePosition],
-      [pfandProdukt],
+      [testPfandProdukt],
       new FakeBackend().respond('service/zahlung-kassieren', () => {
         throw new VerbindungsFehler('keine-antwort')
       }),

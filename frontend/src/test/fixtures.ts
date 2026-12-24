@@ -22,6 +22,17 @@ export const testProdukt: Produkt = {
   varianten: [testVariante],
 }
 
+// Das Pfand-Produkt „Pfand" mit der Variante „Glas" zu 2,00 €.
+export const testPfandProdukt: Produkt = {
+  ...testProdukt,
+  id: 9,
+  name: 'Pfand',
+  kategorie: 'sonstiges',
+  steuersatz: 'regel',
+  pfand: true,
+  varianten: [{ ...testVariante, id: 19, name: 'Glas', preisCents: 200 }],
+}
+
 // Eine unbezahlte Position „Bratwurst Normal" zu 3,50 €, bestellt von User 1.
 export function testPosition(overrides: Partial<Position> = {}): Position {
   return {

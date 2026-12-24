@@ -9,7 +9,7 @@ import { BackendError, VerbindungsFehler } from '@/lib/Backend'
 import type { Produkt } from '@/lib/produktSchemas'
 import { erste } from '@/test/at'
 import { FakeBackend } from '@/test/FakeBackend'
-import { testPosition } from '@/test/fixtures'
+import { testPfandProdukt, testPosition } from '@/test/fixtures'
 import { anyUuid, UUID } from '@/test/matchers'
 import { renderWithBackend } from '@/test/render'
 
@@ -46,24 +46,6 @@ afterEach(() => {
 })
 
 const tisch: Tisch = { id: 1, name: 'Stammtisch', saldoCents: 900 }
-
-const pfandProdukt: Produkt = {
-  id: 9,
-  name: 'Pfand',
-  kategorie: 'sonstiges',
-  steuersatz: 'regel',
-  pfand: true,
-  status: 'active',
-  varianten: [
-    {
-      id: 19,
-      name: 'Glas',
-      preisCents: 200,
-      status: 'active',
-      pfandVarianteId: null,
-    },
-  ],
-}
 
 const position = testPosition({ menge: 2 })
 
@@ -130,7 +112,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
       <ZahlungAbschlussHarness
         variant="spalte"
         hinweis={null}
-        pfandProdukte={[pfandProdukt]}
+        pfandProdukte={[testPfandProdukt]}
         tisch={tisch}
         positionenToPay={[]}
         totalCents={0}
@@ -176,7 +158,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
       <ZahlungAbschlussHarness
         variant="spalte"
         hinweis={null}
-        pfandProdukte={[pfandProdukt]}
+        pfandProdukte={[testPfandProdukt]}
         tisch={tisch}
         positionenToPay={[{ ...position, menge: 2 }]}
         totalCents={700}
@@ -226,7 +208,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
 
   it('klappt Pfand erst auf Tipp auf und lässt es nach dem letzten Minus offen', async () => {
     const user = userEvent.setup()
-    renderSpalte(backend(), [pfandProdukt])
+    renderSpalte(backend(), [testPfandProdukt])
     expect(
       screen.queryByRole('button', { name: 'Variante hinzufügen' }),
     ).not.toBeInTheDocument()
@@ -242,7 +224,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
 
   it('gibt nach einem Pfandabzug mehr Rückgeld statt mehr Trinkgeld', async () => {
     const user = userEvent.setup()
-    renderSpalte(backend(), [pfandProdukt])
+    renderSpalte(backend(), [testPfandProdukt])
 
     await user.click(screen.getByRole('button', { name: /^10/ }))
     await user.click(screen.getByRole('button', { name: 'Trinkgeld' }))
@@ -318,7 +300,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
     const props = {
       variant: 'spalte' as const,
       hinweis: null,
-      pfandProdukte: [pfandProdukt],
+      pfandProdukte: [testPfandProdukt],
       tisch,
       restNachZahlungCents: 200,
       zahlungKassiert: vi.fn<() => void>(),
@@ -360,7 +342,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
     const props = {
       variant: 'spalte' as const,
       hinweis: null,
-      pfandProdukte: [pfandProdukt],
+      pfandProdukte: [testPfandProdukt],
       tisch,
       restNachZahlungCents: 200,
       zahlungKassiert: vi.fn<() => void>(),
@@ -415,7 +397,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
     const props = {
       variant: 'spalte' as const,
       hinweis: null,
-      pfandProdukte: [pfandProdukt],
+      pfandProdukte: [testPfandProdukt],
       tisch,
       restNachZahlungCents: 200,
       zahlungKassiert: vi.fn<() => void>(),
@@ -491,7 +473,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
       <ZahlungAbschlussHarness
         variant="spalte"
         hinweis={null}
-        pfandProdukte={[pfandProdukt]}
+        pfandProdukte={[testPfandProdukt]}
         tisch={tisch}
         positionenToPay={[]}
         totalCents={0}

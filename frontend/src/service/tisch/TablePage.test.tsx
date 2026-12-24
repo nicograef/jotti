@@ -11,9 +11,9 @@ import { signIn, signOut } from '@/test/auth'
 import type { Handler } from '@/test/FakeBackend'
 import { FakeBackend } from '@/test/FakeBackend'
 import {
+  testPfandProdukt,
   testProdukt,
   testUnbezahltePosition,
-  testVariante,
 } from '@/test/fixtures'
 import { renderWithBackend, setViewportWidth } from '@/test/render'
 
@@ -25,16 +25,6 @@ function position(nr: number): UnbezahltePosition {
   return testUnbezahltePosition({
     positionId: `00000000-0000-4000-8000-${String(nr).padStart(12, '0')}`,
   })
-}
-
-const pfandProdukt: Produkt = {
-  ...testProdukt,
-  id: 9,
-  name: 'Pfand',
-  kategorie: 'sonstiges',
-  steuersatz: 'regel',
-  pfand: true,
-  varianten: [{ ...testVariante, id: 19, name: 'Glas', preisCents: 200 }],
 }
 
 // `tischId` bildet den :tischId-Param nach — Tischwechsel ohne Remount.
@@ -493,7 +483,7 @@ describe('TablePage', () => {
         throw new VerbindungsFehler('keine-antwort')
       })
       .mockReturnValue({})
-    const fake = backend([], [pfandProdukt]).respond(
+    const fake = backend([], [testPfandProdukt]).respond(
       'service/pfand-zurueckgeben',
       pfandZurueckgeben,
     )
@@ -529,7 +519,7 @@ describe('TablePage', () => {
     getTischState.mockReturnValue(stammtisch)
     getTischHistorie.mockReturnValue([])
     const user = userEvent.setup()
-    const { rerender } = renderPage(backend([], [pfandProdukt]))
+    const { rerender } = renderPage(backend([], [testPfandProdukt]))
 
     await screen.findByRole('heading', { name: 'Stammtisch', level: 1 })
     await user.click(screen.getByRole('tab', { name: 'Kassieren' }))

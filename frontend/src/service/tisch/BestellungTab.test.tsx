@@ -8,7 +8,7 @@ import { useVorgang } from '@/hooks/use-vorgang'
 import type { Produkt } from '@/lib/produktSchemas'
 import { VorgangsRegisterSingleton } from '@/lib/VorgangsRegister'
 import { FakeBackend } from '@/test/FakeBackend'
-import { testProdukt, testVariante } from '@/test/fixtures'
+import { testPfandProdukt, testProdukt, testVariante } from '@/test/fixtures'
 import { renderWithBackend, setViewportWidth } from '@/test/render'
 
 import { ServiceDock } from '../ServiceDock'
@@ -192,16 +192,6 @@ const bier: Produkt = {
     },
   ],
 }
-const pfandProdukt: Produkt = {
-  ...testProdukt,
-  id: 9,
-  name: 'Pfand',
-  kategorie: 'sonstiges',
-  steuersatz: 'regel',
-  pfand: true,
-  varianten: [{ ...testVariante, id: 19, name: 'Glas', preisCents: 200 }],
-}
-
 describe('BestellungTab mit Auto-Pfand', () => {
   it('zeigt das Pfand an der Zeile und bestellt es mit der Variante', async () => {
     setViewportWidth(1024)
@@ -210,7 +200,7 @@ describe('BestellungTab mit Auto-Pfand', () => {
     renderWithBackend(
       <BestellungHarness
         tisch={tisch}
-        products={[bier, pfandProdukt]}
+        products={[bier, testPfandProdukt]}
         productsLoading={false}
         onErfolg={vi.fn<(nachricht: string) => void>()}
       />,

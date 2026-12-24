@@ -9,7 +9,7 @@ import { VerbindungsFehler } from '@/lib/Backend'
 import type { Produkt } from '@/lib/produktSchemas'
 import { at, erste } from '@/test/at'
 import { FakeBackend } from '@/test/FakeBackend'
-import { testProdukt } from '@/test/fixtures'
+import { testPfandProdukt, testProdukt } from '@/test/fixtures'
 import { anyUuid, UUID } from '@/test/matchers'
 import { renderWithBackend } from '@/test/render'
 
@@ -49,24 +49,6 @@ const receiptItems: ReceiptPosition[] = [
   { id: '1', name: 'Bratwurst Normal', einzelpreisCents: 350, menge: 2 },
 ]
 const positionen = [{ produktId: 1, varianteId: 1, menge: 2 }]
-
-const pfandProdukt: Produkt = {
-  id: 9,
-  name: 'Pfand',
-  kategorie: 'sonstiges',
-  steuersatz: 'regel',
-  pfand: true,
-  status: 'active',
-  varianten: [
-    {
-      id: 19,
-      name: 'Glas',
-      preisCents: 200,
-      status: 'active',
-      pfandVarianteId: null,
-    },
-  ],
-}
 
 // Die feste Spalte (variant="spalte") ist container-neutral testbar: kein
 // Drawer, kein Dock.
@@ -152,7 +134,7 @@ describe('DirektverkaufAbschluss (Spalte)', () => {
     renderWithBackend(
       <DirektverkaufAbschlussHarness
         variant="spalte"
-        pfandProdukte={[pfandProdukt]}
+        pfandProdukte={[testPfandProdukt]}
         receiptItems={[]}
         positionen={[]}
         totalCents={0}
@@ -188,7 +170,7 @@ describe('DirektverkaufAbschluss (Spalte)', () => {
     renderWithBackend(
       <DirektverkaufAbschlussHarness
         variant="spalte"
-        pfandProdukte={[pfandProdukt]}
+        pfandProdukte={[testPfandProdukt]}
         receiptItems={receiptItems}
         positionen={positionen}
         totalCents={700}

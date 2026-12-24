@@ -10,7 +10,7 @@ import type { Produkt } from '@/lib/produktSchemas'
 import { at } from '@/test/at'
 import type { Handler } from '@/test/FakeBackend'
 import { FakeBackend } from '@/test/FakeBackend'
-import { testProdukt, testVariante } from '@/test/fixtures'
+import { testPfandProdukt, testProdukt, testVariante } from '@/test/fixtures'
 import { anyUuid } from '@/test/matchers'
 import { renderWithBackend, setViewportWidth } from '@/test/render'
 
@@ -54,16 +54,6 @@ afterEach(() => {
 
 function backend(): FakeBackend {
   return new FakeBackend().respond('service/direktverkauf-taetigen', {})
-}
-
-const pfandProdukt: Produkt = {
-  ...testProdukt,
-  id: 9,
-  name: 'Pfand',
-  kategorie: 'sonstiges',
-  steuersatz: 'regel',
-  pfand: true,
-  varianten: [{ ...testVariante, id: 19, name: 'Glas', preisCents: 200 }],
 }
 
 const bier: Produkt = {
@@ -110,7 +100,7 @@ describe('DirektverkaufTab', () => {
 
   it('bietet ohne Auswahl nur die Pfandrückgabe an', async () => {
     const user = userEvent.setup()
-    renderDirektverkauf([testProdukt], [pfandProdukt])
+    renderDirektverkauf([testProdukt], [testPfandProdukt])
 
     expect(screen.getByRole('button', { name: /Kassieren/ })).toBeDisabled()
     await user.click(screen.getByRole('button', { name: 'Pfand zurück' }))
@@ -211,7 +201,7 @@ describe('DirektverkaufTab', () => {
     )
     renderWithBackend(
       <DirektverkaufTabHarness
-        pfandProdukte={[pfandProdukt]}
+        pfandProdukte={[testPfandProdukt]}
         products={[testProdukt]}
         productsLoading={false}
         onErfolg={vi.fn<(nachricht: string) => void>()}
@@ -312,7 +302,7 @@ describe('DirektverkaufTab mit Auto-Pfand', () => {
     renderWithBackend(
       <DirektverkaufTabHarness
         pfandProdukte={[]}
-        products={[bierMitPfand, pfandProdukt]}
+        products={[bierMitPfand, testPfandProdukt]}
         productsLoading={false}
         onErfolg={vi.fn<(nachricht: string) => void>()}
       />,
