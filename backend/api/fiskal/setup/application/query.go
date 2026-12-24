@@ -1,8 +1,10 @@
 package application
 
 import (
+	"cmp"
 	"context"
 	"errors"
+	"time"
 
 	"github.com/nicograef/jotti/backend/db"
 	"github.com/nicograef/jotti/backend/domain/tse"
@@ -18,11 +20,15 @@ type NewTSEConnectionTester func(credentials tse.Credentials) (tse.ConnectionTes
 
 type NewTSESetupClient func(credentials tse.SetupCredentials) (tse.SetupClient, error)
 
+// standardStatusFrist bounds the fiskaly call of GetTSEStatus, retries included, below the server's 10 s write deadline.
+const standardStatusFrist = 5 * time.Second
+
 type Query struct {
 	TSERepo                tseQueryRepo
 	NewTSEConnectionTester NewTSEConnectionTester
 	NewTSESetupClient      NewTSESetupClient
 	Umgebungen             *UmgebungsCache
+	StatusFrist            time.Duration // 0 means standardStatusFrist
 }
 
 type TSEStatus struct {
@@ -199,7 +205,9 @@ func (q Query) GetTSEStatus(ctx context.Context) (TSEStatus, error) {
 	}
 
 	// The status display needs only the environment from the auth token, not a full connection test.
-	umgebung, err := tester.Umgebung(ctx)
+	fristCtx, cancel := context.WithTimeout(ctx, cmp.Or(q.StatusFrist, standardStatusFrist))
+	defer cancel()
+	umgebung, err := tester.Umgebung(fristCtx)
 	if err != nil {
 		log.Warn("Failed to determine TSE environment for status", "error", err)
 		return status, nil

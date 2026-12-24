@@ -3,12 +3,17 @@ package application
 import (
 	"context"
 	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/nicograef/jotti/backend/domain/tse"
 	"github.com/nicograef/jotti/backend/domain/tse/tsetest"
+	"github.com/nicograef/jotti/backend/repository/tse_repo"
 )
 
 type stubTSERepo struct {
@@ -257,5 +262,53 @@ func TestTestTSEVerbindung_SeriennummerStimmtUeberein(t *testing.T) {
 	}
 	if !status.SeriennummerKorrekt {
 		t.Error("expected SeriennummerKorrekt to be true for a matching serial number")
+	}
+}
+
+// A hanging fiskaly must not use up the server's write deadline, and the missing answer is asked for again.
+func TestGetTSEStatus_WartetNurBisZurFrist(t *testing.T) {
+	var haengt atomic.Bool
+	haengt.Store(true)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if haengt.Load() {
+			// The server notices the closed connection only once the body is read.
+			_, _ = io.Copy(io.Discard, r.Body)
+			<-r.Context().Done()
+			return
+		}
+		_, _ = io.WriteString(w, `{"access_token":"t","access_token_expires_in":3600,"access_token_claims":{"env":"LIVE"}}`)
+	}))
+	defer server.Close()
+
+	q := Query{
+		TSERepo: stubTSERepo{konfiguration: konfiguriert()},
+		NewTSEConnectionTester: func(credentials tse.Credentials) (tse.ConnectionTester, error) {
+			return tse_repo.NewFiskalyTSEClient(server.URL, credentials, nil)
+		},
+		Umgebungen:  &UmgebungsCache{},
+		StatusFrist: 50 * time.Millisecond,
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+
+	status, err := q.GetTSEStatus(ctx)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if ctx.Err() != nil {
+		t.Fatal("expected an answer within StatusFrist, the request ran into its own deadline")
+	}
+	if !status.IstKonfiguriert || status.Umgebung != "" {
+		t.Errorf("expected a configured TSE without environment, got %+v", status)
+	}
+
+	haengt.Store(false)
+	q.StatusFrist = 0
+	status, err = q.GetTSEStatus(ctx)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if status.Umgebung != "LIVE" {
+		t.Errorf("expected LIVE after fiskaly recovered, got %q", status.Umgebung)
 	}
 }
