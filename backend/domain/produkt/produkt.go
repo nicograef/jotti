@@ -61,7 +61,7 @@ var KategorieSchema = z.StringLike[Kategorie]().OneOf(
 var RichtungSchema = z.StringLike[Richtung]().OneOf(
 	[]Richtung{RichtungHoch, RichtungRunter},
 	z.Message("Ungültige Richtung"),
-)
+).Required()
 
 var SteuersatzSchema = steuer.SteuersatzSchema
 

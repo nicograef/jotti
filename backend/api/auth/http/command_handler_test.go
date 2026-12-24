@@ -108,6 +108,7 @@ func TestSetPasswordHandler(t *testing.T) {
 	}{
 		{"success", mitEinmalpasswort, nil, "testuser", "newSecurePass123", onetimePassword, http.StatusOK, ""},
 		{"malformed one-time password", mitEinmalpasswort, nil, "testuser", "newSecurePass123", "12ab56", http.StatusBadRequest, "validation_error"},
+		{"empty one-time password", mitEinmalpasswort, nil, "testuser", "newSecurePass123", "", http.StatusBadRequest, "validation_error"},
 		{"invalid username", mitEinmalpasswort, nil, "INVALID", "newSecurePass123", onetimePassword, http.StatusBadRequest, "validation_error"},
 		{"password too short", mitEinmalpasswort, nil, "testuser", "123", onetimePassword, http.StatusBadRequest, "validation_error"},
 		{"unknown user", mitEinmalpasswort, nil, "nobody", "newSecurePass123", onetimePassword, http.StatusBadRequest, "invalid_credentials"},

@@ -23,9 +23,10 @@ type Zusatzdrucker struct {
 // ZusatzdruckerIDSchema is bounded by the int4 column.
 var ZusatzdruckerIDSchema = z.Int().
 	GTE(1, z.Message("Ungültige Zusatzdrucker-ID")).
-	LTE(math.MaxInt32, z.Message("Ungültige Zusatzdrucker-ID"))
+	LTE(math.MaxInt32, z.Message("Ungültige Zusatzdrucker-ID")).
+	Required()
 
-var ZusatzdruckerNameSchema = z.String().Trim().TestFunc(zeichen.Min(3), z.Message("Name zu kurz")).TestFunc(zeichen.Max(100), z.Message("Name zu lang"))
+var ZusatzdruckerNameSchema = z.String().Trim().TestFunc(zeichen.Min(3), z.Message("Name zu kurz")).TestFunc(zeichen.Max(100), z.Message("Name zu lang")).Required()
 
 // ZusatzdruckerBonmodi is the value set of a Zusatzdrucker's Bonmodus; pro_stueck and kein_bon belong to the Abholbon.
 func ZusatzdruckerBonmodi() []string {
@@ -33,9 +34,8 @@ func ZusatzdruckerBonmodi() []string {
 }
 
 func (zd Zusatzdrucker) Validate() error {
-	// zog skips the tests of an empty value unless the schema is Required.
 	name := zd.Name
-	if issue := ZusatzdruckerNameSchema.Validate(&name); issue != nil || name == "" || name != zd.Name {
+	if issue := ZusatzdruckerNameSchema.Validate(&name); issue != nil || name != zd.Name {
 		return fmt.Errorf("invalid name")
 	}
 

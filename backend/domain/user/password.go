@@ -15,14 +15,14 @@ import (
 	"golang.org/x/crypto/argon2"
 )
 
-var PasswordSchema = z.String().Trim().TestFunc(zeichen.Min(6), z.Message("Passwort zu kurz")).TestFunc(zeichen.Max(72), z.Message("Passwort zu lang"))
+var PasswordSchema = z.String().Trim().TestFunc(zeichen.Min(6), z.Message("Passwort zu kurz")).TestFunc(zeichen.Max(72), z.Message("Passwort zu lang")).Required()
 
 // OnetimePasswordSchema ist die einzige Backend-Quelle der Formatregel des
 // Einmalpassworts: genau 6 Ziffern, umgebende Leerzeichen zuvor getrimmt.
 var OnetimePasswordSchema = z.String().Trim().Match(
 	regexp.MustCompile(`^\d{6}$`),
 	z.Message("Das Einmalpasswort besteht aus genau 6 Ziffern"),
-)
+).Required()
 
 var ErrPasswordTooWeak = errors.New("password too weak")
 
