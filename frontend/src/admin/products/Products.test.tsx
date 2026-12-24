@@ -8,8 +8,10 @@ import type { DruckstationConfig } from '@/admin/components/druck/DruckstationBa
 import { TooltipProvider } from '@/components/ui/tooltip'
 import type { Produkt } from '@/lib/produktSchemas'
 import { FakeBackend } from '@/test/FakeBackend'
+import { refetchAll } from '@/test/refetch'
 import { renderWithBackend } from '@/test/render'
 
+import { AdminProductsPage } from './AdminProductsPage'
 import { EditProductDialog } from './EditProductDialog'
 import { NewProductDialog } from './NewProductDialog'
 import { Products } from './Products'
@@ -537,5 +539,34 @@ describe('Lösch-Dialoge: Verknüpfte Varianten verlieren ihr Pfand', () => {
       name: 'Variante löschen?',
     })
     expect(dialog.textContent.includes(satz)).toBe(erwartet)
+  })
+})
+
+describe('AdminProductsPage', () => {
+  it('names a failed load instead of an empty list, and keeps a loaded list', async () => {
+    const fake = new FakeBackend()
+      .respond('admin/get-druckstationen', { druckstationen: [] })
+      .fail('admin/get-all-produkte')
+    const { queryClient } = renderWithBackend(
+      <TooltipProvider>
+        <AdminProductsPage />
+      </TooltipProvider>,
+      fake,
+    )
+
+    expect(
+      await screen.findByText('Produkte konnten nicht geladen werden'),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByText('Keine Produkte vorhanden'),
+    ).not.toBeInTheDocument()
+
+    fake.respond('admin/get-all-produkte', { produkte: [] })
+    await refetchAll(queryClient)
+    expect(screen.getByText('Keine Produkte vorhanden')).toBeInTheDocument()
+
+    fake.fail('admin/get-all-produkte')
+    await refetchAll(queryClient)
+    expect(screen.getByText('Keine Produkte vorhanden')).toBeInTheDocument()
   })
 })

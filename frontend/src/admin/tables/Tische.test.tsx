@@ -6,8 +6,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { type Tisch } from '@/admin/components/tische/Tisch'
 import { FakeBackend } from '@/test/FakeBackend'
+import { refetchAll } from '@/test/refetch'
 import { renderWithBackend } from '@/test/render'
 
+import { AdminTablesPage } from './AdminTablesPage'
 import { NewTischDialog } from './NewTischDialog'
 import { Tische } from './Tische'
 
@@ -171,5 +173,25 @@ describe('NewTischDialog', () => {
     await waitFor(() => {
       expect(fake.bodies('admin/create-tisch')).toEqual([{ name: 'Biertisch' }])
     })
+  })
+})
+
+describe('AdminTablesPage', () => {
+  it('names a failed load instead of an empty list, and keeps a loaded list', async () => {
+    const fake = new FakeBackend().fail('admin/get-all-tische')
+    const { queryClient } = renderWithBackend(<AdminTablesPage />, fake)
+
+    expect(
+      await screen.findByText('Tische konnten nicht geladen werden'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Keine Tische vorhanden')).not.toBeInTheDocument()
+
+    fake.respond('admin/get-all-tische', { tische: [] })
+    await refetchAll(queryClient)
+    expect(screen.getByText('Keine Tische vorhanden')).toBeInTheDocument()
+
+    fake.fail('admin/get-all-tische')
+    await refetchAll(queryClient)
+    expect(screen.getByText('Keine Tische vorhanden')).toBeInTheDocument()
   })
 })

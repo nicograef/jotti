@@ -6,8 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { type User } from '@/admin/components/benutzer/User'
 import { signIn, signOut } from '@/test/auth'
 import { FakeBackend } from '@/test/FakeBackend'
+import { refetchAll } from '@/test/refetch'
 import { renderWithBackend } from '@/test/render'
 
+import { AdminUsersPage } from './AdminUsersPage'
 import { Users } from './Users'
 
 vi.mock('sonner', () => ({
@@ -158,5 +160,25 @@ describe('Users', () => {
     await u.click(screen.getByRole('switch', { name: /deaktivieren/i }))
 
     expect(fake.bodies('admin/deactivate-user')).toEqual([{ id: 7 }])
+  })
+})
+
+describe('AdminUsersPage', () => {
+  it('names a failed load instead of an empty list, and keeps a loaded list', async () => {
+    const fake = new FakeBackend().fail('admin/get-all-users')
+    const { queryClient } = renderWithBackend(<AdminUsersPage />, fake)
+
+    expect(
+      await screen.findByText('Helfer konnten nicht geladen werden'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Keine Helfer vorhanden')).not.toBeInTheDocument()
+
+    fake.respond('admin/get-all-users', { users: [] })
+    await refetchAll(queryClient)
+    expect(screen.getByText('Keine Helfer vorhanden')).toBeInTheDocument()
+
+    fake.fail('admin/get-all-users')
+    await refetchAll(queryClient)
+    expect(screen.getByText('Keine Helfer vorhanden')).toBeInTheDocument()
   })
 })
