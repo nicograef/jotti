@@ -60,6 +60,7 @@ Erste stabile Version von jotti, dem kostenlosen Kassensystem für Vereinsfeste.
 - Anzeigereihenfolge der Produkte und Varianten im Admin-Bereich festlegen; die Bestellliste im Service folgt ihr.
 - Rollenmodell mit den Rollen Admin, Serviceleitung und Service.
 - Sicheres Onboarding per Einmalpasswort, Passwort-Hashing mit Argon2id und Anmeldung über JWT.
+- Anmelden bei schlechtem WLAN: Nach 10 Sekunden ohne Antwort meldet jotti das, statt endlos zu laden.
 - Event-Sourcing für eine lückenlose, unveränderliche Bestellhistorie (GoBD-konform durch ein Append-only-Kassenjournal).
 - Anbindung einer BSI-zertifizierten Cloud-TSE von fiskaly, die jeden Vorgang signiert.
 - Eingaben im Admin-Bereich bleiben stehen, wenn das Nachladen in einem Funkloch scheitert.

@@ -226,7 +226,7 @@ describe('Backend Zeitlimit', () => {
     ['ohne Antwort', false],
     ['bei hängendem Inhalt', true],
   ])(
-    'bricht nur Service-Aufrufe nach 10 s ab, dazu die Erreichbarkeitsprüfung (%s)',
+    'bricht Service-Aufrufe, Anmeldung und Erreichbarkeitsprüfung nach 10 s ab, sonst nichts (%s)',
     async (_fall, sofortKopf) => {
       vi.useFakeTimers()
       vi.stubGlobal('fetch', haengenderFetch(sofortKopf))
@@ -235,6 +235,8 @@ describe('Backend Zeitlimit', () => {
         'service/a',
         'serviceleitung/b',
         'health',
+        'auth/login',
+        'auth/set-password',
         'admin/c',
       ]) {
         createClient()
@@ -250,6 +252,7 @@ describe('Backend Zeitlimit', () => {
         'service/a',
         'serviceleitung/b',
         'health',
+        'auth/login',
       ])
       for (const fehler of ausgang.values()) {
         expect(fehler).toBeInstanceOf(VerbindungsFehler)
@@ -257,6 +260,7 @@ describe('Backend Zeitlimit', () => {
       }
 
       await vi.advanceTimersByTimeAsync(600_000)
+      expect(ausgang.has('auth/set-password')).toBe(false)
       expect(ausgang.has('admin/c')).toBe(false)
     },
   )

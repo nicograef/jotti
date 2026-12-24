@@ -67,9 +67,11 @@ export function istVorDerPruefungAbgewiesen(error: unknown): boolean {
 const ZEITLIMIT_MS = 10_000
 
 // Admin calls such as the TSE setup and the export may take longer.
+// auth/set-password stays out: a lost answer may have used up the one-time password.
 function hatZeitlimit(endpoint: string): boolean {
   return (
     endpoint === 'health' ||
+    endpoint === 'auth/login' ||
     endpoint.startsWith('service/') ||
     endpoint.startsWith('serviceleitung/')
   )
