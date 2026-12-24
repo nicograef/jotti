@@ -75,6 +75,7 @@ Erste stabile Version von jotti, dem kostenlosen Kassensystem für Vereinsfeste.
 - Gesetzeskonforme Belegausgabe mit TSE-Signatur, QR-Code, Steuersatz und Betreiberadresse.
 - Alle Zeitstempel auf Kassenbelegen und Bons in deutscher Ortszeit.
 - Betreiber-Stammdaten in den amtlichen DSFinV-K-Feldlängen, nach Zeichen gezählt: Umlaute zählen einfach.
+- Lässt sich die Seriennummer für die ELSTER-Meldung nicht kopieren, sagt jotti das. Bisher passierte beim Tippen nichts.
 - Das ELSTER-Meldedatum folgt dem deutschen Kalendertag.
 - Der DSFinV-K-Export führt je Signatur die Stammdaten ihrer TSS.
 - Der DSFinV-K-Export weist bei einer Umbuchung die abgehende Position mit negativer Menge aus.

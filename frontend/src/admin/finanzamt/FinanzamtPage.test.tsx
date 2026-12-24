@@ -231,6 +231,23 @@ describe('FinanzamtPage — Einrichtungs-Checkliste', () => {
     ).toBeInTheDocument()
   })
 
+  it('rät zum Abschreiben, wenn der Browser das Kopieren der Seriennummer ablehnt', async () => {
+    const user = userEvent.setup()
+    await renderPage()
+    const writeText = vi
+      .spyOn(navigator.clipboard, 'writeText')
+      .mockRejectedValue(new Error('abgelehnt'))
+
+    await user.click(
+      screen.getByRole('button', { name: 'Seriennummer kopieren' }),
+    )
+
+    expect(
+      await screen.findByText('Kopieren ist nicht möglich. Bitte abschreiben.'),
+    ).toBeInTheDocument()
+    writeText.mockRestore()
+  })
+
   it('zeigt „3 von 3" und „Gemeldet am {Datum}" nach erfolgter Meldung', async () => {
     await renderPage(
       backend({ betreiber: makeBetreiber({ elsterGemeldetAm: '2026-07-12' }) }),

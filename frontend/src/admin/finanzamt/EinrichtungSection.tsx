@@ -136,7 +136,9 @@ export function EinrichtungSection() {
   const { kassenidentitaet } = useKassenidentitaet()
 
   const [formOffen, setFormOffen] = useState(false)
-  const [copied, setCopied] = useState(false)
+  const [kopieren, setKopieren] = useState<'bereit' | 'kopiert' | 'fehler'>(
+    'bereit',
+  )
 
   const { loading: meldungLaeuft, run: runMeldung } = useActionSubmit({
     actionLabel: 'ELSTER-Meldung aktualisieren',
@@ -189,10 +191,16 @@ export function EinrichtungSection() {
 
   const handleCopy = async () => {
     if (!kassenidentitaet) return
-    await navigator.clipboard.writeText(kassenidentitaet.seriennummer)
-    setCopied(true)
+    // Ohne HTTPS fehlt navigator.clipboard; der Zugriff wirft dann.
+    try {
+      await navigator.clipboard.writeText(kassenidentitaet.seriennummer)
+    } catch {
+      setKopieren('fehler')
+      return
+    }
+    setKopieren('kopiert')
     setTimeout(() => {
-      setCopied(false)
+      setKopieren((stand) => (stand === 'kopiert' ? 'bereit' : stand))
     }, 2000)
   }
 
@@ -284,13 +292,18 @@ export function EinrichtungSection() {
                         onClick={() => void handleCopy()}
                         aria-label="Seriennummer kopieren"
                       >
-                        {copied ? (
+                        {kopieren === 'kopiert' ? (
                           <Check className="size-3.5" />
                         ) : (
                           <Copy className="size-3.5" />
                         )}
                       </Button>
                     </div>
+                    {kopieren === 'fehler' && (
+                      <p role="alert" className="text-xs text-destructive">
+                        Kopieren ist nicht möglich. Bitte abschreiben.
+                      </p>
+                    )}
                     {/* Lokale Zeit: der Tag des ersten Starts beim Verein, nicht in UTC. */}
                     <span className="text-xs text-muted-foreground">
                       Inbetriebnahme (für ELSTER):{' '}
