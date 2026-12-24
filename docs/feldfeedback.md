@@ -70,7 +70,7 @@ Wünsche, Fehlerberichte und Fragen aus den Mails und GitHub-Issues der Vereine,
 | Frage                                                        | Vereine | Antwort steht in                                                       |
 | ------------------------------------------------------------ | ------: | ---------------------------------------------------------------------- |
 | Braucht jotti am Fest Internet?                              |       3 | Leitfaden „Häufige Fragen"                                             |
-| Wo bekommen wir Zugangsdaten, Freigabe oder Lizenz?          |       3 | Leitfaden „Häufige Fragen", Website „jotti starten"                    |
+| Wo bekommen wir Zugangsdaten, Freigabe oder Lizenz?          |       3 | Leitfaden „Häufige Fragen", Website „Mit jotti loslegen"               |
 | Dürfen Vereine aus Österreich oder der Schweiz jotti nutzen? |       2 | Leitfaden „Häufige Fragen", [Nicht-Ziel](anforderungen.md#nicht-ziele) |
 | Nehmen wir die aktuelle Version oder warten wir auf 1.0?     |       2 | Leitfaden „Häufige Fragen"                                             |
 | Darf ein Partnerverein unsere Installation mitnutzen?        |       1 | Leitfaden „Häufige Fragen"                                             |
