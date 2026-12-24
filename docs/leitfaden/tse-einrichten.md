@@ -44,6 +44,9 @@ Kassenabschluss durch.
 
 1. Im Admin-Bereich „Finanzamt & TSE" öffnen, in der Schrittkarte „2 · TSE aktiv" auf „TSE einrichten" klicken.
 2. API-Key und API-Secret eingeben und auf „fiskaly-Konto prüfen" klicken. Die Prüfung legt nichts an, sie liest nur. jotti zeigt danach die Umgebung an (TEST grau, LIVE rot) und listet die gefundenen TSS auf.
+
+   ![Tragt API-Key und API-Secret ein und klickt auf „fiskaly-Konto prüfen".](bilder/tse-assistent.png)
+
 3. Ist das Konto leer, bietet jotti „TSE einrichten" an. Dabei legt jotti eine neue TSS an, initialisiert sie und registriert diese Kasse als Client. In LIVE müsst ihr erst das Wort „LIVE" eintippen.
 4. jotti zeigt danach genau einmal den **Admin-PUK** und die **Admin-PIN** an. Notiert beide sofort und verwahrt sie außerhalb von jotti (siehe unten). Erst nach dem Häkchen „Ich habe Admin-PUK und Admin-PIN sicher verwahrt" geht es weiter.
 5. „Verbindung testen & abschließen" klicken. Steht „Verbindung bestätigt", ist die TSE einsatzbereit.

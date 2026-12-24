@@ -20,6 +20,8 @@ Zählt das Wechselgeld in der Kasse und öffnet im Admin-Bereich unter „Kassen
 den Tag über „Kassentag eröffnen". Tragt den gezählten Betrag als
 Anfangsbestand ein.
 
+![Tragt den Anfangsbestand ein und tippt auf „Kassentag eröffnen".](bilder/kasse-eroeffnen.png)
+
 Vorher müssen die Vereinsdaten unter „Finanzamt & TSE" vollständig sein. Fehlt
 etwas, lehnt jotti das Eröffnen ab.
 
@@ -62,6 +64,8 @@ jotti zeigt vorab, ob Soll- und Ist-Bestand übereinstimmen. Dann erstellt jotti
 Kassensturz und Tagesabschluss (Z-Bon) in einem Schritt. Eine Differenz ist kein
 Fehler, sondern wird als Kassendifferenz festgehalten. Ab 20 € rät jotti, noch einmal
 zu zählen.
+
+![Tragt den gezählten Ist-Bestand ein, prüft die Differenz und tippt auf „Kasse endgültig abschließen…".](bilder/kasse-abschliessen.png)
 
 Meldet jotti „Der Abschluss wartet", holt die TSE noch Signaturen nach. Wartet eine
 Minute und schließt erneut ab. Steht dort „Abschluss unterbrochen", wiederholt den

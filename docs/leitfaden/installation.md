@@ -32,8 +32,16 @@ jotti ist eine einzige Datei. Sie bringt alles mit und richtet sich selbst ein.
 3. **Den blauen Hinweis bestätigen.** Windows meldet „Der Computer wurde durch
    Windows geschützt". Klickt auf „Weitere Informationen" und dann auf „Trotzdem
    ausführen".
+
+   ![Klickt im blauen Fenster auf „Weitere Informationen".](bilder/smartscreen.png)
+
+   ![Klickt danach unten auf „Trotzdem ausführen".](bilder/smartscreen-trotzdem.png)
+
 4. **Die Nachfrage bestätigen.** Windows fragt, ob diese App Änderungen an eurem Gerät
    vornehmen darf. Klickt auf „Ja".
+
+   ![Klickt bei der Nachfrage von Windows auf „Ja".](bilder/uac.png)
+
 5. **Das Paket von Microsoft bestätigen.** Es öffnet sich ein schwarzes Fenster. Steht
    dort `Enter stimmt den Lizenzbedingungen zu und installiert.`, drückt Enter. Mehr
    dazu unter [Das Paket von Microsoft](#das-paket-von-microsoft).
@@ -133,8 +141,13 @@ Geht die grüne Adresse nicht, nennt die Status-Seite die Fallback-Adresse (z. B
 1. Im Admin-Bereich „Helfer & Zugänge" öffnen und „Neuer Helfer" wählen.
 2. Name, Benutzername und Rolle eintragen. jotti zeigt danach einmalig
    Benutzername und Einmalpasswort.
+
+   ![Gebt dem Helfer Benutzername und Einmalpasswort aus diesem Fenster, bevor ihr auf „Okay" tippt.](bilder/helfer-code.png)
+
 3. Der Helfer wählt bei der ersten Anmeldung „Neues Passwort festlegen", gibt
    Benutzername und Einmalpasswort ein und ist danach angemeldet.
+
+   ![Der Helfer trägt Benutzername, neues Passwort und Einmalpasswort ein und tippt auf „Passwort festlegen".](bilder/passwort-festlegen.png)
 
 Hat jemand sein Passwort vergessen, erzeugt „Passwort zurücksetzen" ein neues
 Einmalpasswort.
@@ -170,6 +183,8 @@ Kaufempfehlung (Stand der Recherche: 07.09.2026):
 Legt die Drucker im Admin-Bereich unter „Bondrucker" an. Tragt je Produktkategorie die
 „Drucker-IP" und den „Bonmodus" ein. Ohne konfigurierte Station wird nichts gedruckt.
 Braucht der Direktverkauf keinen Bon, wählt ihr beim Abholbon den Bonmodus „Kein Bon".
+
+![Tragt je Kategorie die Drucker-IP ein, wählt den Bonmodus und druckt einen Testbon.](bilder/bondrucker.png)
 
 Mehr ist nicht nötig: `jotti.exe` schickt die Bons selbst an die Drucker.
 
