@@ -125,14 +125,21 @@ info "unattended-upgrades active (daily security updates)."
 # sshd keeps the first value it reads and cloud images ship 50-cloud-init.conf,
 # so the 00- prefix wins.
 configure_sshd() {
-  local dropin=/etc/ssh/sshd_config.d/00-jotti-hardening.conf
+  local config dropin backup had_dropin=false
   local include='Include /etc/ssh/sshd_config.d/*.conf'
-  local include_added=false
-  if ! $SUDO grep -qxF "$include" /etc/ssh/sshd_config; then
-    $SUDO sed -i "1i $include" /etc/ssh/sshd_config
-    include_added=true
-  fi
   $SUDO install -d -m 0755 /etc/ssh/sshd_config.d /run/sshd
+  # The resolved paths keep a hoster's symlinks in place: sed -i would replace the link itself.
+  config="$($SUDO readlink -f /etc/ssh/sshd_config)"
+  dropin="$($SUDO readlink -f /etc/ssh/sshd_config.d/00-jotti-hardening.conf)"
+  backup="$($SUDO mktemp -d)"
+  $SUDO cp -a "$config" "$backup/sshd_config"
+  if $SUDO test -e "$dropin"; then
+    $SUDO cp -a "$dropin" "$backup/dropin"
+    had_dropin=true
+  fi
+  if ! $SUDO grep -qxF "$include" "$config"; then
+    $SUDO sed -i "1i $include" "$config"
+  fi
   $SUDO tee "$dropin" >/dev/null <<'EOF'
 # Managed by jotti scripts/prod-harden.sh — SSH logins by key only, no root login.
 PubkeyAuthentication yes
@@ -141,11 +148,16 @@ KbdInteractiveAuthentication no
 PermitRootLogin no
 EOF
   if ! $SUDO sshd -t; then
-    $SUDO rm -f "$dropin"
-    # A left-over Include would make sshd read the rejected files at its next start.
-    [[ "$include_added" == false ]] || $SUDO sed -i 1d /etc/ssh/sshd_config
-    fatal "sshd rejected the drop-in, so it was removed again. The SSH configuration is unchanged."
+    $SUDO cp -a "$backup/sshd_config" "$config"
+    if [[ "$had_dropin" == true ]]; then
+      $SUDO cp -a "$backup/dropin" "$dropin"
+    else
+      $SUDO rm -f "$dropin"
+    fi
+    $SUDO rm -rf "$backup"
+    fatal "sshd rejected the drop-in or a file next to it (see above). The SSH configuration is unchanged."
   fi
+  $SUDO rm -rf "$backup"
   if has_systemd; then
     $SUDO systemctl try-reload-or-restart ssh
   fi
