@@ -285,7 +285,7 @@ describe('HistorieUmbuchungDrawer', () => {
     await waitFor(() => {
       expect(onBestellungUmgebucht).toHaveBeenCalledWith('Nebentisch')
     })
-    expect(toast.success).not.toHaveBeenCalledWith('Bestellung umgebucht.')
+    expect(toast.success).not.toHaveBeenCalled()
   })
 
   it('beschriftet den Sammel-Button bei mehreren Positionen im Plural', async () => {

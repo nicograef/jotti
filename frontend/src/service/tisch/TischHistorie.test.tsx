@@ -483,7 +483,7 @@ describe('TischHistorie', () => {
     await waitFor(() => {
       expect(onErfolg).toHaveBeenCalledWith('Auf Nebentisch umgebucht.')
     })
-    expect(toast.success).not.toHaveBeenCalledWith('Bestellung umgebucht.')
+    expect(toast.success).not.toHaveBeenCalled()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
