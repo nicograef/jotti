@@ -40,19 +40,22 @@ function useErststart(): { erststart: boolean; isPending: boolean } {
   }
 }
 
-function tseTitel({ fehler, unbekannt }: TSEAmpel): string {
+function tseTitel({ fehler, unbekannt, laedt }: TSEAmpel): string {
   if (fehler) return 'TSE benötigt Aufmerksamkeit'
+  if (laedt) return 'TSE wird geprüft'
   return unbekannt ? 'TSE-Status unbekannt' : 'TSE signiert'
 }
 
 function tseText({
   unbekannt,
+  laedt,
   nichtKonfiguriert,
   signaturFehlgeschlagen,
   rueckstand,
   testUmgebung,
   queue,
 }: ReturnType<typeof useTSEAmpel>): string {
+  if (laedt) return 'TSE-Status wird geladen'
   if (unbekannt) return 'Gerade nicht abrufbar'
   if (nichtKonfiguriert) return 'Nicht konfiguriert'
   if (signaturFehlgeschlagen) {

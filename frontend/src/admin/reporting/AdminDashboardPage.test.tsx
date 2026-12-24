@@ -270,6 +270,20 @@ describe('AdminDashboardPage Status-Zeile', () => {
     ).not.toBeInTheDocument()
   })
 
+  it('sagt beim ersten Laden des TSE-Status, dass er geprüft wird', async () => {
+    renderPage(
+      backend().respond(
+        'admin/get-tse-status',
+        () => new Promise<never>(() => undefined),
+      ),
+    )
+
+    expect(await screen.findByText('TSE wird geprüft')).toBeInTheDocument()
+    expect(
+      screen.queryByText(/TSE signiert|TSE benötigt|unbekannt|nicht abrufbar/),
+    ).not.toBeInTheDocument()
+  })
+
   it('zeigt bei fehlgeschlagenen Druckaufträgen die Drucker-Fehlerzelle mit Beheben-Link', async () => {
     const { queryClient } = renderPage(backend({ fehlgeschlageneDrucke: 1 }))
 

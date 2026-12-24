@@ -31,6 +31,8 @@ export interface TSEAmpel {
   fehler: boolean
   // Weder Fehler noch Normalzustand ist belegt.
   unbekannt: boolean
+  // Unbekannt nur, weil die erste Antwort noch aussteht.
+  laedt: boolean
   ueberschrift: string
   nichtKonfiguriert: boolean
   rueckstand: boolean
@@ -44,6 +46,7 @@ function ampelUeberschrift(ampel: Omit<TSEAmpel, 'ueberschrift'>): string {
     return 'TSE braucht Aufmerksamkeit'
   }
   if (ampel.testUmgebung) return 'TSE läuft in der Test-Umgebung'
+  if (ampel.laedt) return 'TSE wird geprüft'
   if (ampel.unbekannt) return 'TSE-Status unbekannt'
   return 'Ja — TSE signiert normal'
 }
@@ -51,6 +54,7 @@ function ampelUeberschrift(ampel: Omit<TSEAmpel, 'ueberschrift'>): string {
 export function tseAmpel(
   tseStatus: TSEStatus | undefined,
   queue: TSESignaturQueue | undefined,
+  laedt = false,
 ): TSEAmpel {
   const nichtKonfiguriert = tseStatus?.istKonfiguriert === false
   const rueckstand = !nichtKonfiguriert && queue?.rueckstandKritisch === true
@@ -60,9 +64,13 @@ export function tseAmpel(
   const fehler =
     nichtKonfiguriert || rueckstand || signaturFehlgeschlagen || testUmgebung
 
+  const unbekannt =
+    !fehler && (istTSEUnbekannt(tseStatus) || queue === undefined)
+
   const ampel = {
     fehler,
-    unbekannt: !fehler && (istTSEUnbekannt(tseStatus) || queue === undefined),
+    unbekannt,
+    laedt: unbekannt && laedt,
     nichtKonfiguriert,
     rueckstand,
     signaturFehlgeschlagen,

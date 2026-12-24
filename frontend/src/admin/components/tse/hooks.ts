@@ -110,20 +110,26 @@ export function useTSEEinrichtung(): TSEEinrichtungResult {
   return { richteTSEEin, uebernimmTSE }
 }
 
-function useTSESignaturQueue(): TSESignaturQueue | undefined {
-  const { data } = useQuery({
+function useTSESignaturQueue(): {
+  queue: TSESignaturQueue | undefined
+  isPending: boolean
+} {
+  const { data, isPending } = useQuery({
     queryKey: [TSE_SIGNATUR_QUEUE_KEY],
     queryFn: () => tseBackend.getTSESignaturQueue(),
   })
-  return data
+  return { queue: data, isPending }
 }
 
-export function useTSEStoerungen(): { stoerungen: TSEStoerung[] | undefined } {
-  const { data } = useQuery({
+export function useTSEStoerungen(): {
+  stoerungen: TSEStoerung[] | undefined
+  isPending: boolean
+} {
+  const { data, isPending } = useQuery({
     queryKey: [TSE_STOERUNGEN_KEY],
     queryFn: () => tseBackend.getTSEStoerungen(),
   })
-  return { stoerungen: data }
+  return { stoerungen: data, isPending }
 }
 
 export function useTSEStatus(): {
@@ -139,8 +145,13 @@ export function useTSEStatus(): {
 
 export function useTSEAmpel(): TSEAmpel & {
   queue: TSESignaturQueue | undefined
+  queueLaedt: boolean
 } {
-  const { tseStatus } = useTSEStatus()
-  const queue = useTSESignaturQueue()
-  return { ...tseAmpel(tseStatus, queue), queue }
+  const { tseStatus, isPending: statusLaedt } = useTSEStatus()
+  const { queue, isPending: queueLaedt } = useTSESignaturQueue()
+  return {
+    ...tseAmpel(tseStatus, queue, statusLaedt || queueLaedt),
+    queue,
+    queueLaedt,
+  }
 }

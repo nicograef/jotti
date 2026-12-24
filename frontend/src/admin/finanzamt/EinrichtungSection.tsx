@@ -68,17 +68,25 @@ function TSEEinrichtenLink() {
   )
 }
 
-function TSESchritt({ tseStatus }: { tseStatus: TSEStatus | undefined }) {
+function TSESchritt({
+  tseStatus,
+  laedt,
+}: {
+  tseStatus: TSEStatus | undefined
+  laedt: boolean
+}) {
   if (istTSEUnbekannt(tseStatus)) {
     return (
       <SchrittKarte
         nummer={2}
-        titel="TSE-Status unbekannt"
+        titel={laedt ? 'TSE wird geprüft' : 'TSE-Status unbekannt'}
         erledigt={false}
-        punktLabel="unbekannt"
+        punktLabel={laedt ? 'wird geprüft' : 'unbekannt'}
       >
         <span className="text-sm leading-relaxed text-muted-foreground">
-          Der Status der TSE ist gerade nicht abrufbar.
+          {laedt
+            ? 'Der Status der TSE wird geladen.'
+            : 'Der Status der TSE ist gerade nicht abrufbar.'}
         </span>
         <TSEEinrichtenLink />
       </SchrittKarte>
@@ -124,7 +132,7 @@ export function EinrichtungSection() {
     setElsterMeldung,
     nimmElsterMeldungZurueck,
   } = useBetreiber()
-  const { tseStatus } = useTSEStatus()
+  const { tseStatus, isPending: tseLaedt } = useTSEStatus()
   const { kassenidentitaet } = useKassenidentitaet()
 
   const [formOffen, setFormOffen] = useState(false)
@@ -230,7 +238,7 @@ export function EinrichtungSection() {
             </button>
           </SchrittKarte>
 
-          <TSESchritt tseStatus={tseStatus} />
+          <TSESchritt tseStatus={tseStatus} laedt={tseLaedt} />
 
           {meldungOk ? (
             <SchrittKarte

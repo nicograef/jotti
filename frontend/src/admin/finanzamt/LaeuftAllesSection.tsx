@@ -76,7 +76,9 @@ function DetailCollapsible({
   )
 }
 
-const NICHT_ABRUFBAR = 'Gerade nicht abrufbar.'
+function ohneDaten(laedt: boolean): string {
+  return laedt ? 'Wird geprüft.' : 'Gerade nicht abrufbar.'
+}
 
 // Fehlgeschlagene Signaturen stehen vorn: sie bleiben unabhängig von der
 // Warteschlange liegen, bis der Kassenabschluss sie als Ausfall ausweist.
@@ -115,16 +117,18 @@ function signaturKlartext(
 
 function SignaturPanel({
   queue,
+  laedt,
   rueckstand,
 }: {
   queue: TSESignaturQueue | undefined
+  laedt: boolean
   rueckstand: boolean
 }) {
   return (
     <div className="flex flex-col gap-1 rounded-lg border p-4">
       <span className="text-sm font-semibold">Signatur-Warteschlange</span>
       <span className="text-sm leading-relaxed text-muted-foreground">
-        {queue ? signaturKlartext(queue, rueckstand) : NICHT_ABRUFBAR}
+        {queue ? signaturKlartext(queue, rueckstand) : ohneDaten(laedt)}
       </span>
       {queue && (
         <DetailCollapsible label="Technische Details">
@@ -189,13 +193,15 @@ function StoerungRow({ stoerung }: { stoerung: TSEStoerung }) {
 
 function StoerungPanel({
   stoerungen,
+  laedt,
 }: {
   stoerungen: TSEStoerung[] | undefined
+  laedt: boolean
 }) {
   const anzahl = stoerungen?.length ?? 0
   const klartext =
     stoerungen === undefined
-      ? NICHT_ABRUFBAR
+      ? ohneDaten(laedt)
       : anzahl === 0
         ? 'Keine dokumentierte Störung — die TSE-Signierung läuft ohne Ausfall.'
         : `${formatAnzahl(anzahl, 'dokumentierte Störung', 'dokumentierte Störungen')}. Wird automatisch für die gesetzliche Ausfalldokumentation geführt.`
@@ -226,8 +232,8 @@ const ZUSTAND_TEXT: Record<StatusDotZustand, string> = {
 }
 
 export function LaeuftAllesSection() {
-  const { queue, ...ampel } = useTSEAmpel()
-  const { stoerungen } = useTSEStoerungen()
+  const { queue, queueLaedt, ...ampel } = useTSEAmpel()
+  const { stoerungen, isPending: stoerungenLaden } = useTSEStoerungen()
   const zustand: StatusDotZustand = ampel.fehler
     ? 'fehler'
     : ampel.unbekannt
@@ -249,8 +255,12 @@ export function LaeuftAllesSection() {
         </span>
       </CardHeader>
       <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <SignaturPanel queue={queue} rueckstand={ampel.rueckstand} />
-        <StoerungPanel stoerungen={stoerungen} />
+        <SignaturPanel
+          queue={queue}
+          laedt={queueLaedt}
+          rueckstand={ampel.rueckstand}
+        />
+        <StoerungPanel stoerungen={stoerungen} laedt={stoerungenLaden} />
       </CardContent>
     </Card>
   )

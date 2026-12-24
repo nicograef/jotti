@@ -81,15 +81,21 @@ function backend({
     .respond('admin/get-tse-stoerungen', { stoerungen })
 }
 
-// While the TSE status loads, page and checklist show it as unknown;
-// assertions wait until every query has settled.
-async function renderPage(fake: FakeBackend = backend()) {
-  const { queryClient } = renderWithBackend(
+const haengt = () => new Promise<never>(() => undefined)
+
+function zeigePage(fake: FakeBackend) {
+  return renderWithBackend(
     <MemoryRouter>
       <FinanzamtPage />
     </MemoryRouter>,
     fake,
   )
+}
+
+// While the TSE status loads, page and checklist say it is being checked;
+// assertions wait until every query has settled.
+async function renderPage(fake: FakeBackend = backend()) {
+  const { queryClient } = zeigePage(fake)
   await waitFor(() => {
     expect(queryClient.isFetching()).toBe(0)
   })
@@ -142,6 +148,24 @@ describe('FinanzamtPage — Einrichtungs-Checkliste', () => {
     expect(
       screen.getByRole('link', { name: 'TSE einrichten' }),
     ).toHaveAttribute('href', '/admin/tse-einrichtung')
+  })
+
+  it('sagt beim ersten Laden des TSE-Status, dass er geprüft wird', async () => {
+    zeigePage(
+      backend()
+        .respond('admin/get-tse-status', haengt)
+        .respond('admin/get-tse-signatur-queue', haengt)
+        .respond('admin/get-tse-stoerungen', haengt),
+    )
+
+    expect(await screen.findByText('2 · TSE wird geprüft')).toBeInTheDocument()
+    expect(screen.getByText('TSE wird geprüft')).toHaveClass(
+      'text-muted-foreground',
+    )
+    expect(screen.getAllByText('Wird geprüft.')).toHaveLength(2)
+    expect(
+      screen.queryByText(/unbekannt|nicht abrufbar|signiert normal/),
+    ).not.toBeInTheDocument()
   })
 
   it('nennt den TSE-Status unbekannt, wenn seine Abfragen scheitern', async () => {
