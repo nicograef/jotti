@@ -5,7 +5,6 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 )
 
@@ -41,7 +40,7 @@ func loadEnvFile() map[string]string {
 		exeDir = filepath.Dir(exe)
 	}
 	wd, _ := os.Getwd()
-	for _, dir := range envSearchDirs(runtime.GOOS, os.Getenv("PROGRAMDATA"), exeDir, wd) {
+	for _, dir := range envSearchDirs(exeDir, wd) {
 		if data, err := os.ReadFile(filepath.Join(dir, ".env")); err == nil {
 			return parseEnvFile(data)
 		}
@@ -49,15 +48,10 @@ func loadEnvFile() map[string]string {
 	return map[string]string{}
 }
 
-// envSearchDirs liefert die .env-Suchverzeichnisse in Prioritaetsreihenfolge. Unter
-// Windows zuerst %PROGRAMDATA%\jotti — dorthin schreibt jotti-start.exe den
-// .env-Spiegel, den das nicht-elevierte Relay aus einem anderen Verzeichnis sonst
-// nicht faende; danach Programm- und Arbeitsverzeichnis.
-func envSearchDirs(goos, programData, exeDir, wd string) []string {
+// envSearchDirs liefert die .env-Suchverzeichnisse in Prioritaetsreihenfolge: Programm-,
+// dann Arbeitsverzeichnis. %PROGRAMDATA%\jotti gehoert jotti.exe, die selbst druckt.
+func envSearchDirs(exeDir, wd string) []string {
 	var dirs []string
-	if goos == "windows" && programData != "" {
-		dirs = append(dirs, filepath.Join(programData, "jotti"))
-	}
 	if exeDir != "" {
 		dirs = append(dirs, exeDir)
 	}
@@ -65,13 +59,6 @@ func envSearchDirs(goos, programData, exeDir, wd string) []string {
 		dirs = append(dirs, wd)
 	}
 	return dirs
-}
-
-func envHinweis() string {
-	if runtime.GOOS == "windows" {
-		return "Bitte zuerst jotti-start.exe ausfuehren - sie erzeugt die Zugangsdaten."
-	}
-	return "Bitte RELAY_AUTH_TOKEN in der .env-Datei neben jotti-relay.exe setzen."
 }
 
 func envWithFileFallback(fileValues map[string]string) func(string) string {
