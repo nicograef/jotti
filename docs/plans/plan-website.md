@@ -312,17 +312,17 @@ Neun Abschnitte unter dem Hero, mit den vorhandenen Ankern und im vorhandenen St
 
 ### Acceptance criteria
 
-- [ ] Neun Abschnitte in dieser Reihenfolge: `make website-build && test "$(grep -oE '<section id="[a-z]+"' website/dist/index.html | cut -d'"' -f2 | tr '\n' ' ')" = 'features preis ablauf betriebsarten fuerwen sicherheit faq download autor '`
-- [ ] Längenmaß besteht
-- [ ] Das Gesicht der Seite bleibt: `for k in spectral-text hero-phone device-tablet eyebrow; do grep -q "$k" website/dist/index.html || exit 1; done; test -e website/public/fonts/SpaceGrotesk-Variable.woff2`
-- [ ] Der Absatz am Ende führt zur Website des Entwicklers: `grep -o '<section id="autor".*' website/dist/index.html | grep -q 'href="https://nicograef.de'`
-- [ ] Die Bons sind Raster des Formatierers: `cd backend && go test -count=1 -run '^TestBons_Textraster$' -v ./api/druck/bondruck/application/escpos/ | grep -- '--- PASS: TestBons_Textraster ' && grep -q 'Bratwurst Normal' ../website/dist/index.html && grep -rqE 'testdata/.+\?raw' ../website/src/components`
-- [ ] Die Startseite lädt die Datei direkt und führt zum Umzug: `grep -q 'releases/latest/download/jotti.exe' website/dist/index.html && grep -q 'href="/docs/leitfaden/umzug/"' website/dist/index.html`
-- [ ] Der alte Weg ist weg: `! grep -rnE 'Docker Desktop|ZIP|jotti-(start|relay|stop)' website/src --include='*.astro' --include='*.tsx'`
-- [ ] Kein unbenutztes Bild bleibt: `! git ls-files website/src/assets/screenshots | grep -E '/(stornierung|produkte|benutzer|geldtransit|produktverwaltung)-'`
-- [ ] Linkprüfung ohne Treffer
-- [ ] Der Bau im Container findet die Raster: `docker build -f reverse-proxy/Dockerfile --target website-builder .`
-- [ ] Gates sind grün: `make check-website check-e2e check-backend check-scripts check-repo`
+- [x] Neun Abschnitte in dieser Reihenfolge: `make website-build && test "$(grep -oE '<section id="[a-z]+"' website/dist/index.html | cut -d'"' -f2 | tr '\n' ' ')" = 'features preis ablauf betriebsarten fuerwen sicherheit faq download autor '`
+- [x] Längenmaß besteht
+- [x] Das Gesicht der Seite bleibt: `for k in spectral-text hero-phone device-tablet eyebrow; do grep -q "$k" website/dist/index.html || exit 1; done; test -e website/public/fonts/SpaceGrotesk-Variable.woff2`
+- [x] Der Absatz am Ende führt zur Website des Entwicklers: `grep -o '<section id="autor".*' website/dist/index.html | grep -q 'href="https://nicograef.de'`
+- [x] Die Bons sind Raster des Formatierers: `cd backend && go test -count=1 -run '^TestBons_Textraster$' -v ./api/druck/bondruck/application/escpos/ | grep -- '--- PASS: TestBons_Textraster ' && grep -q 'Bratwurst Normal' ../website/dist/index.html && grep -rqE 'testdata/.+\?raw' ../website/src/components`
+- [x] Die Startseite lädt die Datei direkt und führt zum Umzug: `grep -q 'releases/latest/download/jotti.exe' website/dist/index.html && grep -q 'href="/docs/leitfaden/umzug/"' website/dist/index.html`
+- [x] Der alte Weg ist weg: `! grep -rnE 'Docker Desktop|ZIP|jotti-(start|relay|stop)' website/src --include='*.astro' --include='*.tsx'`
+- [x] Kein unbenutztes Bild bleibt: `! git ls-files website/src/assets/screenshots | grep -E '/(stornierung|produkte|benutzer|geldtransit|produktverwaltung)-'`
+- [x] Linkprüfung ohne Treffer
+- [x] Der Bau im Container findet die Raster: `docker build -f reverse-proxy/Dockerfile --target website-builder .`
+- [x] Gates sind grün: `make check-website check-e2e check-backend check-scripts check-repo`
 
 ## Phase 5: „Mit jotti loslegen" führt durch drei Schritte
 
