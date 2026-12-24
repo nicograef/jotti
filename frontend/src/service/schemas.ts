@@ -7,7 +7,10 @@ import { DateStringSchema } from '@/lib/utils'
 export const KOMMENTAR_MAX_ZEICHEN = 100
 
 export const KommentarSchema = z.string().max(KOMMENTAR_MAX_ZEICHEN)
-export const PflichtKommentarSchema = z.string().min(3).max(KOMMENTAR_MAX_ZEICHEN)
+export const PflichtKommentarSchema = z
+  .string()
+  .min(3)
+  .max(KOMMENTAR_MAX_ZEICHEN)
 
 export const TischIdSchema = z.number().int().min(1)
 
