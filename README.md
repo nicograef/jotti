@@ -18,7 +18,7 @@ Servicekräfte nehmen auf ihren eigenen Smartphones Bestellungen auf, kassieren 
 
 ## Installation für Vereine
 
-Für den Einsatz beim Vereinsfest braucht ihr die Kommandozeile nicht. Installiert Docker Desktop, ladet das Windows-Release von der [GitHub-Releases-Seite](https://github.com/nicograef/jotti/releases) herunter und startet es per Doppelklick. Die vollständige Anleitung steht im [Leitfaden für Vereine](https://jotti.rocks) und unter [docs/leitfaden/installation.md](docs/leitfaden/installation.md).
+Für den Einsatz beim Vereinsfest braucht ihr die Kommandozeile nicht. Ladet [jotti.exe](https://github.com/nicograef/jotti/releases/latest/download/jotti.exe) auf einen Windows-Rechner und doppelklickt die Datei. Läuft jotti bei euch schon mit Docker, hilft die [Umzugsanleitung](docs/leitfaden/umzug.md). Die vollständige Anleitung steht im [Leitfaden für Vereine](https://jotti.rocks) und unter [docs/leitfaden/installation.md](docs/leitfaden/installation.md).
 
 ## Schnellstart (Entwicklung)
 
@@ -30,7 +30,7 @@ make up
 
 ### Print-Relay
 
-Das Print-Relay verbindet den jotti-Server mit den ESC/POS-Bondruckern (80 mm Papier). Die Drucker sind im Netzwerk erreichbar (Ethernet oder WLAN, TCP-Port 9100, feste IP-Adresse empfohlen). Das Relay läuft auf einem Rechner im Drucker-Netzwerk:
+Das Print-Relay verbindet den jotti-Server mit den ESC/POS-Bondruckern (80 mm Papier). Die Drucker sind im Netzwerk erreichbar (Ethernet oder WLAN, TCP-Port 9100, feste IP-Adresse empfohlen). `jotti.exe` enthält das Relay; daneben gestartet, druckt ein zweites jeden Bon doppelt. Zu einem eigenen Server gehört ein Relay auf einem Rechner im Drucker-Netzwerk:
 
 ```bash
 make build-relay
@@ -59,7 +59,7 @@ curl -X POST http://localhost/api/relay/poll -H "Content-Type: application/json"
 
 ## Erster Login (Admin-Zugang)
 
-Beim ersten Start legt das Backend den Benutzer `admin` an und gibt einen sechsstelligen Einmal-Code aus. Der Windows-Starter zeigt den Code im Konsolenfenster, `make prod-init` am Ende seiner Ausgabe. Sonst steht er im Backend-Log:
+Beim ersten Start legt das Backend den Benutzer `admin` an und gibt einen sechsstelligen Einmal-Code aus. `jotti.exe` zeigt den Code auf der Status-Seite, `make prod-init` am Ende seiner Ausgabe. Sonst steht er im Backend-Log:
 
 ```bash
 # Dev-Stack (make up)

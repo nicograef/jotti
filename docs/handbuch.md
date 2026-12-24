@@ -39,15 +39,41 @@ Der Kasse-Kontext schützt sich über eine Anti-Corruption Layer (ACL) vor Stamm
 
 ### 2.3 Laufzeitkomponenten
 
-| Komponente          | Ort                    | Aufgabe                                                                           |
-| ------------------- | ---------------------- | --------------------------------------------------------------------------------- |
-| Backend             | `backend/`             | API, Signatur-Worker, Watchdog                                                    |
-| Reverse-Proxy       | `reverse-proxy/`       | Caddy: TLS, App-Auslieferung, `/api`, Status-Seite im LAN-Modus                   |
-| Print-Relay         | `windows/relay/`       | Transport der Druckaufträge an die Bondrucker                                     |
-| Windows-Einzeldatei | `windows/einzeldatei/` | `jotti.exe`: Postgres, Migrationen, Backend und Caddy in einer Datei, ohne Docker |
-| Resolver            | `resolver/`            | DNS der Zone `lokal.jotti.rocks`, läuft nur beim Maintainer                       |
+| Komponente          | Ort                    | Aufgabe                                                                                                   |
+| ------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------- |
+| Backend             | `backend/`             | API, Signatur-Worker, Watchdog                                                                            |
+| Reverse-Proxy       | `reverse-proxy/`       | Caddy: TLS, App-Auslieferung, `/api`, Status-Seite im LAN-Modus                                           |
+| Print-Relay         | `windows/relay/`       | Transport der Druckaufträge an die Bondrucker                                                             |
+| Windows-Einzeldatei | `windows/einzeldatei/` | `jotti.exe`: alles für den Kassenrechner in einer Datei, ohne Docker (→ [2.4](#24-betrieb-unter-windows)) |
+| Resolver            | `resolver/`            | DNS der Zone `lokal.jotti.rocks`, läuft nur beim Maintainer                                               |
 
-Die Einzeldatei bindet Postgres (15432) und Backend (13000) nur an Loopback. Neben einer Docker-Installation und bei einem Downgrade verweigert sie den Start. Sie beendet Caddy, dann das Backend, dann Postgres.
+Zwei Betriebswege: `jotti.exe` auf dem Kassenrechner und Docker Compose auf einem Server (`docker-compose.prod.yml`, `make prod-*`).
+
+### 2.4 Betrieb unter Windows
+
+**Dienst.** `jotti.exe` richtet den Windows-Dienst `jotti` ein (Anzeigename „jotti Kasse"). Er läuft unter dem virtuellen Konto `NT SERVICE\jotti` und führt `jotti.exe dienst` aus. Postgres läuft als Kindprozess, Backend, Caddy, Status-Seite und Relay laufen im Dienst selbst. Er startet nur über die Konsole, nie mit Windows. Beim Beenden stoppt er Relay, Caddy, Backend und zuletzt Postgres. Nach einem Absturz startet Windows ihn bis zu dreimal je Stunde neu. Fällt Postgres aus, startet der Dienst es bis zu fünfmal in zehn Minuten neu.
+
+**Konsole.** Der Doppelklick ohne Argument verlangt Administratorrechte. Die Konsole richtet ein, übernimmt eine Docker-Installation, aktualisiert und zeigt sonst das Menü. Aufträge an den Dienst liegen als Datei in `auftraege\`, damit sie einen Stromausfall überstehen.
+
+**Ports.** Im lokalen Netz erreichbar sind nur 80 und 443; die Firewall-Regel `jotti-einzeldatei` lässt das lokale Subnetz zu. Postgres (15432), Backend (13000) und Status-Seite (8484) lauschen auf `127.0.0.1`.
+
+**Ablage.**
+
+| Ort                                                               | Inhalt                                                                  | Zugriff                                                 |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------- |
+| `%ProgramFiles%\jotti\<version>\`                                 | `jotti.exe`, `postgres\`, `app\`; die aktuelle und die vorige Version   | Dienst und Benutzer lesen, Administratoren schreiben    |
+| `%ProgramData%\jotti\`                                            | `last-version`, `install.json` (Zugang zur grünen Adresse)              | Dienst, SYSTEM, Administratoren                         |
+| `pgdata\`, `caddy\`, `zugang\`, `backups\`, `logs\`, `auftraege\` | Datenbank, Zertifikate, `zugangsdaten.env`, Dumps, Protokolle, Aufträge | wie oben, mit eigener Rechteliste (DACL) ohne Vererbung |
+
+Den angemeldeten Benutzer schließen die Rechte aus: Über `pgdata\` und `caddy\` könnte er sonst Code als Dienst ausführen. Ein vorgefundenes `pgdata\` nutzt jotti nur, wenn es dem Dienstkonto gehört.
+
+**Backups.** Vor jedem Versionswechsel zieht der Dienst einen Dump (`jotti-<zeit>-<version>.dump`, `pg_dump -Fc`) und liest ihn zur Probe; ohne Dump läuft keine Migration. Fünf bleiben liegen. Kommt die neue Version nicht hoch, spielt die vorige diesen Dump ein. Menüpunkt 5 schreibt einen Dump in einen Ordner nach Wahl, Menüpunkt 3 spielt `.dump` und `.sql` ein.
+
+**Kein Pfad löscht Buchungen.** Beim Einspielen entsteht die neue Datenbank daneben. Die alte heißt danach `pgdata-verworfen-<zeit>`. Auch „jotti entfernen" lässt das Datenverzeichnis stehen. Eine ältere Version verweigert den Start mit neueren Daten.
+
+**Übernahme.** Findet die Konsole ohne eigene Datenbank das Volume `jotti-local_postgres-data`, bietet sie die Übernahme an. Sie liest die Volumes nur, spielt den Dump ein und vergleicht Schema, Zeilen, Zähler und die Prüfsumme des Kassenjournals. Scheitert ein Schritt, laufen die Container wieder.
+
+**Protokolle.** `logs\jotti.log` (JSON, drei Dateien zu 5 MB), `caddy.log`, `postgres-<Wochentag>.log` und `absturz.log`.
 
 ## 3. Kasse (Core Domain)
 
@@ -362,7 +388,7 @@ Der Pfandbeleg ist ein Kassenbeleg mit negativen Positionen, negativer Steuermat
 
 Der Kassenbeleg-Drucker ist die Druckstation `kassenbeleg`; fehlt ihre IP, schlägt `POST /service/beleg-drucken` mit klarer Fehlermeldung fehl.
 
-**Relay = Transport:** Das Print-Relay (`windows/relay/`) holt offene Aufträge via `POST /relay/poll` und druckt sie. Vor jedem Bon fragt es den Drucker nach Offline-Status und Papier. Ist er offline, ohne Papier oder antwortet er nicht mehr, zählt das als Fehlversuch. Nach dem Bon fragt es erneut: Erst die Antwort belegt, dass der Drucker den ganzen Bon angenommen hat. Bleibt sie 10 s aus, zählt das als Fehlversuch. Das gilt nur für Drucker, die seit dem Start des Relays schon einen Bon bestätigt haben. **Risiko:** Erholt sich ein hängender Drucker, kann er denselben Bon zweimal drucken. Ein Drucker, der seit dem Start des Relays nie geantwortet hat, druckt ohne Prüfung. Es meldet das Ergebnis via `POST /relay/ergebnis` (gedruckte IDs und Fehlversuche); das Backend setzt die Status entsprechend. Das Relay formatiert nichts, kennt keine Kategorien und führt keinen Cursor. Der DB-Status ist autoritativ. Noch offene Aufträge liefert der nächste Poll erneut (beim nicht-fiskalischen Arbeitsbon unkritisch). Start und Konfiguration → [README §Print-Relay](../README.md#print-relay).
+**Relay = Transport:** Das Print-Relay (`windows/relay/`) holt offene Aufträge via `POST /relay/poll` und druckt sie. Vor jedem Bon fragt es den Drucker nach Offline-Status und Papier. Ist er offline, ohne Papier oder antwortet er nicht mehr, zählt das als Fehlversuch. Nach dem Bon fragt es erneut: Erst die Antwort belegt, dass der Drucker den ganzen Bon angenommen hat. Bleibt sie 10 s aus, zählt das als Fehlversuch. Das gilt nur für Drucker, die seit dem Start des Relays schon einen Bon bestätigt haben. **Risiko:** Erholt sich ein hängender Drucker, kann er denselben Bon zweimal drucken. Ein Drucker, der seit dem Start des Relays nie geantwortet hat, druckt ohne Prüfung. Es meldet das Ergebnis via `POST /relay/ergebnis` (gedruckte IDs und Fehlversuche); das Backend setzt die Status entsprechend. Das Relay formatiert nichts, kennt keine Kategorien und führt keinen Cursor. Der DB-Status ist autoritativ. Noch offene Aufträge liefert der nächste Poll erneut (beim nicht-fiskalischen Arbeitsbon unkritisch). In `jotti.exe` läuft es im Dienst mit; `jotti-relay.exe` ist nur für Vereine mit eigenem Server. Zwei Relays an einer Kasse drucken jeden Bon doppelt, weil der Poll nichts sperrt. Start und Konfiguration → [README §Print-Relay](../README.md#print-relay).
 
 ## 5. Auth und Rollen
 

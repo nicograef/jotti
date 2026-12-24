@@ -37,7 +37,12 @@ Rechtliche Grundlagen im Detail: [compliance.md](compliance.md). Technische Arch
 
 ## 2. Systemüberblick und Architektur
 
-jotti ist ein self-hosted Kassensystem (mobile Point of Sale) für Vereinsfeste. Das Backend ist in Go geschrieben, das Frontend in React, als Datenbank dient PostgreSQL, der Betrieb erfolgt über Docker Compose. Die Servicekräfte bedienen jotti im Browser auf ihren eigenen Smartphones (BYOD); ein gerätegebundenes Kassenterminal oder eine native App aus dem App-Store gibt es nicht.
+jotti ist ein self-hosted Kassensystem (mobile Point of Sale) für Vereinsfeste. Das Backend ist in Go geschrieben, das Frontend in React, als Datenbank dient PostgreSQL. Die Servicekräfte bedienen jotti im Browser auf ihren eigenen Smartphones (BYOD); ein gerätegebundenes Kassenterminal oder eine native App aus dem App-Store gibt es nicht.
+
+**Betriebswege:** jotti läuft auf einem von zwei Wegen, mit demselben Programmcode, demselben Datenbankschema und derselben Aufzeichnung:
+
+- **Kassenrechner mit Windows:** Die Programmdatei `jotti.exe` enthält Datenbank, Backend, Webserver, App und Druckdienst und betreibt sie als Windows-Dienst. Daten, Backups und Protokolle liegen in `C:\ProgramData\jotti`; Zugriff haben nur der Dienst und Administratoren.
+- **Eigener Server:** Dieselben Bestandteile laufen als Container unter Docker Compose, die Datenbank in einem Docker-Volume.
 
 **Rolle der Smartphones:** Die Geräte der Servicekräfte sind reine Eingabegeräte mit sofortiger Weiterleitung an das Backend. Sie erfassen keine Zahlungen eigenständig und offline; jeder Vorgang ist ein synchroner Backend-Request, ohne Verbindung ist keine Erfassung möglich (kein Service Worker, kein Offline-Speicher). TSE-Absicherung, Protokollierung und DSFinV-K-Speicherung erfolgen ausschließlich zentral im Backend. Nach jottis Einordnung sind die Smartphones deshalb nicht meldepflichtig; AEAO zu § 146a Nr. 1.16.2.4 spricht dagegen ([compliance.md §7.5](compliance.md#75-byod-smartphones-meldepflicht)). Meldung der Smartphones in diesem Verein: «Ergebnis der Klärung mit Finanzamt oder Steuerberater».
 
@@ -52,7 +57,7 @@ jotti ist ein self-hosted Kassensystem (mobile Point of Sale) für Vereinsfeste.
 | Reporting      | Live-Auswertung und Abrechnung, direkt aus dem Kassenjournal aggregiert                                                                                | kein eigener Store             |
 | Auth           | Login, Logout, Passwort, Token                                                                                                                         | Infrastruktur                  |
 
-**Betriebsumgebung dieser Instanz:** «Beschreibt hier, wo jotti läuft. Beispiel Standardweg: ein Windows-Rechner im Vereinsheim wird zum Kassenrechner, die Helfer bedienen jotti im selben WLAN. Beispiel Experten-Weg: jotti läuft auf einem VPS bei «Anbieter» unter der Domain «kasse-musterverein.de» mit HTTPS.»
+**Betriebsumgebung dieser Instanz:** «Beschreibt hier, wo jotti läuft. Beispiel Standardweg: `jotti.exe` läuft auf einem Windows-Rechner im Vereinsheim, die Helfer bedienen jotti im selben WLAN. Beispiel Experten-Weg: jotti läuft auf einem VPS bei «Anbieter» unter der Domain «kasse-musterverein.de» mit HTTPS.»
 
 Vollständige Architektur-Referenz: [handbuch.md §1 und §2](handbuch.md#1-überblick).
 
@@ -133,14 +138,14 @@ Stornierungen sind ausschließlich `serviceleitung` und `admin` vorbehalten; die
 
 jotti setzt für alle steuerlich relevanten Daten die Zehnjahresfrist für Aufzeichnungen an (§ 147 Abs. 3 AO); sie sind vollständig, jederzeit verfügbar, lesbar und unveränderbar aufzubewahren. jotti stellt die Daten in offenen, ohne Spezialsoftware lesbaren Formaten bereit; die sichere Aufbewahrung selbst ist Betreiberpflicht.
 
-| Artefakt                                                                  | Quelle                                                  | Aufbewahrung                                                     |
-| ------------------------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------- |
-| DSFinV-K-Export je Kassensitzung                                          | Admin-Bereich → „Berichte & Export"                     | 10 Jahre, an mindestens zwei getrennten Orten                    |
-| Datenbank-Backup (rohes Kassenjournal samt TSE-Signaturen und Stammdaten) | automatisches Backup; `make prod-backup` auf dem Server | 10 Jahre                                                         |
-| Z-Bons (Tagesabschlüsse)                                                  | im Kassenjournal und DSFinV-K-Export enthalten          | 10 Jahre                                                         |
-| Zählprotokolle (Kassensturz)                                              | manuell beim Kassensturz                                | 10 Jahre                                                         |
-| Kassen-Seriennummer                                                       | Admin-Bereich; im DB-Backup enthalten                   | dauerhaft                                                        |
-| TSE-Export (TAR) je TSS                                                   | TSE-Anbieter «z. B. fiskaly», nicht jotti               | 10 Jahre; vor Außerbetriebnahme der TSS oder Vertragsende ziehen |
+| Artefakt                                                                  | Quelle                                                                                 | Aufbewahrung                                                     |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| DSFinV-K-Export je Kassensitzung                                          | Admin-Bereich → „Berichte & Export"                                                    | 10 Jahre, an mindestens zwei getrennten Orten                    |
+| Datenbank-Backup (rohes Kassenjournal samt TSE-Signaturen und Stammdaten) | vor jedem Update automatisch; `jotti.exe`: „Daten sichern"; Server: `make prod-backup` | 10 Jahre                                                         |
+| Z-Bons (Tagesabschlüsse)                                                  | im Kassenjournal und DSFinV-K-Export enthalten                                         | 10 Jahre                                                         |
+| Zählprotokolle (Kassensturz)                                              | manuell beim Kassensturz                                                               | 10 Jahre                                                         |
+| Kassen-Seriennummer                                                       | Admin-Bereich; im DB-Backup enthalten                                                  | dauerhaft                                                        |
+| TSE-Export (TAR) je TSS                                                   | TSE-Anbieter «z. B. fiskaly», nicht jotti                                              | 10 Jahre; vor Außerbetriebnahme der TSS oder Vertragsende ziehen |
 
 Der DSFinV-K-Export liest Betreiber-Stammdaten, Tischnamen und Softwareversion erst beim Export. Der Betreiber archiviert ihn deshalb direkt nach jedem Veranstaltungstag und vor einer Änderung dieser Daten oder einem Update (→ [compliance.md §4.3](compliance.md#43-aufbewahrungsstrategie-f-10)).
 
