@@ -127,8 +127,10 @@ info "unattended-upgrades active (daily security updates)."
 configure_sshd() {
   local dropin=/etc/ssh/sshd_config.d/00-jotti-hardening.conf
   local include='Include /etc/ssh/sshd_config.d/*.conf'
+  local include_added=false
   if ! $SUDO grep -qxF "$include" /etc/ssh/sshd_config; then
     $SUDO sed -i "1i $include" /etc/ssh/sshd_config
+    include_added=true
   fi
   $SUDO install -d -m 0755 /etc/ssh/sshd_config.d /run/sshd
   $SUDO tee "$dropin" >/dev/null <<'EOF'
@@ -140,6 +142,8 @@ PermitRootLogin no
 EOF
   if ! $SUDO sshd -t; then
     $SUDO rm -f "$dropin"
+    # A left-over Include would make sshd read the rejected files at its next start.
+    [[ "$include_added" == false ]] || $SUDO sed -i 1d /etc/ssh/sshd_config
     fatal "sshd rejected the drop-in, so it was removed again. The SSH configuration is unchanged."
   fi
   if has_systemd; then
