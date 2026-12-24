@@ -35,6 +35,7 @@ Erste stabile Version von jotti, dem kostenlosen Kassensystem für Vereinsfeste.
 - Anfangsbestand (Wechselgeld) zu Veranstaltungsbeginn erfassen.
 - Soll-Kassenbestand jederzeit einsehen, aufgeschlüsselt nach Komponenten.
 - Einlagen und Entnahmen (Geldtransit) buchen.
+- Anfangsbestand, Einlage, Entnahme und gezählter Betrag sind je Eingabe auf 999.999,99 € begrenzt. Bisher konnte ein Tippfehler in Milliardenhöhe den Kassenabschluss dauerhaft sperren.
 - Kassensturz: Ist-Bestand eingeben, Differenz berechnen und die Abweichung automatisch verbuchen; die Differenz wird durchgängig als Ist minus Soll ausgewiesen.
 - Tagesabschluss (Z-Bon) mit fortlaufender, nie zurücksetzbarer Nummer.
 - Ein Tisch mit offenem Saldo lässt sich auch während des Kassenabschlusses nicht löschen oder deaktivieren. Bisher konnte er danach jeden Abschluss sperren.

@@ -23,6 +23,12 @@ type CommandHandler struct {
 	Command command
 }
 
+// maxBetragCents caps each cash amount on input. The journal is append-only and its sums are int4, so one
+// mistyped amount beyond int4 would block the Abschluss for good. Stored events stay uncapped.
+const maxBetragCents = 99_999_999
+
+var betragHoechstens = z.Message("Betrag darf höchstens 999.999,99 € sein")
+
 type kassensitzungEroeffnenRequest struct {
 	Bezeichnung string `json:"bezeichnung"`
 	BetragCents *int   `json:"betragCents"`
@@ -30,7 +36,7 @@ type kassensitzungEroeffnenRequest struct {
 
 var kassensitzungEroeffnenSchema = z.Struct(z.Shape{
 	"Bezeichnung": z.String().TestFunc(zeichen.Min(1), z.Message("Bezeichnung ist erforderlich")).TestFunc(zeichen.Max(200), z.Message("Bezeichnung darf höchstens 200 Zeichen lang sein")).Required(),
-	"BetragCents": z.Ptr(z.Int().GTE(0, z.Message("Anfangsbestand darf nicht negativ sein"))).NotNil(z.Message("Anfangsbestand ist erforderlich")),
+	"BetragCents": z.Ptr(z.Int().GTE(0, z.Message("Anfangsbestand darf nicht negativ sein")).LTE(maxBetragCents, betragHoechstens)).NotNil(z.Message("Anfangsbestand ist erforderlich")),
 })
 
 type kassensitzungEroeffnenResponse struct {
@@ -50,7 +56,7 @@ var geldtransitBuchenSchema = z.Struct(z.Shape{
 		[]string{kasse.GeldtransitRichtungEinlage, kasse.GeldtransitRichtungEntnahme},
 		z.Message("Ungültige Richtung"),
 	).Required(),
-	"BetragCents": z.Int().GTE(1, z.Message("Betrag muss mindestens 1 Cent sein")).Required(),
+	"BetragCents": z.Int().GTE(1, z.Message("Betrag muss mindestens 1 Cent sein")).LTE(maxBetragCents, betragHoechstens).Required(),
 	"Kommentar":   z.String().TestFunc(zeichen.Min(3), z.Message("Kommentar muss mindestens 3 Zeichen lang sein")).TestFunc(zeichen.Max(200), z.Message("Kommentar darf höchstens 200 Zeichen lang sein")).Required(),
 })
 
@@ -62,7 +68,7 @@ type kasseAbschliessenRequest struct {
 }
 
 var kasseAbschliessenSchema = z.Struct(z.Shape{
-	"IstBestandCents":  z.Ptr(z.Int().GTE(0, z.Message("Ist-Bestand darf nicht negativ sein"))).NotNil(z.Message("Ist-Bestand ist erforderlich")),
+	"IstBestandCents":  z.Ptr(z.Int().GTE(0, z.Message("Ist-Bestand darf nicht negativ sein")).LTE(maxBetragCents, betragHoechstens)).NotNil(z.Message("Ist-Bestand ist erforderlich")),
 	"SollBestandCents": z.Ptr(z.Int()).NotNil(z.Message("Soll-Bestand ist erforderlich")),
 })
 

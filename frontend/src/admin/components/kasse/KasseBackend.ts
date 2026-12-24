@@ -13,6 +13,8 @@ import {
   KassenbestandSchema,
   KassensitzungSchema,
   KommentarSchema,
+  MAX_BETRAG_CENTS,
+  MAX_BETRAG_MELDUNG,
 } from './Kassensitzung'
 
 export const KassensitzungEroeffnenSchema = z.object({
@@ -33,7 +35,8 @@ export const GeldtransitBuchenSchema = z.object({
   betragCents: z
     .number()
     .int()
-    .min(1, { error: 'Bitte einen Betrag größer als 0 eingeben.' }),
+    .min(1, { error: 'Bitte einen Betrag größer als 0 eingeben.' })
+    .max(MAX_BETRAG_CENTS, { error: MAX_BETRAG_MELDUNG }),
   kommentar: KommentarSchema,
 })
 

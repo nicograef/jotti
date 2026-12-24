@@ -31,10 +31,15 @@ export const BezeichnungSchema = maxZeichen(
   'Bezeichnung darf maximal 200 Zeichen lang sein.',
 )
 
+// Die Obergrenze einer Betragseingabe, dieselbe wie im Backend.
+export const MAX_BETRAG_CENTS = 99_999_999
+export const MAX_BETRAG_MELDUNG = 'Der Betrag darf höchstens 999.999,99 € sein.'
+
 export const BetragCentsSchema = z
   .number()
   .int()
   .gte(0, { error: 'Betrag muss mindestens 0 Cent sein.' })
+  .lte(MAX_BETRAG_CENTS, { error: MAX_BETRAG_MELDUNG })
 
 export const KommentarSchema = maxZeichen(
   minZeichen(z.string(), 3, 'Kommentar muss mindestens 3 Zeichen lang sein.'),
