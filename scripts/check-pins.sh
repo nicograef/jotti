@@ -221,8 +221,8 @@ check_go_minor() {
 
 check_go_minor
 
-# The single file embeds Postgres for Windows; its version is the postgres image's. Postgres stays on 17
-# until a tested upgrade path exists for Linux and Windows.
+# The pin also covers the Postgres embedded in jotti.exe. Neither Linux nor Windows has a major
+# upgrade path, so Postgres stays on 17.
 check_postgres_windows() {
   local assets="scripts/einzeldatei-assets.sh" want line ref tag mismatches=0 pinned=0
   want="$(sed -n 's/^POSTGRES_WINDOWS_VERSION="\(.*\)"$/\1/p' "$assets")"
