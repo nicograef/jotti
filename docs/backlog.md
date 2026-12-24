@@ -18,9 +18,6 @@ Offene Produktentscheidungen und Folgekandidaten. Die Reihenfolge bis v1.0.0 ste
 
 ## Folgekandidaten
 
-- [ ] `scripts/check-ui-labels.sh` prüft das Vorkommen zitierter Bedienelemente in `frontend/src`;
-      ein Zitat, das nur als Bezeichner oder Kommentar vorkommt, läuft durch. Treffer in
-      Bezeichnern und Kommentaren ausschließen — schärfer ginge es nur gegen gerenderte Texte.
 - [ ] Status-Seite: Eine alte `install.json` mit einer Subdomain, die den Subdomain-Regex verletzt,
       lässt den Proxy nur mit der internen CA weiterlaufen. Die Status-Seite rät dann zu einem
       Neustart, der nichts ändert. Der Fall ist theoretisch, weil acme-dns Kleinbuchstaben-UUIDs

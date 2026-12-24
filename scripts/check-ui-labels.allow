@@ -1,6 +1,6 @@
-# scripts/check-ui-labels.sh allowlist — one non-UI "…" citation per line
-# (text exactly as it reads after line-wrap joining), then the reason and
-# real source after "#". An entry that matches no citation any more turns
+# scripts/check-ui-labels.sh allowlist — one "…" citation per line that is
+# not UI text or that the UI composes at runtime (text exactly as it reads
+# after line-wrap joining), then the reason and real source after "#". An entry that matches no citation any more turns
 # the gate red and is to be deleted.
 
 Trotzdem ausführen  # Windows-SmartScreen-Dialog, außerhalb von jotti
@@ -28,6 +28,7 @@ Daten nach dem Fest sichern  # Abschnitt der Kurzanleitung im ZIP von v0.20.0
 DNS-Rebind-Schutz  # Fritz!Box-Router-Oberfläche (Heimnetz > Netzwerk > Netzwerkeinstellungen), außerhalb von jotti
 Diese Domain(s) ausnehmen  # Fritz!Box-Router-Oberfläche, Feld im DNS-Rebind-Schutz-Abschnitt, außerhalb von jotti
 Weitere Einstellungen  # Fritz!Box-Router-Oberfläche, Pfad zum DNS-Rebind-Schutz, außerhalb von jotti
+Aus  # Android-Systemeinstellung "Privates DNS" und Schalter der Smart App Control in Windows, außerhalb von jotti
 Automatisch  # Android-Systemeinstellung "Privates DNS" auf dem Handy, außerhalb von jotti
 Source code (zip)  # GitHub-Releases-Seite, außerhalb von jotti
 Mitteilung über elektronische Aufzeichnungssysteme  # Formularname im ELSTER-Portal, außerhalb von jotti
@@ -38,3 +39,5 @@ Nachsigniert am …  # Text auf dem gedruckten Kassenbeleg, backend/api/druck/bo
 Zwei Minuten Pause, bitte keine neue Bestellung anfangen.  # Vorschlag für eine mündliche Ansage an die Servicekräfte, kein zitiertes Bedienelement
 elektronisches Aufzeichnungssystem  # Gesetzesbegriff § 1 KassenSichV, kein zitiertes Bedienelement
 Untergliederung eines eingetragenen Verbands  # Rechtsform-Option im Anfrage-Formular der Website, website/src/lib/anfrage-mailto.ts
+UUID  # Fachbegriff für die Seriennummer, kein zitiertes Bedienelement
+1 Storno  # zur Laufzeit zusammengesetzt, frontend/src/admin/reporting/StornoServicekraft.tsx

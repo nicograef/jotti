@@ -125,7 +125,7 @@ Minuten und deckt alles ab, worauf sich das Fest verlässt:
 - [ ] Im Admin-Bereich **„Übersicht"** öffnen und prüfen, dass die Stornierung
       dort einer Servicekraft **zugeordnet** ist. Im Block „Team" trägt die
       Servicekraft, die kassiert hatte, die rote Markierung „1 Storno". In der
-      Storno-Zeile darunter steht „Betroffen: " und dahinter ihr Name mit der
+      Storno-Zeile darunter steht „Betroffen:" und dahinter ihr Name mit der
       Anzahl. „Details" klappt den einzelnen Eintrag auf.
 
 Fällt einer der fünf Punkte durch, macht **nicht** weiter, sondern schaut in
