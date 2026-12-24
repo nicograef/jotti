@@ -42,13 +42,28 @@ interface Rueckfrage {
   text: string
 }
 
+const TSE_LAEDT: Rueckfrage = {
+  titel: 'TSE wird geprüft',
+  text: 'jotti weiß noch nicht, ob die TSE gültig signiert. Trotzdem eröffnen?',
+}
+
 const TSE_UNBEKANNT: Rueckfrage = {
   titel: 'TSE-Status unbekannt',
   text: 'jotti kann gerade nicht prüfen, ob die TSE gültig signiert. Trotzdem eröffnen?',
 }
 
+// Der Status traf ein, während der Dialog schon offen war.
+const TSE_BEREIT: Rueckfrage = {
+  titel: 'TSE ist bereit',
+  text: 'Die TSE ist eingerichtet. Kassentag jetzt eröffnen?',
+}
+
 // null heißt: Die TSE ist eingerichtet und läuft nicht in der Test-Umgebung.
-function tseRueckfrage(tseStatus: TSEStatus | undefined): Rueckfrage | null {
+function tseRueckfrage(
+  tseStatus: TSEStatus | undefined,
+  laedt: boolean,
+): Rueckfrage | null {
+  if (laedt) return TSE_LAEDT
   if (istTestUmgebung(tseStatus)) {
     return {
       titel: 'TSE läuft in der Test-Umgebung',
@@ -66,7 +81,7 @@ function tseRueckfrage(tseStatus: TSEStatus | undefined): Rueckfrage | null {
 
 export function EroeffnenSection({ onSuccess }: { onSuccess: () => void }) {
   const { tseStatus, isPending: tseLaedt } = useTSEStatus()
-  const rueckfrage = tseRueckfrage(tseStatus)
+  const rueckfrage = tseRueckfrage(tseStatus, tseLaedt)
   const [tseDialogOpen, setTseDialogOpen] = useState(false)
   const [pendingData, setPendingData] = useState<FormData | null>(null)
 
@@ -146,7 +161,7 @@ export function EroeffnenSection({ onSuccess }: { onSuccess: () => void }) {
               className="w-44"
             />
             <div>
-              <Button type="submit" disabled={loading || tseLaedt}>
+              <Button type="submit" disabled={loading}>
                 Kassentag eröffnen
               </Button>
             </div>
@@ -157,10 +172,10 @@ export function EroeffnenSection({ onSuccess }: { onSuccess: () => void }) {
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>
-                {(rueckfrage ?? TSE_UNBEKANNT).titel}
+                {(rueckfrage ?? TSE_BEREIT).titel}
               </AlertDialogTitle>
               <AlertDialogDescription>
-                {(rueckfrage ?? TSE_UNBEKANNT).text}
+                {(rueckfrage ?? TSE_BEREIT).text}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -174,7 +189,7 @@ export function EroeffnenSection({ onSuccess }: { onSuccess: () => void }) {
                   if (pendingData) void eroeffnen(pendingData)
                 }}
               >
-                Trotzdem eröffnen
+                {rueckfrage === null ? 'Jetzt eröffnen' : 'Trotzdem eröffnen'}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

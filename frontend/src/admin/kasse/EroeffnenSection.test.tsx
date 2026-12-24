@@ -142,19 +142,60 @@ describe('EroeffnenSection', () => {
     },
   )
 
-  it('wartet mit dem Eröffnen auf den TSE-Status', () => {
+  it('fragt nach, solange der TSE-Status lädt, und eröffnet auf Wunsch', async () => {
+    const fake = backend({ tseKonfiguriert: true }).respond(
+      'admin/get-tse-status',
+      () => new Promise<never>(() => undefined),
+    )
+    const user = userEvent.setup()
     renderWithBackend(
       <EroeffnenSection onSuccess={vi.fn<() => void>()} />,
-      backend({ tseKonfiguriert: true }).respond(
-        'admin/get-tse-status',
-        () => new Promise<never>(() => undefined),
-      ),
+      fake,
     )
 
-    expect(
-      screen.getByRole('button', { name: 'Kassentag eröffnen' }),
-    ).toBeDisabled()
+    await user.type(screen.getByLabelText('Bezeichnung'), 'Sommerfest Tag 1')
+    await user.click(screen.getByRole('button', { name: 'Kassentag eröffnen' }))
+    expect(screen.getByText('TSE wird geprüft')).toBeInTheDocument()
+    expect(fake.bodies('admin/kassensitzung-eroeffnen')).toEqual([])
+
+    await user.click(screen.getByRole('button', { name: 'Trotzdem eröffnen' }))
+    await waitFor(() => {
+      expect(fake.bodies('admin/kassensitzung-eroeffnen')).toHaveLength(1)
+    })
   })
+
+  it.each([
+    ['TEST', 'TSE läuft in der Test-Umgebung', 'Trotzdem eröffnen'],
+    ['LIVE', 'TSE ist bereit', 'Jetzt eröffnen'],
+  ])(
+    'zeigt im offenen Dialog den eintreffenden Status %s und eröffnet nicht von selbst',
+    async (umgebung, titel, knopf) => {
+      const wartende: ((status: unknown) => void)[] = []
+      const fake = backend({ tseKonfiguriert: true }).respond(
+        'admin/get-tse-status',
+        () =>
+          new Promise<unknown>((resolve) => {
+            wartende.push(resolve)
+          }),
+      )
+      const user = userEvent.setup()
+      renderWithBackend(
+        <EroeffnenSection onSuccess={vi.fn<() => void>()} />,
+        fake,
+      )
+
+      await user.type(screen.getByLabelText('Bezeichnung'), 'Sommerfest Tag 1')
+      await user.click(
+        screen.getByRole('button', { name: 'Kassentag eröffnen' }),
+      )
+      for (const antworte of wartende)
+        antworte({ umgebung, istKonfiguriert: true })
+
+      expect(await screen.findByText(titel)).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: knopf })).toBeEnabled()
+      expect(fake.bodies('admin/kassensitzung-eroeffnen')).toEqual([])
+    },
+  )
 
   it('akzeptiert Standardwert 0 € (leeres Betrag-Feld) ohne Validierungsfehler', async () => {
     const fake = backend({ tseKonfiguriert: true })
