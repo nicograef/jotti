@@ -400,6 +400,7 @@ nichts.
 | `Windows sagt nicht, ob jotti laeuft: …`                                       |
 | `Windows sagt nicht, ob Visual C++ von Microsoft installiert ist: …`           |
 | `Zugangsdaten konnten nicht angelegt werden: …`                                |
+| `zuletzt gestartete Version nicht lesbar: …`                                   |
 
 ### Hilfe holen
 
