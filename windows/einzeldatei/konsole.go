@@ -27,10 +27,11 @@ import (
 )
 
 const (
-	statusURL    = "http://localhost:8484"
-	releasesURL  = "https://github.com/nicograef/jotti/releases/latest"
-	downloadURL  = releasesURL + "/download/jotti.exe"
-	firewallRule = "jotti-einzeldatei"
+	statusURL   = "http://localhost:8484"
+	downloadURL = "https://github.com/nicograef/jotti/releases/latest/download/jotti.exe"
+	// letztesZipURL führt zur letzten Version mit Docker-ZIP und jotti-start.exe.
+	letztesZipURL = "https://github.com/nicograef/jotti/releases/tag/v0.20.0"
+	firewallRule  = "jotti-einzeldatei"
 	// startmarke beginnt im Log jeden Lauf des Dienstes.
 	startmarke = "jotti startet"
 	// startTimeout deckt initdb und Migrationen ab; danach hat der Dienst selbst aufgegeben.
@@ -239,7 +240,7 @@ func pruefeDocker(ctx context.Context, ein *eingabe, paths layout.Paths) (*ueber
 			return docker, nil
 		}
 		docker.Schliesse()
-		return nil, fmt.Errorf("Nichts geaendert. Bitte weiter jotti-start.exe nutzen: %s", releasesURL) //nolint:staticcheck // Konsolentext
+		return nil, fmt.Errorf("Nichts geaendert. Bitte weiter jotti-start.exe nutzen: %s", letztesZipURL) //nolint:staticcheck // Konsolentext
 	}
 	docker.Schliesse()
 	switch uebernahme.Entscheide(befund, spuren) {

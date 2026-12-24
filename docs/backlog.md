@@ -42,8 +42,8 @@ Offene Produktentscheidungen und Folgekandidaten. Die Reihenfolge bis v1.0.0 ste
       erst im Live-Stack auf. Dort bleibt `schema_migrations` auf `dirty = true`, und der Stack fährt
       nicht hoch. `scripts/prod-backup-verify.sh` spielt den Dump schon in ein Wegwerf-Postgres. Vor
       `up -d` dort das `jotti-migrate`-Image der Zielversion laufen lassen. Dessen `CMD` erwartet den
-      Host `postgres`. Unter Windows spielt die geplante
-      [Einzeldatei](plans/plan-windows-einzeldatei.md) das Backup selbst zurück.
+      Host `postgres`. Unter Windows spielt `jotti.exe` das
+      Backup selbst zurück.
 - [ ] IPv6 im Public-Stack: `app-network` hat kein IPv6. Alle Handys mit IPv6 erscheinen deshalb unter einer
       Adresse und teilen sich das Limit von 30 Anfragen pro Sekunde. Kein Verein hat das gemeldet.
       `enable_ipv6` braucht Docker 27 auf den Servern. Angehen, sobald ein Verein Fehler 429 meldet.

@@ -77,7 +77,7 @@ func TestPrepareStateDirACL(t *testing.T) {
 			dir := filepath.Join(programDataTempDir(t), "jotti")
 			tt.setup(t, dir)
 
-			// Zweimal wie bei jedem weiteren Start des Starters.
+			// Zweimal wie bei jedem weiteren Start von jotti.exe.
 			for range 2 {
 				if err := PrepareStateDir(dir, "jotti.exe", ""); err != nil {
 					t.Fatalf("PrepareStateDir: %v", err)
