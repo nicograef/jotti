@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 interface EmptyStateProps {
   icon: LucideIcon
   title: string
-  description: string
+  description?: string
   action?: ReactNode
   className?: string
 }
@@ -29,9 +29,11 @@ export function EmptyState({
         <Icon className="h-8 w-8 text-muted-foreground" />
       </div>
       <h3 className="text-lg font-semibold mb-1">{title}</h3>
-      <p className="text-muted-foreground text-sm max-w-sm mb-4">
-        {description}
-      </p>
+      {description !== undefined && (
+        <p className="text-muted-foreground text-sm max-w-sm mb-4">
+          {description}
+        </p>
+      )}
       {action}
     </div>
   )

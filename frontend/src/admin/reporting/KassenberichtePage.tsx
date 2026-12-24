@@ -8,15 +8,9 @@ import {
   useDsfinvkExport,
   useReport,
 } from '@/admin/components/reporting/hooks'
+import { EmptyState } from '@/components/common/EmptyState'
 import { LadefehlerAlert } from '@/components/common/LadefehlerAlert'
 import { Button } from '@/components/ui/button'
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from '@/components/ui/empty'
 import { Spinner } from '@/components/ui/spinner'
 
 import { AdminPageHeader } from '../components/AdminPageHeader'
@@ -90,24 +84,19 @@ export function KassenberichtePage() {
           className="mt-6"
         />
       ) : !listLoading && kassensitzungen.length === 0 ? (
-        <Empty className="mt-6">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <FileText />
-            </EmptyMedia>
-            <EmptyTitle>Noch kein abgeschlossener Kassentag</EmptyTitle>
-            <EmptyDescription>
-              Kassenberichte erscheinen hier, sobald ein Kassentag abgeschlossen
-              wurde.{' '}
-              <NavLink
-                to="/admin/kasse"
-                className="underline underline-offset-4"
-              >
-                Zum Kassentag
-              </NavLink>
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+        <EmptyState
+          icon={FileText}
+          title="Noch kein abgeschlossener Kassentag"
+          description="Kassenberichte erscheinen hier, sobald ein Kassentag abgeschlossen wurde."
+          action={
+            <NavLink
+              to="/admin/kasse"
+              className="text-sm underline underline-offset-4"
+            >
+              Zum Kassentag
+            </NavLink>
+          }
+        />
       ) : (
         <div className="mt-4 grid grid-cols-1 gap-5 xl:grid-cols-[280px_minmax(0,1fr)]">
           <div className="print:hidden">

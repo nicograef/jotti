@@ -3,6 +3,7 @@ import { type ReactNode, useState } from 'react'
 import { NavLink } from 'react-router'
 
 import type { LiveReportingData } from '@/admin/components/reporting/types'
+import { EmptyState } from '@/components/common/EmptyState'
 import { LadefehlerAlert } from '@/components/common/LadefehlerAlert'
 import { Button } from '@/components/ui/button'
 import {
@@ -10,13 +11,6 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/components/ui/collapsible'
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from '@/components/ui/empty'
 import { Spinner } from '@/components/ui/spinner'
 import { useCountUp } from '@/hooks/use-count-up'
 import {
@@ -81,19 +75,18 @@ export function LiveReportingSection({
   if (liveData === null) {
     if (leerzustand !== undefined) return leerzustand
     return (
-      <Empty>
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <LayoutDashboard />
-          </EmptyMedia>
-          <EmptyTitle>Kein Kassentag geöffnet</EmptyTitle>
-          <EmptyDescription>
-            <NavLink to="/admin/kasse" className="underline underline-offset-4">
-              Zum Kassentag
-            </NavLink>
-          </EmptyDescription>
-        </EmptyHeader>
-      </Empty>
+      <EmptyState
+        icon={LayoutDashboard}
+        title="Kein Kassentag geöffnet"
+        action={
+          <NavLink
+            to="/admin/kasse"
+            className="text-sm underline underline-offset-4"
+          >
+            Zum Kassentag
+          </NavLink>
+        }
+      />
     )
   }
 
