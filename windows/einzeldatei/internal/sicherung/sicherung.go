@@ -223,12 +223,18 @@ func LoescheZettel(p layout.Paths, name string) error {
 
 // entferne wartet bis zu zehn Sekunden: Windows löscht keine Datei, die die Konsole oder ein Virenscanner gerade liest.
 func entferne(path string) error {
+	err := beharrlich(func() error { return os.Remove(path) })
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	return err
+}
+
+// beharrlich wiederholt zugriff bis zu zehn Sekunden, außer die Datei fehlt.
+func beharrlich(zugriff func() error) error {
 	for versuch := 1; ; versuch++ {
-		err := os.Remove(path)
-		if err == nil || errors.Is(err, fs.ErrNotExist) {
-			return nil
-		}
-		if versuch == 100 {
+		err := zugriff()
+		if err == nil || versuch == 100 || errors.Is(err, fs.ErrNotExist) {
 			return err
 		}
 		time.Sleep(100 * time.Millisecond)

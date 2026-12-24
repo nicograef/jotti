@@ -273,6 +273,20 @@ func TestLoescheZettel_WartetAufLeser(t *testing.T) {
 	}
 }
 
+func TestLetzteVersion_WartetAufVirenscanner(t *testing.T) {
+	p := layout.NewPaths(t.TempDir(), t.TempDir(), "v1.0.0")
+	if err := os.Mkdir(p.LastVersion, 0o700); err != nil { // Ein Ordner lässt sich nicht als Datei lesen.
+		t.Fatal(err)
+	}
+	time.AfterFunc(300*time.Millisecond, func() {
+		_ = os.Remove(p.LastVersion)
+		_ = os.WriteFile(p.LastVersion, []byte("v1.0.0\n"), 0o600)
+	})
+	if got, err := LetzteVersion(p); err != nil || got != "v1.0.0" {
+		t.Fatalf("got %q, %v", got, err)
+	}
+}
+
 func TestBeendeBeginn(t *testing.T) {
 	for _, tc := range []struct {
 		name        string

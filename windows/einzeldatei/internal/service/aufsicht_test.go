@@ -3,6 +3,7 @@ package service
 import (
 	"os"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/layout"
@@ -40,7 +41,9 @@ func TestPruefeDatenbankDa_MarkerUnlesbar(t *testing.T) {
 	if err := os.Mkdir(pfade.LastVersion, 0o700); err != nil { // Ein Ordner lässt sich nicht als Datei lesen.
 		t.Fatal(err)
 	}
-	if err := (Stack{Paths: pfade}).pruefeDatenbankDa(); err == nil {
-		t.Fatal("unlesbarer Marker zaehlt als fehlender")
-	}
+	synctest.Test(t, func(t *testing.T) { // Das Lesen wartet zehn Sekunden.
+		if err := (Stack{Paths: pfade}).pruefeDatenbankDa(); err == nil {
+			t.Fatal("unlesbarer Marker zaehlt als fehlender")
+		}
+	})
 }
