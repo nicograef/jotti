@@ -57,7 +57,7 @@ Die Datei enthält alle Buchungen und Zugänge. Bewahrt den Stick so sicher auf 
 Vereinskasse. Auch auf einem neuen Rechner
 [spielt ihr sie zurück](aktualisieren.md#vom-usb-stick-auf-einen-neuen-rechner).
 
-Den DSFinV-K-Export oben ersetzt diese Datei nicht, denn lesen kann sie nur jotti.
+Den DSFinV-K-Export oben ersetzt diese Datei nicht, denn das Finanzamt erwartet den Export.
 
 Wer die Rohdaten laufend automatisch außer Haus sichern will, betreibt jotti auf
 einem Server (siehe [Backups](aktualisieren-backups.md#backups) im Experten-Weg).

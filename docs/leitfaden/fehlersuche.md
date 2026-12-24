@@ -195,9 +195,9 @@ unbekannten Programmen kommt das vor, auch wenn sie harmlos sind.
 
 Schreibt uns danach an <graef.nico@gmail.com>, welches Programm die Datei gesperrt hat.
 
-## Die Visual-C++-Laufzeit fehlt
+## Visual C++ von Microsoft fehlt
 
-Beginnt die Meldung mit `Visual-C++-Laufzeit fehlt:`, fehlt ein Paket von Microsoft, das die
+Beginnt die Meldung mit `Es fehlt Visual C++`, fehlt ein Paket von Microsoft, das die
 Datenbank braucht. Verbindet den Rechner mit dem Internet und doppelklickt `jotti.exe` noch
 einmal.
 
@@ -212,15 +212,14 @@ Ein Port ist eine nummerierte Tür, durch die ein Programm Verbindungen annimmt.
 braucht einige davon für sich allein. Benutzt schon ein anderes Programm eine, nennt die
 Meldung die Nummer und meist auch das Programm:
 
-- **`Port 80 ist durch 'com.docker.backend.exe' … belegt.`** (oder `Port 443`): Die alte
-  jotti-Installation mit Docker läuft noch. Beendet Docker Desktop.
-- **`Port 80 ist durch einen Windows-Dienst belegt`**: Sucht in der Windows-Suche nach
-  „Dienste". Klickt dort den „WWW-Publishingdienst" mit der rechten Maustaste an und
-  beendet ihn.
-- **`Port … ist durch '…' … belegt.`**: Beendet das genannte Programm. Häufig sind es
-  VMware oder Skype.
-- **`Port … ist bereits belegt, der Verursacher konnte nicht ermittelt werden`**: Startet
-  den Rechner neu.
+- **`Ein anderes Programm ('com.docker.backend', …) benutzt Port 80`** (oder `Port 443`):
+  Die alte jotti-Installation mit Docker läuft noch. Beendet Docker Desktop.
+- **`Ein Teil von Windows ('System', PID 4), meist IIS, benutzt Port 80`**: Sucht in der
+  Windows-Suche nach „Dienste". Klickt dort den „WWW-Publishingdienst" mit der rechten
+  Maustaste an und beendet ihn.
+- **`Ein anderes Programm (…) benutzt Port …`**: Beendet das genannte Programm. Häufig
+  sind es VMware oder Skype.
+- **`Welches, laesst sich nicht feststellen`**: Startet den Rechner neu.
 
 Doppelklickt danach `jotti.exe`, tippt `1` und drückt Enter.
 

@@ -21,6 +21,7 @@ und wenn beim Umzug etwas scheitert, läuft sie weiter.
 - [ ] Die Kasse ist abgeschlossen (siehe
       [Kasse abschließen](veranstaltungstag.md#nach-dem-fest-kasse-abschließen)).
       Mit offenem Kassentag beginnt `jotti.exe` den Umzug nicht.
+- [ ] Der [DSFinV-K-Export](datenaufbewahrung.md) aller Kassentage ist gesichert.
 - [ ] Docker Desktop läuft. Unten rechts neben der Uhr seht ihr dann den Wal, oft
       erst nach einem Klick auf den kleinen Pfeil.
 - [ ] Das Fenster von `jotti-relay.exe` ist geschlossen. `jotti.exe` druckt selbst.
@@ -32,7 +33,8 @@ einen anderen, nehmt ihr [Weg B](#weg-b-ein-neuer-laptop).
 
 1. **Herunterladen.** Ladet am Kassenrechner
    [jotti.exe](https://github.com/nicograef/jotti/releases/latest/download/jotti.exe).
-   Die Datei liegt danach im Ordner „Downloads".
+   Die Datei liegt danach im Ordner „Downloads". Warnt der Browser vor der Datei, wählt
+   in seiner Download-Liste, dass ihr sie behalten wollt.
 2. **Doppelklicken.** Öffnet den Ordner „Downloads" und doppelklickt `jotti.exe`.
 3. **Den blauen Hinweis bestätigen.** Windows meldet „Der Computer wurde durch
    Windows geschützt". Klickt auf „Weitere Informationen" und dann auf „Trotzdem
@@ -66,9 +68,9 @@ einen anderen, nehmt ihr [Weg B](#weg-b-ein-neuer-laptop).
 
    Außerdem öffnet sich im Browser die Status-Seite.
 
-8. **Am Handy anmelden.** Öffnet auf einem Handy im Vereins-WLAN jotti wie gewohnt.
-   Die Adresse ist dieselbe. Alle melden sich einmal neu an, mit ihrem alten
-   Passwort.
+8. **Am Handy anmelden.** Öffnet jotti auf einem Handy wie gewohnt. Im Vereins-WLAN
+   bleibt die Adresse dieselbe. Seid ihr in einem anderen WLAN, scannt den QR-Code auf
+   der Status-Seite. Alle melden sich einmal neu an, mit ihrem alten Passwort.
 
 Das schwarze Fenster dürft ihr jetzt schließen, jotti läuft weiter. Macht danach mit
 [Prüfen](#prüfen) weiter.
@@ -112,7 +114,7 @@ Zuerst zieht jotti auf dem alten Laptop um, danach nehmt ihr die Daten mit. So p
 6. jotti fragt `Jetzt zurueckspielen? (j/n)`. Tippt `j` und drückt Enter.
 7. Wartet auf die Zeile `Das Backup ist zurueckgespielt.`
 8. Der neue Laptop hat eine neue Adresse. Scannt mit jedem Handy den QR-Code auf der
-   Status-Seite. Die Passwörter sind dieselben.
+   Status-Seite. Fehlt er noch, wartet einige Minuten. Die Passwörter sind dieselben.
 
 > [!CAUTION]
 > **Ab jetzt verkauft nur noch der neue Laptop.** Startet jotti auf dem alten nicht
@@ -120,13 +122,19 @@ Zuerst zieht jotti auf dem alten Laptop um, danach nehmt ihr die Daten mit. So p
 
 ### Der alte Laptop schafft den Umzug nicht
 
-Dann nehmt ihr eine Sicherung der alten Installation. Startet jotti dort mit
-`jotti-start.exe`. Folgt in der `KURZANLEITUNG` aus eurem alten jotti-Ordner dem
-Abschnitt „Daten nach dem Fest sichern".
+Dann nehmt ihr eine Sicherung der alten Installation:
 
-Ihr bekommt eine Datei, deren Name mit `manuell-` beginnt und auf `.sql` endet. Kopiert
-sie aus `C:\ProgramData\jotti\backups` auf den USB-Stick. Auf dem neuen Laptop spielt
-ihr sie genauso zurück wie eine `.dump`-Datei.
+1. Startet jotti auf dem alten Laptop mit `jotti-start.exe`.
+2. Schließt die [Kasse ab](veranstaltungstag.md#nach-dem-fest-kasse-abschließen). Hier
+   prüft das kein Programm für euch.
+3. Folgt in der `KURZANLEITUNG` aus eurem alten jotti-Ordner dem Abschnitt „Daten nach
+   dem Fest sichern". Erscheint dabei `Zugriff verweigert`, klickt die
+   „Eingabeaufforderung" in der Windows-Suche mit der rechten Maustaste an. Wählt „Als
+   Administrator ausführen" und wiederholt den Schritt.
+4. Kopiert die neue Datei aus `C:\ProgramData\jotti\backups` auf den USB-Stick. Ihr Name
+   beginnt mit `manuell-` und endet auf `.sql`.
+5. Doppelklickt `jotti-stop.cmd` im alten jotti-Ordner. Sonst laufen zwei Kassen.
+6. Spielt die Datei auf dem neuen Laptop zurück wie eine `.dump`-Datei.
 
 ## Prüfen
 
@@ -137,7 +145,7 @@ Meldet euch als Admin an und seht nach:
 - [ ] Unter „Bondrucker" sendet ihr je Drucker einen „Testbon". Er kommt **einmal**
       aus dem Drucker.
 
-Kommt der Testbon doppelt, läuft noch `jotti-relay.exe`. Schließt dessen Fenster.
+Den Testbon prüft ihr, sobald Rechner und Drucker im selben Netz sind. Kommt er doppelt, läuft noch `jotti-relay.exe`. Schließt dessen Fenster.
 Läuft es auf einem anderen Rechner, schließt es dort.
 
 ## Danach
@@ -151,15 +159,23 @@ Läuft es auf einem anderen Rechner, schließt es dort.
   auf einen USB-Stick
   ([Daten sichern](datenaufbewahrung.md#daten-auf-einen-usb-stick-sichern)). Mit
   Docker Desktop verschwindet auch die alte Kopie eurer Daten.
+- **Den Umzug aufschreiben.** Tragt ihn in die Änderungshistorie eurer
+  Verfahrensdokumentation ein.
 
 ## Zurück zur alten Installation
 
 **Der Umzug ist gescheitert:** jotti läuft in Docker weiter, wie vorher. Falls nicht,
 doppelklickt `jotti-start.exe`.
 
-**Der Umzug hat geklappt, ihr wollt trotzdem zurück:** Doppelklickt `jotti.exe`, tippt
-`1` und drückt Enter. Steht dort `jotti ist beendet.`, startet ihr `jotti-start.exe`
-und für die Bons `jotti-relay.exe`.
+**Der Umzug hat geklappt, ihr wollt trotzdem zurück:**
+
+1. Doppelklickt `jotti.exe`, tippt `1` und drückt Enter. Wartet auf die Zeile
+   `jotti ist beendet.`
+2. Drückt `Windows` + `R`, tippt `C:\ProgramData\jotti` und drückt Enter. Fragt Windows
+   nach einer Berechtigung, klickt auf „Fortsetzen".
+3. Gebt der Datei `last-version` den Namen `last-version-alt`. Ändert sonst nichts in
+   diesem Ordner. Ohne diesen Schritt meldet `jotti-start.exe`, es sei zu alt.
+4. Startet `jotti-start.exe` und für die Bons `jotti-relay.exe`.
 
 > [!WARNING]
 > **Verkäufe aus `jotti.exe` fehlen dann in der alten Installation.** Kehrt deshalb nur
@@ -174,10 +190,14 @@ letzte Version mit Docker unter Windows. Korrekturen bekommt sie keine mehr.
 
 Das schwarze Fenster schreibt `ae`, `oe`, `ue` und `ss` statt der Umlaute und des ß.
 Sucht hier den Anfang eurer Meldung. Drei Punkte stehen für Text, der bei euch anders
-lautet.
+lautet. Hinter `Ursache:` steht der technische Grund; den braucht nur, wer euch hilft.
 
 Steht am Ende `Enter schliesst dieses Fenster.`, lest zuerst die Meldung darüber. Nach
 jeder Lösung doppelklickt ihr `jotti.exe` noch einmal.
+
+> [!CAUTION]
+> **Habt ihr mit `jotti.exe` schon verkauft?** Dann benennt den Ordner
+> `C:\ProgramData\jotti` nicht um und löscht ihn nicht. Darin liegen alle eure Buchungen.
 
 ### Bevor der Umzug beginnt
 
@@ -192,8 +212,10 @@ Sucht das andere schwarze Fenster in der Taskleiste und macht dort weiter.
 Schließt das Fenster von `jotti-relay.exe`. Den Umzug hält die Warnung nicht auf.
 
 **`Auf diesem Rechner gibt es Docker Desktop oder einen Rest davon, aber es antwortet nicht.`**\
-Drückt Enter, das bricht ab. Startet Docker Desktop und wartet, bis der Wal neben der Uhr
-ruhig steht. Tippt nur dann `nie`, wenn auf diesem Rechner noch nie jotti lief.
+Mit `nie` legt jotti eine leere Kasse an. Tippt es nur in zwei Fällen: Auf diesem Rechner
+lief noch nie jotti. Oder ihr habt Docker Desktop schon entfernt; dann spielt ihr danach mit
+`3` ein Backup zurück. Sonst drückt Enter, das bricht ab. Startet Docker Desktop und wartet,
+bis der Wal neben der Uhr ruhig steht.
 
 **`Start verweigert: Docker Desktop ist installiert, antwortet aber nicht.`**\
 Startet Docker Desktop und wartet, bis der Wal neben der Uhr ruhig steht. Läuft es
@@ -201,28 +223,29 @@ schon, klickt den Wal mit der rechten Maustaste an. Wählt „Switch to Linux co
 falls der Eintrag da ist.
 
 **`jotti lief auf diesem Rechner schon, aber seine Datenbank fehlt: …`**\
-Drückt Enter, das bricht ab. Vielleicht gehört das alte jotti zu einem anderen
-Windows-Benutzer. Meldet euch dann mit dem Benutzer an, der jotti sonst startet.
-Habt ihr Docker Desktop schon entfernt, tippt `neu`. Spielt danach mit
-`3` ein Backup zurück, wie in [Weg B](#weg-b-ein-neuer-laptop).
+Mit `neu` legt jotti eine leere Kasse an. Tippt es nur, wenn ihr Docker Desktop schon
+entfernt habt, und spielt danach mit `3` ein Backup zurück. Sonst drückt Enter, das bricht
+ab. Meldet euch mit dem Windows-Benutzer an, der jotti sonst startet.
 
-**`Docker Desktop antwortet nicht: …`**\
-Startet den Rechner neu und danach Docker Desktop.
+**`Docker Desktop antwortet nicht.`**\
+Startet Docker Desktop neu. Hilft das nicht, startet den Rechner neu.
 
 **`Die Docker-Installation startet gerade.`**\
 Wartet zwei Minuten.
 
-**`In der Docker-Installation ist noch eine Kassensitzung offen.`**\
-Der letzte Kassentag ist nicht abgeschlossen. Öffnet jotti wie gewohnt und schließt die
-Kasse ab.
+**`In der Docker-Installation ist noch ein Kassentag offen.`**\
+Öffnet jotti wie gewohnt und schließt die Kasse ab.
 
 **`Nichts geaendert.`**\
-Ihr habt die Frage nach der Übernahme nicht mit `j` beantwortet. Es ist nichts passiert,
-die alte Installation läuft weiter.
+Ihr habt eine Frage nicht mit `j` beantwortet. Es ist nichts passiert, die alte
+Installation läuft weiter.
 
-**`Start verweigert: Diese Version (…) ist aelter als die zuletzt gestartete (…).`**\
+**`Start verweigert: Diese Version (…) ist aelter als die zuletzt gestartete (…).`** oder
+**`Start verweigert: Installiert ist Version …, diese Datei ist ….`**\
 Eure `jotti.exe` ist zu alt. Ladet die
 [neueste jotti.exe](https://github.com/nicograef/jotti/releases/latest/download/jotti.exe).
+Kommt die Meldung von `jotti-start.exe`, lest
+[Zurück zur alten Installation](#zurück-zur-alten-installation).
 
 ### Beim Einrichten
 
@@ -233,29 +256,32 @@ Prüft, ob auf Laufwerk `C:` noch 2 GB frei sind. Ist genug Platz, hat vielleich
 Virenschutz eine Datei gesperrt (siehe
 [Fehlersuche](fehlersuche.md#der-virenschutz-hat-jottiexe-entfernt)).
 
-**`Visual-C++-Laufzeit fehlt: …`**\
-Das Paket von Microsoft ließ sich nicht laden oder nicht installieren. Prüft das
-Internet. Ohne Internet hilft der Weg per USB-Stick (siehe
+**`Es fehlt Visual C++, ein Paket von Microsoft, …`**\
+Das Paket ließ sich nicht laden oder nicht installieren. Prüft das Internet. Ohne Internet
+hilft der Weg per USB-Stick (siehe
 [Installation und Start](installation.md#das-paket-von-microsoft)).
 
 **`Start verweigert: Der Ordner "C:\ProgramData\jotti" …`** oder
 **`Start verweigert: Die Zugriffsrechte fuer "C:\ProgramData\jotti" …`**\
-Startet `jotti.exe` erneut und klickt bei der Nachfrage von Windows auf „Ja". Bleibt die
-Meldung, nennt den Ordner um: Drückt `Windows` + `R`, tippt `C:\ProgramData` und drückt
-Enter. Gebt dem Ordner `jotti` den Namen `jotti-alt`. Löscht ihn nicht, darin liegen
-eure Backups.
+Steht darunter `In diesem Ordner liegen eure Buchungen.`, startet den Rechner neu und holt
+euch sonst [Hilfe](#hilfe-holen). Benennt den Ordner dann **nicht** um.\
+Fehlt dieser Satz, startet `jotti.exe` erneut und klickt bei der Nachfrage von Windows auf
+„Ja". Bleibt die Meldung, drückt `Windows` + `R`, tippt `C:\ProgramData` und drückt Enter.
+Gebt dem Ordner `jotti` den Namen `jotti-alt`. Löscht ihn nicht.
 
-**`Start verweigert: Die Datenbank wurde nicht von jotti auf diesem Rechner angelegt: …`**\
-Nennt den Ordner um, den die Meldung nennt, zum Beispiel in `pgdata-alt`. Löscht ihn
-nicht. Gibt es den Ordner nicht, startet den Rechner neu.
+**`Start verweigert: C:\ProgramData\jotti\backups gehoert …`**\
+Gebt dem Ordner `backups` in `C:\ProgramData\jotti` den Namen `backups-alt`. Eure alten
+Sicherungen bleiben darin liegen.
 
-**`In … lagen schon Dateien ohne Datenbank.`**\
-Das sind Reste eines abgebrochenen Versuchs. jotti hat sie umbenannt, ihr müsst nichts tun.
+**`Start verweigert: Die Datenbank wurde nicht von jotti auf diesem Rechner angelegt.`**\
+Gebt dem Ordner, den die Meldung nennt, den Namen `pgdata-alt`. Löscht ihn nicht.
+Doppelklickt `jotti.exe`. Fragt sie nach `neu`, tippt `neu`. Spielt mit `3` euer neuestes
+Backup zurück, bevor ihr etwas verkauft. Bietet sie die Daten aus Docker an, tippt `n` und
+holt euch [Hilfe](#hilfe-holen).
 
-**`Start verweigert: C:\ProgramData\jotti\… gehoert …`**,
-**`Datenverzeichnis … nicht lesbar: …`**, **`Zugangsdaten konnten nicht angelegt werden: …`**
-oder **`Der Windows-Dienst jotti laesst sich nicht einrichten: …`**\
-Startet den Rechner neu. Hilft das nicht, holt euch [Hilfe](#hilfe-holen).
+**`In … lagen schon Dateien ohne Datenbank.`** oder
+**`Der Installation fehlen Dateien. Sie wird repariert ...`**\
+Ihr müsst nichts tun, jotti macht selbst weiter.
 
 **`WARNUNG: Firewall-Regel konnte nicht automatisch gesetzt werden …`**\
 jotti läuft, aber die Handys erreichen es vielleicht nicht. Wie ihr die Freigabe von
@@ -272,22 +298,18 @@ Startet den Rechner neu, dann Docker Desktop, dann `jotti-start.exe`. Versucht d
 noch einmal.
 
 **`Die Daten der Docker-Installation lassen sich nicht lesen: …`** oder
-**`Der Dump der Docker-Installation ist nicht lesbar: …`**\
-Prüft, ob auf Laufwerk `C:` noch 2 GB frei sind, und startet Docker Desktop neu. „Dump"
-heißt die Kopie, die `jotti.exe` von euren Daten zieht.
+**`Die Kopie eurer Daten aus Docker ist nicht lesbar: …`**\
+Prüft, ob auf Laufwerk `C:` noch 2 GB frei sind, und startet Docker Desktop neu.
 
-**`Port … ist durch … belegt.`** oder **`Port … ist bereits belegt, …`**\
-Ein anderes Programm benutzt eine Verbindung, die jotti braucht. Beendet das Programm,
-das die Meldung nennt. Nennt sie keines, startet den Rechner neu. Mehr dazu in der
-[Fehlersuche](fehlersuche.md#ein-port-ist-belegt).
-
-**`Der Windows-Dienst jotti startet nicht: …`** oder **`jotti antwortet nicht`**\
-Startet den Rechner und Docker Desktop neu und versucht den Umzug noch einmal.
+**`Ein anderes Programm … benutzt Port …`** oder **`Ein Teil von Windows … benutzt Port …`**\
+Beendet das Programm, das die Meldung nennt. Nennt sie keines, startet den Rechner neu. Mehr
+dazu in der [Fehlersuche](fehlersuche.md#ein-port-ist-belegt).
 
 **`jotti ist beim Start stehen geblieben: …`**\
-Dahinter steht der Grund. Lest darin nach `die uebernommenen Daten weichen ab`: Dann hat
-jotti gemerkt, dass die Kopie nicht genau stimmt, und sie verworfen. Versucht es einmal
-neu. Kommt die Meldung wieder, holt euch [Hilfe](#hilfe-holen).
+Dahinter steht der Grund. Lest darin nach
+`die Kopie stimmt nicht mit euren Daten in Docker ueberein`. Dann hat jotti die Kopie
+verworfen, eure Daten sind sicher. Versucht es einmal neu. Kommt die Meldung wieder, holt
+euch [Hilfe](#hilfe-holen).
 
 **`Die Uebernahme ist gescheitert. Eure Daten liegen unveraendert in Docker, und dort laeuft alles wie vorher.`**\
 Den Grund nennt die Meldung darüber. Ihr könnt mit der alten Installation verkaufen und den
@@ -299,41 +321,50 @@ Umzug später wiederholen.
 Das Fenster wurde zu früh geschlossen, oder der Strom fiel aus. `jotti.exe` räumt auf und
 bietet den Umzug noch einmal an. Ihr müsst nichts tun.
 
-**`Die Docker-Installation startet nicht: …`**\
+**`Die Docker-Installation startet nicht.`**\
 Startet Docker Desktop. `jotti.exe` bringt danach die alte Installation wieder zum Laufen.
 
 **`die Docker-Installation wurde inzwischen mit jotti-stop.cmd beendet.`**\
 Jemand hat die alte Installation während des Umzugs beendet. Eure Daten sind da. Zieht um
 oder startet `jotti-start.exe`.
 
-**`Die angefangene Uebernahme laesst sich nicht aufraeumen: …`**\
+**`Die angefangene Uebernahme laesst sich nicht aufraeumen.`**\
 Die alte Installation läuft, ihr könnt damit verkaufen. Doppelklickt `jotti.exe` erst nach
 dem Fest wieder.
-
-**`Der Zustand von jotti ist nicht lesbar: …`**, **`Die Konsole laesst sich nicht sperren: …`**
-oder **`jotti laesst sich nicht beenden: …`**\
-Startet den Rechner neu.
 
 **`Hinweis: Diese Meldung erscheint beim naechsten Mal noch einmal …`**\
 Der Umzug hat geklappt. Ihr müsst nichts tun.
 
-### Beim Sichern und Zurückspielen
+### Im Menü, beim Sichern und Zurückspielen
 
-**`… ist kein Ordner auf diesem Rechner`**\
+**`Bitte zuerst jotti starten (1).`**\
+Tippt `1` und drückt Enter. Wiederholt danach eure Auswahl.
+
+**`Zuletzt beendet mit einem Fehler: …`**\
+Tippt `1` und drückt Enter. Kommt die Zeile wieder, holt euch [Hilfe](#hilfe-holen).
+
+**`jotti ist nicht eingerichtet.`**\
+Doppelklickt `jotti.exe` noch einmal.
+
+**`… steht nicht zur Auswahl.`**\
+Tippt nur eine der Zahlen, die im Fenster stehen.
+
+**`… ist kein Ordner auf diesem Rechner.`**\
 Der Buchstabe des USB-Sticks stimmt nicht. Seht im Explorer nach und tippt ihn mit
 Doppelpunkt und Schrägstrich, zum Beispiel `E:\`.
 
-**`backup: …`** oder **`kopieren nach …`**\
+**`Die Daten lassen sich nicht sichern: …`** oder
+**`Die Sicherung laesst sich nicht nach … kopieren.`**\
 Prüft, ob auf dem Stick und auf Laufwerk `C:` genug Platz ist. Nehmt sonst einen anderen
 Stick.
 
-**`… ist kein vollstaendiger Pfad einer .dump- oder .sql-Datei`**\
+**`… ist kein vollstaendiger Pfad einer .dump- oder .sql-Datei.`**\
 Kopiert den Pfad noch einmal mit „Als Pfad kopieren". Er beginnt mit dem Buchstaben des
 Sticks.
 
-**`… laesst sich nicht lesen: …`** oder **`… laesst sich nicht einspielen: …`**\
+**`… laesst sich nicht lesen.`** oder **`… laesst sich nicht einspielen.`**\
 Die Datei auf dem Stick ist unvollständig oder beschädigt. Sichert auf dem alten Laptop
-noch einmal. Steht dort `sie stammt aus einer neueren Version`, ladet auf dem neuen Laptop
+noch einmal. Steht dort `Es stammt aus einer neueren Version`, ladet auf dem neuen Laptop
 die neueste `jotti.exe`.
 
 **`Das Backup liess sich nicht einspielen. …`**\
@@ -341,10 +372,33 @@ Der neue Laptop hat wieder den Stand von vorher. Den Grund nennt die Meldung dar
 Versucht es mit einer neuen Sicherung.
 
 **`Das Zurueckspielen wurde unterbrochen, bevor es begann.`**\
-Es ist nichts passiert. Tippt noch einmal `3`.
+Es ist nichts passiert. Tippt `1`, dann läuft jotti wieder. Oder beginnt mit `3` von vorn.
 
 **`Ein angefangenes Einspielen von … ist noch offen.`**\
 Tippt `1` und drückt Enter. jotti bringt das Zurückspielen dann zu Ende.
+
+### Rechner neu starten
+
+Bei diesen Meldungen startet ihr den Rechner neu und doppelklickt `jotti.exe` noch einmal.
+Kommt die Meldung wieder, holt ihr euch [Hilfe](#hilfe-holen). Benennt nichts um und löscht
+nichts.
+
+| Meldung                                                                        |
+| ------------------------------------------------------------------------------ |
+| `Datenbank nicht erreichbar: …`                                                |
+| `Datenverzeichnis … nicht lesbar: …`                                           |
+| `Die installierte Version laesst sich nicht beenden: …`                        |
+| `Ein angefangenes Zurueckspielen laesst sich nicht abbrechen: …`               |
+| `jotti antwortet nicht`                                                        |
+| `jotti laesst sich nicht aus Windows entfernen: …`                             |
+| `jotti laesst sich nicht beenden: …`                                           |
+| `jotti laesst sich nicht starten: …`                                           |
+| `jotti laesst sich in Windows nicht einrichten: …`                             |
+| `jotti.exe kann nicht feststellen, ob schon ein anderes Fenster offen ist: …`  |
+| `Start verweigert: C:\ProgramData\jotti\… gehoert …`                           |
+| `Start verweigert: In … liegt eine Datenbank, aber die Zugangsdaten … fehlen.` |
+| `Windows sagt nicht, ob jotti laeuft: …`                                       |
+| `Zugangsdaten konnten nicht angelegt werden: …`                                |
 
 ### Hilfe holen
 

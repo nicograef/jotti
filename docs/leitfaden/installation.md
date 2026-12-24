@@ -80,11 +80,11 @@ Stimmen beide Zahlen nicht überein, löscht `jotti.exe` und ladet sie neu.
 ### Das Paket von Microsoft
 
 Die Datenbank von jotti braucht eine Programmbibliothek von Microsoft, die
-„Visual-C++-Laufzeit". Auf vielen Rechnern ist sie schon da. Fehlt sie, lädt `jotti.exe`
+„Visual C++". Auf vielen Rechnern ist sie schon da. Fehlt sie, lädt `jotti.exe`
 sie beim ersten Start von Microsoft und installiert sie. Dafür braucht der Rechner einmal
 Internet.
 
-Klappt das nicht, beginnt die Meldung mit `Visual-C++-Laufzeit fehlt:`. So geht es ohne
+Klappt das nicht, beginnt die Meldung mit `Es fehlt Visual C++`. So geht es ohne
 Internet weiter:
 
 1. Ladet an einem anderen Rechner

@@ -185,7 +185,7 @@ liegen, ihr Name beginnt mit `pgdata-verworfen-`.
    Umschalttaste gedrückt.
 3. Tippt im schwarzen Fenster `3` und drückt Enter.
 4. Fügt den Pfad mit `Strg` + `V` ein, drückt Enter und bestätigt mit `j`.
-5. Scannt mit den Handys den QR-Code auf der Status-Seite. Der neue Rechner hat eine
+5. Scannt mit den Handys den QR-Code auf der Status-Seite. Fehlt er noch, wartet einige Minuten. Der neue Rechner hat eine
    eigene Adresse, die Passwörter bleiben.
 
 Startet jotti auf dem alten Rechner danach nicht mehr. Sonst entstehen zwei Kassen mit
