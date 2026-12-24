@@ -2,7 +2,6 @@ package tisch
 
 import (
 	"errors"
-	"fmt"
 	"math"
 	"time"
 
@@ -34,30 +33,11 @@ var ErrOffenerSaldo = errors.New("tisch has open saldo")
 // the schema answers 400 instead of letting it fail inside the driver.
 var TischIDSchema = z.Int().
 	GTE(1, z.Message("Ungültige Tisch-ID")).
-	LTE(math.MaxInt32, z.Message("Ungültige Tisch-ID"))
+	LTE(math.MaxInt32, z.Message("Ungültige Tisch-ID")).
+	Required()
 
-var TischNameSchema = z.String().Trim().TestFunc(zeichen.Min(3), z.Message("Name zu kurz")).TestFunc(zeichen.Max(100), z.Message("Name zu lang"))
-
-var TischStatusSchema = z.StringLike[Status]().OneOf(
-	[]Status{ActiveStatus, InactiveStatus, DeletedStatus},
-	z.Message("Ungültiger Status"),
-)
-
-var TischSchema = z.Struct(z.Shape{
-	"ID":        TischIDSchema.Required(),
-	"Name":      TischNameSchema.Required(),
-	"Status":    TischStatusSchema.Required(),
-	"CreatedAt": z.Time().Required(),
-	"UpdatedAt": z.Time().Required(),
-})
-
-func (t Tisch) Validate() error {
-	if errs := TischSchema.Validate(&t); errs != nil {
-		issues := z.Issues.FlattenAndCollect(errs)
-		return fmt.Errorf("invalid table: %v", issues)
-	}
-	return nil
-}
+// TischNameSchema is required: without Required zog skips the length tests on "".
+var TischNameSchema = z.String().Trim().TestFunc(zeichen.Min(3), z.Message("Name zu kurz")).TestFunc(zeichen.Max(100), z.Message("Name zu lang")).Required()
 
 func NewTisch(name string) (Tisch, error) {
 	if issue := TischNameSchema.Validate(&name); issue != nil {

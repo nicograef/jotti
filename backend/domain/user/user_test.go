@@ -191,3 +191,19 @@ func TestPasswortwechsel_BeendetFruehereSitzungen(t *testing.T) {
 		t.Error("expected ResetPassword to end earlier sessions")
 	}
 }
+
+// zog skips every test on a zero value unless the field schema itself is Required.
+func TestNewUser_LeereFelder(t *testing.T) {
+	for _, tc := range []struct {
+		name, username string
+		role           Role
+	}{
+		{"", "nico", AdminRole},
+		{"Nico", "", AdminRole},
+		{"Nico", "nico", ""},
+	} {
+		if _, _, err := NewUser(tc.name, tc.username, tc.role); err == nil {
+			t.Errorf("NewUser(%q, %q, %q): expected an error, got nil", tc.name, tc.username, tc.role)
+		}
+	}
+}

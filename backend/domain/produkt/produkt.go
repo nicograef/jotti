@@ -47,14 +47,16 @@ type Produkt struct {
 // answers 400 instead of letting it fail inside the driver.
 var IDSchema = z.Int().
 	GTE(1, z.Message("Ungültige Produkt-ID")).
-	LTE(math.MaxInt32, z.Message("Ungültige Produkt-ID"))
+	LTE(math.MaxInt32, z.Message("Ungültige Produkt-ID")).
+	Required()
 
-var NameSchema = z.String().Trim().TestFunc(zeichen.Min(3), z.Message("Name zu kurz")).TestFunc(zeichen.Max(100), z.Message("Name zu lang"))
+// NameSchema is required: without Required zog skips the length tests on "".
+var NameSchema = z.String().Trim().TestFunc(zeichen.Min(3), z.Message("Name zu kurz")).TestFunc(zeichen.Max(100), z.Message("Name zu lang")).Required()
 
 var KategorieSchema = z.StringLike[Kategorie]().OneOf(
 	[]Kategorie{EssenKategorie, GetraenkKategorie, SonstigesKategorie},
 	z.Message("Ungültige Kategorie"),
-)
+).Required()
 
 var RichtungSchema = z.StringLike[Richtung]().OneOf(
 	[]Richtung{RichtungHoch, RichtungRunter},
@@ -62,25 +64,6 @@ var RichtungSchema = z.StringLike[Richtung]().OneOf(
 )
 
 var SteuersatzSchema = steuer.SteuersatzSchema
-
-var ProduktSchema = z.Struct(z.Shape{
-	"ID":         IDSchema.Required(),
-	"Name":       NameSchema.Required(),
-	"Kategorie":  KategorieSchema.Required(),
-	"Steuersatz": SteuersatzSchema.Required(),
-	"Status":     StatusSchema.Required(),
-	"Varianten":  z.Slice(VarianteSchema).Required(),
-	"CreatedAt":  z.Time().Required(),
-	"UpdatedAt":  z.Time().Required(),
-})
-
-func (p Produkt) Validate() error {
-	if errs := ProduktSchema.Validate(&p); errs != nil {
-		issues := z.Issues.FlattenAndCollect(errs)
-		return fmt.Errorf("invalid product: %v", issues)
-	}
-	return nil
-}
 
 // NewProdukt assigns no ID; the persistence layer sets it.
 func NewProdukt(name string, kategorie Kategorie, steuersatz steuer.Steuersatz, pfand bool) (Produkt, error) {

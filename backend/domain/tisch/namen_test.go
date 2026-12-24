@@ -27,3 +27,10 @@ func TestNaechsteNamen(t *testing.T) {
 		})
 	}
 }
+
+// zog skips the length test on "" unless TischNameSchema itself is Required.
+func TestNewTisch_LehntLeerenNamenAb(t *testing.T) {
+	if _, err := NewTisch(""); err == nil {
+		t.Error("expected an error for an empty name, got nil")
+	}
+}

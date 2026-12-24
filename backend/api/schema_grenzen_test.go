@@ -83,17 +83,10 @@ type schemaException struct {
 
 var schemaExceptions = []schemaException{
 	{schema: "produkt.KategorieSchema", reason: "enum: OneOf over the three Kategorie values"},
-	{schema: "produkt.ProduktSchema", reason: "struct schema: composed of the field schemas that carry the bounds"},
 	{schema: "produkt.RichtungSchema", reason: "enum: OneOf over the two Richtung values"},
-	{schema: "produkt.StatusSchema", reason: "enum: OneOf over the three Status values"},
 	{schema: "produkt.SteuersatzSchema", reason: "alias of steuer.SteuersatzSchema, which has its own entry"},
-	{schema: "produkt.VarianteSchema", reason: "struct schema: composed of the field schemas that carry the bounds"},
 	{schema: "steuer.SteuersatzSchema", reason: "enum: OneOf over the four Steuersatz values"},
-	{schema: "tisch.TischSchema", reason: "struct schema: composed of the field schemas that carry the bounds"},
-	{schema: "tisch.TischStatusSchema", reason: "enum: OneOf over the three Status values"},
 	{schema: "user.RoleSchema", reason: "enum: OneOf over the three Role values"},
-	{schema: "user.StatusSchema", reason: "enum: OneOf over the three Status values"},
-	{schema: "user.UserSchema", reason: "struct schema: composed of the field schemas that carry the bounds"},
 }
 
 // TestSchemaGrenzen forces a decision on every new field schema: pin its bounds

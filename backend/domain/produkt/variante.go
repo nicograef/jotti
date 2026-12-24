@@ -58,29 +58,6 @@ var PreisCentsSchema = z.Int().
 	LTE(99999, z.Message("Preis zu hoch")).
 	Required(z.Message("Preis muss mindestens 1 Cent betragen"))
 
-var StatusSchema = z.StringLike[Status]().OneOf(
-	[]Status{ActiveStatus, InactiveStatus, DeletedStatus},
-	z.Message("Ungültiger Status"),
-)
-
-var VarianteSchema = z.Struct(z.Shape{
-	"ID":              IDSchema.Required(),
-	"Name":            NameSchema.Required(),
-	"PreisCents":      PreisCentsSchema,
-	"Status":          StatusSchema.Required(),
-	"PfandVarianteID": z.Ptr(IDSchema),
-	"CreatedAt":       z.Time().Required(),
-	"UpdatedAt":       z.Time().Required(),
-})
-
-func (v Variante) Validate() error {
-	if errs := VarianteSchema.Validate(&v); errs != nil {
-		issues := z.Issues.FlattenAndCollect(errs)
-		return fmt.Errorf("invalid product variant: %v", issues)
-	}
-	return nil
-}
-
 // NewVariante assigns no ID; the persistence layer sets it. PruefePfandVerknuepfung checks
 // pfandVarianteID against the catalogue; this only checks its range.
 func NewVariante(name string, preisCents int, pfandVarianteID *int) (Variante, error) {

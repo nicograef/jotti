@@ -53,46 +53,23 @@ const MaxOnetimePasswordAttempts = 5
 // schema answers 400 instead of letting it fail inside the driver.
 var IDSchema = z.Int().
 	GTE(1, z.Message("Ungültige Benutzer-ID")).
-	LTE(math.MaxInt32, z.Message("Ungültige Benutzer-ID"))
+	LTE(math.MaxInt32, z.Message("Ungültige Benutzer-ID")).
+	Required()
 
-var NameSchema = z.String().Trim().TestFunc(zeichen.Min(3), z.Message("Name zu kurz")).TestFunc(zeichen.Max(50), z.Message("Name zu lang"))
+// NameSchema is required: without Required zog skips the length tests on "".
+var NameSchema = z.String().Trim().TestFunc(zeichen.Min(3), z.Message("Name zu kurz")).TestFunc(zeichen.Max(50), z.Message("Name zu lang")).Required()
 
 var UsernameSchema = z.String().Trim().TestFunc(zeichen.Min(3), z.Message("Benutzername zu kurz")).TestFunc(zeichen.Max(20), z.Message("Benutzername zu lang")).Match(
 	regexp.MustCompile(`^[a-z0-9]+$`),
 	z.Message("Nur Kleinbuchstaben und Ziffern erlaubt"),
-)
+).Required()
 
 var RoleSchema = z.StringLike[Role]().OneOf(
 	[]Role{AdminRole, ServiceleitungRole, ServiceRole},
 	z.Message("Ungültige Rolle"),
-)
-
-var StatusSchema = z.StringLike[Status]().OneOf(
-	[]Status{ActiveStatus, InactiveStatus, DeletedStatus},
-	z.Message("Ungültiger Status"),
-)
-
-var UserSchema = z.Struct(z.Shape{
-	"ID":                  IDSchema.Required(),
-	"Name":                NameSchema.Required(),
-	"Username":            UsernameSchema.Required(),
-	"Role":                RoleSchema.Required(),
-	"Status":              StatusSchema.Required(),
-	"PasswordHash":        z.String(),
-	"OnetimePasswordHash": z.String(),
-	"CreatedAt":           z.Time().Required(),
-	"UpdatedAt":           z.Time().Required(),
-})
+).Required()
 
 var ErrNotActive = errors.New("user is not active")
-
-func (u User) Validate() error {
-	if errs := UserSchema.Validate(&u); errs != nil {
-		issues := z.Issues.FlattenAndCollect(errs)
-		return fmt.Errorf("invalid user: %v", issues)
-	}
-	return nil
-}
 
 func NewUser(name, username string, role Role) (User, string, error) {
 	if issue := NameSchema.Validate(&name); issue != nil {

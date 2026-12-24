@@ -26,7 +26,7 @@ type SteuermatrixPosition struct {
 var SteuersatzSchema = z.StringLike[Steuersatz]().OneOf(
 	[]Steuersatz{RegelSteuersatz, ErmaessigtSteuersatz, BefreitSteuersatz, KombiSteuersatz},
 	z.Message("Ungültiger Steuersatz"),
-)
+).Required()
 
 func (s Steuersatz) Prozent() int {
 	switch s {
