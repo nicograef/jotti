@@ -183,5 +183,41 @@ STUB_UP=fails make -C "$PROJECT" local-up >"$OUTPUT" 2>&1 || STATUS=$?
 fails
 check "prints no address" absent "Zugangsadresse" "$OUTPUT"
 
+server "a downgrade" v1.1.0 "$V2"
+run v1.0.0 prod-update.sh
+fails
+says "Downgrade refused"
+no_start
+state "$V2"
+
+server "a failed pull" v1.0.0 "$V1"
+STUB_PULL=fails run v1.1.0 prod-update.sh
+fails
+no_start
+state "$V1"
+
+server "a failed migration" v1.0.0 "$V1"
+STUB_UP=fails run v1.1.0 prod-update.sh
+fails
+state "$UNFINISHED"
+STUB_UP=fails run v1.1.0 prod-update.sh
+fails
+state "$UNFINISHED"
+says "./backups/jotti-20260101-000002.sql.gz"
+
+server "make prod-up with a newer version" v1.0.0 "$V1"
+run v1.1.0 prod-up.sh
+fails
+says "make prod-update"
+no_start
+state "$V1"
+
+server "a good update" v1.0.0 "$V1"
+run v1.1.0 prod-update.sh
+passes
+state "$V2"
+check "backs up before the pull and the start" test \
+  "$(grep -oE "pg_dump|pull$|up -d --remove-orphans$" "$STUB/docker.log" | paste -sd " ")" = "pg_dump pull up -d --remove-orphans"
+
 ((failures == 0)) || fatal "$failures check(s) of the prod scripts failed."
 info "The prod scripts pass: a failed start is reported and keeps the way back."
