@@ -31,8 +31,9 @@
 #              no secret reached a log, and the stop.
 #   betrieb    sets an existing installation aside, then walks a club's years: setup over planted
 #              secrets, update, refused downgrade, failed update, restore, backup to a folder,
-#              removal, restore on a "new" computer, a .sql of v0.19.1, repair. After every step the
-#              bookings are compared. <broken.exe> carries a migration that fails.
+#              a service killed during a restore, removal beside an orphaned Postgres, restore on a
+#              "new" computer, a .sql of v0.19.1, repair. After every step the bookings are compared.
+#              <broken.exe> carries a migration that fails.
 #   uebernahme sets an existing installation aside, then takes over the data in <folder>, which
 #              uebernahme-quelle.sh read from a real Docker installation. <docker.exe> stands in for
 #              Docker Desktop (windows/einzeldatei/testdata/docker). Refusal, open Kassensitzung,
@@ -506,6 +507,53 @@ setup_fresh() {
   set_password "$code" "$PASSWORD"
 }
 
+# crash_restore EXE FILE FOLDER [console] — starts a restore of FILE, a Windows path, and kills the
+# service, with "console" the console too, once Postgres runs on FOLDER of the data folder. Postgres
+# must survive as an orphan. Windows may not restart the service, as after its third crash.
+crash_restore() {
+  local data started pid
+  data="$(data_dir)"
+  console_open "$1"
+  console_expect "$MENU"
+  console_say 3
+  console_expect 'Zahl oder Pfad einer eigenen Datei'
+  console_say "$2"
+  console_expect 'Jetzt zurueckspielen?'
+  console_say j
+  console_expect 'jotti startet'
+  started="$(now_s)"
+  # Until the swap, pgdata is the old database.
+  until [[ "$3" != pgdata ]] || grep -q '"fertig":true' "$data/auftraege/zurueckspielen.json" 2>/dev/null; do
+    ! expired "$started" "$TIMEOUT" || fail "The restore did not swap the databases within ${TIMEOUT}s."
+    sleep 0.1
+  done
+  until [[ -e "$data/$3/postmaster.pid" ]]; do
+    ! expired "$started" "$TIMEOUT" || fail "Postgres did not start on $3 within ${TIMEOUT}s."
+    sleep 0.1
+  done
+  pid="$(service_pid)"
+  sc.exe config jotti start= disabled >/dev/null
+  if [[ "${4:-}" == console ]]; then
+    # First, or it would see the service end and go back on its own. The service may share the image name.
+    taskkill //F //IM "$(basename "$1")" >/dev/null
+    wait "$CONSOLE_PID" || true
+    touch "$WORK/end"
+  fi
+  taskkill //F //PID "$pid" >/dev/null || [[ "$(service_pid)" == 0 ]] || fail "The service was not killed."
+  [[ -e "$data/auftraege/zurueckspielen.json" ]] || fail "The restore was complete before the service was killed."
+  postgres_running || fail "Postgres ended with the service, so there is no orphan."
+  info "The service was killed while Postgres ran on $3."
+}
+
+# open_restore VERSION — leaves a restore that cannot finish and has no version to go back to.
+open_restore() {
+  local data
+  data="$(data_dir)"
+  printf 'PGDMP' >"$data/auftraege/einspielen-halb.dump"
+  printf '{"datei":"%s","version":"%s","vorher":"","letzteVersion":"%s"}' \
+    "$(cygpath -w "$data/auftraege/einspielen-halb.dump" | sed 's/\\/\\\\/g')" "$1" "$1" >"$data/auftraege/zurueckspielen.json"
+}
+
 # restore EXE FILE — menu item 3 with FILE, a Windows path or the name of a file in backups.
 restore() {
   local choice="$2"
@@ -534,13 +582,14 @@ removed() {
   console_expect 'jotti ist entfernt'
   console_close 0 'Enter allein schliesst dieses Fenster'
   [[ -z "$(service_state)" ]] || fail "The service still exists after the removal."
+  ! postgres_running || fail "postgres.exe still runs after the removal."
   [[ -z "$(ls -A "$(cygpath -F 38)/jotti" 2>/dev/null)" ]] || fail "Program files are left after the removal."
   ! netsh advfirewall firewall show rule name=jotti-einzeldatei >/dev/null || fail "The firewall rule is left after the removal."
   [[ -d "$(data_dir)" ]] || fail "The removal deleted the data folder."
 }
 
 mode_betrieb() {
-  local old="$1" new="$2" broken="$3" data first dump stick backup set_aside pg_dump before docker
+  local old="$1" new="$2" broken="$3" data first later dump stick backup set_aside pg_dump before docker
   local v_old v_new v_broken
   v_old="$(file_version "$old")"
   v_new="$(file_version "$new")"
@@ -640,9 +689,7 @@ mode_betrieb() {
 
   # A restore that cannot finish and has no version to go back to, met by a newer file.
   stop_jotti "$old"
-  printf 'PGDMP' >"$data/auftraege/einspielen-halb.dump"
-  printf '{"datei":"%s","version":"%s","vorher":"","letzteVersion":"%s"}' \
-    "$(cygpath -w "$data/auftraege/einspielen-halb.dump" | sed 's/\\/\\\\/g')" "$v_old" "$v_old" >"$data/auftraege/zurueckspielen.json"
+  open_restore "$v_old"
   console_open "$new"
   console_expect 'ist noch offen'
   console_expect "Jetzt auf $v_new aktualisieren?"
@@ -674,7 +721,18 @@ mode_betrieb() {
   console_close
   state_is "$v_old" "$first" "Interrupted restore"
 
+  # The service dies between the swap and its first healthy answer.
+  sale "$TOKEN" drittes
+  later="$(bookings "$TOKEN")" || exit 1
+  crash_restore "$old" "$(cygpath -w "$backup")" pgdata
+  console_expect "jotti $v_old laeuft wieder mit dem vorigen Stand"
+  console_close
+  state_is "$v_old" "$later" "Service killed during a restore"
+
+  # The computer lost console and service halfway through a restore; the club removes jotti instead.
+  crash_restore "$old" "$(cygpath -w "$backup")" pgdata-einspielen console
   removed "$old"
+  [[ -s "$data/pgdata/PG_VERSION" ]] || fail "The removal beside an orphan took the database."
   mv "$data" "$data-alter-rechner"
   # Docker Desktop is there but does not answer: only a clear "never" sets up an empty database.
   docker="$(cygpath -F 38)/Docker/Docker"

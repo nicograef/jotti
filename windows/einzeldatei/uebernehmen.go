@@ -124,7 +124,7 @@ func nimmUebernahmeZurueck(ctx context.Context, paths layout.Paths) (fertig bool
 		return false, ratlos(textZustand, err)
 	}
 	if zustand != service.NichtEingerichtet {
-		if err := service.Stop(ctx); err != nil {
+		if err := beendeDienst(ctx); err != nil {
 			return false, ratlos("jotti laesst sich nicht beenden: %w", err)
 		}
 	}
