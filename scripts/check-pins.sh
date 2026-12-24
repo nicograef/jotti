@@ -12,7 +12,7 @@
 # share one Go minor, POSTGRES_WINDOWS_VERSION in scripts/einzeldatei-assets.sh
 # equals the postgres image tag, the single file's go.mod names the containers'
 # versions of Caddy, its plugins and golang-migrate, and frontend, website and e2e name one
-# packageManager.
+# packageManager. The migrate CLI and corepack carry one version in both places that install them.
 # jotti's own images (ghcr.io/nicograef/jotti-*) are exempt: their tag follows the
 # release on purpose. The tag is compared up to the first "-", so
 # caddy:2.11.4-builder and caddy:2.11.4 are one version; a digest pin counts as
@@ -282,6 +282,20 @@ check_library "acmedns" github.com/caddy-dns/acmedns "$(xcaddy_plugin github.com
 check_library "caddy-ratelimit" github.com/mholt/caddy-ratelimit "$(xcaddy_plugin github.com/mholt/caddy-ratelimit)" "$PROXY_DOCKERFILE"
 check_library "golang-migrate" github.com/golang-migrate/migrate/v4 \
   "$(sed -n 's/^ARG MIGRATE_VERSION=//p' database/migrate/Dockerfile)" database/migrate/Dockerfile
+
+# check_pair LABEL HAVE FILE WANT WHERE — compares two pins of one tool; an empty one fails.
+check_pair() {
+  if [[ -n "$2" && "$2" == "$4" ]]; then
+    info "$1: $4 in $5 and in $3."
+    return
+  fi
+  error "$3: $1 ${2:-<none>}, $5 pins ${4:-<none>}."
+  violations=$((violations + 1))
+}
+check_pair "migrate CLI" "$(sed -n 's/^MIGRATE_VERSION="\(.*\)"$/\1/p' scripts/setup-dev-tools.sh)" scripts/setup-dev-tools.sh \
+  "$(sed -n 's/^ARG MIGRATE_VERSION=//p' database/migrate/Dockerfile)" database/migrate/Dockerfile
+check_pair "corepack" "$(sed -n 's/.*npm install -g corepack@\([0-9.]*\).*/\1/p' docker-compose.yml)" docker-compose.yml \
+  "$(sed -n 's/^ARG COREPACK_VERSION=//p' "$PROXY_DOCKERFILE")" "$PROXY_DOCKERFILE"
 
 # jq fails on a missing file or field, so a renamed package turns the gate red.
 pnpm_pins="$(jq -r '.packageManager // error("no packageManager field")' \
