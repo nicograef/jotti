@@ -25,10 +25,11 @@ func TestNameUndVersion(t *testing.T) {
 		}
 	}
 	for name, want := range map[string]string{
-		"jotti-20270102-030405-v1.10.0.dump":    "v1.10.0",
-		"jotti-20270102-030405-unbekannt.dump":  "",
-		"jotti-20260613-090000.sql":             "",
-		"uebernahme-20270102-030405-v0.19.dump": "",
+		"jotti-20270102-030405-v1.10.0.dump":      "v1.10.0",
+		"jotti-20270102-030405-unbekannt.dump":    "",
+		"jotti-20260613-090000.sql":               "",
+		"uebernahme-20270102-030405-v0.19.1.dump": "v0.19.1",
+		"uebernahme-20270102-030405-v0.19.dump":   "",
 	} {
 		if got := VersionAus(name); got != want {
 			t.Errorf("VersionAus(%q) = %q, want %q", name, got, want)
