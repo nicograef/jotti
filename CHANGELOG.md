@@ -44,6 +44,7 @@ Erste stabile Version von jotti, dem kostenlosen Kassensystem für Vereinsfeste.
 
 - Tagesabrechnung über alle Umsätze und Zahlungen, nach Steuersatz aufgeschlüsselt; die offenen Beträge zeigt die Übersicht-Seite live.
 - Abrechnung je Servicekraft.
+- Die eigene Übersicht zeigt auch während des Kassenabschlusses den Betrag, den ihr abgeben müsst. Bisher standen dort Nullen.
 - Produktumsatz-Reporting: meistverkaufte Varianten, Mengen und Umsatz je Produkt.
 - DSFinV-K-Export als ZIP-Archiv (Version 2.4) für die Finanzverwaltung.
 - Pfandrückgaben mindern Soll-Kassenbestand und Umsatz am Steuersatz des Pfand-Produkts. Kassenbericht und Abrechnung je Servicekraft weisen sie aus, der Export führt sie als „PfandRueckzahlung“. Verkaufte Pfand-Positionen führt der Export als „Pfand“.

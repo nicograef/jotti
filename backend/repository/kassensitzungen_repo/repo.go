@@ -50,21 +50,6 @@ func (r Repository) GetAbgeschlosseneKassensitzungen(ctx context.Context) ([]rep
 	return sitzungen, nil
 }
 
-// GetOffeneKassensitzung reads the currently open Kassensitzung from the kassensitzungen CRUD entity.
-// Returns nil if no open Kassensitzung exists.
-func (r Repository) GetOffeneKassensitzung(ctx context.Context) (*kasse.Kassensitzung, error) {
-	row, err := r.q.GetOffeneKassensitzung(ctx)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return nil, nil
-		}
-		return nil, db.Error(err)
-	}
-
-	ks := kassensitzungRowToDomain(row)
-	return &ks, nil
-}
-
 // GetAktiveKassensitzung returns the Kassensitzung in 'offen' or 'wird_abgeschlossen', or nil.
 // idx_kassensitzungen_eine_aktiv guarantees at most one.
 func (r Repository) GetAktiveKassensitzung(ctx context.Context) (*kasse.Kassensitzung, error) {
@@ -98,16 +83,4 @@ func (r Repository) SetKassensitzungOffen(ctx context.Context, zNr int) (int64, 
 		return 0, db.Error(err)
 	}
 	return rows, nil
-}
-
-// GetOffeneKassensitzungNr returns the z_nr of the currently open Kassensitzung, or 0 if none exists.
-func (r Repository) GetOffeneKassensitzungNr(ctx context.Context) (int, error) {
-	ks, err := r.GetOffeneKassensitzung(ctx)
-	if err != nil {
-		return 0, err
-	}
-	if ks == nil {
-		return 0, nil
-	}
-	return ks.ZNr, nil
 }

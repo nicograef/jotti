@@ -84,15 +84,7 @@ linters:
         - G115 # false positives on safe casts
         - G704 # SSRF-Taint auf die fiskaly-Basis-URL: sie stammt aus der Konfiguration (FiskalyBaseURL), nie aus Request-Daten — false positive
     forbidigo:
-      # The pattern matches the selector as it stands in the source
-      # (q.KassensitzungenRepo.GetOffeneKassensitzung), without the call
-      # parenthesis; the $ anchor is what keeps GetOffeneKassensitzungNr and the
-      # repository-internal r.GetOffeneKassensitzung allowed. analyze-types stays
-      # unset: with it the matched text becomes <package>.<Interface>.<Method>,
-      # which this pattern misses — the rule then reports nothing at all.
       forbid:
-        - pattern: 'KassensitzungenRepo\.GetOffeneKassensitzung$'
-          msg: call KassensitzungenRepo.GetAktiveKassensitzung instead; GetOffeneKassensitzung misses the barrier status wird_abgeschlossen
         - pattern: '^time\.Now$'
           msg: the domain core takes its clock as an interface it declares
     gocritic:

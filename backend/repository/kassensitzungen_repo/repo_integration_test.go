@@ -107,9 +107,8 @@ func TestGetAbgeschlosseneKassensitzungen_MitUmsatzUndAbschlusszeit(t *testing.T
 	}
 }
 
-// GetOffeneKassensitzung liefert nil, wenn keine Sitzung offen ist: eine
-// abgeschlossene Sitzung ist keine offene.
-func TestGetOffeneKassensitzung_KeineOffene(t *testing.T) {
+// GetAktiveKassensitzung liefert nil, wenn nur eine abgeschlossene Sitzung existiert.
+func TestGetAktiveKassensitzung_NurAbgeschlossene(t *testing.T) {
 	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
 	dbreset.ResetDB(t, db)
@@ -118,11 +117,11 @@ func TestGetOffeneKassensitzung_KeineOffene(t *testing.T) {
 	repo := NewRepository(db)
 	createKassensitzung(t, db, "2026-05-01", "Maihock", "abgeschlossen")
 
-	ks, err := repo.GetOffeneKassensitzung(context.Background())
+	ks, err := repo.GetAktiveKassensitzung(context.Background())
 	if err != nil {
-		t.Fatalf("GetOffeneKassensitzung failed: %v", err)
+		t.Fatalf("GetAktiveKassensitzung failed: %v", err)
 	}
 	if ks != nil {
-		t.Errorf("expected no open Kassensitzung, got %+v", ks)
+		t.Errorf("expected no active Kassensitzung, got %+v", ks)
 	}
 }

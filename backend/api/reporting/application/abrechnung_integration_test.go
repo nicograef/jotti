@@ -14,6 +14,7 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/nicograef/jotti/backend/db/dbtest"
 	"github.com/nicograef/jotti/backend/domain/reporting"
+	"github.com/nicograef/jotti/backend/repository/kassensitzungen_repo"
 	"github.com/nicograef/jotti/backend/repository/reporting_repo"
 )
 
@@ -437,6 +438,36 @@ func assertEigeneUebersicht(t *testing.T, u reporting.EigeneUebersicht, kassiert
 		u.AnzahlRuecknahmen != anzahlRuecknahmen || u.AbzugebenCents != abzugeben {
 		t.Errorf("expected kassiert %d / ruecknahmen %d (%dx) / abzugeben %d, got %+v",
 			kassiert, ruecknahmen, anzahlRuecknahmen, abzugeben, u)
+	}
+}
+
+// Behind the barrier of a running Abschluss the Servicekraft still holds the cash; a closed session shows zeros.
+func TestEigeneUebersicht_ZeigtAktiveSitzung(t *testing.T) {
+	db, q, zNr := abrechnungSetup(t)
+	q.KassensitzungenRepo = kassensitzungen_repo.NewRepository(db)
+	annaID := createAbrechnungUser(t, db, "Anna Müller", "anna")
+	tisch := "kassensitzung-1/tisch-1"
+	insertAbrechnungEvent(t, db, annaID, "anna", "bestellung-aufgenommen:v1", tisch, 1, bestellungEvent("pos-1", 2000), zNr)
+	insertAbrechnungEvent(t, db, annaID, "anna", "zahlung-kassiert:v1", tisch, 2, zahlungEvent("z-1", "pos-1", 2000), zNr)
+
+	for _, tt := range []struct {
+		status    string
+		wantCents int
+	}{
+		{"offen", 2000},
+		{"wird_abgeschlossen", 2000},
+		{"abgeschlossen", 0},
+	} {
+		if _, err := db.Exec("UPDATE kassensitzungen SET status = $1 WHERE z_nr = $2", tt.status, zNr); err != nil {
+			t.Fatalf("set status %s: %v", tt.status, err)
+		}
+		uebersicht, err := q.GetEigeneUebersicht(context.Background(), annaID)
+		if err != nil {
+			t.Fatalf("%s: GetEigeneUebersicht failed: %v", tt.status, err)
+		}
+		if uebersicht.AbzugebenCents != tt.wantCents {
+			t.Errorf("%s: expected abzugeben %d, got %d", tt.status, tt.wantCents, uebersicht.AbzugebenCents)
+		}
 	}
 }
 

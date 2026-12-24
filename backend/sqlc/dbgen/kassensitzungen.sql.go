@@ -284,25 +284,6 @@ func (q *Queries) GetKassensitzungStatusForShare(ctx context.Context, zNr int) (
 	return status, err
 }
 
-const getOffeneKassensitzung = `-- name: GetOffeneKassensitzung :one
-SELECT z_nr, datum, bezeichnung, status, created_at, updated_at
-FROM kassensitzungen WHERE status = 'offen' LIMIT 1
-`
-
-func (q *Queries) GetOffeneKassensitzung(ctx context.Context) (Kassensitzungen, error) {
-	row := q.db.QueryRowContext(ctx, getOffeneKassensitzung)
-	var i Kassensitzungen
-	err := row.Scan(
-		&i.ZNr,
-		&i.Datum,
-		&i.Bezeichnung,
-		&i.Status,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
-}
-
 const insertKassensitzung = `-- name: InsertKassensitzung :one
 INSERT INTO kassensitzungen (datum, bezeichnung, status, created_at, updated_at)
 VALUES ($1, $2, $3, NOW(), NOW()) RETURNING z_nr

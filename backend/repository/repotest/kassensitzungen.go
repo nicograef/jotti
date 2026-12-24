@@ -67,16 +67,6 @@ func (m *KassensitzungenRepo) setStatus(zNr int, neu kasse.KassensitzungStatus, 
 	return 1
 }
 
-func (m *KassensitzungenRepo) GetOffeneKassensitzungNr(_ context.Context) (int, error) {
-	if m.err != nil {
-		return 0, m.err
-	}
-	if m.offeneKS == nil {
-		return 0, nil
-	}
-	return m.offeneKS.ZNr, nil
-}
-
 func (m *KassensitzungenRepo) GetAllKassensitzungen(_ context.Context) ([]kasse.Kassensitzung, error) {
 	if m.err != nil {
 		return nil, m.err

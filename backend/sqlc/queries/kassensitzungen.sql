@@ -12,10 +12,6 @@ UPDATE kassensitzungen SET status = $2, updated_at = NOW() WHERE z_nr = $1;
 -- den neuen Status sehen und abgelehnt werden.
 SELECT status FROM kassensitzungen WHERE z_nr = $1 FOR SHARE;
 
--- name: GetOffeneKassensitzung :one
-SELECT z_nr, datum, bezeichnung, status, created_at, updated_at
-FROM kassensitzungen WHERE status = 'offen' LIMIT 1;
-
 -- name: GetAktiveKassensitzung :one
 -- Die aktive (nicht abgeschlossene) Kassensitzung, also 'offen' oder 'wird_abgeschlossen'.
 -- Dank idx_kassensitzungen_eine_aktiv gibt es davon höchstens eine.

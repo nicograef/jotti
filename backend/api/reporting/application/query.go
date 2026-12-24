@@ -25,7 +25,6 @@ type reportingRepo interface {
 
 type kassensitzungenRepo interface {
 	GetAbgeschlosseneKassensitzungen(ctx context.Context) ([]reporting.AbgeschlosseneSitzung, error)
-	GetOffeneKassensitzungNr(ctx context.Context) (int, error)
 	GetAktiveKassensitzung(ctx context.Context) (*kasse.Kassensitzung, error)
 }
 
@@ -268,13 +267,16 @@ func (q Query) GetAbgeschlosseneKassensitzungen(ctx context.Context) ([]reportin
 func (q Query) GetEigeneUebersicht(ctx context.Context, userID int) (reporting.EigeneUebersicht, error) {
 	log := logging.FromContext(ctx)
 
-	kassensitzungNr, err := q.KassensitzungenRepo.GetOffeneKassensitzungNr(ctx)
+	ks, err := q.KassensitzungenRepo.GetAktiveKassensitzung(ctx)
 	if err != nil {
-		log.Error("Failed to get offene kassensitzung nr", "error", err)
+		log.Error("Failed to get aktive kassensitzung", "error", err)
 		return reporting.EigeneUebersicht{}, ErrDatabase
 	}
+	if ks == nil {
+		return reporting.EigeneUebersicht{}, nil
+	}
 
-	data, err := q.ReportingRepo.GetEigeneUebersicht(ctx, userID, kassensitzungNr)
+	data, err := q.ReportingRepo.GetEigeneUebersicht(ctx, userID, ks.ZNr)
 	if err != nil {
 		log.Error("Failed to get eigene uebersicht", "error", err)
 		return reporting.EigeneUebersicht{}, ErrDatabase
