@@ -139,9 +139,27 @@ state "$V1"
 says 'The backup is restored, but jotti did not come up healthy.'
 says 'start jotti: make prod-up'
 
-server "first deploy with a dead proxy" "" ""
+server "restore after a failed update whose proxy recovered" v1.1.0 "$UNFINISHED"
+run v1.1.0 prod-backup.sh
+STUB_PROXY=starting run v1.1.0 prod-restore.sh
+fails
+state "$V2"
+says 'start jotti: make prod-up'
+run v1.1.0 prod-up.sh
+passes
+
+server "restore after an update that is still failed" v1.1.0 "$UNFINISHED"
+echo starting >"$STUB/proxy"
+run v1.1.0 prod-backup.sh
+STUB_PROXY=starting run v1.1.0 prod-restore.sh
+fails
+state "$UNFINISHED"
+says 'start jotti: make prod-update'
+
+server "prod-init on existing data with a dead proxy" "" ""
 STUB_PROXY=starting run v1.1.0 prod-init.sh
 fails
+state $'deployed=\nattempted=v1.1.0\npredump=./backups/jotti-20260101-000001.sql.gz'
 says "$PROXY_LOGS"
 
 server "a proxy image without a healthcheck serves" v1.0.0 $'deployed=v0.9.0\nattempted=v2.0.0\npredump='
@@ -161,6 +179,15 @@ done
 run v1.0.0 prod-backup.sh
 run v1.0.0 prod-backup-verify.sh
 passes
+
+server "a dump of jotti.exe" v1.0.0 "$V1"
+printf 'PGDMP\001\020\000\004' >"$PROJECT/backups/uebernahme.dump"
+for script in prod-restore.sh prod-backup-verify.sh; do
+  run v1.0.0 "$script" uebernahme.dump
+  fails
+  says "belongs to jotti.exe"
+  check "$script says nothing else" absent "truncated|null byte" "$OUTPUT"
+done
 
 # rotation KEEP WANT — 11 dumps lie there, the run adds one; WANT are left.
 rotation() {
@@ -200,10 +227,11 @@ server "a failed migration" v1.0.0 "$V1"
 STUB_UP=fails run v1.1.0 prod-update.sh
 fails
 state "$UNFINISHED"
-STUB_UP=fails run v1.1.0 prod-update.sh
+BACKUP_KEEP=1 STUB_UP=fails run v1.1.0 prod-update.sh
 fails
 state "$UNFINISHED"
 says "./backups/jotti-20260101-000002.sql.gz"
+check "the rotation keeps the first dump" test -f "$PROJECT/backups/jotti-20260101-000001.sql.gz"
 
 server "make prod-up with a newer version" v1.0.0 "$V1"
 run v1.1.0 prod-up.sh
