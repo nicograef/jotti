@@ -131,8 +131,6 @@ linters:
         linters: [unparam]
       - path: ^backend/api/druck/beleg/http/command_handler_test\.go$
         linters: [gocognit]
-      - path: ^backend/api/druck/bondruck/application/escpos/formatter\.go$
-        linters: [unparam]
       - path: ^backend/api/error_mapping_contract_test\.go$
         linters: [gocognit]
       - path: ^backend/api/fiskal/dsfinvk/mapper_test\.go$
@@ -175,8 +173,6 @@ linters:
         linters: [cyclop, funlen, gocognit]
       - path: ^backend/api/kasse/tischgeschaeft/application/query\.go$
         linters: [depguard]
-      - path: ^backend/api/kasse/tischgeschaeft/http/query_handler_test\.go$
-        linters: [gocognit]
       - path: ^backend/api/middleware/middleware\.go$
         linters: [contextcheck, gocognit]
       - path: ^backend/api/reporting/application/query_export_konsistenz_test\.go$
@@ -285,8 +281,6 @@ linters:
         linters: [gocognit]
       - path: ^windows/einzeldatei/internal/layout/layout_test\.go$
         linters: [gocognit]
-      - path: ^windows/einzeldatei/main\.go$
-        linters: [contextcheck, cyclop, funlen, gocognit]
 
 # The default caps would hide every further finding of a linter behind the first 50, or 3 of one text.
 issues:
