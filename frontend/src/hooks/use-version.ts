@@ -6,8 +6,7 @@ import { OHNE_FEHLER_TOAST } from '@/lib/queryClient'
 
 const healthBackend = new HealthBackend(BackendSingleton)
 
-// Same interval as the only other polling site (src/admin/reporting/hooks.ts). /health pings the DB and is
-// the most-called endpoint with thirty phones; 30 s is trivial for Postgres and fast enough for a version change.
+// /health pings the DB and is the most-called endpoint with thirty phones; 30 s is trivial for Postgres and fast enough for a version change.
 export const VERSIONSABFRAGE_INTERVALL_MS = 30_000
 
 /**

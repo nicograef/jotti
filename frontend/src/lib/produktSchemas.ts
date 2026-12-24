@@ -5,7 +5,7 @@ import { createNameSchema } from '@/lib/nameSchema'
 
 // Response-Vertrag beider Produkt-Lesepfade — `admin/get-all-produkte` und
 // `service/get-aktive-produkte` liefern dasselbe DTO, deshalb liegen die
-// Schemas hier; die Formularregeln stehen in src/admin/products/.
+// Schemas hier; die Formularregeln stehen in src/admin/components/produkte/.
 
 export const Kategorie = {
   ESSEN: 'essen',
