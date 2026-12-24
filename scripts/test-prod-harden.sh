@@ -10,8 +10,10 @@
 #   1. Without a sudo user holding an SSH key, prod-harden.sh must abort and change nothing.
 #   2. Creates such a user and an sshd drop-in, like a hoster's, that allows password and root
 #      logins; all three logins must work.
-#   3. Runs prod-harden.sh twice; the second run must change nothing.
-#   4. The key login must still work, root and password must be refused, and ufw must allow
+#   3. An sshd_config without the Include line plus a broken drop-in: the script must abort and
+#      leave the SSH configuration as it was.
+#   4. Runs prod-harden.sh twice; the second run must change nothing.
+#   5. The key login must still work, root and password must be refused, and ufw must allow
 #      only SSH, 80 and 443.
 set -euo pipefail
 
@@ -93,13 +95,25 @@ key_login "$TEST_USER" || fatal "The key login fails before the hardening."
 key_login root || fatal "The root login fails before the hardening."
 password_login "$TEST_USER" || fatal "The password login fails before the hardening."
 
-info "3. Hardening, twice ..."
+info "3. sshd rejects the configuration: the script must restore it ..."
+ssh_files() { sudo find /etc/ssh -type f -exec sha256sum {} + | sort -k2; }
+sudo cp -a /etc/ssh/sshd_config "$WORK/sshd_config"
+sudo sed -i "\|^Include /etc/ssh/sshd_config.d/|d" /etc/ssh/sshd_config
+echo "NoSuchOption yes" | sudo tee /etc/ssh/sshd_config.d/90-broken.conf >/dev/null
+before="$(ssh_files)"
+if out="$(harden 2>&1)"; then fatal "prod-harden.sh accepted a broken sshd configuration: $out"; fi
+grep -q "sshd rejected the drop-in" <<<"$out" || fatal "prod-harden.sh failed for another reason: $out"
+diff <(printf "%s\n" "$before") <(ssh_files) || fatal "prod-harden.sh left a changed SSH configuration behind."
+sudo rm /etc/ssh/sshd_config.d/90-broken.conf
+sudo cp -a "$WORK/sshd_config" /etc/ssh/sshd_config
+
+info "4. Hardening, twice ..."
 harden
 after_first="$(host_state)"
 harden
 diff <(printf '%s\n' "$after_first") <(host_state) || fatal "The second run changed the host."
 
-info "4. Logins and firewall ..."
+info "5. Logins and firewall ..."
 key_login "$TEST_USER" || fatal "The key login fails after the hardening: the operator would be locked out."
 must_refuse "The root login" key_login root
 must_refuse "The password login" password_login "$TEST_USER"
