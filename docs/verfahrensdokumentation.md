@@ -3,7 +3,8 @@ title: Muster-Verfahrensdokumentation
 description: 'Fertige Vorlage für die Verfahrensdokumentation eurer Kasse: Ihr ergänzt die Angaben eures Vereins und legt sie zu den Kassenunterlagen.'
 ---
 
-> ⚠️ **Dies ist eine Vorlage.** jotti stellt diese Muster-Verfahrensdokumentation als Hersteller bereit ([compliance.md §2.7](compliance.md#27-sonderfall-source-available-self-hosted-pflichten-des-entwicklers)). Der Betreiber (Verein) passt sie an seine Instanz an, ergänzt die betrieblichen Angaben und legt sie bei einer Kassen-Nachschau oder Betriebsprüfung vor. Die Verfahrensdokumentation selbst ist eine Betreiberpflicht nach GoBD ([compliance.md §4.2](compliance.md#42-anforderungen-gemäß--146-147-ao-und-gobd)).
+> [!WARNING]
+> **Dies ist eine Vorlage.** jotti stellt diese Muster-Verfahrensdokumentation als Hersteller bereit ([compliance.md §2.7](compliance.md#27-sonderfall-source-available-self-hosted-pflichten-des-entwicklers)). Der Betreiber (Verein) passt sie an seine Instanz an, ergänzt die betrieblichen Angaben und legt sie bei einer Kassen-Nachschau oder Betriebsprüfung vor. Die Verfahrensdokumentation selbst ist eine Betreiberpflicht nach GoBD ([compliance.md §4.2](compliance.md#42-anforderungen-gemäß--146-147-ao-und-gobd)).
 >
 > **So benutzt ihr die Vorlage:** Alle vom Betreiber auszufüllenden Stellen sind mit Guillemets markiert, zum Beispiel «Vereinsname». Ersetzt jede solche Stelle durch eure konkreten Angaben und entfernt anschließend diesen Hinweiskasten. Die technischen Abschnitte 2 bis 8 beschreiben jotti und gelten für jede Instanz; prüft sie auf Aktualität gegen eure jotti-Version und passt nur die mit «…» markierten Stellen an.
 

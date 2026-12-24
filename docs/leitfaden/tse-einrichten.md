@@ -5,7 +5,8 @@ description: 'So bindet ihr die gesetzlich vorgeschriebene TSE von fiskaly an: v
 
 Die TSE (Technische Sicherheitseinrichtung) signiert jeden Kassenvorgang fälschungssicher. Das Gesetz schreibt sie zwingend vor. jotti nutzt die Cloud-TSE von fiskaly: Ihr bucht sie als Online-Dienst und gebt jotti die Zugangsschlüssel. Den Rest erledigt ein Assistent in jotti Schritt für Schritt.
 
-> 💡 **Übt zuerst in TEST, auf einem anderen Rechner.** fiskaly bietet eine
+> [!TIP]
+> **Übt zuerst in TEST, auf einem anderen Rechner.** fiskaly bietet eine
 > kostenlose Test-Umgebung. Installiert jotti zum Üben auf einem anderen Rechner
 > als dem Kassenrechner und spielt dort Einrichtung und Verkauf einmal durch.
 >
@@ -22,7 +23,8 @@ Die TSE (Technische Sicherheitseinrichtung) signiert jeden Kassenvorgang fälsch
 
 Mehr ist im HUB nicht nötig. Die TSS (so heißt eure TSE im fiskaly-Konto) anlegen, initialisieren und den Client registrieren übernimmt jottis Assistent.
 
-> 🔒 **API-Key und Secret sind geheim.** Sie gehören nicht in Chats, E-Mails oder
+> [!NOTE]
+> **API-Key und Secret sind geheim.** Sie gehören nicht in Chats, E-Mails oder
 > öffentliche Dokumente.
 >
 > Ihr tragt sie nur einmal im Assistenten ein; jotti speichert sie in seiner
@@ -31,7 +33,8 @@ Mehr ist im HUB nicht nötig. Die TSS (so heißt eure TSE im fiskaly-Konto) anle
 
 ## Schritt 2: Geführter Assistent in jotti
 
-> ⚠️ **Erst die TSE, dann der erste Verkauf.** jotti lässt euch auch ohne TSE
+> [!WARNING]
+> **Erst die TSE, dann der erste Verkauf.** jotti lässt euch auch ohne TSE
 > verkaufen. Vorgänge, die ihr ohne eingerichtete TSE bucht, signiert jotti aber
 > nie nach.
 
@@ -61,7 +64,8 @@ So verwahrt ihr richtig:
 - Nicht nur auf dem Gerät, das ihr für die Einrichtung benutzt habt.
 - So, dass die Nachfolge im Vorstand sie wiederfindet.
 
-> ⚠️ **Verlust hat Folgen.** Ist nur die Admin-PIN verloren oder gesperrt, hilft der verwahrte Admin-PUK. jotti setzt die PIN darüber zurück (siehe [TSE-Sonderfälle](tse-sonderfaelle.md)). Sind PUK und PIN verloren, könnt ihr eine personalisierte TSS nur noch übernehmen, wenn sie für diese Kasse einsatzbereit ist. Der Admin-PUK ist deshalb euer wichtigstes Geheimnis.
+> [!WARNING]
+> **Verlust hat Folgen.** Ist nur die Admin-PIN verloren oder gesperrt, hilft der verwahrte Admin-PUK. jotti setzt die PIN darüber zurück (siehe [TSE-Sonderfälle](tse-sonderfaelle.md)). Sind PUK und PIN verloren, könnt ihr eine personalisierte TSS nur noch übernehmen, wenn sie für diese Kasse einsatzbereit ist. Der Admin-PUK ist deshalb euer wichtigstes Geheimnis.
 
 ## Von TEST zu LIVE wechseln (inkl. Kosten)
 
@@ -74,7 +78,8 @@ Für den Echtbetrieb richtet ihr auf dem Kassenrechner eine LIVE-TSS ein:
 3. Vor der Anlage das Wort „LIVE" eintippen und die Einrichtung wie in TEST
    durchlaufen.
 
-> ⚠️ **LIVE kostet und ist endgültig.** Eine LIVE-TSS verursacht laufende Kosten
+> [!WARNING]
+> **LIVE kostet und ist endgültig.** Eine LIVE-TSS verursacht laufende Kosten
 > und kann nicht gelöscht, nur stillgelegt werden. Legt sie erst an, wenn ihr in
 > den Echtbetrieb geht.
 

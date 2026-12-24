@@ -38,11 +38,13 @@ Dann bucht ihr das über die Buttons „Geld einlegen" und „Geld entnehmen":
 So bleibt der erwartete Kassenbestand (Soll-Bestand) korrekt, und der
 Kassensturz am Abend geht auf.
 
-> 💡 **Trinkgeld gehört nicht in die Kasse.** jotti zeigt Trinkgeld beim Kassieren
+> [!TIP]
+> **Trinkgeld gehört nicht in die Kasse.** jotti zeigt Trinkgeld beim Kassieren
 > nur zur Info an und bucht es nicht. Landet es trotzdem in der Kassenlade, geht
 > der Kassensturz am Abend nicht auf.
 
-> 💡 **Kassenbeleg nach jedem Verkauf.** Ohne bewilligte Befreiung tippt die Servicekraft
+> [!TIP]
+> **Kassenbeleg nach jedem Verkauf.** Ohne bewilligte Befreiung tippt die Servicekraft
 > nach jedem Kassieren, Direktverkauf und jeder Pfandrückgabe auf „Kassenbeleg drucken".
 >
 > Nach einem Storno druckt sie den Stornobeleg über das Drucker-Symbol neben dem Storno.
