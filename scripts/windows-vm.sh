@@ -229,6 +229,7 @@ PS
 # double_click [SHOT] — opens jotti.exe and confirms UAC; with SHOT it confirms SmartScreen before and
 # takes a screenshot of both.
 double_click() {
+  keys meta_l-m # another window would keep the keyboard
   in_vm <<<'Start-ScheduledTask -TaskName jotti-doppelklick'
   if [[ -n "${1:-}" ]]; then
     wait_vm 60 "SmartScreen" <<<'Get-Process smartscreen -ErrorAction SilentlyContinue'
@@ -271,7 +272,7 @@ api() {
   answer="$(curl -ksS --max-time 30 -w '\n%{http_code}' -H 'Content-Type: application/json' \
     -K <(printf 'header = "Authorization: Bearer %s"\n' "${TOKEN:-}") --data-binary @- "https://127.0.0.1:$HTTPS_PORT/api/$1")"
   status="${answer##*$'\n'}"
-  [[ "$status" == 200 ]] || fatal "$1 answers $status."
+  [[ "$status" == 200 ]] || fatal "$1 answers $status $(jq -r '.code // empty' <<<"${answer%$'\n'*}" 2>/dev/null)."
   printf '%s\n' "${answer%$'\n'*}"
 }
 
@@ -279,11 +280,14 @@ login() {
   TOKEN="$(printf '{"username":"admin","password":"%s"}' "$ADMIN_PASSWORD" | api auth/login | jq -er .token)"
 }
 
-# till_state prints what must survive the move: serial number, closed days, master data, TSE
-# configuration, the addresses of the status page and the CA the phones know.
+# till_state prints what must survive the move: serial number, closed days, the report of the
+# first one, master data, TSE configuration, the addresses of the status page and the CA the phones know.
 till_state() {
   api admin/get-kassenidentitaet <<<'{}' | jq -c '.seriennummer'
   api admin/get-abgeschlossene-kassensitzungen <<<'{}' | jq -cS '[.. | objects | select(has("zNr")) | {zNr, bezeichnung}]'
+  # The container answers in UTC and Windows in its own zone, so times count from the minute on.
+  api admin/get-abrechnung <<<'{"kassensitzungNr":1}' \
+    | jq -cS '.metadaten |= map_values(if type == "string" then sub("^.*T[0-9]{2}:"; "") | sub("(Z|[+-][0-9:]+)$"; "") else . end)'
   api admin/get-betreiber <<<'{}' | jq -cS '.. | objects | select(has("vereinsname")) | {vereinsname, plz}'
   api admin/get-tse-konfiguration <<<'{}' | jq -cS .
   in_vm <<<'[regex]::Matches((Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8484/).Content, "https://[a-z0-9.-]+") | ForEach-Object Value | Sort-Object -Unique'
@@ -317,6 +321,13 @@ PS
 # start_docker — starts Docker Desktop in the user's session and waits for its engine.
 start_docker() {
   in_vm <<'PS'
+# Its window would take the keyboard from jotti.exe.
+$file = "$env:APPDATA\Docker\settings-store.json"
+if (Test-Path $file) {
+  $settings = Get-Content $file -Raw | ConvertFrom-Json
+  $settings | Add-Member OpenUIOnStartupDisabled $true -Force
+  [IO.File]::WriteAllText($file, ($settings | ConvertTo-Json))
+}
 $action = New-ScheduledTaskAction -Execute "$env:ProgramFiles\Docker\Docker\Docker Desktop.exe"
 $user = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited
 Register-ScheduledTask -TaskName docker-desktop -Action $action -Principal $user -Force | Out-Null
@@ -385,6 +396,7 @@ run_a_day() {
   nr="$(api admin/kassensitzung-eroeffnen <<<'{"bezeichnung":"Vor dem Umzug","betragCents":10000}' | jq -er .zNr)"
   produkt="$(api admin/create-produkt <<<'{"name":"Bratwurst","kategorie":"essen","steuersatz":"regel"}' | jq -er .id)"
   variante="$(api admin/create-variante <<<"{\"produktId\":$produkt,\"name\":\"Normal\",\"preisCents\":350}" | jq -er .id)"
+  api admin/activate-variante <<<"{\"id\":$variante}" >/dev/null # v0.19.1 creates it inactive
   api service/direktverkauf-taetigen <<<"{\"verkaufId\":\"$(cat /proc/sys/kernel/random/uuid)\",\"positionen\":[{\"produktId\":$produkt,\"varianteId\":$variante,\"menge\":2}],\"kommentar\":\"\"}" >/dev/null
   soll="$(api admin/get-kassenbestand <<<"{\"kassensitzungNr\":$nr}" | jq -er .sollBestandCents)"
   # v0.19.1 rejects the field that later versions require.
@@ -396,6 +408,12 @@ run_a_day() {
 # run_club — starts the ZIP of $UMZUG and runs a day with it; sets BEFORE.
 run_club() {
   local code
+  # On the first start Windows asks whether both may listen; the club has answered "Zulassen".
+  in_vm <<PS
+foreach (\$exe in "\$env:ProgramFiles\\Docker\\Docker\\resources\\com.docker.backend.exe", "\$HOME\\Downloads\\jotti-windows-$UMZUG\\jotti-start.exe") {
+  New-NetFirewallRule -DisplayName 'vom Verein zugelassen' -Direction Inbound -Action Allow -Program \$exe | Out-Null
+}
+PS
   start_docker
   in_vm <<PS
 \$zip = "\$HOME\\Downloads\\jotti.zip"
@@ -412,6 +430,7 @@ PS
   CODE_ON_SCREEN=1 # the console of jotti-start.exe prints it
   wait_healthy 900
   admit_laptop
+  reaches_vm || fatal "$UMZUG does not answer from outside."
 
   code="$(in_vm <<'PS'
 $log = & "$env:ProgramFiles\Docker\Docker\resources\bin\docker.exe" logs jotti-backend-local 2>&1 | Out-String
@@ -423,8 +442,13 @@ PS
   in_vm <<<'Get-Process jotti-start, msedge -ErrorAction SilentlyContinue | Stop-Process -Force'
   CODE_ON_SCREEN=
   run_a_day
-  # Without API key and secret nothing talks to fiskaly.
-  api admin/update-tse-konfiguration <<<'{"tssId":"11111111-1111-4111-8111-111111111111","clientId":"22222222-2222-4222-8222-222222222222"}' >/dev/null
+  # The API would check the made-up credentials with fiskaly, which the VM must not reach.
+  in_docker <<'PS'
+Add-Content "$env:SystemRoot\System32\drivers\etc\hosts" '127.0.0.1 kassensichv-middleware.fiskaly.com'
+"UPDATE tse_konfiguration SET api_key = 'umzug', api_secret = 'nur-fuer-den-test', tss_id = '11111111-1111-4111-8111-111111111111', client_id = '22222222-2222-4222-8222-222222222222'" |
+  & $docker exec -i jotti-postgres-local psql -q -v ON_ERROR_STOP=1 -U admin -d jotti
+if ($LASTEXITCODE -ne 0) { throw 'tse_konfiguration is not written.' }
+PS
   # Made-up credentials of a trusted address; the VM cannot reach the registration.
   in_docker <<'PS'
 '{"username":"umzug","password":"nur-fuer-den-test","subdomain":"umzug-test"}' | & $docker exec -i jotti-reverse-proxy-local sh -c 'cat >/state/install.json'
@@ -450,7 +474,10 @@ take_over() {
   wait_vm 900 "the service jotti" <<<'(Get-Service jotti -ErrorAction SilentlyContinue).Status -eq "Running"'
   wait_healthy 600
   same_till "$1: after the move"
-  shot "$1-4-fertig"
+  dismiss_firewall_prompt
+  shot "$1-4-status-seite"
+  close_windows
+  shot "$1-5-konsole"
 }
 
 # same_till WHEN — requires jotti.exe in the state the Docker installation had.
@@ -460,7 +487,7 @@ same_till() {
   after="$(till_state)"
   [[ "$after" == "$BEFORE" ]] || fatal "$1 differs:"$'\n'"$(diff <(printf '%s\n' "$BEFORE") <(printf '%s\n' "$after"))"
   in_vm <<<'if ((Get-Service jotti).Status -ne "Running") { throw "stopped" }' || fatal "$1: something else than jotti.exe answers."
-  info "$1: bookings, login, TSE configuration, address and certificate are those of $UMZUG."
+  info "$1: closed days, report, login, TSE configuration, address and certificate are those of $UMZUG."
 }
 
 # reboot_beside_docker NAME — Docker Desktop starts first after the reboot and must leave the ports free.
@@ -495,7 +522,7 @@ mode_umzug() {
     ! old_containers | grep -w running || fatal "The Docker installation still runs beside jotti.exe."
     # A running Postgres writes while it stops, so only the stopped stack has a checksum from before.
     [[ "$zustand" == laufend || "$(old_volumes)" == "$volumes" ]] || fatal "The move changed the old volumes."
-    info "umzug-$zustand: the old containers and volumes are untouched."
+    [[ "$zustand" == laufend ]] || info "umzug-$zustand: the old volumes are untouched."
     reboot_beside_docker "umzug-$zustand"
     docker rm -f "$CONTAINER" >/dev/null
   done
