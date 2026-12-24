@@ -24,7 +24,7 @@ Switch to Linux containers  # Menü von Docker Desktop, außerhalb von jotti
 Visual-C++-Laufzeit  # Name des Microsoft-Pakets, wie ihn die Konsole von jotti.exe nennt
 jotti einrichten  # Knopf der Status-Seite, reverse-proxy/lan/statuspage.go
 Neuer Anmelde-Code nötig  # Überschrift der Status-Seite, reverse-proxy/lan/statuspage.go
-Daten nach dem Fest sichern  # Abschnitt der KURZANLEITUNG.md im ZIP von v0.20.0
+Daten nach dem Fest sichern  # Abschnitt der Kurzanleitung im ZIP von v0.20.0
 Dump  # Fachwort aus einer Konsolenmeldung von jotti.exe
 DNS-Rebind-Schutz  # Fritz!Box-Router-Oberfläche (Heimnetz > Netzwerk > Netzwerkeinstellungen), außerhalb von jotti
 Diese Domain(s) ausnehmen  # Fritz!Box-Router-Oberfläche, Feld im DNS-Rebind-Schutz-Abschnitt, außerhalb von jotti

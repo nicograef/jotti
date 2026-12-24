@@ -121,7 +121,7 @@ Zuerst zieht jotti auf dem alten Laptop um, danach nehmt ihr die Daten mit. So p
 ### Der alte Laptop schafft den Umzug nicht
 
 Dann nehmt ihr eine Sicherung der alten Installation. Startet jotti dort mit
-`jotti-start.exe`. Folgt in der `KURZANLEITUNG.md` aus eurem alten jotti-Ordner dem
+`jotti-start.exe`. Folgt in der `KURZANLEITUNG` aus eurem alten jotti-Ordner dem
 Abschnitt „Daten nach dem Fest sichern".
 
 Ihr bekommt eine Datei, deren Name mit `manuell-` beginnt und auf `.sql` endet. Kopiert
