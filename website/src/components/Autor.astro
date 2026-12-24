@@ -14,24 +14,24 @@ const vereinbarungen = zahl(/(\d+) Vereinbarungen gelten/)
 const bestellungen = zahl(/zwei Festtage mit über (\d+) Tischbestellungen/)
 ---
 
-<section id="autor" class="mx-auto max-w-[760px] px-6 py-10">
-  <div class="flex items-start gap-5">
+<section id="autor" class="mx-auto max-w-[680px] px-6 py-8">
+  <div class="flex items-start gap-3.5">
     <Image
       src={nico}
       alt="Nico Gräf"
-      width={72}
-      height={72}
+      width={40}
+      height={40}
       densities={[1, 2]}
-      class="h-[72px] w-[72px] shrink-0 rounded-full"
+      class="h-10 w-10 shrink-0 rounded-full"
     />
-    <p class="text-[15px] leading-relaxed text-muted">
+    <p class="text-[14px] leading-relaxed text-muted">
       jotti entwickelt Nico Gräf, Softwareentwickler in Freiburg, neben seinem
       Beruf. {vereinbarungen} Vereine und Organisationen haben die Vereinbarung
       geschlossen. Einer davon nahm an zwei Festtagen über {bestellungen}{' '}
       Tischbestellungen auf.{' '}
       <a
         href="https://nicograef.de"
-        class="font-semibold text-brand hover:underline">nicograef.de</a
+        class="underline underline-offset-2 hover:text-foreground">nicograef.de</a
       >
     </p>
   </div>
