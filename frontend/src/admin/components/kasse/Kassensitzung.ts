@@ -1,7 +1,5 @@
 import { z } from 'zod'
 
-import { maxZeichen, minZeichen } from '@/lib/zeichen'
-
 export const GeldtransitRichtung = {
   EINLAGE: 'einlage',
   ENTNAHME: 'entnahme',
@@ -25,11 +23,10 @@ export type KassensitzungStatus =
   (typeof KassensitzungStatus)[keyof typeof KassensitzungStatus]
 
 // Das Backend zählt beide Grenzen in Zeichen.
-export const BezeichnungSchema = maxZeichen(
-  z.string().min(1, { error: 'Bezeichnung ist erforderlich.' }),
-  200,
-  'Bezeichnung darf maximal 200 Zeichen lang sein.',
-)
+export const BezeichnungSchema = z
+  .string()
+  .min(1, { error: 'Bezeichnung ist erforderlich.' })
+  .max(200, { error: 'Bezeichnung darf maximal 200 Zeichen lang sein.' })
 
 // Die Obergrenze einer Betragseingabe, dieselbe wie im Backend.
 export const MAX_BETRAG_CENTS = 99_999_999
@@ -41,11 +38,10 @@ export const BetragCentsSchema = z
   .gte(0, { error: 'Betrag muss mindestens 0 Cent sein.' })
   .lte(MAX_BETRAG_CENTS, { error: MAX_BETRAG_MELDUNG })
 
-export const KommentarSchema = maxZeichen(
-  minZeichen(z.string(), 3, 'Kommentar muss mindestens 3 Zeichen lang sein.'),
-  200,
-  'Kommentar darf maximal 200 Zeichen lang sein.',
-)
+export const KommentarSchema = z
+  .string()
+  .min(3, { error: 'Kommentar muss mindestens 3 Zeichen lang sein.' })
+  .max(200, { error: 'Kommentar darf maximal 200 Zeichen lang sein.' })
 
 // KasseBackend erweitert diesen Datensatz zu AktiveKassensitzung.
 export const KassensitzungSchema = z.object({
