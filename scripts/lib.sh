@@ -226,6 +226,8 @@ load_deploy_state() {
   proxy="$(docker inspect -f '{{.State.Running}}{{if .State.Health}} {{.State.Health.Status}}{{end}}' \
     jotti-reverse-proxy 2>/dev/null)" || proxy=""
   if [[ "$running $health" == "true healthy" && ( "$proxy" == "true" || "$proxy" == "true healthy" ) ]]; then
+    # Saved at once: if the coming start fails, the next script must not find the finished update as unfinished.
+    [[ "$DEPLOYED|$ATTEMPTED|$PREDUMP" == "$tag||" ]] || save_deploy_state "$tag" "" ""
     DEPLOYED="$tag" ATTEMPTED="" PREDUMP=""
   elif [[ -z "$DEPLOYED$ATTEMPTED" ]]; then
     DEPLOYED="$tag"
@@ -313,6 +315,10 @@ require_complete_dump() {
   if [[ "$SELECTED" == *.gz ]]; then
     info "Checking the archive (gzip -t) ..."
     gzip -t "$SELECTED" || fatal "Integrity check failed (gzip -t): $SELECTED is corrupt. Nothing was changed."
+  fi
+  # head closes the pipe early, which pipefail reports as an error.
+  if [[ "$(decompress | head -c 5 | tr -d '\0' || true)" == PGDMP ]]; then
+    fatal "$SELECTED belongs to jotti.exe on Windows and restores only there. Nothing was changed."
   fi
   dump_tail="$(decompress | tail -n 20)"
   if ! grep -qx -- '-- PostgreSQL database dump complete' <<<"$dump_tail"; then
