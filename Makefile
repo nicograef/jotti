@@ -3,7 +3,7 @@
 # Every documented target stands in exactly one CLASS_* list, and `make help` prints the
 # lists as its sections. A target in none prints under UNCLASSIFIED. Every listed target is phony.
 CLASS_developer := init hooks up up-attached down restart logs status \
-	test test-frontend server-vm-test test-tse-live test-tse-wizard test-e2e fuzz \
+	test test-frontend server-vm-test windows-vm-test test-tse-live test-tse-wizard test-e2e fuzz \
 	lint-backend lint-frontend lint-e2e lint-website lint fmt-backend fmt-frontend fmt-repo fmt \
 	build-relay build-starter-windows build-relay-windows \
 	build-einzeldatei-windows build-einzeldatei-test starter-syso release-windows sqlc \
@@ -84,6 +84,10 @@ test-e2e: ## E2E-Tests (Playwright) gegen E2E_BASE_URL oder einen eigenen docker
 
 server-vm-test: ## Rauchtest der Produktion auf einem frischen Ubuntu-Server in einer lokalen VM (VERSION=<vX.Y.Z|lokal>, braucht KVM)
 	./scripts/server-vm.sh "$(VERSION)"
+
+windows-vm-test: ## jotti.exe auf einem frischen Windows 11 in einer lokalen VM prüfen (EXE=<Pfad>, UMZUG=<vX.Y.Z> für den Umzug von Docker, braucht KVM)
+	cd e2e && pnpm install --frozen-lockfile && pnpm exec playwright install chromium
+	./scripts/windows-vm.sh "$(EXE)" $(UMZUG)
 
 fuzz: ## Fuzz-Targets länger laufen lassen (je Target 90s; kein CI-Dauerlauf)
 	cd backend && go test -run='^$$' -fuzz='FuzzApplyEvent$$' -fuzztime=90s ./domain/kasse/
