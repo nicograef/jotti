@@ -38,8 +38,10 @@
 #   uebernahme sets an existing installation aside, then takes over the data in <folder>, which
 #              uebernahme-quelle.sh read from a real Docker installation. <docker.exe> stands in for
 #              Docker Desktop (windows/einzeldatei/testdata/docker). Refusal, open Kassensitzung,
-#              deviating data, a killed console and a Docker proxy that takes port 443 during the first
-#              start must each leave the Docker installation running as before; after the takeover the club logs in, keeps its TSE configuration and sells.
+#              deviating data, a killed service whose Postgres does not stop, a killed console and a
+#              Docker proxy that takes port 443 during the first start must each leave the Docker
+#              installation running as before; after the takeover the club logs in, keeps its TSE
+#              configuration and sells.
 #              Leaves the club's data and the stopped service.
 #   laufzeit   requires a host without the service and the Visual C++ runtime, then sets jotti up
 #              and answers the file's prompt: it downloads Microsoft's package, checks its
@@ -519,9 +521,16 @@ save_to() {
   console_close
 }
 
+# kill_service PID — kills the service; its Postgres must survive as an orphan. Windows may not restart
+# the service, as after its third crash.
+kill_service() {
+  sc.exe config jotti start= disabled >/dev/null
+  taskkill //F //PID "$1" >/dev/null || [[ "$(service_pid)" == 0 ]] || fail "The service was not killed."
+  postgres_running || fail "Postgres ended with the service, so there is no orphan."
+}
+
 # crash_restore EXE FILE FOLDER [console] — starts a restore of FILE, a Windows path, and kills the
-# service, with "console" the console too, once Postgres runs on FOLDER of the data folder. Postgres
-# must survive as an orphan. Windows may not restart the service, as after its third crash.
+# service, with "console" the console too, once Postgres runs on FOLDER of the data folder.
 crash_restore() {
   local data started pid
   data="$(data_dir)"
@@ -544,16 +553,14 @@ crash_restore() {
     sleep 0.1
   done
   pid="$(service_pid)"
-  sc.exe config jotti start= disabled >/dev/null
   if [[ "${4:-}" == console ]]; then
     # First, or it would see the service end and go back on its own. The service may share the image name.
     taskkill //F //IM "$(basename "$1")" >/dev/null
     wait "$CONSOLE_PID" || true
     touch "$WORK/end"
   fi
-  taskkill //F //PID "$pid" >/dev/null || [[ "$(service_pid)" == 0 ]] || fail "The service was not killed."
+  kill_service "$pid"
   [[ -e "$data/auftraege/zurueckspielen.json" ]] || fail "The restore was complete before the service was killed."
-  postgres_running || fail "Postgres ended with the service, so there is no orphan."
   info "The service was killed while Postgres ran on $3."
 }
 
@@ -880,7 +887,7 @@ killed_at_dump() {
 }
 
 mode_uebernahme() {
-  local exe="$1" stub="$2" folder="$3" data bin hosts serial started before proxy
+  local exe="$1" stub="$2" folder="$3" data bin hosts serial started before proxy pg_ctl
   [[ -s "$folder/daten.dump" && -s "$folder/kennzahlen.json" ]] || fatal "$folder holds no data of uebernahme-quelle.sh."
   data="$(data_dir)"
   bin="$(cygpath -F 38)/Docker/Docker/resources/bin"
@@ -936,6 +943,38 @@ mode_uebernahme() {
   taken_back "Deviating data" 'hoechste Journal-ID'
   mv "$UEBERNAHME_QUELLE/kennzahlen.gut" "$UEBERNAHME_QUELLE/kennzahlen.json"
   [[ -n "$(find "$data" -maxdepth 1 -name 'pgdata-verworfen-*')" ]] || fail "The deviating database is gone."
+
+  # The service dies while it restores, and its Postgres does not stop: the till in Docker still comes
+  # back, and nothing touches the folder that Postgres holds. The stub stands in for pg_ctl.exe.
+  pg_ctl="$(cygpath -F 38)/jotti/$(file_version "$exe")/postgres/bin/pg_ctl"
+  cp "$stub" "$pg_ctl.stub"
+  offered "$exe" j
+  started="$(now_s)"
+  until [[ -e "$data/pgdata-einspielen/postmaster.pid" ]]; do
+    ! expired "$started" "$TIMEOUT" || fail "The takeover did not restore within ${TIMEOUT}s."
+    sleep 0.1
+  done
+  mv "$pg_ctl.exe" "$pg_ctl.echt"
+  mv "$pg_ctl.stub" "$pg_ctl.exe"
+  kill_service "$(service_pid)"
+  console_expect 'Enter schliesst dieses Fenster'
+  [[ "$(sort "$UEBERNAHME_QUELLE/laeuft" | xargs)" == "$RUNNING" ]] || fail "Postgres did not stop, and the Docker installation stays down."
+  grep -q 'laesst sich nicht aufraeumen' "$WORK/console.log" || fail "The console does not say that the takeover is still to be cleaned up."
+  grep -q 'verwaisten Postmaster stoppen' "$WORK/console.log" || fail "The console does not name the Postgres that does not stop."
+  [[ -e "$data/auftraege/uebernahme.json" && -s "$data/pgdata-einspielen/PG_VERSION" ]] || fail "The cleanup went on beside a running Postgres."
+  console_say ''
+  wait "$CONSOLE_PID" || true
+  touch "$WORK/end"
+  mv "$pg_ctl.exe" "$pg_ctl.stub"
+  mv "$pg_ctl.echt" "$pg_ctl.exe"
+  rm "$pg_ctl.stub"
+  console_open "$exe"
+  console_expect 'Uebernahme aus Docker wurde unterbrochen'
+  console_expect 'Daten aus der Docker-Installation uebernehmen?'
+  console_say n
+  console_close 1 'Enter schliesst dieses Fenster'
+  ! postgres_running || fail "postgres.exe still runs after the second try."
+  docker_as_before "$RUNNING" "Postgres that does not stop"
 
   killed_at_dump "$exe"
   console_open "$exe"
