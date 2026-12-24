@@ -35,64 +35,6 @@ func TestTischSessionSubject(t *testing.T) {
 	}
 }
 
-func TestParseTischIDFromSubject_Valid(t *testing.T) {
-	id, err := ParseTischIDFromSubject("kassensitzung-1/tisch-42")
-	if err != nil {
-		t.Fatalf("expected no error, got %v", err)
-	}
-	if id != 42 {
-		t.Errorf("expected 42, got %d", id)
-	}
-}
-
-func TestParseTischIDFromSubject_InvalidFormat(t *testing.T) {
-	_, err := ParseTischIDFromSubject("invalid-subject")
-	if err == nil {
-		t.Error("expected error for invalid format, got nil")
-	}
-}
-
-func TestParseTischIDFromSubject_InvalidID(t *testing.T) {
-	_, err := ParseTischIDFromSubject("kassensitzung-1/tisch-abc")
-	if err == nil {
-		t.Error("expected error for invalid ID, got nil")
-	}
-}
-
-func TestParseZNrFromSubject_KassensitzungSubject(t *testing.T) {
-	nr, err := ParseZNrFromSubject("kassensitzung-1")
-	if err != nil {
-		t.Fatalf("expected no error, got %v", err)
-	}
-	if nr != 1 {
-		t.Errorf("expected 1, got %d", nr)
-	}
-}
-
-func TestParseZNrFromSubject_TischSessionSubject(t *testing.T) {
-	nr, err := ParseZNrFromSubject("kassensitzung-3/tisch-42")
-	if err != nil {
-		t.Fatalf("expected no error, got %v", err)
-	}
-	if nr != 3 {
-		t.Errorf("expected 3, got %d", nr)
-	}
-}
-
-func TestParseZNrFromSubject_InvalidFormat(t *testing.T) {
-	_, err := ParseZNrFromSubject("invalid-format")
-	if err == nil {
-		t.Error("expected error for invalid format, got nil")
-	}
-}
-
-func TestParseZNrFromSubject_InvalidNumber(t *testing.T) {
-	_, err := ParseZNrFromSubject("kassensitzung-abc")
-	if err == nil {
-		t.Error("expected error for invalid number, got nil")
-	}
-}
-
 func TestDirektverkaufSubject(t *testing.T) {
 	got := DirektverkaufSubject(1, "abc-123")
 	want := "kassensitzung-1/direktverkauf-abc-123"
@@ -101,12 +43,40 @@ func TestDirektverkaufSubject(t *testing.T) {
 	}
 }
 
-func TestParseZNrFromSubject_DirektverkaufSubject(t *testing.T) {
-	nr, err := ParseZNrFromSubject("kassensitzung-3/direktverkauf-abc-123")
-	if err != nil {
-		t.Fatalf("expected no error, got %v", err)
+func TestParseTischIDFromSubject(t *testing.T) {
+	cases := []struct {
+		subject string
+		want    int
+		wantErr bool
+	}{
+		{"kassensitzung-1/tisch-42", 42, false},
+		{"invalid-subject", 0, true},
+		{"kassensitzung-1/tisch-abc", 0, true},
 	}
-	if nr != 3 {
-		t.Errorf("expected 3, got %d", nr)
+	for _, tc := range cases {
+		got, err := ParseTischIDFromSubject(tc.subject)
+		if got != tc.want || (err != nil) != tc.wantErr {
+			t.Errorf("ParseTischIDFromSubject(%q) = %d, %v; want %d, error %v", tc.subject, got, err, tc.want, tc.wantErr)
+		}
+	}
+}
+
+func TestParseZNrFromSubject(t *testing.T) {
+	cases := []struct {
+		subject string
+		want    int
+		wantErr bool
+	}{
+		{"kassensitzung-1", 1, false},
+		{"kassensitzung-3/tisch-42", 3, false},
+		{"kassensitzung-3/direktverkauf-abc-123", 3, false},
+		{"invalid-format", 0, true},
+		{"kassensitzung-abc", 0, true},
+	}
+	for _, tc := range cases {
+		got, err := ParseZNrFromSubject(tc.subject)
+		if got != tc.want || (err != nil) != tc.wantErr {
+			t.Errorf("ParseZNrFromSubject(%q) = %d, %v; want %d, error %v", tc.subject, got, err, tc.want, tc.wantErr)
+		}
 	}
 }

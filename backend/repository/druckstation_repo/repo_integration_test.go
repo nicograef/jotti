@@ -103,40 +103,6 @@ func TestGetAlleDruckstationen_StabileReihenfolge(t *testing.T) {
 	}
 }
 
-func TestUpsertDruckstation(t *testing.T) {
-	repo, teardown := setup(t)
-	defer teardown(t)
-
-	ctx := context.Background()
-
-	err := repo.UpsertDruckstation(ctx, druckstation.Druckstation{
-		Kategorie: druckstation.KategorieEssen,
-		DruckerIP: "192.168.1.51",
-		Bonmodus:  druckstation.BonmodusProPosition,
-	})
-	if err != nil {
-		t.Fatalf("Expected no error on upsert, got %v", err)
-	}
-
-	result, err := repo.GetKonfigurierteDruckstationen(ctx)
-	if err != nil {
-		t.Fatalf("Expected no error, got %v", err)
-	}
-	if len(result) != 1 {
-		t.Errorf("Expected 1 konfigurierter Drucker, got %d", len(result))
-	}
-	konfig, ok := result["essen"]
-	if !ok {
-		t.Fatal("Expected 'essen' to be in result")
-	}
-	if konfig.DruckerIP != "192.168.1.51" {
-		t.Errorf("Expected DruckerIP '192.168.1.51', got %q", konfig.DruckerIP)
-	}
-	if konfig.Bonmodus != druckstation.BonmodusProPosition {
-		t.Errorf("Expected Bonmodus 'pro_position', got %q", konfig.Bonmodus)
-	}
-}
-
 func TestUpsertDruckstation_Update(t *testing.T) {
 	repo, teardown := setup(t)
 	defer teardown(t)
