@@ -8,7 +8,6 @@ Offene Produktentscheidungen und Folgekandidaten. Die Reihenfolge bis v1.0.0 ste
 | Punkt                                      | Plan                                             |
 | ------------------------------------------ | ------------------------------------------------ |
 | Eigenes Backup unter Windows zurückspielen | [Einzeldatei](plans/plan-windows-einzeldatei.md) |
-| Englische Domänennamen im Frontend         | [Roadmap](plans/plan-release-v1.0.0.md)          |
 
 ## Produktentscheidungen
 

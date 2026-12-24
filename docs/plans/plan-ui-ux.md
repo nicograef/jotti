@@ -49,7 +49,7 @@ Reihenfolge nach `Depends on`, drei Spuren nach Phase 2:
 - `frontend/src/lib/errorMessages.ts — getActionErrorMessage()` — Texte je Fehlercode.
 - `frontend/src/lib/queryClient.ts — createQueryClient(), sollWiederholen()` — Wiederholungen und globaler Fehler-Toast.
 - `frontend/src/hooks/use-vorgang.ts — useVorgang()`, `use-mengen.ts — useMengen()` — Auswahl, Kommentare und Idempotenz-Schlüssel.
-- `frontend/src/service/tisch/TablePage.tsx`, `TableSelectionPage.tsx`, `ZahlungTab.tsx` — Tischseite, Tischauswahl, Kassieren.
+- `frontend/src/service/tisch/TischPage.tsx`, `TischAuswahlPage.tsx`, `ZahlungTab.tsx` — Tischseite, Tischauswahl, Kassieren.
 - `frontend/src/service/kassieren/KassierAbschluss.tsx` — Zahlungsblatt für Tisch und Direktverkauf.
 - `backend/domain/kasse/offene_arbeit.go — AnzahlEigeneOffenePositionen()` — eigene offene Positionen je Tisch.
 - `e2e/support/servicekraft.ts`, `viewport.ts`, `kasse.ts` — Helfer, an denen fast jede Spec hängt.
@@ -262,11 +262,11 @@ Risiken:
 
 **Depends on**: 5
 
-**Files**: `frontend/src/lib/queryClient.ts`, `frontend/src/lib/queryClient.test.ts`, `frontend/src/service/VerbindungsBanner.tsx` (neu), `frontend/src/service/VerbindungsBanner.test.tsx` (neu), `frontend/src/service/ServiceLayout.tsx`, `frontend/src/service/tisch/hooks.ts`, `frontend/src/service/direktverkauf/hooks.ts`, `frontend/src/service/produkt/hooks.ts`, `frontend/src/service/pfand/hooks.ts`, `frontend/src/service/tisch/TablePage.tsx`, `frontend/src/service/tisch/TablePage.test.tsx`, `frontend/src/service/tisch/TableSelectionPage.tsx`, `frontend/src/service/tisch/TableSelectionPage.test.tsx`, `frontend/src/service/direktverkauf/DirektverkaufPage.tsx`, `frontend/src/service/direktverkauf/DirektverkaufPage.test.tsx`, `e2e/tests/verbindungsabbruch.mobile.spec.ts`
+**Files**: `frontend/src/lib/queryClient.ts`, `frontend/src/lib/queryClient.test.ts`, `frontend/src/service/VerbindungsBanner.tsx` (neu), `frontend/src/service/VerbindungsBanner.test.tsx` (neu), `frontend/src/service/ServiceLayout.tsx`, `frontend/src/service/tisch/hooks.ts`, `frontend/src/service/direktverkauf/hooks.ts`, `frontend/src/service/produkt/hooks.ts`, `frontend/src/service/pfand/hooks.ts`, `frontend/src/service/tisch/TischPage.tsx`, `frontend/src/service/tisch/TischPage.test.tsx`, `frontend/src/service/tisch/TischAuswahlPage.tsx`, `frontend/src/service/tisch/TischAuswahlPage.test.tsx`, `frontend/src/service/direktverkauf/DirektverkaufPage.tsx`, `frontend/src/service/direktverkauf/DirektverkaufPage.test.tsx`, `e2e/tests/verbindungsabbruch.mobile.spec.ts`
 
 ### Context
 
-- `TablePage` prüft `stateError || historieError`. Eine gescheiterte Aktualisierung ersetzt so Korb und Reiter durch eine Fehlerkarte.
+- `TischPage` prüft `stateError || historieError`. Eine gescheiterte Aktualisierung ersetzt so Korb und Reiter durch eine Fehlerkarte.
 - Ohne `networkMode` hält TanStack Query Abfragen offline an. Der Tisch lädt dann endlos.
 
 ### What to build
@@ -284,7 +284,7 @@ Risiken:
 
 ### Acceptance criteria
 
-- [x] Korb und Reiter überstehen eine gescheiterte Aktualisierung: `pnpm --dir frontend exec vitest run src/service/tisch/TablePage.test.tsx --reporter=verbose | grep '✓.*behält Korb und Reiter, wenn eine Aktualisierung scheitert'`
+- [x] Korb und Reiter überstehen eine gescheiterte Aktualisierung: `pnpm --dir frontend exec vitest run src/service/tisch/TischPage.test.tsx --reporter=verbose | grep '✓.*behält Korb und Reiter, wenn eine Aktualisierung scheitert'`
 - [x] Offline endet das Laden mit Fehler statt Platzhaltern: `pnpm --dir frontend exec vitest run src/lib/queryClient.test.ts --reporter=verbose | grep '✓.*meldet offline einen Fehler statt zu warten'`
 - [x] Ein Tipp lädt alle gescheiterten Abfragen: `pnpm --dir frontend exec vitest run src/service/VerbindungsBanner.test.tsx --reporter=verbose | grep '✓.*lädt mit einem Tipp alles neu'`
 - [x] Der Fall steht am echten Stack: `E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test verbindungsabbruch -g 'gescheiterte Aktualisierung'`
@@ -293,7 +293,7 @@ Risiken:
 
 **Depends on**: 6
 
-**Files**: `frontend/src/hooks/use-vorgang.ts`, `frontend/src/hooks/use-vorgang.test.ts`, `frontend/src/hooks/use-mengen.ts`, `frontend/src/hooks/use-mengen.test.ts`, `frontend/src/lib/vorgangsAblage.ts` (neu), `frontend/src/lib/vorgangsAblage.test.ts` (neu), `frontend/src/service/tisch/TablePage.tsx`, `frontend/src/service/tisch/TablePage.test.tsx`, `frontend/src/service/direktverkauf/DirektverkaufPage.tsx`, `frontend/src/service/direktverkauf/DirektverkaufPage.test.tsx`, `frontend/src/service/direktverkauf/DirektverkaufAbschluss.test.tsx`, `frontend/src/service/direktverkauf/DirektverkaufTab.test.tsx`, `frontend/src/service/tisch/BestellungAbschluss.test.tsx`, `frontend/src/service/tisch/BestellungDrawer.test.tsx`, `frontend/src/service/tisch/BestellungTab.test.tsx`, `frontend/src/service/tisch/ZahlungAbschluss.test.tsx`, `frontend/src/service/tisch/ZahlungDrawer.test.tsx`, `frontend/src/service/tisch/ZahlungTab.test.tsx`, `e2e/tests/verbindungsabbruch.mobile.spec.ts`
+**Files**: `frontend/src/hooks/use-vorgang.ts`, `frontend/src/hooks/use-vorgang.test.ts`, `frontend/src/hooks/use-mengen.ts`, `frontend/src/hooks/use-mengen.test.ts`, `frontend/src/lib/vorgangsAblage.ts` (neu), `frontend/src/lib/vorgangsAblage.test.ts` (neu), `frontend/src/service/tisch/TischPage.tsx`, `frontend/src/service/tisch/TischPage.test.tsx`, `frontend/src/service/direktverkauf/DirektverkaufPage.tsx`, `frontend/src/service/direktverkauf/DirektverkaufPage.test.tsx`, `frontend/src/service/direktverkauf/DirektverkaufAbschluss.test.tsx`, `frontend/src/service/direktverkauf/DirektverkaufTab.test.tsx`, `frontend/src/service/tisch/BestellungAbschluss.test.tsx`, `frontend/src/service/tisch/BestellungDrawer.test.tsx`, `frontend/src/service/tisch/BestellungTab.test.tsx`, `frontend/src/service/tisch/ZahlungAbschluss.test.tsx`, `frontend/src/service/tisch/ZahlungDrawer.test.tsx`, `frontend/src/service/tisch/ZahlungTab.test.tsx`, `e2e/tests/verbindungsabbruch.mobile.spec.ts`
 
 ### What to build
 
@@ -303,7 +303,7 @@ Risiken:
   - Ungültige und über 12 Stunden alte Einträge löscht das Lesen. Ist der Speicher gesperrt, arbeitet die App ohne Ablage weiter.
 - `useVorgang()` nimmt den Schlüssel als Pflichtargument, startet mit dem abgelegten Stand und schreibt jede Änderung. Eine leere Auswahl entfernt den Eintrag.
   Ohne `AuthSingleton.userId` legt sie nichts ab. Die Tests der Service-Blätter rufen `useVorgang()` selbst auf und geben den Schlüssel mit.
-- `TablePage` rendert seinen Inhalt in einer eigenen Komponente mit `key={tischId}`. Der Block, der die Auswahl beim Tischwechsel von Hand leert, entfällt.
+- `TischPage` rendert seinen Inhalt in einer eigenen Komponente mit `key={tischId}`. Der Block, der die Auswahl beim Tischwechsel von Hand leert, entfällt.
 - `deckeleAuswahl()` läuft erst, wenn der Tischzustand geladen ist. Vorher sind die offenen Mengen leer und die Auswahl ginge verloren.
 - `VorgangsRegister.ts` und der Versions-Wächter bleiben: Ein erzwungenes Neuladen wartet weiter auf offene Vorgänge.
 - Der Test „startet die Auswahl bei einem Tischwechsel leer" prüft jetzt, dass jeder Tisch seine eigene Auswahl behält.
@@ -313,7 +313,7 @@ Risiken:
 
 - [x] Auswahl, Kommentar und Schlüssel kehren zurück, ein Retry bucht unter demselben Schlüssel: `pnpm --dir frontend exec vitest run src/hooks/use-vorgang.test.ts --reporter=verbose | grep '✓.*stellt Auswahl, Kommentar und Schlüssel nach dem Neuladen wieder her'`
 - [x] Fremde Benutzer, abgelaufene und kaputte Einträge liefern nichts: `pnpm --dir frontend exec vitest run src/lib/vorgangsAblage.test.ts`
-- [x] Jeder Tisch behält seinen Korb: `pnpm --dir frontend exec vitest run src/service/tisch/TablePage.test.tsx --reporter=verbose | grep '✓.*behält je Tisch den eigenen Korb'`
+- [x] Jeder Tisch behält seinen Korb: `pnpm --dir frontend exec vitest run src/service/tisch/TischPage.test.tsx --reporter=verbose | grep '✓.*behält je Tisch den eigenen Korb'`
 - [x] Der Fall steht am echten Stack: `E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test verbindungsabbruch -g 'Vorgang übersteht Neuladen'`
 
 ## Phase 8: Geschlossene Kasse ist sofort sichtbar
@@ -344,7 +344,7 @@ Risiken:
 
 **Depends on**: 8, 14
 
-**Files**: `backend/api/service.go`, `backend/api/deps.go`, `backend/api/kasse/tischgeschaeft/application/query.go`, `backend/api/kasse/tischgeschaeft/application/query_test.go`, `backend/api/kasse/tischgeschaeft/application/command_umbuchung_test.go`, `backend/api/kasse/tischgeschaeft/http/query_handler.go`, `backend/api/kasse/tischgeschaeft/http/query_handler_test.go`, `backend/api/stammdaten/tisch/application/command.go`, `backend/api/stammdaten/tisch/application/command_test.go`, `backend/api/stammdaten/tisch/http/command_handler.go`, `backend/api/stammdaten/tisch/http/command_handler_test.go`, `backend/domain/tisch/tisch.go`, `backend/repository/favorit_repo/`, `backend/repository/tisch_repo/repo.go`, `backend/repository/tisch_repo/repo_integration_test.go`, `backend/repository/kassenjournal_repo/tisch_session.go`, `backend/repository/kassenjournal_repo/repo_integration_test.go`, `backend/repository/repotest/favorit.go`, `backend/repository/repotest/tisch.go`, `backend/repository/repotest/kassenjournal.go`, `backend/repository/repotest/dbreset/dbreset.go`, `backend/sqlc/queries/favoriten.sql`, `backend/sqlc/queries/tische.sql`, `backend/sqlc/queries/tisch_sessions.sql`, `backend/sqlc/queries/seed.sql`, `backend/sqlc/dbgen/`, `backend/seed/szenario.go`, `backend/seed/writer.go`, `backend/seed/seed_integration_test.go`, `frontend/src/service/ServiceLayout.tsx`, `frontend/src/service/tisch/TableSelectionPage.tsx`, `frontend/src/service/tisch/TableSelectionPage.test.tsx`, `frontend/src/service/tisch/MeinTischCard.tsx`, `frontend/src/service/tisch/MeinTischCard.test.tsx`, `frontend/src/service/tisch/TischKachel.tsx` (neu), `frontend/src/service/tisch/TischKachel.test.tsx` (neu), `frontend/src/service/tisch/TischAuswahlDrawer.tsx`, `frontend/src/service/tisch/TischAuswahlDrawer.test.tsx`, `frontend/src/service/tisch/HistorieUmbuchungDrawer.tsx`, `frontend/src/service/tisch/HistorieUmbuchungDrawer.test.tsx`, `frontend/src/service/tisch/TischHistorie.test.tsx`, `frontend/src/service/tisch/TischBackend.ts`, `frontend/src/service/tisch/Tisch.ts`, `frontend/src/service/tisch/hooks.ts`, `e2e/support/servicekraft.ts`, `e2e/tests/tischservice-viewport-ueberlauf.mobile.spec.ts`, `e2e/website/screenshots.mjs`, `README.md`, `docs/anforderungen.md`, `docs/handbuch.md`, `docs/language.md`, `docs/backlog.md`
+**Files**: `backend/api/service.go`, `backend/api/deps.go`, `backend/api/kasse/tischgeschaeft/application/query.go`, `backend/api/kasse/tischgeschaeft/application/query_test.go`, `backend/api/kasse/tischgeschaeft/application/command_umbuchung_test.go`, `backend/api/kasse/tischgeschaeft/http/query_handler.go`, `backend/api/kasse/tischgeschaeft/http/query_handler_test.go`, `backend/api/stammdaten/tisch/application/command.go`, `backend/api/stammdaten/tisch/application/command_test.go`, `backend/api/stammdaten/tisch/http/command_handler.go`, `backend/api/stammdaten/tisch/http/command_handler_test.go`, `backend/domain/tisch/tisch.go`, `backend/repository/favorit_repo/`, `backend/repository/tisch_repo/repo.go`, `backend/repository/tisch_repo/repo_integration_test.go`, `backend/repository/kassenjournal_repo/tisch_session.go`, `backend/repository/kassenjournal_repo/repo_integration_test.go`, `backend/repository/repotest/favorit.go`, `backend/repository/repotest/tisch.go`, `backend/repository/repotest/kassenjournal.go`, `backend/repository/repotest/dbreset/dbreset.go`, `backend/sqlc/queries/favoriten.sql`, `backend/sqlc/queries/tische.sql`, `backend/sqlc/queries/tisch_sessions.sql`, `backend/sqlc/queries/seed.sql`, `backend/sqlc/dbgen/`, `backend/seed/szenario.go`, `backend/seed/writer.go`, `backend/seed/seed_integration_test.go`, `frontend/src/service/ServiceLayout.tsx`, `frontend/src/service/tisch/TischAuswahlPage.tsx`, `frontend/src/service/tisch/TischAuswahlPage.test.tsx`, `frontend/src/service/tisch/MeinTischCard.tsx`, `frontend/src/service/tisch/MeinTischCard.test.tsx`, `frontend/src/service/tisch/TischKachel.tsx` (neu), `frontend/src/service/tisch/TischKachel.test.tsx` (neu), `frontend/src/service/tisch/TischAuswahlDrawer.tsx`, `frontend/src/service/tisch/TischAuswahlDrawer.test.tsx`, `frontend/src/service/tisch/HistorieUmbuchungDrawer.tsx`, `frontend/src/service/tisch/HistorieUmbuchungDrawer.test.tsx`, `frontend/src/service/tisch/TischHistorie.test.tsx`, `frontend/src/service/tisch/TischBackend.ts`, `frontend/src/service/tisch/Tisch.ts`, `frontend/src/service/tisch/hooks.ts`, `e2e/support/servicekraft.ts`, `e2e/tests/tischservice-viewport-ueberlauf.mobile.spec.ts`, `e2e/website/screenshots.mjs`, `README.md`, `docs/anforderungen.md`, `docs/handbuch.md`, `docs/language.md`, `docs/backlog.md`
 
 ### Context
 
@@ -361,7 +361,7 @@ Risiken:
 - `TischKachel.tsx` ersetzt `MeinTischCard`. Eine Kachel zeigt Name, offenen Betrag und „2 von dir". Ein Tisch ohne offenen Betrag zeigt nur den Namen.
   Das `aria-label` trennt die Teile: „Tisch 1, 10,00 € offen, 2 von dir". Ohne Trenner läse sich die Kachel als „Tisch 110,00 €", und Specs suchen `^Tisch 1\b`.
   Eigene offene Positionen markiert der gelbe Punkt. Grün steht in `text-primary`, nicht in `text-green-600`.
-- `TableSelectionPage` zeigt ein Raster: zwei Spalten am Handy, drei ab 640 px, vier ab 1024 px. Ein Tipp öffnet den Tisch.
+- `TischAuswahlPage` zeigt ein Raster: zwei Spalten am Handy, drei ab 640 px, vier ab 1024 px. Ein Tipp öffnet den Tisch.
   Überschriften „Deine offenen Tische" und „Weitere Tische" erscheinen nur, wenn eigene offene Tische da sind.
 - Das Suchfeld erscheint ab 21 aktiven Tischen.
 - Ohne aktive Tische steht dort: „Es gibt noch keine Tische. Bitte beim Admin melden." Admins bekommen den Link auf `/admin/tische`.
@@ -375,7 +375,7 @@ Risiken:
 
 - [x] Eigene offene Tische stehen vorn, „Tisch 2" vor „Tisch 10", fremde Positionen zählen nicht: `cd backend && go test -count=1 -run '^TestGetAktiveTische$' -v ./api/kasse/tischgeschaeft/application/ | grep -- '--- PASS: TestGetAktiveTische '`
 - [x] Alle aktiven Tische kommen mit Saldo der laufenden Kassensitzung: `TEST_PG_CONTAINER=jotti-pg-uiux TEST_PG_PORT=5462 TEST_PKG='./repository/kassenjournal_repo/' TEST_RUN='^TestReadAktiveTischStates$' make check-integration | grep -- '--- PASS: TestReadAktiveTischStates '`
-- [x] Die Seite zeigt alle Tische ohne Stern und die Suche erst ab 21: `pnpm --dir frontend exec vitest run src/service/tisch/TableSelectionPage.test.tsx --reporter=verbose | grep '✓.*zeigt die Suche erst ab 21 Tischen'`
+- [x] Die Seite zeigt alle Tische ohne Stern und die Suche erst ab 21: `pnpm --dir frontend exec vitest run src/service/tisch/TischAuswahlPage.test.tsx --reporter=verbose | grep '✓.*zeigt die Suche erst ab 21 Tischen'`
 - [x] Favoriten sind aus Code und Doku verschwunden: `! grep -rqi --exclude-dir=dbreset 'favorit' backend/api backend/domain backend/repository backend/seed backend/sqlc/queries frontend/src README.md docs/handbuch.md docs/anforderungen.md docs/language.md && make check-frontend check-backend`
 - [x] Servicewege finden jeden Tisch: `! grep -q 'Alle Tische' e2e/support/servicekraft.ts && E2E_STACK_PORT=8091 E2E_STACK_PROJECT=jotti-e2e-uiux ./scripts/e2e-stack.sh pnpm --dir e2e exec playwright test --project=mobile-service`
 
@@ -446,7 +446,7 @@ Das Blatt zeigt von oben nach unten:
 
 **Depends on**: 11
 
-**Files**: `frontend/src/components/ui/button.tsx`, `frontend/src/components/ui/tabs.tsx`, `frontend/src/components/ui/dropdown-menu.tsx`, `frontend/src/components/common/UserDropdown.tsx`, `frontend/src/service/ServiceLayout.tsx`, `frontend/src/service/ProductList.tsx`, `frontend/src/service/Stepper.tsx`, `frontend/src/service/Stepper.test.tsx`, `frontend/src/service/CommentField.tsx`, `frontend/src/service/Receipt.tsx`, `frontend/src/service/StornoDrawer.tsx`, `frontend/src/service/VorgangHistorie.tsx`, `frontend/src/service/kassieren/KassierAbschluss.tsx`, `frontend/src/service/kassieren/BarzahlungFelder.tsx`, `frontend/src/service/kassieren/AufrundenChips.tsx`, `frontend/src/service/tisch/BestellungAbschluss.tsx`, `frontend/src/service/tisch/BestellungTab.test.tsx`, `frontend/src/service/tisch/HistorieUmbuchungDrawer.tsx`, `frontend/src/service/tisch/TablePage.tsx`, `frontend/src/service/tisch/TischHistorie.tsx`, `frontend/src/service/direktverkauf/DirektverkaufPage.tsx`, `e2e/support/viewport.ts`, `e2e/tests/tischservice-viewport-ueberlauf.mobile.spec.ts`, `e2e/tests/variantenname-umbruch.mobile.spec.ts`
+**Files**: `frontend/src/components/ui/button.tsx`, `frontend/src/components/ui/tabs.tsx`, `frontend/src/components/ui/dropdown-menu.tsx`, `frontend/src/components/common/UserDropdown.tsx`, `frontend/src/service/ServiceLayout.tsx`, `frontend/src/service/ProduktListe.tsx`, `frontend/src/service/Stepper.tsx`, `frontend/src/service/Stepper.test.tsx`, `frontend/src/service/CommentField.tsx`, `frontend/src/service/Receipt.tsx`, `frontend/src/service/StornoDrawer.tsx`, `frontend/src/service/VorgangHistorie.tsx`, `frontend/src/service/kassieren/KassierAbschluss.tsx`, `frontend/src/service/kassieren/BarzahlungFelder.tsx`, `frontend/src/service/kassieren/AufrundenChips.tsx`, `frontend/src/service/tisch/BestellungAbschluss.tsx`, `frontend/src/service/tisch/BestellungTab.test.tsx`, `frontend/src/service/tisch/HistorieUmbuchungDrawer.tsx`, `frontend/src/service/tisch/TischPage.tsx`, `frontend/src/service/tisch/TischHistorie.tsx`, `frontend/src/service/direktverkauf/DirektverkaufPage.tsx`, `e2e/support/viewport.ts`, `e2e/tests/tischservice-viewport-ueberlauf.mobile.spec.ts`, `e2e/tests/variantenname-umbruch.mobile.spec.ts`
 
 ### What to build
 
@@ -455,7 +455,7 @@ Das Blatt zeigt von oben nach unten:
 - Der Bestätigen-Knopf in Bestellung, Zahlung, Storno und Umbuchung ist 56 px hoch. „Abbrechen" folgt mit 16 px Abstand.
 - Betragsfelder, Positionskommentar, Ziel-Tisch und die Knöpfe im Historien-Detail sind heute 36 px hoch und bekommen mindestens 44 px.
 - Das Benutzermenü ist mindestens 220 px breit, seine Einträge 48 px hoch. „Zu Direktverkauf wechseln" steht ungekürzt.
-- `ProductList.tsx — VariantRow()`: Ein Tipp irgendwo in der Zeile fügt ein Stück hinzu.
+- `ProduktListe.tsx — VariantRow()`: Ein Tipp irgendwo in der Zeile fügt ein Stück hinzu.
   Der Plus-Knopf spannt dafür eine unsichtbare Fläche über die Zeile und behält den Namen „Variante hinzufügen". Minus liegt darüber.
 - Der Produktname steht in 16 px und normaler Textfarbe über seinen Varianten.
 - Ab 768 px Breite der Produktliste (Container-Abfrage) stehen die Produkte zweispaltig. Die Kategorieleiste klebt in beiden Anordnungen oben.
@@ -516,7 +516,7 @@ Das Blatt zeigt von oben nach unten:
 
 **Depends on**: 3
 
-**Files**: `backend/domain/tisch/namen.go` (neu), `backend/domain/tisch/namen_test.go` (neu), `backend/api/stammdaten/tisch/application/command.go`, `backend/api/stammdaten/tisch/application/command_test.go`, `backend/api/stammdaten/tisch/http/command_handler.go`, `backend/api/stammdaten/tisch/http/command_handler_test.go`, `backend/repository/tisch_repo/repo.go`, `backend/repository/tisch_repo/repo_integration_test.go`, `backend/repository/repotest/tisch.go`, `backend/api/stammdaten/produkt/application/command.go`, `backend/api/stammdaten/produkt/application/command_test.go`, `backend/api/stammdaten/produkt/http/command_handler.go`, `backend/api/stammdaten/produkt/http/command_handler_test.go`, `backend/repository/produkt_repo/repo.go`, `backend/repository/produkt_repo/repo_integration_test.go`, `backend/repository/repotest/produkt.go`, `frontend/src/admin/tische/NewTischDialog.tsx`, `frontend/src/admin/tische/AdminTablesPage.tsx`, `frontend/src/admin/tische/TischBackend.ts`, `frontend/src/admin/tische/Tische.test.tsx`, `frontend/src/admin/produkte/NewProductDialog.tsx`, `frontend/src/admin/produkte/ProduktBackend.ts`, `frontend/src/admin/produkte/Products.test.tsx`, `e2e/tests/admin-tische-verwalten.spec.ts`, `e2e/tests/admin-produkte-verwalten.spec.ts`, `e2e/tests/admin-kontrast-axe.spec.ts`
+**Files**: `backend/domain/tisch/namen.go` (neu), `backend/domain/tisch/namen_test.go` (neu), `backend/api/stammdaten/tisch/application/command.go`, `backend/api/stammdaten/tisch/application/command_test.go`, `backend/api/stammdaten/tisch/http/command_handler.go`, `backend/api/stammdaten/tisch/http/command_handler_test.go`, `backend/repository/tisch_repo/repo.go`, `backend/repository/tisch_repo/repo_integration_test.go`, `backend/repository/repotest/tisch.go`, `backend/api/stammdaten/produkt/application/command.go`, `backend/api/stammdaten/produkt/application/command_test.go`, `backend/api/stammdaten/produkt/http/command_handler.go`, `backend/api/stammdaten/produkt/http/command_handler_test.go`, `backend/repository/produkt_repo/repo.go`, `backend/repository/produkt_repo/repo_integration_test.go`, `backend/repository/repotest/produkt.go`, `frontend/src/admin/tische/NewTischDialog.tsx`, `frontend/src/admin/tische/AdminTischePage.tsx`, `frontend/src/admin/tische/TischBackend.ts`, `frontend/src/admin/tische/Tische.test.tsx`, `frontend/src/admin/produkte/NewProduktDialog.tsx`, `frontend/src/admin/produkte/ProduktBackend.ts`, `frontend/src/admin/produkte/Produkte.test.tsx`, `e2e/tests/admin-tische-verwalten.spec.ts`, `e2e/tests/admin-produkte-verwalten.spec.ts`, `e2e/tests/admin-kontrast-axe.spec.ts`
 
 ### What to build
 
@@ -593,7 +593,7 @@ Das Blatt zeigt von oben nach unten:
 
 **Depends on**: 15, 16
 
-**Files**: `frontend/src/admin/kasse/EroeffnenSection.tsx`, `frontend/src/admin/kasse/KassensitzungPage.test.tsx`, `frontend/src/admin/components/reporting/hooks.ts`, `frontend/src/admin/reporting/ReportingResults.tsx`, `frontend/src/admin/reporting/ReportingResults.test.tsx`, `frontend/src/admin/reporting/KassenberichtePage.tsx`, `frontend/src/admin/reporting/KassenberichtePage.test.tsx`, `frontend/src/admin/reporting/VerkaufStatistik.tsx`, `frontend/src/admin/reporting/SitzungsListe.tsx`, `frontend/src/admin/reporting/LiveReportingSection.tsx`, `frontend/src/admin/reporting/LiveReportingSection.test.tsx`, `frontend/src/admin/reporting/AdminDashboardPage.test.tsx`, `frontend/src/admin/tse/TSEKonfigurationSection.tsx`, `frontend/src/admin/tse/setupFehler.ts`, `frontend/src/admin/users/EinmalcodeDialog.tsx`, `frontend/src/admin/users/RoleField.tsx`, `frontend/src/service/direktverkauf/DirektverkaufPage.tsx`, `frontend/src/service/pfand/PfandrueckgabenAbschnitt.tsx`, `frontend/src/service/tisch/TablePage.tsx`, `frontend/src/service/tisch/TablePage.test.tsx`, `frontend/src/lib/errorMessages.ts`, `frontend/src/index.css`, `frontend/package.json`, `frontend/pnpm-lock.yaml`, `docs/language.md`, `docs/leitfaden/veranstaltungstag.md`, `docs/leitfaden/installation.md`
+**Files**: `frontend/src/admin/kasse/EroeffnenSection.tsx`, `frontend/src/admin/kasse/KassensitzungPage.test.tsx`, `frontend/src/admin/components/reporting/hooks.ts`, `frontend/src/admin/reporting/ReportingResults.tsx`, `frontend/src/admin/reporting/ReportingResults.test.tsx`, `frontend/src/admin/reporting/KassenberichtePage.tsx`, `frontend/src/admin/reporting/KassenberichtePage.test.tsx`, `frontend/src/admin/reporting/VerkaufStatistik.tsx`, `frontend/src/admin/reporting/SitzungsListe.tsx`, `frontend/src/admin/reporting/LiveReportingSection.tsx`, `frontend/src/admin/reporting/LiveReportingSection.test.tsx`, `frontend/src/admin/reporting/AdminDashboardPage.test.tsx`, `frontend/src/admin/tse/TSEKonfigurationSection.tsx`, `frontend/src/admin/tse/setupFehler.ts`, `frontend/src/admin/users/EinmalcodeDialog.tsx`, `frontend/src/admin/users/RoleField.tsx`, `frontend/src/service/direktverkauf/DirektverkaufPage.tsx`, `frontend/src/service/pfand/PfandrueckgabenAbschnitt.tsx`, `frontend/src/service/tisch/TischPage.tsx`, `frontend/src/service/tisch/TischPage.test.tsx`, `frontend/src/lib/errorMessages.ts`, `frontend/src/index.css`, `frontend/package.json`, `frontend/pnpm-lock.yaml`, `docs/language.md`, `docs/leitfaden/veranstaltungstag.md`, `docs/leitfaden/installation.md`
 
 ### What to build
 

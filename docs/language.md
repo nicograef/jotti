@@ -21,7 +21,7 @@ Fachbegriffe der Domäne mit ihrer Entsprechung in Go, TypeScript, JSON, API-Pfa
 | `PersonalisiereTSS`, `InitialisiereTSS`, `AuthentifiziereAdmin`, `RegistriereClient`, `ReaktiviereClient` (`SetupClient`)                            | Schritte der geführten TSE-Einrichtung, benannt wie im Handbuch §3.13.                                                                                                      |
 | private Helfer `pruefe*`, `schreibeTagesabschluss`, `ermittleAbschlussBestand`, `raeumeDruckOutboxAuf`, `holeStammdatenVonHand`, `beschaffeSignatur` | Teilschritte deutscher Fach-Commands bzw. der Signatur.                                                                                                                     |
 
-5. **Frontend-Bezeichner der Domäne sind deutsch.** Komponenten, Typen, Props, Handler, Dateinamen und Verzeichnisse im App-Frontend folgen Regel 1. Englische Namen wie `ProductList` und `TablePage` weichen davon ab. Ihre Umbenennung plant die [Roadmap](plans/plan-release-v1.0.0.md). Endpunkt-Pfade bleiben, wie sie sind. Deutsche Endpunkt-Verben stehen für Vorgänge, die ein Kassenwart benennt; englische für Stammdaten-CRUD, Konfiguration, Queries und Benutzerverwaltung.
+5. **Frontend-Bezeichner der Domäne sind deutsch.** Komponenten, Typen, Props, Handler, Dateinamen und Verzeichnisse im App-Frontend folgen Regel 1. Endpunkt-Pfade bleiben, wie sie sind. Deutsche Endpunkt-Verben stehen für Vorgänge, die ein Kassenwart benennt; englische für Stammdaten-CRUD, Konfiguration, Queries und Benutzerverwaltung.
 
 ## Namenskonventionen pro Schicht
 
