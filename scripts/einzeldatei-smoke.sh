@@ -32,7 +32,8 @@
 #   betrieb    sets an existing installation aside, then walks a club's years: setup over planted
 #              secrets, update, refused downgrade, failed update, restore, backup to a folder,
 #              a service killed during a restore, removal beside an orphaned Postgres, restore on a
-#              "new" computer, a .sql of v0.19.1, repair, an empty Kasse after a lost database. After every step the bookings are compared.
+#              "new" computer, a .sql of v0.19.1, repair, a backup newer than the installed version,
+#              an empty Kasse after a lost database. After every step the bookings are compared.
 #              <broken.exe> carries a migration that fails. Leaves the club's data without the service.
 #   uebernahme sets an existing installation aside, then takes over the data in <folder>, which
 #              uebernahme-quelle.sh read from a real Docker installation. <docker.exe> stands in for
@@ -507,6 +508,17 @@ setup_fresh() {
   set_password "$code" "$PASSWORD"
 }
 
+# save_to EXE FOLDER — menu item 5 with FOLDER.
+save_to() {
+  console_open "$1"
+  console_expect "$MENU"
+  console_say 5
+  console_expect 'In welchen Ordner?'
+  console_say "$(cygpath -w "$2")"
+  console_expect 'Gesichert: '
+  console_close
+}
+
 # crash_restore EXE FILE FOLDER [console] — starts a restore of FILE, a Windows path, and kills the
 # service, with "console" the console too, once Postgres runs on FOLDER of the data folder. Postgres
 # must survive as an orphan. Windows may not restart the service, as after its third crash.
@@ -589,7 +601,7 @@ removed() {
 }
 
 mode_betrieb() {
-  local old="$1" new="$2" broken="$3" data first later dump stick backup set_aside pg_dump before docker
+  local old="$1" new="$2" broken="$3" data first second later dump stick backup newer password set_aside pg_dump before docker
   local v_old v_new v_broken
   v_old="$(file_version "$old")"
   v_new="$(file_version "$new")"
@@ -607,6 +619,7 @@ mode_betrieb() {
   mkdir -p "$data/zugang"
   printf 'JWT_SECRET=untergeschoben\n' >"$data/zugang/zugangsdaten.env"
   icacls "$(cygpath -w "$data")" //setowner '*S-1-5-32-544' //T >/dev/null
+  password="$PASSWORD"
   setup_fresh "$old"
   ! grep -q untergeschoben "$data/zugang/zugangsdaten.env" || fail "The setup adopted planted secrets."
   set_aside="$(find "$data" -maxdepth 1 -name 'zugang-vorgefunden-*')"
@@ -660,7 +673,12 @@ mode_betrieb() {
     || fail "The failed backup changed the databases or the backups."
 
   sale "$TOKEN" zweites
-  [[ "$(bookings "$TOKEN")" != "$first" ]] || fail "The second sale is not in the history."
+  second="$(bookings "$TOKEN")" || exit 1
+  [[ "$second" != "$first" ]] || fail "The second sale is not in the history."
+  newer="$(mktemp -d)"
+  save_to "$new" "$newer"
+  newer="$(find "$newer" -name "jotti-*-$v_new.dump")"
+  [[ -s "$newer" ]] || fail "Menu item 5 of $v_new left no backup."
   restore "$new" "$(basename "$dump")"
   state_is "$v_old" "$first" "Restore"
   console_open "$old"
@@ -785,11 +803,30 @@ mode_betrieb() {
   console_close
   state_is "$v_old" "$first" "Repair"
 
-  # The club renamed pgdata, as the refusal of a foreign owner asks; the repair then sets up an empty Kasse.
+  # The club declines the update, an open restore cannot finish, and its backup is from the newer version.
   stop_jotti "$old"
-  rm "$(cygpath -F 38)/jotti/$v_old/postgres/bin/psql.exe"
+  open_restore "$v_old"
+  console_open "$new"
+  console_expect 'ist noch offen'
+  console_expect "Jetzt auf $v_new aktualisieren?"
+  console_say n
+  console_expect "$MENU"
+  console_say 3
+  console_expect 'Zahl oder Pfad einer eigenen Datei'
+  console_say "$(cygpath -w "$newer")"
+  console_expect "mit jotti $v_new"
+  console_expect 'Jetzt zurueckspielen?'
+  console_say j
+  console_expect 'Das Backup ist zurueckgespielt'
+  console_close
+  PASSWORD="$password"
+  state_is "$v_new" "$second" "Restore of a newer backup"
+
+  # The club renamed pgdata, as the refusal of a foreign owner asks; the repair then sets up an empty Kasse.
+  stop_jotti "$new"
+  rm "$(cygpath -F 38)/jotti/$v_new/postgres/bin/psql.exe"
   mv "$data/pgdata" "$data/pgdata-umbenannt"
-  console_open "$old"
+  console_open "$new"
   console_expect 'Sie wird repariert'
   console_expect 'aber seine Datenbank fehlt'
   console_say neu
@@ -797,7 +834,7 @@ mode_betrieb() {
   console_close
   [[ -n "$(status_code)" ]] || fail "The empty Kasse shows no one-time code."
   [[ -s "$data/pgdata-umbenannt/PG_VERSION" ]] || fail "The renamed database is gone."
-  removed "$old"
+  removed "$new"
 }
 
 # docker_as_before CONTAINERS WHEN — requires exactly CONTAINERS running and nothing of jotti.exe left.

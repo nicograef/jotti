@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/nicograef/jotti/windows/einzeldatei/assets"
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/core"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/layout"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/postgres"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/service"
@@ -94,14 +95,29 @@ func zurueckspielen(ctx context.Context, ein *eingabe, paths layout.Paths) error
 		return err
 	}
 	fmt.Printf("Eingespielt wird %s mit jotti %s.\n", quelle, ziel.Version)
+	if bringtUpdate(paths, ziel) {
+		fmt.Printf("Dabei wird jotti von %s auf %s aktualisiert.\n", paths.Version, version)
+	}
 	fmt.Println("Was nach diesem Backup gebucht wurde, fehlt danach in der Kasse. Die jetzige Datenbank bleibt im Datenordner liegen.")
 	if !frage(ctx, ein, "Jetzt zurueckspielen?") {
 		fmt.Println("Nichts geaendert.")
 		return nil
 	}
+	if bringtUpdate(paths, ziel) {
+		if err := programmordner(ctx, ein, ziel); err != nil {
+			return err
+		}
+	}
 
+	uebergeben, err = loeseAb(ctx, paths, ziel, datei)
+	return err
+}
+
+// loeseAb hält jotti an und lässt den Dienst der Version ziel datei einspielen; paths ist die installierte.
+// uebergeben heißt: Die Kopie der Datei gehört jetzt dem Auftrag.
+func loeseAb(ctx context.Context, paths, ziel layout.Paths, datei string) (uebergeben bool, err error) {
 	if err := sicherung.SchreibeBeginn(ctx, paths, datei); err != nil {
-		return err
+		return false, err
 	}
 	defer func() {
 		if ctx.Err() == nil { // Sonst sagt erst das nächste Fenster, dass nichts eingespielt ist.
@@ -109,18 +125,22 @@ func zurueckspielen(ctx context.Context, ein *eingabe, paths layout.Paths) error
 		}
 	}()
 	if err := beendeDienst(ctx); err != nil {
-		return ratlos("jotti laesst sich nicht beenden: %w", err)
+		return false, ratlos("jotti laesst sich nicht beenden: %w", err)
+	}
+	if bringtUpdate(paths, ziel) { // Wie beim Update: Diese Version kann Ordner brauchen, die der alten fehlen.
+		if err := datenverzeichnis(ziel, nil); err != nil {
+			return false, errors.Join(err, starteDienst(ctx, paths))
+		}
 	}
 	vorher, err := loeseAuftragAb(ctx, paths)
 	if err != nil {
-		return ratlos("Ein angefangenes Zurueckspielen laesst sich nicht abbrechen: %w", err)
+		return false, ratlos("Ein angefangenes Zurueckspielen laesst sich nicht abbrechen: %w", err)
 	}
 	letzte, err := sicherung.LetzteVersion(paths)
 	if err != nil {
-		return err
+		return false, err
 	}
-	uebergeben = true
-	return spieleEin(ctx, sicherung.Auftrag{
+	return true, spieleEin(ctx, sicherung.Auftrag{
 		Datei: datei, Version: ziel.Version, Vorher: vorher, LetzteVersion: letzte,
 	}, paths, ziel)
 }
@@ -177,17 +197,28 @@ func loeseAuftragAb(ctx context.Context, paths layout.Paths) (vorher string, err
 	return paths.Version, nil
 }
 
-// versionFuer ist die Version aus dem Dateinamen, solange sie noch im Programmordner liegt, sonst die installierte.
+// versionFuer ist die Version, die quelle einspielt.
 func versionFuer(quelle string, installiert layout.Paths) (layout.Paths, error) {
-	v := sicherung.VersionAus(filepath.Base(quelle))
-	if v == "" {
-		return installiert, nil
+	return pfade(zielVersion(filepath.Base(quelle), installiert.Version, version, func(v string) bool {
+		paths, err := pfade(v)
+		return err == nil && paths.Installed()
+	}))
+}
+
+// bringtUpdate meldet, dass das Einspielen auf die Version dieser Datei umstellt.
+func bringtUpdate(installiert, ziel layout.Paths) bool {
+	return ziel.Version == version && installiert.Version != version
+}
+
+// zielVersion ist die Version aus dem Dateinamen, solange sie noch im Programmordner liegt, sonst die
+// installierte. Kann das Backup neuer sein als sie, ist es eigene: Nur deren Migrationen hat pruefeBackup verglichen.
+func zielVersion(name, installiert, eigene string, liegt func(v string) bool) string {
+	if v := sicherung.VersionAus(name); v != "" && liegt(v) {
+		return v
+	} else if (v == "" || core.IsNewerVersion(installiert, v)) && core.IsNewerVersion(installiert, eigene) {
+		return eigene
 	}
-	paths, err := pfade(v)
-	if err != nil || !paths.Installed() {
-		return installiert, err
-	}
-	return paths, nil
+	return installiert
 }
 
 // spieleEin übergibt den Auftrag an den Dienst der Version ziel; der von vorher steht schon.
