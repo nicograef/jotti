@@ -2,13 +2,13 @@ import { useQuery } from '@tanstack/react-query'
 
 import { BackendSingleton } from '@/lib/Backend'
 import type { Produkt } from '@/lib/produktSchemas'
-import { SERVICE_ABFRAGE, type ServiceQueryResult } from '@/lib/queryClient'
+import { type QueryResult,SERVICE_ABFRAGE } from '@/lib/queryClient'
 
 import { type AktiveProdukte, ProduktBackend } from './ProduktBackend'
 
 const produktBackend = new ProduktBackend(BackendSingleton)
 
-interface AktiveProdukteResult extends ServiceQueryResult<AktiveProdukte> {
+interface AktiveProdukteResult extends QueryResult<AktiveProdukte> {
   produkte: Produkt[]
   pfandProdukte: Produkt[]
 }

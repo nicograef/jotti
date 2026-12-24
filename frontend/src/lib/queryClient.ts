@@ -10,16 +10,8 @@ import { appendReferenz } from './errorMessages'
 
 // Lade- und Fehlerzustand, den ein Query-Hook neben seinen Daten zurückgibt.
 // isLoadingError heißt: noch nie Daten. Ein gescheitertes Nachladen lässt die
-// Seite samt Getipptem stehen.
+// Seite samt Getipptem stehen; im Service zeigt es das VerbindungsBanner.
 export interface QueryResult<T> {
-  isPending: boolean
-  isLoadingError: boolean
-  refetch: UseQueryResult<T>['refetch']
-}
-
-// Service-Hooks melden nur, dass noch nie Daten da waren. Eine gescheiterte
-// Aktualisierung lässt das Bild stehen und zeigt das VerbindungsBanner.
-export interface ServiceQueryResult<T> {
   isPending: boolean
   isLoadingError: boolean
   refetch: UseQueryResult<T>['refetch']

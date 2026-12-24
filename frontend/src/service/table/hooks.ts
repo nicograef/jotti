@@ -5,7 +5,7 @@ import {
 } from '@tanstack/react-query'
 
 import { BackendSingleton } from '@/lib/Backend'
-import { SERVICE_ABFRAGE, type ServiceQueryResult } from '@/lib/queryClient'
+import { type QueryResult,SERVICE_ABFRAGE } from '@/lib/queryClient'
 
 import type {
   AktiverTisch,
@@ -17,7 +17,7 @@ import { TischBackend } from './TischBackend'
 
 export const tischBackend = new TischBackend(BackendSingleton)
 
-export function useTischHistorie(tischId: number): ServiceQueryResult<
+export function useTischHistorie(tischId: number): QueryResult<
   TischHistorieEintrag[]
 > & {
   historie: TischHistorieEintrag[]
@@ -58,9 +58,7 @@ export function markiereUeberholt(queryClient: QueryClient, tischId: number) {
   )
 }
 
-export function useTischState(
-  tischId: number,
-): ServiceQueryResult<TischSession> & {
+export function useTischState(tischId: number): QueryResult<TischSession> & {
   state: TischSession
   // Der gezeigte Stand kann eine Buchung noch nicht enthalten.
   ueberholt: boolean
@@ -96,7 +94,7 @@ export function useTischState(
 }
 
 export const AKTIVE_TISCHE_KEY = 'aktive-tische'
-export function useAktiveTische(): ServiceQueryResult<AktiverTisch[]> & {
+export function useAktiveTische(): QueryResult<AktiverTisch[]> & {
   tische: AktiverTisch[]
 } {
   const {
@@ -123,7 +121,7 @@ const DEFAULT_EIGENE_UEBERSICHT: EigeneUebersicht = {
   abzugebenCents: 0,
 }
 
-export function useEigeneUebersicht(): ServiceQueryResult<EigeneUebersicht> & {
+export function useEigeneUebersicht(): QueryResult<EigeneUebersicht> & {
   uebersicht: EigeneUebersicht
 } {
   const {

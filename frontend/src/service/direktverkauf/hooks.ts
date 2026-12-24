@@ -1,14 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { BackendSingleton } from '@/lib/Backend'
-import { SERVICE_ABFRAGE, type ServiceQueryResult } from '@/lib/queryClient'
+import { type QueryResult,SERVICE_ABFRAGE } from '@/lib/queryClient'
 
 import type { DirektverkaufHistorieEintrag } from './Direktverkauf'
 import { DirektverkaufBackend } from './DirektverkaufBackend'
 
 export const direktverkaufBackend = new DirektverkaufBackend(BackendSingleton)
 
-export function useDirektverkaufHistorie(): ServiceQueryResult<
+export function useDirektverkaufHistorie(): QueryResult<
   DirektverkaufHistorieEintrag[]
 > & { historie: DirektverkaufHistorieEintrag[] } {
   const {
