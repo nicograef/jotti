@@ -31,9 +31,10 @@
 #              no secret reached a log, and the stop.
 #   betrieb    sets an existing installation aside, then walks a club's years: setup over planted
 #              secrets, update, refused downgrade, failed update, restore, backup to a folder,
-#              a service killed during a restore, removal beside an orphaned Postgres, restore on a
-#              "new" computer, a .sql of v0.19.1, repair, a backup newer than the installed version,
-#              an empty Kasse after a lost database. After every step the bookings are compared.
+#              a service killed during a restore, a restore whose update fails, removal beside an
+#              orphaned Postgres, restore on a "new" computer, a .sql of v0.19.1, repair, a backup
+#              newer than the installed version, an empty Kasse after a lost database. After every
+#              step the bookings are compared.
 #              <broken.exe> carries a migration that fails. Leaves the club's data without the service.
 #   uebernahme sets an existing installation aside, then takes over the data in <folder>, which
 #              uebernahme-quelle.sh read from a real Docker installation. <docker.exe> stands in for
@@ -753,6 +754,21 @@ mode_betrieb() {
   console_expect "jotti $v_old laeuft wieder mit dem vorigen Stand"
   console_close
   state_is "$v_old" "$later" "Service killed during a restore"
+
+  # The club declines the update and restores a .sql with the newer file, which does not come up.
+  console_open "$broken"
+  console_expect "Jetzt auf $v_broken aktualisieren?"
+  console_say n
+  console_expect "$MENU"
+  console_say 3
+  console_expect 'Zahl oder Pfad einer eigenen Datei'
+  console_say "$(cygpath -w "$SCRIPT_DIR/../windows/einzeldatei/testdata/jotti-v0.19.1.sql")"
+  console_expect "Dabei wird jotti von $v_old auf $v_broken aktualisiert"
+  console_expect 'Jetzt zurueckspielen?'
+  console_say j
+  console_expect "jotti $v_old laeuft wieder mit dem vorigen Stand"
+  console_close
+  state_is "$v_old" "$later" "Failed update by a restore"
 
   # The computer lost console and service halfway through a restore; the club removes jotti instead.
   crash_restore "$old" "$(cygpath -w "$backup")" pgdata-einspielen console
