@@ -306,6 +306,20 @@ decompress() {
   fi
 }
 
+# require_complete_dump — fatals unless SELECTED is a whole pg_dump. A dump cut at a statement
+# boundary restores without an SQL error; only the closing comment proves it is complete.
+require_complete_dump() {
+  local dump_tail
+  if [[ "$SELECTED" == *.gz ]]; then
+    info "Checking the archive (gzip -t) ..."
+    gzip -t "$SELECTED" || fatal "Integrity check failed (gzip -t): $SELECTED is corrupt. Nothing was changed."
+  fi
+  dump_tail="$(decompress | tail -n 20)"
+  if ! grep -qx -- '-- PostgreSQL database dump complete' <<<"$dump_tail"; then
+    fatal "$SELECTED lacks pg_dump's closing line, so it is truncated. Nothing was changed."
+  fi
+}
+
 # wait_for_postgres_tcp CONTAINER USER — polls pg_isready over TCP inside
 # CONTAINER for up to 60 s; returns 1 if Postgres is not ready by then. The
 # image's temporary init server listens on the socket only, so a socket probe

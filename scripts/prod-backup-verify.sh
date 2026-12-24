@@ -6,10 +6,11 @@
 #   ./scripts/prod-backup-verify.sh [DUMP]   # default: the newest dump in BACKUP_DIR
 #
 # What it does:
-#   1. Starts a THROWAWAY Postgres of the stack's version (`docker run --rm`, no
+#   1. Rejects a corrupt or truncated dump.
+#   2. Starts a THROWAWAY Postgres of the stack's version (`docker run --rm`, no
 #      stack network, no stack volumes).
-#   2. Replays the dump in one transaction.
-#   3. Fails unless the restored kassenjournal holds events.
+#   3. Replays the dump in one transaction.
+#   4. Fails unless the restored kassenjournal holds events.
 # The running stack is never touched.
 set -euo pipefail
 
@@ -37,6 +38,7 @@ PG_IMAGE="$(grep -oE 'postgres:[0-9][0-9.]*' "$COMPOSE_FILE" | head -n1)"
 
 resolve_backup_dir
 select_dump "$BACKUP_DIR" "${1:-}"
+require_complete_dump
 
 # --rm plus no --network and no -p: the container shares no network with the
 # stack and publishes no port. -fv on removal takes its anonymous data volume
