@@ -568,8 +568,8 @@ Prüfung:
 
 - [x] Suite und Skripte bestehen ihre Gates: `make check-e2e check-scripts check-ci`
 - [x] Die Spec besteht auf beiden Runnern, `id` wie bei „Runner grün": `gh run view "$id" --json jobs -q '.jobs[] | select(.name | startswith("einzeldatei-e2e")) | .conclusion' | grep -cx success | grep -x 2`
-- [ ] Der volle Weg läuft auf Windows 11 ohne Visual-C++-Laufzeit, `jotti.exe` installiert sie selbst: `make windows-vm-test EXE=windows/einzeldatei/jotti.exe`
-- [ ] Die Übernahme aus der neuesten 0.x-Version läuft auf Windows 11: `make windows-vm-test EXE=windows/einzeldatei/jotti.exe UMZUG="$(gh release view --json tagName -q .tagName)"`
+- [x] Der volle Weg läuft auf Windows 11 ohne Visual-C++-Laufzeit, `jotti.exe` installiert sie selbst: `make windows-vm-test EXE=windows/einzeldatei/jotti.exe`
+- [x] Die Übernahme aus der neuesten 0.x-Version läuft auf Windows 11: `make windows-vm-test EXE=windows/einzeldatei/jotti.exe UMZUG="$(gh release view --json tagName -q .tagName)"`
 
 ## Phase 14: Docker-ZIP entfernen
 
