@@ -3,13 +3,25 @@
 // Volumes gelesen hat, und lehnt jeden Aufruf ab, den die Übernahme nicht braucht.
 //
 // Dateien in UEBERNAHME_QUELLE: laeuft (laufende Container, der älteste zuerst), befehle.log (jeder
-// Aufruf), offen (es gibt eine offene Kassensitzung), haengt (pg_dump bleibt stehen).
+// Aufruf), offen (es gibt eine offene Kassensitzung), offen-kopie (sie kam erst nach der Prüfung an der
+// laufenden Datenbank dazu), haengt (pg_dump bleibt stehen), weg (die Container sind gelöscht).
+//
+// "docker proxy" steht für den Proxy der wieder gestarteten Installation: Er antwortet auf Port 443 mit
+// der CA aus UEBERNAHME_QUELLE auf jede Anfrage mit 200.
 package main
 
 import (
 	"archive/tar"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"fmt"
+	"math/big"
+	"net"
+	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
@@ -20,7 +32,11 @@ import (
 var quelle = os.Getenv("UEBERNAHME_QUELLE")
 
 func main() {
-	if err := docker(os.Args[1:]); err != nil {
+	starte := docker
+	if slices.Equal(os.Args[1:], []string{"proxy"}) {
+		starte = func([]string) error { return proxy() }
+	}
+	if err := starte(os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, "Error:", err)
 		os.Exit(1)
 	}
@@ -41,6 +57,9 @@ func docker(args []string) error {
 	args = args[4:]
 	aufruf := strings.Join(args, " ")
 	switch {
+	case aufruf == "version --format {{.Server.Os}}":
+		fmt.Println("linux")
+		return nil
 	case strings.HasPrefix(aufruf, "volume inspect "):
 		if !slices.Contains([]string{"jotti-local_postgres-data", "jotti-local_caddy-data", "jotti-local_proxy-state"}, args[2]) {
 			return fmt.Errorf("get %s: no such volume", args[2])
@@ -53,7 +72,13 @@ func docker(args []string) error {
 			return slices.DeleteFunc(namen, func(name string) bool { return slices.Contains(args[1:], name) })
 		})
 	case args[0] == "start":
-		return aendere(func(namen []string) []string { return append(namen, args[1:]...) })
+		if istDa("weg") {
+			return fmt.Errorf("No such container: %s", args[1]) //nolint:staticcheck // Wortlaut von docker
+		}
+		return aendere(func(namen []string) []string {
+			namen = slices.DeleteFunc(namen, func(name string) bool { return slices.Contains(args[1:], name) })
+			return append(namen, args[1:]...)
+		})
 	case aufruf == "rm --force jotti-uebernahme":
 		return nil
 	case strings.HasPrefix(aufruf, "container inspect --format {{.State.Running}}"):
@@ -64,6 +89,8 @@ func docker(args []string) error {
 		return nil
 	case args[0] == "run":
 		return starte(aufruf)
+	case strings.HasPrefix(aufruf, "exec jotti-postgres-local ") && strings.HasSuffix(aufruf, offeneSitzungen):
+		return zaehle(istDa("offen"))
 	case strings.HasPrefix(aufruf, "exec jotti-uebernahme "):
 		return fuehreAus(aufruf)
 	}
@@ -120,13 +147,8 @@ func fuehreAus(aufruf string) error {
 			time.Sleep(time.Second)
 		}
 		return gibAus("daten.dump")
-	case strings.Contains(aufruf, "FROM public.kassensitzungen WHERE"):
-		if istDa("offen") {
-			fmt.Println("1")
-		} else {
-			fmt.Println("0")
-		}
-		return nil
+	case strings.HasSuffix(aufruf, offeneSitzungen):
+		return zaehle(istDa("offen") || istDa("offen-kopie"))
 	case strings.Contains(aufruf, "json_build_object"):
 		return gibAus("kennzahlen.json")
 	case strings.Contains(aufruf, "string_agg"):
@@ -134,6 +156,43 @@ func fuehreAus(aufruf string) error {
 		return nil
 	}
 	return fmt.Errorf("unerwarteter Befehl %q", aufruf)
+}
+
+const offeneSitzungen = "SELECT count(*) FROM public.kassensitzungen WHERE status <> 'abgeschlossen'"
+
+func zaehle(offen bool) error {
+	if offen {
+		fmt.Println("1")
+	} else {
+		fmt.Println("0")
+	}
+	return nil
+}
+
+func proxy() error {
+	root := filepath.Join(quelle, "caddy", "pki", "authorities", "local", "root")
+	ca, err := tls.LoadX509KeyPair(root+".crt", root+".key")
+	if err != nil {
+		return err
+	}
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		return err
+	}
+	der, err := x509.CreateCertificate(rand.Reader, &x509.Certificate{
+		SerialNumber: big.NewInt(1), NotAfter: time.Now().Add(time.Hour), IPAddresses: []net.IP{net.IPv4(127, 0, 0, 1)},
+	}, ca.Leaf, key.Public(), ca.PrivateKey)
+	if err != nil {
+		return err
+	}
+	server := &http.Server{
+		Addr: "127.0.0.1:443", ReadHeaderTimeout: time.Second,
+		Handler: http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}),
+		TLSConfig: &tls.Config{
+			MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{{Certificate: [][]byte{der}, PrivateKey: key}},
+		},
+	}
+	return server.ListenAndServeTLS("", "")
 }
 
 func istDa(name string) bool {

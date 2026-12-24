@@ -33,8 +33,8 @@
 #   uebernahme sets an existing installation aside, then takes over the data in <folder>, which
 #              uebernahme-quelle.sh read from a real Docker installation. <docker.exe> stands in for
 #              Docker Desktop (windows/einzeldatei/testdata/docker). Refusal, open Kassensitzung,
-#              deviating data and a killed console must each leave the Docker installation running as
-#              before; after the takeover the club logs in, keeps its TSE configuration and sells.
+#              deviating data, a killed console and a Docker proxy that takes port 443 during the first
+#              start must each leave the Docker installation running as before; after the takeover the club logs in, keeps its TSE configuration and sells.
 #              Leaves the club's data and the stopped service.
 #   laufzeit   requires a host without the service and the Visual C++ runtime, then sets jotti up
 #              and answers the file's prompt: it downloads Microsoft's package, checks its
@@ -611,6 +611,42 @@ mode_betrieb() {
   [[ -s "$backup" ]] || fail "Menu item 5 left no backup in the folder."
   state_is "$v_old" "$first" "Refused half backup"
 
+  # A restore that cannot finish and has no version to go back to, met by a newer file.
+  stop_jotti "$old"
+  printf 'PGDMP' >"$data/auftraege/einspielen-halb.dump"
+  printf '{"datei":"%s","version":"%s","vorher":"","letzteVersion":"%s"}' \
+    "$(cygpath -w "$data/auftraege/einspielen-halb.dump" | sed 's/\\/\\\\/g')" "$v_old" "$v_old" >"$data/auftraege/zurueckspielen.json"
+  console_open "$new"
+  console_expect 'ist noch offen'
+  console_expect "Jetzt auf $v_new aktualisieren?"
+  console_say j
+  console_expect 'nicht einspielbar'
+  console_expect 'mit n antworten'
+  console_close 1 'Enter schliesst dieses Fenster'
+  console_open "$new"
+  console_expect "Jetzt auf $v_new aktualisieren?"
+  console_say n
+  console_expect "$MENU"
+  console_say 3
+  console_expect 'Zahl oder Pfad einer eigenen Datei'
+  console_say "$(cygpath -w "$backup")"
+  console_expect 'Jetzt zurueckspielen?'
+  console_say j
+  console_expect 'Das Backup ist zurueckgespielt'
+  console_close
+  state_is "$v_old" "$first" "Way out of an open restore"
+
+  # The window died between the stop and the order.
+  stop_jotti "$old"
+  printf '{"datei":"%s"}' "$(cygpath -m "$backup")" >"$data/auftraege/zurueckspielen-beginn.json"
+  console_open "$old"
+  console_expect 'Es ist nichts eingespielt, eure Daten sind wie vorher'
+  console_expect "$MENU"
+  console_say 1
+  console_expect 'jotti laeuft'
+  console_close
+  state_is "$v_old" "$first" "Interrupted restore"
+
   removed "$old"
   mv "$data" "$data-alter-rechner"
   # Docker Desktop is there but does not answer: only a clear "never" sets up an empty database.
@@ -630,6 +666,17 @@ mode_betrieb() {
   rmdir "$docker"
   removed "$old"
   mv "$data" "$data-nie"
+  # Traces of an installation whose database is nowhere.
+  mkdir "$data"
+  printf 'JWT_SECRET=docker\n' >"$data/.env"
+  icacls "$(cygpath -w "$data")" //setowner '*S-1-5-32-544' //T >/dev/null
+  console_open "$old"
+  console_expect 'aber seine Datenbank fehlt'
+  console_say ''
+  console_expect 'Nichts geaendert'
+  console_close 1 'Enter schliesst dieses Fenster'
+  [[ ! -e "$data/pgdata" ]] || fail "An empty database was created beside old traces."
+  mv "$data" "$data-spuren"
   setup_fresh "$old"
   restore "$old" "$(cygpath -w "$backup")"
   state_is "$v_old" "$first" "Restore on a new computer"
@@ -679,8 +726,26 @@ taken_back() {
   docker_as_before "$RUNNING" "$1"
 }
 
+# killed_at_dump EXE — kills the console between the stop of the containers and the dump.
+killed_at_dump() {
+  local started
+  touch "$UEBERNAHME_QUELLE/haengt"
+  offered "$1" j
+  started="$(now_s)"
+  until grep -q ' pg_dump ' <(tail -n1 "$UEBERNAHME_QUELLE/befehle.log"); do
+    ! expired "$started" "$TIMEOUT" || fail "The takeover did not reach pg_dump within ${TIMEOUT}s."
+    sleep 0.5
+  done
+  taskkill //F //IM "$(basename "$1")" >/dev/null
+  taskkill //F //IM docker.exe >/dev/null
+  wait "$CONSOLE_PID" || true
+  touch "$WORK/end"
+  rm "$UEBERNAHME_QUELLE/haengt"
+  [[ -z "$(xargs <"$UEBERNAHME_QUELLE/laeuft")" ]] || fail "The containers still ran at the dump."
+}
+
 mode_uebernahme() {
-  local exe="$1" stub="$2" folder="$3" data bin hosts serial started before
+  local exe="$1" stub="$2" folder="$3" data bin hosts serial started before proxy
   [[ -s "$folder/daten.dump" && -s "$folder/kennzahlen.json" ]] || fatal "$folder holds no data of uebernahme-quelle.sh."
   data="$(data_dir)"
   bin="$(cygpath -F 38)/Docker/Docker/resources/bin"
@@ -714,8 +779,14 @@ mode_uebernahme() {
 
   touch "$UEBERNAHME_QUELLE/offen"
   offered "$exe" j
-  taken_back "Open Kassensitzung" 'noch eine Kassensitzung offen'
-  rm "$UEBERNAHME_QUELLE/offen"
+  console_expect 'noch eine Kassensitzung offen'
+  console_close 1 'Enter schliesst dieses Fenster'
+  ! grep -qE ' (stop|run) ' "$UEBERNAHME_QUELLE/befehle.log" || fail "The open Kassensitzung was found only after the stop."
+  docker_as_before "$RUNNING" "Open Kassensitzung"
+  mv "$UEBERNAHME_QUELLE/offen" "$UEBERNAHME_QUELLE/offen-kopie"
+  offered "$exe" j
+  taken_back "Kassensitzung opened in between" 'noch eine Kassensitzung offen'
+  rm "$UEBERNAHME_QUELLE/offen-kopie"
 
   cp "$UEBERNAHME_QUELLE/kennzahlen.json" "$UEBERNAHME_QUELLE/kennzahlen.gut"
   sed -i -E 's/"journal":([0-9]+)/"journal":1\1/' "$UEBERNAHME_QUELLE/kennzahlen.json"
@@ -724,26 +795,38 @@ mode_uebernahme() {
   mv "$UEBERNAHME_QUELLE/kennzahlen.gut" "$UEBERNAHME_QUELLE/kennzahlen.json"
   [[ -n "$(find "$data" -maxdepth 1 -name 'pgdata-verworfen-*')" ]] || fail "The deviating database is gone."
 
-  # The window dies between the stop of the containers and the dump.
-  touch "$UEBERNAHME_QUELLE/haengt"
-  offered "$exe" j
-  started="$(now_s)"
-  until grep -q ' pg_dump ' <(tail -n1 "$UEBERNAHME_QUELLE/befehle.log"); do
-    ! expired "$started" "$TIMEOUT" || fail "The takeover did not reach pg_dump within ${TIMEOUT}s."
-    sleep 0.5
-  done
-  taskkill //F //IM "$(basename "$exe")" >/dev/null
-  taskkill //F //IM docker.exe >/dev/null
-  wait "$CONSOLE_PID" || true
-  touch "$WORK/end"
-  rm "$UEBERNAHME_QUELLE/haengt"
-  [[ ! -s "$UEBERNAHME_QUELLE/laeuft" || -z "$(xargs <"$UEBERNAHME_QUELLE/laeuft")" ]] || fail "The containers still ran at the dump."
+  killed_at_dump "$exe"
   console_open "$exe"
   console_expect 'Uebernahme aus Docker wurde unterbrochen'
   console_expect 'Daten aus der Docker-Installation uebernehmen?'
   console_say n
   console_close 1 'Enter schliesst dieses Fenster'
   docker_as_before "$RUNNING" "Killed console"
+
+  # As before, but the club went on with Docker and ended it with jotti-stop.cmd, which removes the containers.
+  killed_at_dump "$exe"
+  touch "$UEBERNAHME_QUELLE/weg"
+  console_open "$exe"
+  console_expect 'inzwischen mit jotti-stop.cmd beendet'
+  console_expect 'Daten aus der Docker-Installation uebernehmen?'
+  console_say n
+  console_close 1 'Enter schliesst dieses Fenster'
+  docker_as_before '' "Removed containers"
+  rm "$UEBERNAHME_QUELLE/weg"
+  printf '%s\n' jotti-postgres-local jotti-reverse-proxy-local >"$UEBERNAHME_QUELLE/laeuft"
+
+  # jotti-start.exe comes up on port 443 while the service still restores; its proxy uses the same CA.
+  offered "$exe" j
+  started="$(now_s)"
+  until [[ "$(service_state)" == RUNNING ]]; do
+    ! expired "$started" "$TIMEOUT" || fail "The service did not start within ${TIMEOUT}s."
+    sleep 0.2
+  done
+  "$stub" proxy &
+  proxy=$!
+  taken_back "Docker proxy on port 443" 'Port 443 ist durch'
+  kill "$proxy"
+  wait "$proxy" || true
 
   offered "$exe" j
   console_expect 'Eure Daten sind uebernommen'
