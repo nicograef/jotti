@@ -34,9 +34,14 @@ func TestDecideStatus(t *testing.T) {
 			wantPrimary: fallback, wantNotice: noticeRebind, wantRefresh: true,
 		},
 		{
-			name:        "keine grüne Adresse möglich (kein State/keine IP) → Fallback ohne Refresh",
+			name:        "keine grüne Adresse möglich (kein State) → Fallback ohne Refresh",
 			in:          statusInputs{greenURL: "", fallbackURL: fallback},
 			wantPrimary: fallback, wantNotice: noticeNoGreen, wantRefresh: false,
+		},
+		{
+			name:        "keine LAN-IP (WLAN fehlt noch) → keine Adresse, Selbst-Refresh",
+			in:          statusInputs{greenURL: "", fallbackURL: ""},
+			wantPrimary: "", wantNotice: noticeNoGreen, wantRefresh: true,
 		},
 	}
 

@@ -89,6 +89,7 @@ Erste stabile Version von jotti, dem kostenlosen Kassensystem für Vereinsfeste.
 - Server-Stack: Schlägt ein Update wiederholt fehl, bleibt das Backup von vor dem ersten Versuch der Rückweg.
 - Server-Stack: Backups aus dem automatischen Lauf (cron, systemd) gehören dem Besitzer des Projektordners. Lesen, Einspielen und Kopieren klappen ohne root.
 - `make prod-harden` sperrt die root-Anmeldung per SSH. Vorher einen sudo-Benutzer mit SSH-Schlüssel anlegen.
+- Fehlt das WLAN beim Start, zeigt die Status-Seite die Adresse von selbst, sobald es da ist. Bisher war dafür ein Neuladen nötig.
 
 ## [0.20.0]
 

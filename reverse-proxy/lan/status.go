@@ -34,13 +34,13 @@ type statusView struct {
 // decideStatus bildet die beobachteten Eingaben auf die Anzeige ab. Die Reihenfolge
 // ist bewusst: ohne grünen Namen gibt es nur den Fallback, und ein blockierender
 // Rebind-Schutz macht die grüne Adresse auch mit gültigem Zertifikat unerreichbar —
-// er hat darum Vorrang vor der Zertifikatslage. Ohne grünen Namen aktualisiert sich
-// die Seite nicht selbst: Der State entsteht nur beim Start (Run), ein Refresh
-// verspräche eine Änderung, die erst ein Neustart bringt.
+// er hat darum Vorrang vor der Zertifikatslage. Fehlt der State, aktualisiert sich
+// die Seite nicht selbst: Er entsteht nur beim Start (Run). Fehlt die LAN-IP, schon:
+// Sie kommt mit dem WLAN.
 func decideStatus(in statusInputs) statusView {
 	switch {
 	case in.greenURL == "":
-		return statusView{primaryURL: in.fallbackURL, notice: noticeNoGreen}
+		return statusView{primaryURL: in.fallbackURL, refresh: in.fallbackURL == "", notice: noticeNoGreen}
 	case !in.rebindOK:
 		return statusView{primaryURL: in.fallbackURL, refresh: true, notice: noticeRebind}
 	case in.cert == certValid:
