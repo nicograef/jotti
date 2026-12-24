@@ -6,11 +6,13 @@ import { z } from 'zod'
 
 import { kasseBackend } from '@/admin/components/kasse/hooks'
 import { KassensitzungEroeffnenSchema } from '@/admin/components/kasse/KasseBackend'
-import { useTSEKonfiguration, useTSEStatus } from '@/admin/components/tse/hooks'
+import { useTSEStatus } from '@/admin/components/tse/hooks'
 import {
   istTestUmgebung,
+  istTSEUnbekannt,
   TSE_TEST_WARNUNG,
 } from '@/admin/components/tse/tseAmpel'
+import type { TSEStatus } from '@/admin/components/tse/TSEBackend'
 import { EuroField, TextField } from '@/components/common/FormFields'
 import {
   AlertDialog,
@@ -35,10 +37,36 @@ import { useActionSubmit } from '@/hooks/use-action-submit'
 
 type FormData = z.infer<typeof KassensitzungEroeffnenSchema>
 
+interface Rueckfrage {
+  titel: string
+  text: string
+}
+
+const TSE_UNBEKANNT: Rueckfrage = {
+  titel: 'TSE-Status unbekannt',
+  text: 'jotti kann gerade nicht prüfen, ob die TSE gültig signiert. Trotzdem eröffnen?',
+}
+
+// null heißt: Die TSE ist eingerichtet und läuft nicht in der Test-Umgebung.
+function tseRueckfrage(tseStatus: TSEStatus | undefined): Rueckfrage | null {
+  if (istTestUmgebung(tseStatus)) {
+    return {
+      titel: 'TSE läuft in der Test-Umgebung',
+      text: `${TSE_TEST_WARNUNG} Trotzdem eröffnen?`,
+    }
+  }
+  if (tseStatus?.istKonfiguriert === false) {
+    return {
+      titel: 'Keine TSE konfiguriert',
+      text: 'Es ist keine technische Sicherheitseinrichtung (TSE) eingerichtet. Vorgänge dieses Kassentags werden nicht nach § 146a AO signiert. Trotzdem eröffnen?',
+    }
+  }
+  return istTSEUnbekannt(tseStatus) ? TSE_UNBEKANNT : null
+}
+
 export function EroeffnenSection({ onSuccess }: { onSuccess: () => void }) {
-  const { tseKonfiguration } = useTSEKonfiguration()
-  const { tseStatus } = useTSEStatus()
-  const testUmgebung = istTestUmgebung(tseStatus)
+  const { tseStatus, isPending: tseLaedt } = useTSEStatus()
+  const rueckfrage = tseRueckfrage(tseStatus)
   const [tseDialogOpen, setTseDialogOpen] = useState(false)
   const [pendingData, setPendingData] = useState<FormData | null>(null)
 
@@ -76,7 +104,7 @@ export function EroeffnenSection({ onSuccess }: { onSuccess: () => void }) {
   }
 
   const onSubmit = async (data: FormData) => {
-    if (tseKonfiguration?.istKonfiguriert && !testUmgebung) {
+    if (rueckfrage === null) {
       await eroeffnen(data)
       return
     }
@@ -118,7 +146,7 @@ export function EroeffnenSection({ onSuccess }: { onSuccess: () => void }) {
               className="w-44"
             />
             <div>
-              <Button type="submit" disabled={loading}>
+              <Button type="submit" disabled={loading || tseLaedt}>
                 Kassentag eröffnen
               </Button>
             </div>
@@ -129,14 +157,10 @@ export function EroeffnenSection({ onSuccess }: { onSuccess: () => void }) {
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>
-                {testUmgebung
-                  ? 'TSE läuft in der Test-Umgebung'
-                  : 'Keine TSE konfiguriert'}
+                {(rueckfrage ?? TSE_UNBEKANNT).titel}
               </AlertDialogTitle>
               <AlertDialogDescription>
-                {testUmgebung
-                  ? `${TSE_TEST_WARNUNG} Trotzdem eröffnen?`
-                  : 'Es ist keine technische Sicherheitseinrichtung (TSE) eingerichtet. Vorgänge dieses Kassentags werden nicht nach § 146a AO signiert. Trotzdem eröffnen?'}
+                {(rueckfrage ?? TSE_UNBEKANNT).text}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

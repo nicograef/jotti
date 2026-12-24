@@ -27,7 +27,6 @@ function backend(): FakeBackend {
       apiSecretGesetzt: true,
       tssId: 'tss-1',
       clientId: 'client-1',
-      istKonfiguriert: true,
     })
     .respond('admin/update-tse-konfiguration', {})
 }

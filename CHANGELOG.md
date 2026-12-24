@@ -33,6 +33,7 @@ Erste stabile Version von jotti, dem kostenlosen Kassensystem für Vereinsfeste.
 ### Kassenführung
 
 - Fortlaufend nummerierte Kassensitzungen eröffnen und schließen.
+- Beim Eröffnen des Kassentags warnt jotti immer, wenn die TSE in der Test-Umgebung läuft oder ihr Status nicht abrufbar ist.
 - Anfangsbestand (Wechselgeld) zu Veranstaltungsbeginn erfassen.
 - Soll-Kassenbestand jederzeit einsehen, aufgeschlüsselt nach Komponenten.
 - Einlagen und Entnahmen (Geldtransit) buchen.

@@ -25,7 +25,6 @@ async function pruefeKonto(befund: TSESetupBefund) {
         apiSecretGesetzt: false,
         tssId: '',
         clientId: '',
-        istKonfiguriert: false,
       })
       .respond('admin/tse-einrichten', {
         tssId: 'tss-1',

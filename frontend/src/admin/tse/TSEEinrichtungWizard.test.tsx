@@ -90,7 +90,6 @@ function backend(befund: TSESetupBefund): FakeBackend {
       apiSecretGesetzt: false,
       tssId: '',
       clientId: '',
-      istKonfiguriert: false,
     })
     .respond('admin/get-betreiber', {
       vereinsname: 'TSV Musterhausen e.V.',

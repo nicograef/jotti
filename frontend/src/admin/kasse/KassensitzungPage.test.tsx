@@ -9,7 +9,7 @@ import type { AktiveKassensitzung } from '@/admin/components/kasse/KasseBackend'
 import type { GeldtransitBuchung } from '@/admin/components/kasse/Kassensitzung'
 import { LIVE_REPORTING_KEY } from '@/admin/components/reporting/hooks'
 import type { OffenerTisch } from '@/admin/components/reporting/types'
-import { TSE_KONFIGURATION_KEY } from '@/admin/components/tse/hooks'
+import { TSE_STATUS_KEY } from '@/admin/components/tse/hooks'
 import { BackendError } from '@/lib/Backend'
 import { VorgangsRegisterSingleton } from '@/lib/VorgangsRegister'
 import { FakeBackend } from '@/test/FakeBackend'
@@ -100,13 +100,6 @@ function backend({
       'admin/get-live-reporting',
       liveReporting(offeneTische, offeneSaldiCents),
     )
-    .respond('admin/get-tse-konfiguration', {
-      apiKeyGesetzt: tseKonfiguriert,
-      apiSecretGesetzt: tseKonfiguriert,
-      tssId: '',
-      clientId: '',
-      istKonfiguriert: tseKonfiguriert,
-    })
     .respond('admin/get-tse-status', {
       umgebung: 'LIVE',
       istKonfiguriert: tseKonfiguriert,
@@ -292,7 +285,7 @@ describe('KassensitzungPage', () => {
       )
     const user = userEvent.setup()
     const { queryClient } = renderPage(fake)
-    await geladen(queryClient, TSE_KONFIGURATION_KEY)
+    await geladen(queryClient, TSE_STATUS_KEY)
 
     await user.type(
       await screen.findByLabelText('Bezeichnung'),

@@ -3,10 +3,8 @@ import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import {
-  TSE_KONFIGURATION_KEY,
-  TSE_STATUS_KEY,
-} from '@/admin/components/tse/hooks'
+import { TSE_STATUS_KEY } from '@/admin/components/tse/hooks'
+import { BackendError } from '@/lib/Backend'
 import { FakeBackend } from '@/test/FakeBackend'
 import { renderWithBackend } from '@/test/render'
 
@@ -20,13 +18,6 @@ function backend({
   tseUmgebung?: 'TEST' | 'LIVE'
 }): FakeBackend {
   return new FakeBackend()
-    .respond('admin/get-tse-konfiguration', {
-      apiKeyGesetzt: tseKonfiguriert,
-      apiSecretGesetzt: tseKonfiguriert,
-      tssId: '',
-      clientId: '',
-      istKonfiguriert: tseKonfiguriert,
-    })
     .respond('admin/get-tse-status', {
       umgebung: tseUmgebung,
       istKonfiguriert: tseKonfiguriert,
@@ -46,7 +37,7 @@ async function renderEroeffnen(fake: FakeBackend) {
     <EroeffnenSection onSuccess={vi.fn<() => void>()} />,
     fake,
   )
-  await geladen(queryClient, TSE_KONFIGURATION_KEY)
+  await geladen(queryClient, TSE_STATUS_KEY)
 }
 
 afterEach(() => {
@@ -97,12 +88,7 @@ describe('EroeffnenSection', () => {
   it('fragt bei einer TSE in der Test-Umgebung nach', async () => {
     const fake = backend({ tseKonfiguriert: true, tseUmgebung: 'TEST' })
     const user = userEvent.setup()
-    const { queryClient } = renderWithBackend(
-      <EroeffnenSection onSuccess={vi.fn<() => void>()} />,
-      fake,
-    )
-    await geladen(queryClient, TSE_KONFIGURATION_KEY)
-    await geladen(queryClient, TSE_STATUS_KEY)
+    await renderEroeffnen(fake)
 
     await user.type(screen.getByLabelText('Bezeichnung'), 'Sommerfest Tag 1')
     await user.click(screen.getByRole('button', { name: 'Kassentag eröffnen' }))
@@ -111,6 +97,63 @@ describe('EroeffnenSection', () => {
       screen.getByText('TSE läuft in der Test-Umgebung'),
     ).toBeInTheDocument()
     expect(fake.bodies('admin/kassensitzung-eroeffnen')).toEqual([])
+  })
+
+  it.each([
+    [
+      'einer gescheiterten Abfrage',
+      () => {
+        throw new BackendError(400, 'test_fehler')
+      },
+    ],
+    [
+      'einer nicht lesbaren Umgebung',
+      () => ({ umgebung: '', istKonfiguriert: true }),
+    ],
+  ])(
+    'fragt nach %s des TSE-Status nach und eröffnet auf Wunsch',
+    async (_fall, status) => {
+      const fake = backend({ tseKonfiguriert: true }).respond(
+        'admin/get-tse-status',
+        status,
+      )
+      const user = userEvent.setup()
+      const { queryClient } = renderWithBackend(
+        <EroeffnenSection onSuccess={vi.fn<() => void>()} />,
+        fake,
+      )
+      await waitFor(() => {
+        expect(queryClient.isFetching()).toBe(0)
+      })
+
+      await user.type(screen.getByLabelText('Bezeichnung'), 'Sommerfest Tag 1')
+      await user.click(
+        screen.getByRole('button', { name: 'Kassentag eröffnen' }),
+      )
+      expect(screen.getByText('TSE-Status unbekannt')).toBeInTheDocument()
+      expect(fake.bodies('admin/kassensitzung-eroeffnen')).toEqual([])
+
+      await user.click(
+        screen.getByRole('button', { name: 'Trotzdem eröffnen' }),
+      )
+      await waitFor(() => {
+        expect(fake.bodies('admin/kassensitzung-eroeffnen')).toHaveLength(1)
+      })
+    },
+  )
+
+  it('wartet mit dem Eröffnen auf den TSE-Status', () => {
+    renderWithBackend(
+      <EroeffnenSection onSuccess={vi.fn<() => void>()} />,
+      backend({ tseKonfiguriert: true }).respond(
+        'admin/get-tse-status',
+        () => new Promise<never>(() => undefined),
+      ),
+    )
+
+    expect(
+      screen.getByRole('button', { name: 'Kassentag eröffnen' }),
+    ).toBeDisabled()
   })
 
   it('eröffnet mit 0 € Anfangsbestand (kein Wechselgeld)', async () => {

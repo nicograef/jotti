@@ -29,12 +29,12 @@ function testTSEVerbindung(): Promise<TSEVerbindungStatus> {
   return tseBackend.testTSEVerbindung()
 }
 
-export const TSE_KONFIGURATION_KEY = 'tse-konfiguration'
+const TSE_KONFIGURATION_KEY = 'tse-konfiguration'
 export const TSE_STATUS_KEY = 'tse-status'
 const TSE_SIGNATUR_QUEUE_KEY = 'tse-signatur-queue'
 const TSE_STOERUNGEN_KEY = 'tse-stoerungen'
 
-// Jede Änderung der Konfiguration ändert auch istKonfiguriert im Status.
+// Eine geänderte Konfiguration ändert auch den Status.
 function invalidiereTSE(queryClient: QueryClient): Promise<unknown> {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: [TSE_KONFIGURATION_KEY] }),

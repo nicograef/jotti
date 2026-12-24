@@ -11,7 +11,6 @@ const TSEKonfigurationSchema = z.object({
   apiSecretGesetzt: z.boolean(),
   tssId: z.string(),
   clientId: z.string(),
-  istKonfiguriert: z.boolean(),
 })
 export type TSEKonfiguration = z.infer<typeof TSEKonfigurationSchema>
 
