@@ -20,7 +20,7 @@ Phasen 1 und 2 laufen sofort. Phasen 3 bis 6 gehören in Etappe 5 der Roadmap (`
   Es ändert sich nur, was falsch, doppelt, zu klein oder zu weit hinten ist. Wer eine Phase baut, erfindet keinen neuen Stil dazu.
 - **Das Fest steht vorn, nicht der Entwickler.** Über Nico steht nur ein kleiner, ruhiger Absatz am Ende der Startseite, direkt vor der Fußzeile.
 - **Lesbarkeit.** Kein Text in Seiten und Komponenten liegt unter 15 px, außer dem Absatz über den Entwickler mit 14 px. Bons sind Abbilder und dürfen kleiner sein; sie nutzen die Festbreitenschrift des Systems.
-- **Ton.** „ihr" wie im Leitfaden, „Helfer" und „Servicekräfte", kurze Sätze, keine Wortpaare als Slogan. Fachbegriffe folgen `docs/language.md`: Bondrucker, Kassenbeleg, Tagesabschluss, Kassensitzung.
+- **Ton.** „ihr" wie im Leitfaden, „Helfer" und „Servicekräfte", kurze Sätze, keine Wortpaare als Slogan. Fachbegriffe folgen `docs/language.md`: Bondrucker, Kassenbeleg, Tagesabschluss, Kassentag.
   Technische Wörter wie „self-hosted", „BYOD" oder „append-only" werden zu ihrer Wirkung.
 - **Ein Name für den Einstieg.** Jeder Knopf heißt „Mit jotti loslegen", in der Kopfzeile am Handy „Loslegen", und führt auf `/fuer-vereine/`. Die Adresse bleibt, weil Mails und Datenschutzerklärung sie nennen.
 - **Seiten.** `/`, `/fuer-vereine/`, `/nutzungsbedingungen/` (neu), `/docs/…`, Impressum, Datenschutz.
@@ -232,11 +232,12 @@ Leitfaden, nach `docs/leitfaden/bilder/`. Admin-Bilder als Aufnahme des Inhaltsb
 
 - **Umzug.** `published-docs.ts` nimmt `leitfaden/umzug.md` als „Von Docker umziehen" nach „Aktualisieren" auf. Die Seite liegt damit unter `/docs/leitfaden/umzug/`.
 - **Bilder** an der Stelle, an der der Text die Handlung beschreibt, je mit Alt-Text, der sagt, was zu tun ist:
-  - `installation.md`: `smartscreen.png`, `uac.png`, `status-seite.png` (neu, aus der VM), `passwort-festlegen.png`, `helfer-code.png`, `bondrucker.png`
+  - `installation.md`: `smartscreen.png`, `smartscreen-trotzdem.png`, `uac.png`, `status-seite.png` (neu, aus der VM), `passwort-festlegen.png`, `helfer-code.png`, `bondrucker.png`
   - `tse-einrichten.md`: `tse-assistent.png`
   - `veranstaltungstag.md`: `kasse-eroeffnen.png`, `kasse-abschliessen.png`
   - `betriebsarten.md`: `modus-wechseln.png`
-  - `umzug.md`: je Schritt ein Bild aus dem Umzugslauf der VM, abgelegt als `umzug-1.png` und folgende
+  - `umzug.md`, Weg A: für die Hinweise von Windows `smartscreen.png`, `smartscreen-trotzdem.png` und `uac.png`. Aus dem Umzugslauf der VM kommen
+    `umzug-4.png` (Frage nach den Daten), `umzug-5.png` (Paket von Microsoft), `umzug-6.png` (Daten übernommen) und `umzug-7.png` (Status-Seite).
   - Die Bilder der VM liefern `make windows-vm-test EXE=<Pfad>` und derselbe Aufruf mit `UMZUG=v0.20.0`; sie kommen unter diesen Namen nach `docs/leitfaden/bilder/`.
     Die Datei stammt aus dem Probelauf von `release.yml`, Artefakt `jotti-exe-release`.
   - `plan-windows-einzeldatei` Phase 17 legt die Bilder nach `dist/windows-vm/`. Fehlt dort das Bild eines Umzugsschritts, ergänzt diese Phase `scripts/windows-vm.sh`.
@@ -248,8 +249,8 @@ Leitfaden, nach `docs/leitfaden/bilder/`. Admin-Bilder als Aufnahme des Inhaltsb
 
 ### Acceptance criteria
 
-- [x] Zehn Bilder stehen auf den vier Seiten: `test "$(grep -ohE '\]\(bilder/[a-z-]+\.png\)' docs/leitfaden/{installation,tse-einrichten,veranstaltungstag,betriebsarten}.md | sort -u | wc -l)" -ge 10`
-- [ ] Die Umzugsseite ist erreichbar und bebildert: `test "$(grep -oE '\]\(bilder/umzug-[0-9]+\.png\)' docs/leitfaden/umzug.md | sort -u | wc -l)" -ge 3 && make website-build && test -e website/dist/docs/leitfaden/umzug/index.html`
+- [ ] Zehn Bilder stehen auf den vier Seiten, darunter die Status-Seite: `grep -q '](bilder/status-seite.png)' docs/leitfaden/installation.md && test "$(grep -ohE '\]\(bilder/[a-z-]+\.png\)' docs/leitfaden/{installation,tse-einrichten,veranstaltungstag,betriebsarten}.md | sort -u | wc -l)" -ge 10`
+- [ ] Die Umzugsseite ist erreichbar und bebildert: `for n in 4 5 6 7; do grep -q "](bilder/umzug-$n.png)" docs/leitfaden/umzug.md || exit 1; done; make website-build && test -e website/dist/docs/leitfaden/umzug/index.html`
 - [x] Hinweise erscheinen als Kästen: `grep -q 'starlight-aside--caution' website/dist/docs/leitfaden/tse-einrichten/index.html && ! grep -rlE '\[!(NOTE|TIP|WARNING|CAUTION)\]' website/dist --include=index.html`
 - [x] Kein Emoji eröffnet mehr ein Zitat: `! grep -rnP '^> .*[\x{2139}\x{26A0}\x{26D4}\x{1F300}-\x{1FAFF}]' docs/leitfaden docs/verfahrensdokumentation.md`
 - [x] Die Installation kommt ohne Serverbefehle aus: `! grep -nE 'make prod|\.env' docs/leitfaden/installation.md`
@@ -283,14 +284,14 @@ Neun Abschnitte unter dem Hero, mit den vorhandenen Ankern und im vorhandenen St
 - **`betriebsarten`** behält beide Karten mit Bild und höchstens zwei Punkten je Karte. Der Kasten darunter wird ein Satz: Der Modus gilt je Gerät, beide laufen gleichzeitig. Dazu der Link „Welcher Modus passt?" in den Leitfaden.
 - **`fuerwen`** heißt „Passt jotti zu euch?", darunter „jotti ist auf Vereinsfeste zugeschnitten." Der Abschnitt behält „Geeignet für" und „Nicht geeignet für"; „Feste ohne Internet" kommt zur zweiten Liste.
 - **`sicherheit`** heißt „Was das Finanzamt verlangt" und hat zwei Karten statt sechs, daneben oder darunter das Bild `auswertung`:
-  - „Das macht jotti": jeden Vorgang mit der TSE signieren; Belege mit QR-Code drucken; jede Buchung unveränderbar festhalten; den Export fürs Finanzamt erstellen (DSFinV-K).
-  - „Das macht ihr", je mit Link in den Leitfaden. Einmal: TSE-Vertrag schließen, Kasse innerhalb eines Monats melden, Verfahrensdokumentation ausfüllen. An jedem Festtag: Belege anbieten, Export sichern und 10 Jahre aufbewahren.
+  - „Das macht jotti": Vorgänge mit eurer TSE signieren; Kassenbelege mit TSE-Daten und QR-Code erstellen; jede Buchung unveränderbar festhalten; den Export fürs Finanzamt erstellen (DSFinV-K).
+  - „Das macht ihr", je mit Link in den Leitfaden. Einmal: TSE-Vertrag schließen, Kasse innerhalb eines Monats melden, Verfahrensdokumentation ausfüllen. An jedem Festtag: nach jedem Verkauf den Kassenbeleg drucken und anbieten, Export sichern und 10 Jahre aufbewahren.
 - **`faq`** verliert „Was kostet jotti?" und „Für welche Vereine ist jotti gedacht?", weil die Abschnitte es sagen. Eine Frage kommt dazu:
   - „Was, wenn das Internet ausfällt?" Ihr verkauft weiter, jotti signiert später nach. Lädt die gewohnte Adresse nicht, nehmt ihr die zweite Adresse auf der Status-Seite. Die Browserwarnung bestätigt ihr einmal.
 - **`download`** behält die Karte. Den Inhalt liefert `Herunterladen.astro` (unten).
 - **`autor`** (`Autor.astro`, neu) steht als Letztes vor der Fußzeile: klein, ohne Karte, ohne Verlauf, ohne große Überschrift.
   - Ein rundes Bild mit 40 px, daneben ein kurzer, gedämpfter Text in 14 px und der Link auf `https://nicograef.de`:
-    „jotti entwickelt Nico Gräf, Softwareentwickler in Freiburg, neben seinem Beruf. 35 Vereine und Organisationen haben die Vereinbarung geschlossen. Einer davon nahm an zwei Festtagen über 1.600 Tischbestellungen auf."
+    „jotti entwickelt Nico Gräf, Softwareentwickler in Freiburg, neben seinem Beruf. 35 Vereine und Organisationen haben die Vereinbarung geschlossen. Ein Verein nahm an zwei Festtagen über 1.600 Tischbestellungen auf."
   - Die Zahlen kommen beim Bau frisch aus `docs/feldfeedback.md`. Kein Verein wird genannt.
   - Das Bild ist `public/assets/img/nico-small.webp` aus dem Repo `nicograef/website`, nur zugeschnitten, als `website/src/assets/nico.webp`.
 
