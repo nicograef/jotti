@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io/fs"
+	"os"
 	"path/filepath"
 
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/layout"
@@ -48,11 +49,11 @@ func Schliesse(ctx context.Context, p layout.Paths) error {
 	return err
 }
 
-// Meldenswert liefert einmal true, wenn eine Übernahme abgeschlossen und noch nicht gemeldet ist.
-func Meldenswert(p layout.Paths) (bool, error) {
-	zettel, err := sicherung.LiesZettel[Zettel](p, fertigDatei)
-	if err != nil || zettel == nil {
-		return false, err
-	}
-	return true, sicherung.LoescheZettel(p, fertigDatei)
+// Meldenswert sagt, ob eine Übernahme abgeschlossen und noch nicht gemeldet ist.
+func Meldenswert(p layout.Paths) bool {
+	_, err := os.Stat(filepath.Join(p.Auftraege, fertigDatei))
+	return err == nil
 }
+
+// Gemeldet hält fest, dass die Konsole die Übernahme gemeldet hat.
+func Gemeldet(p layout.Paths) error { return sicherung.LoescheZettel(p, fertigDatei) }

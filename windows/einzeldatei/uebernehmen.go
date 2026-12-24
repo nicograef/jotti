@@ -142,11 +142,14 @@ func nimmUebernahmeZurueck(ctx context.Context, paths layout.Paths) (fertig bool
 		return false, fmt.Errorf("Die Docker-Installation startet nicht: %w\n"+ //nolint:staticcheck // Konsolentext
 			"  Eure Daten liegen unveraendert in Docker. Bitte Docker Desktop starten und jotti.exe noch einmal doppelklicken", dockerErr)
 	}
+	gibZurueck(paths) // vor dem Aufräumen: jotti-relay.exe braucht die .env, sobald die Kasse läuft
 	if err := raeumeUebernahmeWeg(ctx, paths, *zettel, zustand, paths.VersionOf(exe)); err != nil {
+		if dockerErr != nil {
+			err = fmt.Errorf("%w\n  %v", err, dockerErr) //nolint:errorlint // ErrContainerFehlt allein ist nur ein Hinweis
+		}
 		return false, fmt.Errorf("Die angefangene Uebernahme laesst sich nicht aufraeumen: %w\n"+ //nolint:staticcheck // Konsolentext
 			"  Die Kasse in Docker betrifft das nicht. Bitte jotti.exe nach der Veranstaltung noch einmal doppelklicken", err)
 	}
-	gibZurueck(paths)
 	return false, dockerErr
 }
 
@@ -197,14 +200,15 @@ func gibZurueck(paths layout.Paths) {
 }
 
 // meldeUebernahme sagt einmal, was nach einer Übernahme gilt.
-func meldeUebernahme(paths layout.Paths) error {
-	neu, err := uebernahme.Meldenswert(paths)
-	if err != nil || !neu {
-		return err
+func meldeUebernahme(paths layout.Paths) {
+	if !uebernahme.Meldenswert(paths) {
+		return
 	}
 	fmt.Println("\nEure Daten sind uebernommen. Die Adresse fuer die Handys ist dieselbe; alle melden sich dort einmal neu an.")
 	fmt.Println("jotti-start.exe und jotti-relay.exe bitte nicht mehr starten: jotti.exe druckt selbst.")
 	fmt.Println("Docker Desktop koennt ihr nach dem naechsten Fest entfernen.")
 	fmt.Println("Ein Weg zurueck zu Docker verliert alle Verkaeufe, die ihr ab jetzt mit jotti.exe bucht.")
-	return nil
+	if err := uebernahme.Gemeldet(paths); err != nil {
+		fmt.Printf("Hinweis: Diese Meldung erscheint beim naechsten Mal noch einmal (%v).\n", err)
+	}
 }

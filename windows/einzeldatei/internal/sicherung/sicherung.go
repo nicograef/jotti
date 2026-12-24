@@ -87,7 +87,7 @@ func Rotiere(dir string, gebraucht ...string) error {
 func RaeumeTeile(dir string) error {
 	teile, err := filepath.Glob(filepath.Join(dir, "*.dump"+TeilEndung))
 	for _, teil := range teile {
-		err = errors.Join(err, os.Remove(teil))
+		err = errors.Join(err, entferne(teil))
 	}
 	return err
 }

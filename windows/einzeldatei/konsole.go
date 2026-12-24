@@ -77,9 +77,7 @@ func konsole(ctx context.Context, ein *eingabe) error {
 	if err := bringeAufStand(ctx, ein, paths, zustand, installiert, plan); err != nil {
 		return err
 	}
-	if err := meldeUebernahme(paths); err != nil {
-		return err
-	}
+	meldeUebernahme(paths)
 	return menue(ctx, ein)
 }
 

@@ -40,3 +40,10 @@ func TestAbgleich(t *testing.T) {
 		})
 	}
 }
+
+func TestAbgleich_QuelleOhneSequenz(t *testing.T) {
+	got := Abgleich(Kennzahlen{}, Kennzahlen{Zaehler: map[string]int64{"produkte_id_seq": 12}})
+	if want := []Abweichung{{"Zaehler produkte_id_seq", "keiner", "12"}}; !slices.Equal(got, want) {
+		t.Fatalf("Abgleich = %v, want %v", got, want)
+	}
+}

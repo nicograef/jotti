@@ -101,7 +101,8 @@ func Abgleich(quelle, ziel Kennzahlen) []Abweichung {
 	vergleiche("Pruefsumme der Buchungen", quelle.Inhalt, ziel.Inhalt)
 	vergleiche("aktive Trigger", strconv.FormatInt(quelle.Trigger, 10), strconv.FormatInt(ziel.Trigger, 10))
 	jeName := func(was, fehlt string, q, z map[string]int64) {
-		alle := maps.Clone(q)
+		alle := map[string]int64{} // q und z sind leer, wenn die Datenbank keine Sequenz hat
+		maps.Copy(alle, q)
 		maps.Copy(alle, z)
 		for name := range alle {
 			vergleiche(was+name, wert(q, name, fehlt), wert(z, name, fehlt))
