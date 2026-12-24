@@ -132,8 +132,12 @@ func zurueckVomUpdate(ctx context.Context, update sicherung.Update, neu layout.P
 		return starteDienst(ctx, neu)
 	}
 	if stand.Dump != "" {
+		letzte, err := sicherung.LetzteVersion(neu)
+		if err != nil {
+			return errors.Join(ursache, err)
+		}
 		if err := sicherung.SchreibeAuftrag(ctx, neu, sicherung.Auftrag{
-			Datei: stand.Dump, Version: update.Von, LetzteVersion: service.ReadLastVersion(neu.LastVersion),
+			Datei: stand.Dump, Version: update.Von, LetzteVersion: letzte,
 		}); err != nil {
 			return errors.Join(ursache, err)
 		}
