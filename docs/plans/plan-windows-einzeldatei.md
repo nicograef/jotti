@@ -597,7 +597,7 @@ Prüfung:
 
 ### Acceptance criteria
 
-- [ ] Kein Verweis auf entfernte Dateien bleibt außerhalb von Leitfaden, Website und den Skripten, die eine 0.x-Installation als Quelle aufbauen: `! git grep -n -e 'docker-compose.release.yml' -e 'jotti-start' -e 'jotti-repair' -e 'jotti-restore.cmd' -e 'jotti-stop.cmd' -e 'windows/starter' -- ':!CHANGELOG.md' ':!docs/plans/' ':!docs/prds/' ':!docs/leitfaden/' ':!docs/verfahrensdokumentation.md' ':!website/' ':!scripts/windows-vm.sh' ':!scripts/uebernahme-quelle.sh'`
+- [ ] Kein Verweis auf entfernte Dateien bleibt außerhalb von Leitfaden, Website, den Skripten, die eine 0.x-Installation als Quelle aufbauen, und der Übernahme, deren Meldungen `jotti-start.exe` nennen müssen: `! git grep -n -e 'docker-compose.release.yml' -e 'jotti-start' -e 'jotti-repair' -e 'jotti-restore.cmd' -e 'jotti-stop.cmd' -e 'windows/starter' -- ':!CHANGELOG.md' ':!docs/plans/' ':!docs/prds/' ':!docs/leitfaden/' ':!docs/verfahrensdokumentation.md' ':!website/' ':!scripts/windows-vm.sh' ':!scripts/uebernahme-quelle.sh' ':!scripts/einzeldatei-smoke.sh' ':!windows/einzeldatei/'`
 - [x] Die Einzeldatei besteht ihr Gate mit den übernommenen Paketen: `make check-einzeldatei check-relay`
 - [ ] Repo-Gates und Workflows sind grün: `make check-repo check-format check-ci`
 - [ ] Der Release-Probelauf ist grün: `sha="$(git rev-parse HEAD)" && gh workflow run release.yml --ref "$(git branch --show-current)" && sleep 20 && gh run watch "$(gh run list -w release.yml -e workflow_dispatch -c "$sha" -L 1 --json databaseId -q '.[0].databaseId')" --exit-status`
