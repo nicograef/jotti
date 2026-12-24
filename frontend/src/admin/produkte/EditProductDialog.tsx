@@ -69,7 +69,6 @@ export function EditProductDialog(props: EditProductDialogProps) {
 
   const onOpenChange = (isOpen: boolean) => {
     if (!isOpen) {
-      form.reset()
       props.close()
     }
   }

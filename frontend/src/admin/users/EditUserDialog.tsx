@@ -54,7 +54,6 @@ export function EditUserDialog(props: EditUserDialogProps) {
 
   const onOpenChange = (isOpen: boolean) => {
     if (!isOpen) {
-      form.reset()
       props.close()
     }
   }

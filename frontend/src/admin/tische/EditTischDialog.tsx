@@ -68,7 +68,6 @@ export function EditTischDialog(props: EditTischDialogProps) {
 
   const onOpenChange = (isOpen: boolean) => {
     if (!isOpen) {
-      form.reset()
       props.close()
     }
   }
