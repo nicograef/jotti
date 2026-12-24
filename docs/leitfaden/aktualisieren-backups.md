@@ -5,7 +5,8 @@ description: 'So bringt ihr jotti auf dem eigenen Server auf die neueste Version
 
 ## Aktualisieren
 
-> ℹ️ **Dieser Weg gilt für den eigenen Server.** Betreibt ihr jotti per
+> [!NOTE]
+> **Dieser Weg gilt für den eigenen Server.** Betreibt ihr jotti per
 > Windows-Doppelklick, folgt stattdessen [Aktualisieren (Standardweg)](aktualisieren.md).
 
 Die aktuelle Versionsnummer steht auf der
@@ -26,7 +27,8 @@ die neue Compose-Datei nicht mehr kennt, entfernt es.
 Danach prüft es die Gesundheit. Bleibt der Stack ungesund, bricht es ab und zeigt,
 wie ihr mit dem eben erstellten Backup zurückkehrt.
 
-> 🔁 **Nur vorwärts, kein Downgrade.** Updates verändern die Datenbank und lassen
+> [!NOTE]
+> **Nur vorwärts, kein Downgrade.** Updates verändern die Datenbank und lassen
 > sich nicht zurücknehmen; eine ältere Version kann mit den neuen Daten nicht mehr
 > starten.
 >
@@ -76,7 +78,8 @@ wegen der gesetzlichen 10-Jahre-Aufbewahrung.
   rsync -avz admin@SERVER:/pfad/zu/jotti/backups/ ./jotti-backups/
   ```
 
-> 💾 **Backups außer Haus kopieren.** Ein Backup, das nur auf demselben Server
+> [!NOTE]
+> **Backups außer Haus kopieren.** Ein Backup, das nur auf demselben Server
 > liegt, hilft bei dessen Ausfall nicht. Kopiert die Dumps regelmäßig weg.
 
 ## Laufender Betrieb

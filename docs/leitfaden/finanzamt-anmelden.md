@@ -19,7 +19,8 @@ Was ihr braucht:
 - Die Zahl eurer Kassensysteme. Jede Mitteilung nennt alle Kassen dieser
   Betriebsstätte, nicht nur die neue.
 
-> ⚠️ **Klärt die Handys der Helfer.** Ob auch die Smartphones zu melden sind, ist
+> [!WARNING]
+> **Klärt die Handys der Helfer.** Ob auch die Smartphones zu melden sind, ist
 > nicht eindeutig geregelt. Fragt euer Finanzamt oder den Steuerberater und haltet
 > die Antwort in der Verfahrensdokumentation fest. Hintergrund:
 > [Compliance §7.5](../compliance.md#75-byod-smartphones-meldepflicht).
