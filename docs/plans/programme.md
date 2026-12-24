@@ -22,8 +22,8 @@ QA steht für `plan-qa-automatisierung`, UI für `plan-ui-ux`, WEB für `plan-we
 | einzeldatei | EZ 8, 10, 11, 12                             | windows; 10 nach druck und server      | 5447, 8099              | fertig |
 | oberflaeche | UI 16, 17 ohne Service-Teil                  | verwaltung                             | 5463, 8092              | fertig |
 | pruefstand  | EZ 16, 17                                    | EZ 11; Landen nach EZ 12 und UI 17     | 5464, 8095              | läuft  |
-| ohne-zip    | EZ 14                                        | pruefstand gebaut; Landen nach EZ 17   | 5465, 8096              | läuft  |
-| umzug       | EZ 13                                        | EZ 12; Landen nach EZ 14               | keiner                  | läuft  |
+| ohne-zip    | EZ 14                                        | pruefstand gebaut; Landen nach EZ 17   | 5465, 8096              | fertig |
+| umzug       | EZ 13                                        | EZ 12; Landen nach EZ 14               | keiner                  | fertig |
 | durchgang   | Roadmap 2, Schritt 1 ohne windows/, scripts/ | ohne-zip gebaut; Landen nach EZ 13     | 5461, 8094              | läuft  |
 | startseite  | WEB 4, 5, 6 ohne neue Bilder und Umzugstexte | website; Landen nach EZ 13 und WEB 3   | 5467, 8093              | läuft  |
 | bilder      | WEB 3                                        | oberflaeche                            | 5462, 8091              | fertig |
