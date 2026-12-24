@@ -5,6 +5,27 @@
 
 Trotzdem ausführen  # Windows-SmartScreen-Dialog, außerhalb von jotti
 Weitere Informationen  # Windows-SmartScreen-Dialog, außerhalb von jotti
+Der Computer wurde durch Windows geschützt  # Windows-SmartScreen-Dialog, außerhalb von jotti
+Unbekannter Herausgeber  # Windows-SmartScreen-Dialog, außerhalb von jotti
+Herausgeber: Unbekannt  # Windows-Benutzerkontensteuerung (UAC), außerhalb von jotti
+Downloads  # Ordner im Windows-Explorer, außerhalb von jotti
+Als Pfad kopieren  # Kontextmenü im Windows-Explorer, außerhalb von jotti
+Fortsetzen  # Berechtigungsabfrage im Windows-Explorer, außerhalb von jotti
+Eingabeaufforderung  # Windows-Programm, außerhalb von jotti
+Als Administrator ausführen  # Kontextmenü der Windows-Suche, außerhalb von jotti
+Dienste  # Windows-Programm, außerhalb von jotti
+WWW-Publishingdienst  # Eintrag im Windows-Programm "Dienste", außerhalb von jotti
+Windows-Sicherheit  # Windows-App, außerhalb von jotti
+App- & Browsersteuerung  # Bereich der App Windows-Sicherheit, außerhalb von jotti
+Intelligente App-Steuerung  # deutscher Name von Smart App Control in der App Windows-Sicherheit, außerhalb von jotti
+Viren- & Bedrohungsschutz  # Bereich der App Windows-Sicherheit, außerhalb von jotti
+Schutzverlauf  # Bereich der App Windows-Sicherheit, außerhalb von jotti
+Switch to Linux containers  # Menü von Docker Desktop, außerhalb von jotti
+Visual-C++-Laufzeit  # Name des Microsoft-Pakets, wie ihn die Konsole von jotti.exe nennt
+jotti einrichten  # Knopf der Status-Seite, reverse-proxy/lan/statuspage.go
+Neuer Anmelde-Code nötig  # Überschrift der Status-Seite, reverse-proxy/lan/statuspage.go
+Daten nach dem Fest sichern  # Abschnitt der KURZANLEITUNG.md im ZIP von v0.20.0
+Dump  # Fachwort aus einer Konsolenmeldung von jotti.exe
 DNS-Rebind-Schutz  # Fritz!Box-Router-Oberfläche (Heimnetz > Netzwerk > Netzwerkeinstellungen), außerhalb von jotti
 Diese Domain(s) ausnehmen  # Fritz!Box-Router-Oberfläche, Feld im DNS-Rebind-Schutz-Abschnitt, außerhalb von jotti
 Weitere Einstellungen  # Fritz!Box-Router-Oberfläche, Pfad zum DNS-Rebind-Schutz, außerhalb von jotti
@@ -15,10 +36,6 @@ Verkauf von Waren an eine Vielzahl von nicht bekannten Personen  # Gesetzeswortl
 öffentlicher Name zeigt auf eine private IP  # eigene Umschreibung der DNS-Rebind-Bedingung, kein zitiertes Bedienelement
 auf Handy A geht, auf Handy B aber nicht  # eigene Umschreibung eines Symptoms, kein zitiertes Bedienelement
 Nachsigniert am …  # Text auf dem gedruckten Kassenbeleg, backend/api/druck/bondruck/application/escpos/formatter.go:285
-Neue Version verfügbar  # Konsolenausgabe (paraphrasiert; ASCII-Original "verfuegbar"), windows/einzeldatei/konsole.go
-jotti laeuft  # Konsolenausgabe, windows/einzeldatei/konsole.go
-Wiederherstellung abgeschlossen.  # Konsolenausgabe des Docker-ZIPs, zuletzt in v0.20.0
-Diese Version … ist aelter als die zuletzt gestartete …  # Konsolenausgabe des Docker-ZIPs, zuletzt in v0.20.0
 Zwei Minuten Pause, bitte keine neue Bestellung anfangen.  # Vorschlag für eine mündliche Ansage an die Servicekräfte, kein zitiertes Bedienelement
 elektronisches Aufzeichnungssystem  # Gesetzesbegriff § 1 KassenSichV, kein zitiertes Bedienelement
 Untergliederung eines eingetragenen Verbands  # Rechtsform-Option im Anfrage-Formular der Website, website/src/lib/anfrage-mailto.ts
