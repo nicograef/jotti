@@ -28,10 +28,6 @@ services:
       POSTGRES_DB: jotti
     volumes:
       - postgres-data:/var/lib/postgresql/data
-      # The Docker installation of 0.x on Windows shares this project name and keeps
-      # its .env and dumps in the next two volumes; this stack does not use them.
-      - jotti-config:/jotti-config:ro
-      - jotti-backups:/jotti-backups
     networks:
       - db-network
     healthcheck:
@@ -144,5 +140,3 @@ volumes:
   postgres-data:
   caddy-data:
   proxy-state:
-  jotti-config:
-  jotti-backups:
