@@ -1,6 +1,6 @@
 import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { ReactNode } from 'react'
+import { MemoryRouter } from 'react-router'
 import type { toast } from 'sonner'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -27,12 +27,6 @@ vi.mock('sonner', () => ({
     error: vi.fn<typeof toast.error>(),
     warning: vi.fn<typeof toast.warning>(),
   },
-}))
-
-vi.mock('react-router', () => ({
-  NavLink: ({ children, to }: { children?: ReactNode; to: string }) => (
-    <a href={to}>{children}</a>
-  ),
 }))
 
 function makeBetreiber(overrides: Partial<Betreiber> = {}): Betreiber {
@@ -90,7 +84,12 @@ function backend({
 // While the TSE status loads, page and checklist show it as unknown;
 // assertions wait until every query has settled.
 async function renderPage(fake: FakeBackend = backend()) {
-  const { queryClient } = renderWithBackend(<FinanzamtPage />, fake)
+  const { queryClient } = renderWithBackend(
+    <MemoryRouter>
+      <FinanzamtPage />
+    </MemoryRouter>,
+    fake,
+  )
   await waitFor(() => {
     expect(queryClient.isFetching()).toBe(0)
   })

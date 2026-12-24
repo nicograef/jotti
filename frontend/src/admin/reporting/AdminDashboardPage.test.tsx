@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { cleanup, screen, waitFor } from '@testing-library/react'
-import type { ReactNode } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { MemoryRouter } from 'react-router'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import type { AktiveKassensitzung } from '@/admin/components/kasse/KasseBackend'
 import type { LiveReportingData } from '@/admin/components/reporting/types'
@@ -12,12 +12,6 @@ import { refetchAll } from '@/test/refetch'
 import { renderWithBackend } from '@/test/render'
 
 import { AdminDashboardPage } from './AdminDashboardPage'
-
-vi.mock('react-router', () => ({
-  NavLink: ({ children, to }: { children?: ReactNode; to: string }) => (
-    <a href={to}>{children}</a>
-  ),
-}))
 
 function makeLiveData(): LiveReportingData {
   return {
@@ -139,16 +133,22 @@ async function alleGeladen(queryClient: QueryClient) {
   })
 }
 
+function renderPage(fake: FakeBackend) {
+  return renderWithBackend(
+    <MemoryRouter>
+      <AdminDashboardPage />
+    </MemoryRouter>,
+    fake,
+  )
+}
+
 afterEach(() => {
   cleanup()
 })
 
 describe('AdminDashboardPage Status-Zeile', () => {
   it('zeigt ohne offene Kassensitzung den Leerzustand statt der Status-Zeile', async () => {
-    const { queryClient } = renderWithBackend(
-      <AdminDashboardPage />,
-      backend({ liveData: null }),
-    )
+    const { queryClient } = renderPage(backend({ liveData: null }))
 
     expect(
       await screen.findByText('Kein Kassentag geöffnet'),
@@ -159,7 +159,7 @@ describe('AdminDashboardPage Status-Zeile', () => {
 
   it('zeigt einen Ladefehler statt des Leerzustands, wenn das Nachladen scheitert', async () => {
     const fake = backend({ liveData: null })
-    const { queryClient } = renderWithBackend(<AdminDashboardPage />, fake)
+    const { queryClient } = renderPage(fake)
     await screen.findByText('Kein Kassentag geöffnet')
 
     fake.fail('admin/get-live-reporting')
@@ -171,7 +171,7 @@ describe('AdminDashboardPage Status-Zeile', () => {
   })
 
   it('zeigt im Normalzustand Kasse/TSE/Drucker ohne Beheben-Button', async () => {
-    const { queryClient } = renderWithBackend(<AdminDashboardPage />, backend())
+    const { queryClient } = renderPage(backend())
 
     expect(
       await screen.findByText(/seit \d{2}:\d{2} · Soll-Bestand 1\.234,50 €/),
@@ -187,7 +187,7 @@ describe('AdminDashboardPage Status-Zeile', () => {
   })
 
   it('nennt einen fehlenden Drucker beim Namen', async () => {
-    renderWithBackend(<AdminDashboardPage />, backend({ druckerIp: '' }))
+    renderPage(backend({ druckerIp: '' }))
 
     expect(
       await screen.findByText('Kein Drucker eingerichtet'),
@@ -211,8 +211,7 @@ describe('AdminDashboardPage Status-Zeile', () => {
   ])(
     'meldet bei %s Druckerabfrage keinen bereiten Drucker',
     async (_fall, antwort, erwartet) => {
-      renderWithBackend(
-        <AdminDashboardPage />,
+      renderPage(
         backend({ druckerIp: '' }).respond('admin/get-druckstationen', antwort),
       )
 
@@ -222,8 +221,7 @@ describe('AdminDashboardPage Status-Zeile', () => {
   )
 
   it('zeigt im Barrierestatus die Kassenzelle als unterbrochenen Abschluss mit Beheben-Link', async () => {
-    const { queryClient } = renderWithBackend(
-      <AdminDashboardPage />,
+    const { queryClient } = renderPage(
       backend({ sitzung: kassensitzung('wird_abgeschlossen') }),
     )
 
@@ -250,10 +248,7 @@ describe('AdminDashboardPage Status-Zeile', () => {
   ])(
     'zeigt bei %s die Fehlerzelle mit Beheben-Link zum Finanzamt',
     async (_fall, optionen, text) => {
-      const { queryClient } = renderWithBackend(
-        <AdminDashboardPage />,
-        backend(optionen),
-      )
+      const { queryClient } = renderPage(backend(optionen))
 
       expect(
         await screen.findByText('TSE benötigt Aufmerksamkeit'),
@@ -266,10 +261,7 @@ describe('AdminDashboardPage Status-Zeile', () => {
   )
 
   it('nennt den TSE-Status unbekannt, wenn seine Abfrage scheitert', async () => {
-    const { queryClient } = renderWithBackend(
-      <AdminDashboardPage />,
-      backend().fail('admin/get-tse-status'),
-    )
+    const { queryClient } = renderPage(backend().fail('admin/get-tse-status'))
 
     expect(await screen.findByText('TSE-Status unbekannt')).toBeInTheDocument()
     await alleGeladen(queryClient)
@@ -279,10 +271,7 @@ describe('AdminDashboardPage Status-Zeile', () => {
   })
 
   it('zeigt bei fehlgeschlagenen Druckaufträgen die Drucker-Fehlerzelle mit Beheben-Link', async () => {
-    const { queryClient } = renderWithBackend(
-      <AdminDashboardPage />,
-      backend({ fehlgeschlageneDrucke: 1 }),
-    )
+    const { queryClient } = renderPage(backend({ fehlgeschlageneDrucke: 1 }))
 
     expect(await screen.findByText('1 Bon nicht gedruckt')).toBeInTheDocument()
     await alleGeladen(queryClient)

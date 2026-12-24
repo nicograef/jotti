@@ -1,17 +1,11 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { ReactNode } from 'react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { LiveReportingData } from '@/admin/components/reporting/types'
 
 import { LiveReportingSection } from './LiveReportingSection'
-
-vi.mock('react-router', () => ({
-  NavLink: ({ children, to }: { children?: ReactNode; to: string }) => (
-    <a href={to}>{children}</a>
-  ),
-}))
 
 afterEach(() => {
   cleanup()
@@ -298,12 +292,14 @@ describe('LiveReportingSection — Übersicht', () => {
 
   it('zeigt den Leerzustand ohne Kassensitzung mit Link zur Kasse', () => {
     render(
-      <LiveReportingSection
-        liveData={null}
-        loading={false}
-        dataUpdatedAt={0}
-        onRefresh={noopRefresh}
-      />,
+      <MemoryRouter>
+        <LiveReportingSection
+          liveData={null}
+          loading={false}
+          dataUpdatedAt={0}
+          onRefresh={noopRefresh}
+        />
+      </MemoryRouter>,
     )
 
     expect(screen.getByText('Kein Kassentag geöffnet')).toBeInTheDocument()

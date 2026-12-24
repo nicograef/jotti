@@ -1,6 +1,6 @@
 import { cleanup, screen } from '@testing-library/react'
-import type { ReactNode } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { MemoryRouter } from 'react-router'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import type { AktiveKassensitzung } from '@/admin/components/kasse/KasseBackend'
 import type {
@@ -11,12 +11,6 @@ import { FakeBackend } from '@/test/FakeBackend'
 import { renderWithBackend } from '@/test/render'
 
 import { KassenberichtePage } from './KassenberichtePage'
-
-vi.mock('react-router', () => ({
-  NavLink: ({ children, to }: { children?: ReactNode; to: string }) => (
-    <a href={to}>{children}</a>
-  ),
-}))
 
 const sommerfestTag1: AbgeschlosseneSitzung = {
   zNr: 11,
@@ -67,13 +61,22 @@ function backend({
     .respond('admin/get-abrechnung', makeReport())
 }
 
+function renderPage(fake: FakeBackend) {
+  return renderWithBackend(
+    <MemoryRouter>
+      <KassenberichtePage />
+    </MemoryRouter>,
+    fake,
+  )
+}
+
 afterEach(() => {
   cleanup()
 })
 
 describe('KassenberichtePage', () => {
   it('zeigt ohne abgeschlossene Kassensitzung einen erklärenden leeren Zustand mit Link zur Kasse', async () => {
-    renderWithBackend(<KassenberichtePage />, backend())
+    renderPage(backend())
 
     expect(
       await screen.findByText('Noch kein abgeschlossener Kassentag'),
@@ -85,10 +88,7 @@ describe('KassenberichtePage', () => {
   })
 
   it('zeigt die Sitzungsliste mit Datum, Nr. und Umsatz und den Berichtskopf', async () => {
-    renderWithBackend(
-      <KassenberichtePage />,
-      backend({ kassensitzungen: [sommerfestTag1] }),
-    )
+    renderPage(backend({ kassensitzungen: [sommerfestTag1] }))
 
     expect(
       await screen.findByRole('heading', {
@@ -116,8 +116,7 @@ describe('KassenberichtePage', () => {
   })
 
   it('zeigt die offene Sitzung als nicht wählbaren Eintrag mit Verweis zur Übersicht', async () => {
-    renderWithBackend(
-      <KassenberichtePage />,
+    renderPage(
       backend({
         kassensitzungen: [sommerfestTag1],
         aktiveSitzung: {
@@ -141,8 +140,7 @@ describe('KassenberichtePage', () => {
   })
 
   it('weist die aktive Sitzung im Barrierestatus als unterbrochenen Abschluss aus', async () => {
-    renderWithBackend(
-      <KassenberichtePage />,
+    renderPage(
       backend({
         kassensitzungen: [sommerfestTag1],
         aktiveSitzung: {
@@ -162,10 +160,7 @@ describe('KassenberichtePage', () => {
   })
 
   it('zeigt bei fehlgeschlagener Sitzungsliste einen Ladefehler statt des Leer-Zustands', async () => {
-    renderWithBackend(
-      <KassenberichtePage />,
-      backend().fail('admin/get-abgeschlossene-kassensitzungen'),
-    )
+    renderPage(backend().fail('admin/get-abgeschlossene-kassensitzungen'))
 
     expect(
       await screen.findByText('Kassenberichte konnten nicht geladen werden'),
@@ -176,8 +171,7 @@ describe('KassenberichtePage', () => {
   })
 
   it('zeigt bei fehlgeschlagenem Tagesbericht einen Ladefehler statt des Spinners', async () => {
-    renderWithBackend(
-      <KassenberichtePage />,
+    renderPage(
       backend({ kassensitzungen: [sommerfestTag1] }).fail(
         'admin/get-abrechnung',
       ),

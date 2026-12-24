@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
-import type { ReactNode } from 'react'
+import { MemoryRouter } from 'react-router'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -17,12 +17,6 @@ import { renderWithBackend } from '@/test/render'
 
 import { KasseAbschliessenSection } from './KasseAbschliessenSection'
 import { KassensitzungPage } from './KassensitzungPage'
-
-vi.mock('react-router', () => ({
-  NavLink: ({ children, to }: { children?: ReactNode; to: string }) => (
-    <a href={to}>{children}</a>
-  ),
-}))
 
 vi.mock('sonner', () => ({
   toast: {
@@ -120,16 +114,23 @@ async function geladen(queryClient: QueryClient, key: string) {
 }
 
 function renderPage(fake: FakeBackend = backend()) {
-  return renderWithBackend(<KassensitzungPage />, fake)
+  return renderWithBackend(
+    <MemoryRouter>
+      <KassensitzungPage />
+    </MemoryRouter>,
+    fake,
+  )
 }
 
 function renderSection(fake: FakeBackend) {
   return renderWithBackend(
-    <KasseAbschliessenSection
-      kassensitzungNr={1}
-      abschlussUnterbrochen={false}
-      onSuccess={vi.fn<() => void>()}
-    />,
+    <MemoryRouter>
+      <KasseAbschliessenSection
+        kassensitzungNr={1}
+        abschlussUnterbrochen={false}
+        onSuccess={vi.fn<() => void>()}
+      />
+    </MemoryRouter>,
     fake,
   )
 }
