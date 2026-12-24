@@ -5,7 +5,8 @@
 # shared: build, CI, toolchain and selector files; a shared path selects every area.
 # none: selects nothing, and only applies when no real area matches. check-repo and check-format
 # run on every change and read the Markdown, so docs outside the website have no area.
-# Each area needs a `check-<area>` target in the Makefile and a job in ci.yml; repo-checks and prod-harden run `scripts`.
+# Each area needs a `check-<area>` target in the Makefile and a job in ci.yml. repo-checks covers `ci` and `scripts` on
+# every push; prod-harden and druck-emulator also run for `scripts`.
 shared Makefile scripts/areas scripts/changed-areas.sh .github/workflows/ci.yml scripts/setup-dev-tools.sh
 none *.md docs/* assets/* packaging/cron/* packaging/systemd/* cliff.toml docker-compose.yml docker-compose.local.yml docker-compose.rocks.yml
 none .handbook-rev .prettierrc .prettierignore .gitignore .gitattributes .gitleaksignore .editorconfig .env.fiskaly-test.example .vscode/* .claude/* .devcontainer/*
