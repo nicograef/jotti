@@ -473,7 +473,7 @@ Prüfung:
   - Sie stoppt alle noch laufenden Container des Stacks und merkt sich, welche es waren. Danach schreibt nichts mehr in die Quelle.
   - Sie liest nur die Volumes, über eigene Wegwerf-Container mit dem Postgres-Image der Installation.
   - Aus `jotti-local_postgres-data` kommen offene Sitzung, Quell-Kennzahlen und `pg_dump -Fc` nach `backups\uebernahme-<zeit>-<version>.dump`.
-  - Aus `jotti-local_caddy-data` kommt der Inhalt von `caddy\`, aus `jotti-local_proxy-state` die `install.json`, aus `jotti-local_jotti-config` die `.env`.
+  - Aus `jotti-local_caddy-data` kommt der Inhalt von `caddy\`, aus `jotti-local_proxy-state` die `install.json`. Die `.env` bleibt dort: `jotti.exe` legt eigene Zugangsdaten an.
   - Sie warnt vor einem laufenden `jotti-relay.exe` und richtet den Dienst mit der Marke `uebernahme` ein.
   - Am Ende steht: Daten übernommen, Adresse unverändert, Docker Desktop kann nach dem nächsten Fest weg.
 - Der Dienst legt bei dieser Marke den Cluster an, spielt den Dump ein, liest die Ziel-Kennzahlen und gleicht ab, bevor er migriert.
@@ -484,8 +484,8 @@ Prüfung:
 - `windows/einzeldatei/internal/uebernahme/uebernahme_integration_test.go` (`//go:build integration`), Test `TestUebernahme_DemoSzenario`:
   - spielt `seed.Run()` in die Datenbank `jotti` ein, dumpt per `docker exec`, spielt nach `jotti_ziel` ein;
   - erwartet einen leeren Abgleich und dieselbe Seriennummer.
-- Neuer CI-Job `uebernahme-quelle` (ubuntu) ruft `scripts/uebernahme-quelle.sh <Version>` auf, als Matrix für v0.19.1 und die neueste 0.x-Version. Solange v0.20.0 fehlt, läuft nur v0.19.1.
-  Das Skript lädt das ZIP der Version, startet dessen Compose-Datei mit den veröffentlichten Images, spielt den Seed ein und exportiert Dump, Kennzahlen, `install.json`, Caddy-Daten und `.env` als Artefakt.
+- Neuer CI-Job `uebernahme-quelle` (ubuntu) ruft `scripts/uebernahme-quelle.sh <Version> <Ordner>` nacheinander für v0.19.1 und die neueste 0.x-Version auf. Solange v0.20.0 fehlt, läuft nur v0.19.1.
+  Das Skript lädt das ZIP der Version, startet dessen Compose-Datei mit den veröffentlichten Images, spielt den Seed ein und exportiert Dump, Kennzahlen, `install.json` und Caddy-Daten als Artefakt.
 - `scripts/einzeldatei-smoke.sh uebernahme <exe> <ordner>` legt sie auf dem Windows-Runner ab, setzt die Marke `uebernahme` und startet den Dienst.
   Der Modus prüft Abgleich, Seriennummer und eine neue Buchung.
 
@@ -496,7 +496,7 @@ Prüfung:
 - [x] Demo-Szenario dumpen, einspielen, Abgleich leer: `TEST_PG_CONTAINER=jotti-pg-einzeldatei TEST_PG_PORT=5447 TEST_RUN='^TestUebernahme_DemoSzenario$' make check-integration | grep -- '--- PASS: TestUebernahme_DemoSzenario '`
 - [x] Die übrigen Integrationstests bleiben grün: `TEST_PG_CONTAINER=jotti-pg-einzeldatei TEST_PG_PORT=5447 make check-integration`
 - [x] Shell-Skripte und Workflows bestehen ihre Prüfungen: `make check-scripts check-ci`
-- [x] Runner grün mit `uebernahme` gegen jeden Bestand der Matrix
+- [x] Runner grün mit `uebernahme` gegen jeden Bestand
 
 ## Phase 16: Release-Weg für `jotti.exe`
 
