@@ -8,7 +8,7 @@
 # Each area needs a `check-<area>` target in the Makefile and a job in ci.yml; repo-checks and prod-harden run `scripts`.
 shared Makefile scripts/areas scripts/changed-areas.sh .github/workflows/ci.yml scripts/setup-dev-tools.sh
 none *.md docs/* assets/* packaging/cron/* packaging/systemd/* cliff.toml docker-compose.yml docker-compose.rocks.yml
-none .handbook-rev .prettierrc .prettierignore .gitignore .gitattributes .gitleaksignore .editorconfig LICENSE .env.fiskaly-test.example .vscode/* .claude/* .devcontainer/*
+none .handbook-rev .prettierrc .prettierignore .gitignore .gitattributes .gitleaksignore .editorconfig .env.fiskaly-test.example .vscode/* .claude/* .devcontainer/*
 ci .github/*
 
 # The Go toolchain and lint config of every module; backend/go.mod pins the shared Go tools.
@@ -18,7 +18,7 @@ proxy reverse-proxy/* backend/go.mod go.work go.work.sum .golangci.yml
 # The starter's stack contract test reads the compose files.
 windows windows/* docker-compose.local.yml docker-compose.release.yml packaging/windows/* backend/go.mod go.work go.work.sum .golangci.yml
 # Everything jotti.exe embeds or builds from, and the spec that runs against it.
-einzeldatei windows/* backend/* reverse-proxy/* frontend/* database/migrations/* scripts/einzeldatei-*.sh scripts/uebernahme-quelle.sh e2e/einzeldatei/* e2e/support/* e2e/playwright.einzeldatei.config.ts .node-version go.work go.work.sum .golangci.yml
+einzeldatei windows/* backend/* reverse-proxy/* frontend/* database/migrations/* scripts/einzeldatei-*.sh scripts/uebernahme-quelle.sh e2e/einzeldatei/* e2e/support/* e2e/playwright.einzeldatei.config.ts e2e/package.json e2e/pnpm-lock.yaml LICENSE .node-version go.work go.work.sum .golangci.yml
 
 # The node projects share the node pin and the oxlint config; check-format reads .prettierrc on every change.
 frontend frontend/* .node-version oxlintrc.base.json
