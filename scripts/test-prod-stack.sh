@@ -150,5 +150,17 @@ run v1.1.0 prod-update.sh
 passes
 state "$V2"
 
+server "a truncated dump" v1.0.0 "$V1"
+printf "SELECT 1;\n" >"$PROJECT/backups/jotti-20260101-000001.sql"
+for script in prod-restore.sh prod-backup-verify.sh; do
+  run v1.0.0 "$script"
+  fails
+  says "so it is truncated"
+  check "$script calls no container" absent " exec | run " "$STUB/docker.log"
+done
+run v1.0.0 prod-backup.sh
+run v1.0.0 prod-backup-verify.sh
+passes
+
 ((failures == 0)) || fatal "$failures check(s) of the prod scripts failed."
 info "The prod scripts pass: a failed start is reported and keeps the way back."

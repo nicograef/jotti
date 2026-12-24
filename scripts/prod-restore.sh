@@ -42,21 +42,7 @@ if (( ${#DUMPS_FOUND[@]} > 0 )); then
   done
 fi
 
-# Reject a corrupt archive before the stack is touched; the same check guards
-# the write side in prod-backup.sh.
-if [[ "$SELECTED" == *.gz ]]; then
-  info "Checking the archive (gzip -t) ..."
-  if ! gzip -t "$SELECTED"; then
-    fatal "Integrity check failed (gzip -t): $SELECTED is corrupt. Nothing was changed."
-  fi
-fi
-
-# A dump cut at a statement boundary restores without an SQL error; only
-# pg_dump's closing comment proves the file is complete.
-dump_tail="$(decompress | tail -n 20)"
-if ! grep -qx -- '-- PostgreSQL database dump complete' <<<"$dump_tail"; then
-  fatal "$SELECTED lacks pg_dump's closing line, so it is truncated. Nothing was changed."
-fi
+require_complete_dump
 
 echo ""
 warn "This will OVERWRITE the current jotti database with:"
