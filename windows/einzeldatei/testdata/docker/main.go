@@ -7,7 +7,8 @@
 // laufenden Datenbank dazu), haengt (pg_dump bleibt stehen), weg (die Container sind gelöscht).
 //
 // "docker proxy" steht für den Proxy der wieder gestarteten Installation: Er antwortet auf Port 443 mit
-// der CA aus UEBERNAHME_QUELLE auf jede Anfrage mit 200.
+// der CA aus UEBERNAHME_QUELLE auf jede Anfrage mit 200. Als pg_ctl.exe steht es für eine Datenbank, die
+// läuft und sich nicht beenden lässt.
 package main
 
 import (
@@ -32,6 +33,13 @@ import (
 var quelle = os.Getenv("UEBERNAHME_QUELLE")
 
 func main() {
+	if strings.EqualFold(filepath.Base(os.Args[0]), "pg_ctl.exe") {
+		if slices.Contains(os.Args, "status") {
+			return
+		}
+		fmt.Fprintln(os.Stderr, "pg_ctl: server does not shut down")
+		os.Exit(1)
+	}
 	starte := docker
 	if slices.Equal(os.Args[1:], []string{"proxy"}) {
 		starte = func([]string) error { return proxy() }

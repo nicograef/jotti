@@ -129,7 +129,7 @@ func nimmUebernahmeZurueck(ctx context.Context, paths layout.Paths) (fertig bool
 		return false, ratlos(textZustand, err)
 	}
 	if zustand != service.NichtEingerichtet {
-		if err := beendeDienst(ctx); err != nil {
+		if err := halteDienstAn(ctx); err != nil {
 			return false, ratlos("jotti laesst sich nicht beenden: %w", err)
 		}
 	}
@@ -172,6 +172,10 @@ func starteContainer(ctx context.Context, paths layout.Paths, container []string
 
 // raeumeUebernahmeWeg entfernt, was die Übernahme mit der Version eigene angelegt hat, zuletzt den Merkzettel.
 func raeumeUebernahmeWeg(ctx context.Context, paths layout.Paths, zettel uebernahme.Zettel, zustand service.Zustand, eigene string) error {
+	// Erst hier: Das kann dauern oder scheitern, und die Kasse in Docker läuft da schon wieder.
+	if err := beendeVerwaiste(ctx); err != nil {
+		return err
+	}
 	da, err := vorhanden(paths.PGData)
 	if err != nil {
 		return err

@@ -467,9 +467,28 @@ func updateHinweis(current, latest string) string {
 // beendeDienst hält den Dienst an und danach jeden Postmaster, den ein abgestürzter Dienst hinterließ:
 // Erst dann gibt Windows die Datenbank und die Programmdateien frei.
 func beendeDienst(ctx context.Context) error {
-	if err := service.Stop(ctx); err != nil {
+	if err := halteDienstAn(ctx); err != nil {
 		return err
 	}
+	return beendeVerwaiste(ctx)
+}
+
+func halteDienstAn(ctx context.Context) error {
+	defer meldeWarten()()
+	return service.Stop(ctx)
+}
+
+// meldeWarten sagt nach einigen Sekunden, dass das Fenster nicht hängt, sofern bis dahin niemand fertig aufruft.
+func meldeWarten() (fertig func()) {
+	hinweis := time.AfterFunc(5*time.Second, func() {
+		fmt.Println("Das Beenden kann einige Minuten dauern. Bitte dieses Fenster offen lassen ...")
+	})
+	return func() { hinweis.Stop() }
+}
+
+// beendeVerwaiste braucht einen Dienst, der schon steht.
+func beendeVerwaiste(ctx context.Context) error {
+	defer meldeWarten()()
 	_, exe, err := service.Status()
 	if err != nil {
 		return err
