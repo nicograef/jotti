@@ -1,7 +1,6 @@
 package event
 
 import (
-	"encoding/json"
 	"errors"
 	"testing"
 	"time"
@@ -34,36 +33,26 @@ func TestNew_Success(t *testing.T) {
 	}
 }
 
-func TestValidate_Errors(t *testing.T) {
+func TestNew_Errors(t *testing.T) {
 	cases := []struct {
-		name     string
-		mutate   func(*Event)
-		expected error
+		name      string
+		userID    int
+		userName  string
+		eventType string
+		subject   string
+		expected  error
 	}{
-		{"non-positive user ID", func(e *Event) { e.UserID = 0 }, ErrInvalidUserID},
-		{"empty user name", func(e *Event) { e.UserName = "" }, ErrEmptyUserName},
-		{"whitespace user name", func(e *Event) { e.UserName = "   " }, ErrEmptyUserName},
-		{"short type", func(e *Event) { e.Type = "aaa" }, ErrInvalidType},
-		{"zero time", func(e *Event) { e.Time = time.Time{} }, ErrZeroTime},
-		{"short subject", func(e *Event) { e.Subject = "" }, ErrEmptySubject},
-		{"zero version", func(e *Event) { e.Version = 0 }, ErrInvalidVersion},
-		{"negative version", func(e *Event) { e.Version = -1 }, ErrInvalidVersion},
-		{"nil data", func(e *Event) { e.Data = []byte{} }, ErrEmptyData},
+		{"non-positive user ID", 0, "TestUser", "com.example.event:v1", "table:123", ErrInvalidUserID},
+		{"empty user name", 123, "", "com.example.event:v1", "table:123", ErrEmptyUserName},
+		{"whitespace user name", 123, "   ", "com.example.event:v1", "table:123", ErrEmptyUserName},
+		{"short type", 123, "TestUser", "aaa", "table:123", ErrInvalidType},
+		{"short subject", 123, "TestUser", "com.example.event:v1", "", ErrEmptySubject},
 	}
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			e := &Event{
-				UserID:   123,
-				UserName: "TestUser",
-				Type:     "com.example.event:v1",
-				Time:     time.Now().UTC(),
-				Subject:  "table:123",
-				Version:  1,
-				Data:     json.RawMessage(`{"k": "v"}`),
-			}
-			tc.mutate(e)
-			if err := e.Validate(); !errors.Is(err, tc.expected) {
+			_, err := New(tc.userID, tc.userName, tc.eventType, tc.subject, map[string]any{"k": "v"})
+			if !errors.Is(err, tc.expected) {
 				t.Errorf("expected error %v, got %v", tc.expected, err)
 			}
 		})

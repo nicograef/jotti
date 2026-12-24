@@ -10,15 +10,12 @@ import (
 	z "github.com/Oudwins/zog"
 )
 
-// Validation errors of New and Validate.
+// Validation errors of New.
 var (
-	ErrInvalidUserID  = errors.New("user ID must be a positive integer")
-	ErrEmptyUserName  = errors.New("user name must be a non-empty string")
-	ErrInvalidType    = errors.New("event type must be at least 5 characters long")
-	ErrEmptySubject   = errors.New("event subject must be a non-empty string")
-	ErrEmptyData      = errors.New("event data cannot be empty")
-	ErrZeroTime       = errors.New("event time cannot be zero")
-	ErrInvalidVersion = errors.New("event version must be >= 1")
+	ErrInvalidUserID = errors.New("user ID must be a positive integer")
+	ErrEmptyUserName = errors.New("user name must be a non-empty string")
+	ErrInvalidType   = errors.New("event type must be at least 5 characters long")
+	ErrEmptySubject  = errors.New("event subject must be a non-empty string")
 )
 
 // Event is modelled on CNCF CloudEvents (id, type, subject, time) plus user fields; it has no source or specversion.
@@ -39,12 +36,21 @@ type Event struct {
 // New sets Time; Version is NOT set here — the OCC mechanism in the application
 // layer assigns it.
 func New(userID int, userName string, eventType string, subject string, data any) (Event, error) {
-	dataJSON, err := json.Marshal(data)
-	if err != nil {
-		return Event{}, err
+	if userID <= 0 {
+		return Event{}, ErrInvalidUserID
+	}
+	if len(strings.TrimSpace(userName)) == 0 {
+		return Event{}, ErrEmptyUserName
+	}
+	if len(strings.TrimSpace(eventType)) < 5 {
+		return Event{}, ErrInvalidType
+	}
+	if len(strings.TrimSpace(subject)) < 3 {
+		return Event{}, ErrEmptySubject
 	}
 
-	if err := validateFields(userID, userName, eventType, subject, dataJSON); err != nil {
+	dataJSON, err := json.Marshal(data)
+	if err != nil {
 		return Event{}, err
 	}
 
@@ -58,43 +64,6 @@ func New(userID int, userName string, eventType string, subject string, data any
 	}
 
 	return event, nil
-}
-
-// validateFields checks the fields shared by New and Validate. Time and Version
-// are validated only by Validate: New has not assigned them yet.
-func validateFields(userID int, userName, eventType, subject string, data json.RawMessage) error {
-	if userID <= 0 {
-		return ErrInvalidUserID
-	}
-	if len(strings.TrimSpace(userName)) == 0 {
-		return ErrEmptyUserName
-	}
-	if len(strings.TrimSpace(eventType)) < 5 {
-		return ErrInvalidType
-	}
-	if len(strings.TrimSpace(subject)) < 3 {
-		return ErrEmptySubject
-	}
-	if len(data) == 0 {
-		return ErrEmptyData
-	}
-	return nil
-}
-
-func (e *Event) Validate() error {
-	if err := validateFields(e.UserID, e.UserName, e.Type, e.Subject, e.Data); err != nil {
-		return err
-	}
-
-	if e.Time.IsZero() {
-		return ErrZeroTime
-	}
-
-	if e.Version < 1 {
-		return ErrInvalidVersion
-	}
-
-	return nil
 }
 
 // Decode unmarshals the event data into T without schema validation, for reading stored events.

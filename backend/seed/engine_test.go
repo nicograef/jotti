@@ -113,19 +113,6 @@ func TestBuildSeedDaten_ZeitstempelMonotonImSitzungsfenster(t *testing.T) {
 	}
 }
 
-func TestBuildSeedDaten_EventsValide(t *testing.T) {
-	_, daten := buildTestDaten(t)
-	if len(daten.Events) == 0 {
-		t.Fatal("keine Events erzeugt")
-	}
-	for i, ev := range daten.Events {
-		evt := ev.event
-		if err := evt.Validate(); err != nil {
-			t.Errorf("Event %d (%s v%d) ungültig: %v", i, evt.Subject, evt.Version, err)
-		}
-	}
-}
-
 func TestBuildSeedDaten_EventGroessenordnung(t *testing.T) {
 	_, daten := buildTestDaten(t)
 	events := eventsProSitzung(daten)
