@@ -30,13 +30,13 @@ func Tausche(ctx context.Context, p layout.Paths, a *Auftrag, neu string) error 
 		if err := SchreibeAuftrag(ctx, p, *a); err != nil {
 			return err
 		}
-		if err := Umbenennen(ctx, p.PGData, filepath.Join(p.Data, a.Verworfen)); err != nil {
+		if err := layout.Umbenennen(ctx, p.PGData, filepath.Join(p.Data, a.Verworfen)); err != nil {
 			return fmt.Errorf("laufende Datenbank zur Seite legen: %w", err)
 		}
 	}
-	if err := Umbenennen(ctx, neu, p.PGData); err != nil {
+	if err := layout.Umbenennen(ctx, neu, p.PGData); err != nil {
 		if a.Verworfen != "" {
-			err = errors.Join(err, Umbenennen(ctx, filepath.Join(p.Data, a.Verworfen), p.PGData))
+			err = errors.Join(err, layout.Umbenennen(ctx, filepath.Join(p.Data, a.Verworfen), p.PGData))
 		}
 		return fmt.Errorf("eingespielte Datenbank uebernehmen: %w", err)
 	}
@@ -64,7 +64,7 @@ func Zurueckholen(ctx context.Context, p layout.Paths, a Auftrag) error {
 		}
 	}
 	if a.Verworfen != "" && !istDa(p.PGData) {
-		if err := Umbenennen(ctx, filepath.Join(p.Data, a.Verworfen), p.PGData); err != nil {
+		if err := layout.Umbenennen(ctx, filepath.Join(p.Data, a.Verworfen), p.PGData); err != nil {
 			return err
 		}
 	}
@@ -76,7 +76,7 @@ func Zurueckholen(ctx context.Context, p layout.Paths, a Auftrag) error {
 
 // Verwirf legt die Datenbank in dir als pgdata-verworfen-<zeit> beiseite. Postgres muss stehen.
 func Verwirf(ctx context.Context, p layout.Paths, dir string) error {
-	return Umbenennen(ctx, dir, filepath.Join(p.Data, verworfenName(p)))
+	return layout.Umbenennen(ctx, dir, filepath.Join(p.Data, verworfenName(p)))
 }
 
 // LetzteVersion liefert die zuletzt gesund gestartete Version, leer nur ohne Marker.

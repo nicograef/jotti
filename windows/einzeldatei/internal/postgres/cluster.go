@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/nicograef/jotti/windows/einzeldatei/internal/sicherung"
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/layout"
 )
 
 // Cluster ist ein Datenverzeichnis samt Binaries; Postgres lauscht nur auf 127.0.0.1:Port.
@@ -49,7 +49,7 @@ func (c Cluster) Init(ctx context.Context, user, password string) error {
 	if err := c.initdb(ctx, neu, user, password); err != nil {
 		return err
 	}
-	return sicherung.Umbenennen(ctx, neu, c.Data)
+	return layout.Umbenennen(ctx, neu, c.Data)
 }
 
 func (c Cluster) initdb(ctx context.Context, dir, user, password string) error {

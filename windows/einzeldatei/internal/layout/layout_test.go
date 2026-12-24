@@ -8,6 +8,7 @@ import (
 	"slices"
 	"testing"
 	"testing/fstest"
+	"time"
 )
 
 func TestPlanUpdate(t *testing.T) {
@@ -99,5 +100,25 @@ func TestExtract_RepariertFehlendeDatei(t *testing.T) {
 				t.Fatal("nicht repariert")
 			}
 		})
+	}
+}
+
+// Ein nicht leerer Ordner sperrt das Umbenennen wie ein Virenscanner, der die frische Datei noch offen hält.
+func TestCopyExe_WartetAufVirenscanner(t *testing.T) {
+	dir := t.TempDir()
+	src, dst := filepath.Join(dir, "download.exe"), filepath.Join(dir, "jotti.exe")
+	if err := os.WriteFile(src, []byte("jotti"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(dst, "gesperrt"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	frei := time.AfterFunc(200*time.Millisecond, func() { _ = os.RemoveAll(dst) })
+	defer frei.Stop()
+	if err := CopyExe(t.Context(), src, dst); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := os.ReadFile(dst); err != nil || string(got) != "jotti" {
+		t.Fatalf("jotti.exe = %q, %v", got, err)
 	}
 }

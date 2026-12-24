@@ -4,6 +4,7 @@ package layout
 import (
 	"archive/zip"
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -13,6 +14,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/core"
 )
@@ -256,7 +258,7 @@ func WriteFileSync(path string, data []byte) error {
 }
 
 // CopyExe legt src als dst ab. Der letzte Schritt ist ein Umbenennen, damit dst nie halb ist.
-func CopyExe(src, dst string) error {
+func CopyExe(ctx context.Context, src, dst string) error {
 	srcInfo, err := os.Stat(src)
 	if err != nil {
 		return err
@@ -281,7 +283,22 @@ func CopyExe(src, dst string) error {
 	if err := errors.Join(out.Sync(), out.Close()); err != nil {
 		return err
 	}
-	return os.Rename(tmp, dst)
+	return Umbenennen(ctx, tmp, dst)
+}
+
+// Umbenennen wartet bis zu zehn Sekunden auf Virenscanner, die frische Dateien noch offen halten.
+func Umbenennen(ctx context.Context, von, nach string) error {
+	for versuch := 1; ; versuch++ {
+		err := os.Rename(von, nach)
+		if err == nil || versuch == 20 || errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(500 * time.Millisecond):
+		}
+	}
 }
 
 func unzip(data []byte, dst string) error {
