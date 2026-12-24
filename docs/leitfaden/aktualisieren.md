@@ -160,7 +160,9 @@ Derselbe Weg bringt eure Daten auf einen neuen Rechner.
 > Nehmt diesen Weg nur, wenn jotti wirklich nicht mehr arbeitsfähig ist. Sagt vorher im
 > Team an, was fehlen wird.
 
-1. Doppelklickt `jotti.exe`. Fragt sie nach einem Update, tippt `n` und drückt Enter.
+1. Doppelklickt `jotti.exe`. Fragt sie nach einem Update, tippt `n` und drückt Enter. Ein
+   neueres Backup oder eine `.sql`-Datei aktualisiert jotti trotzdem; das steht im Fenster,
+   bevor es fragt.
 2. Tippt `3` und drückt Enter. Das ist der Menüpunkt `Backup zurueckspielen`.
 3. jotti zeigt die Backups auf diesem Rechner, das neueste mit der Nummer 1. Tippt die
    Nummer und drückt Enter. Liegt das Backup auf einem USB-Stick, gebt stattdessen den
