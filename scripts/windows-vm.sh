@@ -56,10 +56,49 @@ cleanup() {
   fi
   if ((status != 0)) && [[ -n "$(docker ps -q --filter "name=^$CONTAINER$")" ]]; then
     smart_app_control || true
+    restarts || true
+    save_logs || true
   fi
   docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
   [[ -z "${WORK:-}" ]] || rm -rf "$WORK"
   ((status == 0)) || error "windows-vm: failed"
+}
+
+# restarts — who shut Windows down or held it up, when it started, every crash, every update, and what
+# jotti logged about its own end.
+restarts() {
+  in_vm <<'PS'
+Get-WinEvent -FilterHashtable @{ LogName = 'System'; Id = 19, 41, 43, 109, 1001, 1074, 6005, 6006, 6008, 7043, 10149 } -MaxEvents 30 |
+  ForEach-Object { "$($_.TimeCreated.ToString('s')) $($_.ProviderName) $($_.Id) $(($_.Message -replace '\s+', ' '))" }
+Get-ChildItem "$env:ProgramData\jotti\logs" -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object {
+  $name = $_.Name
+  Get-Content $_.FullName | Select-String 'jotti wird beendet', 'jotti ist beendet', 'shutdown request', 'shut down' | Select-Object -Last 8 |
+    ForEach-Object { "${name}: $_" }
+}
+PS
+}
+
+# save_logs — copies jotti's logs and the System event log out of the VM, without one-time codes.
+save_logs() {
+  mkdir -p "$SHOTS"
+  in_vm >"$SHOTS/protokolle.zip.b64" <<'PS'
+$dir = "$env:TEMP\protokolle"
+Remove-Item $dir, "$dir.zip" -Recurse -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Directory $dir | Out-Null
+wevtutil.exe epl System "$dir\System.evtx"
+foreach ($file in (Get-ChildItem "$env:ProgramData\jotti\logs" -File -ErrorAction SilentlyContinue)) {
+  # The service keeps its log open for writing.
+  $reader = [IO.StreamReader]::new([IO.File]::Open($file.FullName, 'Open', 'Read', 'ReadWrite, Delete'))
+  $text = $reader.ReadToEnd()
+  $reader.Dispose()
+  [IO.File]::WriteAllText("$dir\$($file.Name)", ($text -replace '(?i)(code|password|passwort)("?\s*[=:]\s*"?)[^\s"&]+', '$1$2***'))
+}
+Compress-Archive "$dir\*" "$dir.zip"
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$dir.zip"))
+PS
+  base64 -d "$SHOTS/protokolle.zip.b64" >"$SHOTS/protokolle.zip"
+  rm "$SHOTS/protokolle.zip.b64"
+  info "Logs dist/windows-vm/protokolle.zip"
 }
 
 # boot DIR — starts the VM on the disk in DIR.
@@ -130,7 +169,10 @@ shot() {
 
 # power_off — shuts Windows down as the start menu does and waits for the end of the VM.
 power_off() {
-  in_vm <<<'shutdown.exe /s /t 0' || true
+  local answer
+  # The connection may end before the answer does, so only an answer of shutdown.exe counts as a refusal.
+  answer="$(in_vm <<<'shutdown.exe /s /t 0; "exit $LASTEXITCODE"' || true)"
+  [[ -z "$answer" || "$answer" == "exit 0" ]] || fatal "Windows refuses the shutdown: $answer"
   [[ "$(timeout 300 docker wait "$CONTAINER")" == 0 ]] || fatal "Windows did not shut down within 300s."
 }
 
@@ -342,7 +384,7 @@ foreach ($volume in 'jotti-local_postgres-data', 'jotti-local_caddy-data', 'jott
   if ($volumes -notcontains $volume) { throw "The volume $volume is missing." }
 }
 foreach ($volume in ($volumes | Sort-Object)) {
-  $sum = & $docker run --rm --network none --tmpfs /var/lib/postgresql/data -v "${volume}:/v:ro" --entrypoint sh $image -c 'cd /v && find . -type f -exec sha256sum {} + | sort | sha256sum'
+  $sum = & $docker run --rm --network none --tmpfs /var/lib/postgresql/data -v "${volume}:/v:ro" --entrypoint bash $image -o pipefail -c 'cd /v && find . -type f -exec sha256sum {} + | sort | sha256sum'
   if ($LASTEXITCODE -ne 0) { throw "$volume is not readable." }
   "$volume $sum"
 }
@@ -358,14 +400,19 @@ Register-ScheduledTask -TaskName docker-desktop -Action $action -Principal $user
 Start-ScheduledTask -TaskName docker-desktop
 PS
   wait_vm 600 "the Docker engine" <<<'(& "$env:ProgramFiles\Docker\Docker\resources\bin\docker.exe" info -f "{{.OSType}}" 2>$null) -eq "linux"'
-  # Its sign-in window would take the keyboard from jotti.exe. A user closes it; the engine keeps running.
+  # Its window would take the keyboard from jotti.exe. A user closes it; the engine keeps running. The
+  # task keeps watching, because the window may come late.
   in_vm <<'PS'
-$cmd = "foreach (`$i in 1..30) { `$w = Get-Process 'Docker Desktop' | Where-Object MainWindowHandle -ne 0; if (`$w) { Start-Sleep 5; `$w.CloseMainWindow(); break }; Start-Sleep 1 }"
+$closed = "$HOME\docker-fenster.txt"
+Remove-Item $closed -ErrorAction SilentlyContinue
+$cmd = "while (`$true) { `$w = Get-Process 'Docker Desktop' -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0; if (`$w) { Start-Sleep 5; `$w.CloseMainWindow(); Set-Content '$closed' closed }; Start-Sleep 1 }"
 $action = New-ScheduledTaskAction -Execute powershell.exe -Argument "-NoProfile -WindowStyle Hidden -Command `"$cmd`""
 $user = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited
+Stop-ScheduledTask -TaskName docker-fenster -ErrorAction SilentlyContinue
 Register-ScheduledTask -TaskName docker-fenster -Action $action -Principal $user -Force | Out-Null
 Start-ScheduledTask -TaskName docker-fenster
-do { Start-Sleep 1 } while ((Get-ScheduledTask docker-fenster).State -eq 'Running')
+foreach ($i in 1..60) { if (Test-Path $closed) { break }; Start-Sleep 1 }
+if (-not (Test-Path $closed)) { 'Docker Desktop showed no window within 60s.' }
 PS
 }
 
@@ -497,6 +544,7 @@ PS
 '{"username":"umzug","password":"nur-fuer-den-test","subdomain":"umzug-test"}' | & $docker exec -i jotti-reverse-proxy-local sh -c 'cat >/state/install.json'
 if ($LASTEXITCODE -ne 0) { throw 'install.json is not written.' }
 & $docker restart jotti-reverse-proxy-local | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'The proxy did not restart.' }
 PS
   wait_healthy 120
   BEFORE="$(till_state)"
@@ -551,7 +599,7 @@ reboot_beside_docker() {
 require_docker_stopped() {
   local list
   list="$(old_containers)"
-  [[ "$list" != *running* ]] || fatal "$1 the Docker installation runs:"$'\n'"$list"
+  ! grep -qwE 'running|restarting|paused' <<<"$list" || fatal "$1 the Docker installation runs:"$'\n'"$list"
 }
 
 mode_umzug() {
@@ -672,7 +720,9 @@ try {
 $events | ForEach-Object { "$($_.Id) $($_.TimeCreated.ToString('s')) $($_.Properties[1].Value)" }
 PS
   )" || { error "Smart App Control is not readable."; return 1; }
-  if [[ "$report" == *$'\n0 events' ]]; then
+  if [[ "$report" == "state 0"* ]]; then
+    warn "Smart App Control is off and evaluated nothing."
+  elif [[ "$report" == *$'\n0 events' ]]; then
     info "Smart App Control: ${report//$'\n'/, }."
   else
     warn "Smart App Control: $report"
