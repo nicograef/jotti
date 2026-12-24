@@ -32,8 +32,8 @@
 #   betrieb    sets an existing installation aside, then walks a club's years: setup over planted
 #              secrets, update, refused downgrade, failed update, restore, backup to a folder,
 #              a service killed during a restore, removal beside an orphaned Postgres, restore on a
-#              "new" computer, a .sql of v0.19.1, repair. After every step the bookings are compared.
-#              <broken.exe> carries a migration that fails.
+#              "new" computer, a .sql of v0.19.1, repair, an empty Kasse after a lost database. After every step the bookings are compared.
+#              <broken.exe> carries a migration that fails. Leaves the club's data without the service.
 #   uebernahme sets an existing installation aside, then takes over the data in <folder>, which
 #              uebernahme-quelle.sh read from a real Docker installation. <docker.exe> stands in for
 #              Docker Desktop (windows/einzeldatei/testdata/docker). Refusal, open Kassensitzung,
@@ -784,7 +784,20 @@ mode_betrieb() {
   console_expect 'Sie wird repariert'
   console_close
   state_is "$v_old" "$first" "Repair"
+
+  # The club renamed pgdata, as the refusal of a foreign owner asks; the repair then sets up an empty Kasse.
   stop_jotti "$old"
+  rm "$(cygpath -F 38)/jotti/$v_old/postgres/bin/psql.exe"
+  mv "$data/pgdata" "$data/pgdata-umbenannt"
+  console_open "$old"
+  console_expect 'Sie wird repariert'
+  console_expect 'aber seine Datenbank fehlt'
+  console_say neu
+  console_expect 'jotti laeuft'
+  console_close
+  [[ -n "$(status_code)" ]] || fail "The empty Kasse shows no one-time code."
+  [[ -s "$data/pgdata-umbenannt/PG_VERSION" ]] || fail "The renamed database is gone."
+  removed "$old"
 }
 
 # docker_as_before CONTAINERS WHEN — requires exactly CONTAINERS running and nothing of jotti.exe left.
