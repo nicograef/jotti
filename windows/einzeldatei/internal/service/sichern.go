@@ -31,7 +31,10 @@ func Zugang(cfg config.Config) postgres.Zugang {
 // ein Start danach, gilt beim nächsten Versuch weiter dieses Backup: Ein neues enthielte schon die
 // Migrationen der neuen Version.
 func (s Stack) sichereVorUpdate(ctx context.Context, cfg config.Config, cluster postgres.Cluster, hatDaten bool) error {
-	lv := ReadLastVersion(s.Paths.LastVersion)
+	lv, err := sicherung.LetzteVersion(s.Paths)
+	if err != nil {
+		return err
+	}
 	if !core.ShouldBackup(lv, s.Version, hatDaten) {
 		return nil
 	}
@@ -43,17 +46,13 @@ func (s Stack) sichereVorUpdate(ctx context.Context, cfg config.Config, cluster 
 	if err != nil || !da {
 		return err
 	}
-	update, err := sicherung.LiesUpdate(s.Paths)
+	update, err := s.offenesUpdate(lv)
 	if err != nil {
 		return err
 	}
-	if update == nil || update.Nach != s.Version {
-		neues := sicherung.NeuesUpdate(update, lv, s.Version)
-		update = &neues
-	}
 	if update.Dump != "" {
 		if _, err := os.Stat(update.Dump); err == nil {
-			return sicherung.SchreibeUpdate(ctx, s.Paths, *update)
+			return sicherung.SchreibeUpdate(ctx, s.Paths, update)
 		}
 	}
 	if err := sicherung.RaeumeTeile(s.Paths.Backups); err != nil {
@@ -64,7 +63,7 @@ func (s Stack) sichereVorUpdate(ctx context.Context, cfg config.Config, cluster 
 		return err
 	}
 	update.Dump = ziel
-	if err := sicherung.SchreibeUpdate(ctx, s.Paths, *update); err != nil {
+	if err := sicherung.SchreibeUpdate(ctx, s.Paths, update); err != nil {
 		return err
 	}
 	slog.Info("Backup vor dem Update liegt bereit", "datei", ziel)
@@ -74,6 +73,18 @@ func (s Stack) sichereVorUpdate(ctx context.Context, cfg config.Config, cluster 
 	// Die Migration ist der einzige Schritt ohne Rückweg, wenn diese Datei fehlt.
 	_, err = os.Stat(ziel)
 	return err
+}
+
+// offenesUpdate ist der Merkzettel des Updates auf diese Version, neu mit lv als Ausgangsversion.
+func (s Stack) offenesUpdate(lv string) (sicherung.Update, error) {
+	update, err := sicherung.LiesUpdate(s.Paths)
+	if err != nil {
+		return sicherung.Update{}, err
+	}
+	if update == nil || update.Nach != s.Version {
+		return sicherung.NeuesUpdate(update, lv, s.Version), nil
+	}
+	return *update, nil
 }
 
 // rotiere lässt neben backup auch die Datei eines offenen Auftrags stehen.
@@ -195,8 +206,12 @@ func (s Stack) verwirfHalbeMigration(ctx context.Context, cluster postgres.Clust
 	if update == nil || update.Dump == "" {
 		return fmt.Errorf("%w, und es gibt kein Backup dazu", errHalbeMigration)
 	}
+	letzte, err := sicherung.LetzteVersion(s.Paths)
+	if err != nil {
+		return err
+	}
 	return sicherung.SchreibeAuftrag(ctx, s.Paths, sicherung.Auftrag{
-		Datei: update.Dump, Version: s.Version, LetzteVersion: ReadLastVersion(s.Paths.LastVersion), Wiederholung: true,
+		Datei: update.Dump, Version: s.Version, LetzteVersion: letzte, Wiederholung: true,
 	})
 }
 
@@ -294,7 +309,11 @@ func (s Stack) bereiteDatenVor(ctx context.Context, cfg config.Config, cluster p
 	if err != nil {
 		return false, err
 	}
-	for _, v := range []string{ReadLastVersion(s.Paths.LastVersion), datenVersion} {
+	letzte, err := sicherung.LetzteVersion(s.Paths)
+	if err != nil {
+		return false, err
+	}
+	for _, v := range []string{letzte, datenVersion} {
 		if core.IsDowngrade(s.Version, v) {
 			return false, fmt.Errorf("version %s ist aelter als die zuletzt gestartete %s", s.Version, v)
 		}
@@ -340,8 +359,8 @@ func (s Stack) raeumeAuf(ctx context.Context) error {
 // pruefeDatenbankDa verweigert den Start, wenn zu einer gelaufenen Installation pgdata fehlt:
 // Eine frische, leere Datenbank sähe aus wie verlorene Buchungen.
 func (s Stack) pruefeDatenbankDa() error {
-	if ReadLastVersion(s.Paths.LastVersion) == "" {
-		return nil
+	if letzte, err := sicherung.LetzteVersion(s.Paths); err != nil || letzte == "" {
+		return err
 	}
 	if _, err := os.Stat(s.Paths.PGData); !errors.Is(err, fs.ErrNotExist) {
 		return err

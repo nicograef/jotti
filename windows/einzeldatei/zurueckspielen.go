@@ -72,13 +72,9 @@ func zurueckspielen(ctx context.Context, ein *eingabe, paths layout.Paths) error
 	if err != nil || quelle == "" {
 		return err
 	}
-	datei := quelle
-	if filepath.Dir(quelle) != paths.Backups {
-		// Der Dienst darf fremde Ordner und USB-Sticks nicht lesen.
-		datei = filepath.Join(paths.Auftraege, "einspielen-"+time.Now().Format("20060102-150405")+strings.ToLower(filepath.Ext(quelle)))
-		if err := sicherung.Kopiere(ctx, quelle, datei); err != nil {
-			return ausweg("%s laesst sich nicht lesen. Bitte den Stick neu einstecken und noch einmal 3 waehlen.\n  Ursache: %w", quelle, err)
-		}
+	datei, err := bereitgelegt(ctx, paths, quelle)
+	if err != nil {
+		return err
 	}
 	uebergeben := false
 	defer func() {
@@ -119,10 +115,26 @@ func zurueckspielen(ctx context.Context, ein *eingabe, paths layout.Paths) error
 	if err != nil {
 		return ratlos("Ein angefangenes Zurueckspielen laesst sich nicht abbrechen: %w", err)
 	}
+	letzte, err := sicherung.LetzteVersion(paths)
+	if err != nil {
+		return err
+	}
 	uebergeben = true
 	return spieleEin(ctx, sicherung.Auftrag{
-		Datei: datei, Version: ziel.Version, Vorher: vorher, LetzteVersion: service.ReadLastVersion(paths.LastVersion),
+		Datei: datei, Version: ziel.Version, Vorher: vorher, LetzteVersion: letzte,
 	}, paths, ziel)
+}
+
+// bereitgelegt kopiert eine Datei von außerhalb: Der Dienst darf fremde Ordner und USB-Sticks nicht lesen.
+func bereitgelegt(ctx context.Context, paths layout.Paths, quelle string) (string, error) {
+	if filepath.Dir(quelle) == paths.Backups {
+		return quelle, nil
+	}
+	datei := filepath.Join(paths.Auftraege, "einspielen-"+time.Now().Format("20060102-150405")+strings.ToLower(filepath.Ext(quelle)))
+	if err := sicherung.Kopiere(ctx, quelle, datei); err != nil {
+		return "", ausweg("%s laesst sich nicht lesen. Bitte den Stick neu einstecken und noch einmal 3 waehlen.\n  Ursache: %w", quelle, err)
+	}
+	return datei, nil
 }
 
 // meldeUnterbrochenes sagt nach einem Abbruch, ob das Backup eingespielt wird oder alles beim Alten ist.

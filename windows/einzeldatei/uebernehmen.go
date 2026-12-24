@@ -46,7 +46,12 @@ func uebernehmen(ctx context.Context, ein *eingabe, paths layout.Paths, docker *
 		gibZurueck(paths)
 		return err
 	}
-	zettel := uebernahme.Zettel{Container: container, LetzteVersion: service.ReadLastVersion(paths.LastVersion)}
+	letzte, err := sicherung.LetzteVersion(paths)
+	if err != nil {
+		gibZurueck(paths)
+		return err
+	}
+	zettel := uebernahme.Zettel{Container: container, LetzteVersion: letzte}
 	if err := zettel.Schreibe(ctx, paths); err != nil {
 		gibZurueck(paths)
 		return err
@@ -181,7 +186,11 @@ func raeumeUebernahmeWeg(ctx context.Context, paths layout.Paths, zettel ueberna
 	}
 	if zustand != service.NichtEingerichtet {
 		// Ein Update der Docker-Installation seit dem Abbruch schreibt last-version selbst; das bleibt.
-		if service.ReadLastVersion(paths.LastVersion) == eigene {
+		letzte, err := sicherung.LetzteVersion(paths)
+		if err != nil {
+			return err
+		}
+		if letzte == eigene {
 			if err := sicherung.SchreibeLetzteVersion(ctx, paths, zettel.LetzteVersion); err != nil {
 				return err
 			}

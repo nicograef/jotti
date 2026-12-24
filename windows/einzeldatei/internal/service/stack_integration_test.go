@@ -135,7 +135,7 @@ func (c club) fertig(version string) bool {
 	ok(c.t, err)
 	zettel, err := uebernahme.LiesZettel(c.pfade)
 	ok(c.t, err)
-	if got := ReadLastVersion(c.pfade.LastVersion); got != version || update != nil || auftrag != nil || zettel != nil {
+	if got, err := sicherung.LetzteVersion(c.pfade); err != nil || got != version || update != nil || auftrag != nil || zettel != nil {
 		c.t.Fatalf("fertig mit last-version %q, %v, %v, %v; want %s ohne Merkzettel", got, update, auftrag, zettel, version)
 	}
 	return true

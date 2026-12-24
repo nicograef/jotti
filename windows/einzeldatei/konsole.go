@@ -170,7 +170,10 @@ func unversehrt(paths layout.Paths) (bool, error) {
 // pruefeDowngrade verweigert eine ältere Datei auf neueren Daten. Ein offener Auftrag für diese
 // Version hebt das auf: Er spielt gerade ihre eigenen Daten zurück.
 func pruefeDowngrade(paths layout.Paths) error {
-	lv := service.ReadLastVersion(paths.LastVersion)
+	lv, err := sicherung.LetzteVersion(paths)
+	if err != nil {
+		return err
+	}
 	if !core.IsDowngrade(version, lv) {
 		return nil
 	}

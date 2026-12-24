@@ -1,8 +1,11 @@
 package service
 
 import (
+	"os"
 	"testing"
 	"time"
+
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/layout"
 )
 
 func TestNeustarts(t *testing.T) {
@@ -25,5 +28,19 @@ func TestNeustarts(t *testing.T) {
 		if got := n.erlaubt(start.Add(s.nach)); got != s.want {
 			t.Errorf("Neustart %d nach %s: erlaubt = %v, want %v", i+1, s.nach, got, s.want)
 		}
+	}
+}
+
+// Ein gesperrter Marker ist kein fehlender: Sonst entstünde neben einer gelaufenen Kasse eine leere Datenbank.
+func TestPruefeDatenbankDa_MarkerUnlesbar(t *testing.T) {
+	pfade := layout.NewPaths(t.TempDir(), t.TempDir(), "v1.0.0")
+	if err := (Stack{Paths: pfade}).pruefeDatenbankDa(); err != nil {
+		t.Fatalf("ohne Marker: %v", err)
+	}
+	if err := os.Mkdir(pfade.LastVersion, 0o700); err != nil { // Ein Ordner lässt sich nicht als Datei lesen.
+		t.Fatal(err)
+	}
+	if err := (Stack{Paths: pfade}).pruefeDatenbankDa(); err == nil {
+		t.Fatal("unlesbarer Marker zaehlt als fehlender")
 	}
 }

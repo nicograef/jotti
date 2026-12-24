@@ -60,8 +60,9 @@ func abgeschlossen(p layout.Paths) bool {
 	update, errUpdate := sicherung.LiesUpdate(p)
 	auftrag, errAuftrag := sicherung.LiesAuftrag(p)
 	zettel, errZettel := uebernahme.LiesZettel(p)
-	return errors.Join(errLauf, errUpdate, errAuftrag, errZettel) == nil &&
-		l != nil && ReadLastVersion(p.LastVersion) == l.Version && update == nil && auftrag == nil && zettel == nil
+	letzte, errLetzte := sicherung.LetzteVersion(p)
+	return errors.Join(errLauf, errUpdate, errAuftrag, errZettel, errLetzte) == nil &&
+		l != nil && letzte == l.Version && update == nil && auftrag == nil && zettel == nil
 }
 
 // WaitHealthy fragt /api/health über Caddy ab und vertraut dabei nur Caddys lokaler CA und dem

@@ -79,6 +79,18 @@ func Verwirf(ctx context.Context, p layout.Paths, dir string) error {
 	return Umbenennen(ctx, dir, filepath.Join(p.Data, verworfenName(p)))
 }
 
+// LetzteVersion liefert die zuletzt gesund gestartete Version, leer nur ohne Marker.
+func LetzteVersion(p layout.Paths) (string, error) {
+	data, err := os.ReadFile(p.LastVersion)
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("zuletzt gestartete Version nicht lesbar: %w", err)
+	}
+	return strings.TrimSpace(string(data)), nil
+}
+
 // SchreibeLetzteVersion hält fest, welche Version die Daten zuletzt geschrieben hat; leer heißt keine.
 func SchreibeLetzteVersion(ctx context.Context, p layout.Paths, version string) error {
 	if version == "" {
