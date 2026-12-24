@@ -12,6 +12,8 @@ const exeSuffix = ""
 
 func umgebung(string, string) []string { return []string{"PATH=" + os.Getenv("PATH")} }
 
+func fremd(int, string) bool { return false }
+
 func watchProcess(pid int) (<-chan struct{}, error) {
 	ended := make(chan struct{})
 	go func() {

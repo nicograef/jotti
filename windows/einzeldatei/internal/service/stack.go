@@ -53,7 +53,7 @@ func (s Stack) Run(ctx context.Context) (err error) {
 	// Init und Start laufen immer zu Ende: Ein abgebrochener Start hinterließe einen verwaisten Postmaster.
 	bootCtx := context.WithoutCancel(ctx)
 	defer func() {
-		if !cluster.Running(bootCtx) {
+		if laeuft, runErr := cluster.Running(bootCtx); runErr == nil && !laeuft {
 			return
 		}
 		if stopErr := cluster.Stop(bootCtx); stopErr != nil {
