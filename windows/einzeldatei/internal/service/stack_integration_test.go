@@ -1,4 +1,4 @@
-//go:build integration
+//go:build integration && linux
 
 package service
 
@@ -10,6 +10,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"database/sql"
+	"errors"
 	"fmt"
 	"io/fs"
 	"maps"
@@ -20,14 +21,17 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 	"testing/fstest"
 	"time"
 
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/layout"
+	"github.com/nicograef/jotti/windows/einzeldatei/internal/proxy"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/sicherung"
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/uebernahme"
 	"github.com/nicograef/jotti/windows/starter/core"
+	"golang.org/x/sys/unix"
 )
 
 const (
@@ -81,15 +85,19 @@ var (
 	kaputt = map[string]string{"98_tabelle.up.sql": "CREATE TABLE tabelle98 (id int);", "99_kaputt.up.sql": "SELECT gibt_es_nicht;"}
 )
 
-// starte lässt version laufen, bis sie gesund ist, ruft dann pruefe und beendet sie. Der Fehler ist der des Dienstes.
-func (c club) starte(version string, weitere map[string]string, pruefe func(db *sql.DB)) error {
-	c.t.Helper()
+func (c club) stack(version string, weitere map[string]string) Stack {
 	paths := layout.NewPaths(filepath.Dir(c.pfade.ProgramRoot), c.pfade.Data, version)
 	paths.PostgresBin = c.bin
-	stack := Stack{
+	return Stack{
 		Paths: paths, Version: version, Migrations: migrationen(c.t, weitere),
 		PrepareDir: func(dir string) error { return os.MkdirAll(dir, 0o700) },
 	}
+}
+
+// starte lässt version laufen, bis sie gesund ist, ruft dann pruefe und beendet sie. Der Fehler ist der des Dienstes.
+func (c club) starte(version string, weitere map[string]string, pruefe func(db *sql.DB)) error {
+	c.t.Helper()
+	stack := c.stack(version, weitere)
 	ctx, cancel := context.WithTimeout(c.t.Context(), 2*time.Minute)
 	defer cancel()
 	ende := make(chan error, 1)
@@ -364,19 +372,27 @@ func TestStack_Uebernahme(t *testing.T) {
 			t.Fatalf("%d Backups, %d verworfene Datenbanken; want keine", n, verworfen(t, c))
 		}
 		for _, want := range []bool{true, false} { // Die Konsole meldet die Übernahme genau einmal.
-			if got, err := uebernahme.Meldenswert(c.pfade); err != nil || got != want {
-				t.Fatalf("Meldenswert = %v, %v; want %v", got, err, want)
+			if got := uebernahme.Meldenswert(c.pfade); got != want {
+				t.Fatalf("Meldenswert = %v, want %v", got, want)
 			}
+			ok(t, uebernahme.Gemeldet(c.pfade))
 		}
 	})
 	t.Run("Docker antwortet auf Port 443", func(t *testing.T) {
 		c := uebernehme(t, nil)
 		ok(t, os.CopyFS(c.pfade.Caddy, os.DirFS(quelle.pfade.Caddy)))
-		stoppe := dockerProxy(t, c.pfade.Caddy)
+		stoppe := dockerProxy(t, c.pfade.Caddy, false)
 		c.scheitert(neu, gut, "caddy")
-		if offen, err := uebernahme.LiesZettel(c.pfade); err != nil || offen == nil {
-			t.Fatalf("Merkzettel = %v, %v; die Antwort von Docker schloss die Uebernahme ab", offen, err)
-		}
+		c.uebernahmeOffen()
+		stoppe()
+		ok(t, c.starte(neu, gut, vollstaendig(c)))
+	})
+	t.Run("Docker antwortet neben dem eigenen Caddy", func(t *testing.T) {
+		c := uebernehme(t, nil)
+		ok(t, os.CopyFS(c.pfade.Caddy, os.DirFS(quelle.pfade.Caddy)))
+		stoppe := dockerProxy(t, c.pfade.Caddy, true)
+		c.wartetAufSich()
+		c.uebernahmeOffen()
 		stoppe()
 		ok(t, c.starte(neu, gut, vollstaendig(c)))
 	})
@@ -394,8 +410,43 @@ func TestStack_Uebernahme(t *testing.T) {
 	})
 }
 
+func (c club) uebernahmeOffen() {
+	c.t.Helper()
+	if offen, err := uebernahme.LiesZettel(c.pfade); err != nil || offen == nil {
+		c.t.Fatalf("Merkzettel = %v, %v; die Antwort von Docker schloss die Uebernahme ab", offen, err)
+	}
+}
+
+// wartetAufSich startet den Dienst, während auf 127.0.0.1:443 ein anderer antwortet, und hält ihn an,
+// nachdem sein geladenes Caddy lange genug lief, um die fremde Antwort zu bekommen.
+func (c club) wartetAufSich() {
+	c.t.Helper()
+	ctx, cancel := context.WithTimeout(c.t.Context(), time.Minute)
+	defer cancel()
+	ende := make(chan error, 1)
+	go func() { ende <- c.stack(neu, gut).Run(ctx) }()
+	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	for eigene := false; !eigene; time.Sleep(100 * time.Millisecond) {
+		ok(c.t, ctx.Err())
+		// Port 80 gehört nur dem eigenen Caddy; es lädt beide Ports gemeinsam.
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://127.0.0.1/api/health", nil)
+		ok(c.t, err)
+		if resp, err := client.Do(req); err == nil {
+			eigene = resp.Header.Get(proxy.LaufHeader) != ""
+			ok(c.t, resp.Body.Close())
+		}
+	}
+	if err := probeHealth(ctx, c.pfade); err == nil || !strings.Contains(err.Error(), "ein anderes Programm") {
+		c.t.Fatalf("probeHealth = %v, want die fremde Antwort", err)
+	}
+	time.Sleep(2 * time.Second) // Der Dienst fragt alle 500 ms.
+	cancel()
+	ok(c.t, <-ende)
+}
+
 // dockerProxy antwortet auf 443 wie der Proxy der Docker-Installation: gesund und mit derselben CA.
-func dockerProxy(t *testing.T, caddy string) (stoppe func()) {
+// geteilt lässt daneben ein Caddy denselben Port auf allen Schnittstellen öffnen.
+func dockerProxy(t *testing.T, caddy string, geteilt bool) (stoppe func()) {
 	t.Helper()
 	root := filepath.Join(caddy, "pki", "authorities", "local", "root")
 	ca, err := tls.LoadX509KeyPair(root+".crt", root+".key")
@@ -406,10 +457,19 @@ func dockerProxy(t *testing.T, caddy string) (stoppe func()) {
 		SerialNumber: big.NewInt(1), NotAfter: time.Now().Add(time.Hour), IPAddresses: []net.IP{net.IPv4(127, 0, 0, 1)},
 	}, ca.Leaf, key.Public(), ca.PrivateKey)
 	ok(t, err)
-	ln, err := tls.Listen("tcp", "127.0.0.1:443", &tls.Config{
+	lc := net.ListenConfig{Control: func(_, _ string, c syscall.RawConn) error {
+		if !geteilt {
+			return nil
+		}
+		var optErr error
+		err := c.Control(func(fd uintptr) { optErr = unix.SetsockoptInt(int(fd), unix.SOL_SOCKET, unix.SO_REUSEPORT, 1) })
+		return errors.Join(err, optErr)
+	}}
+	ln, err := lc.Listen(t.Context(), "tcp", "127.0.0.1:443")
+	ok(t, err)
+	ln = tls.NewListener(ln, &tls.Config{
 		MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{{Certificate: [][]byte{der}, PrivateKey: key}},
 	})
-	ok(t, err)
 	server := &http.Server{ReadHeaderTimeout: time.Second, Handler: http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})}
 	go func() { _ = server.Serve(ln) }()
 	stoppe = func() { _ = server.Close() }
