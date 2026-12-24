@@ -35,18 +35,34 @@ abgeschlossenen Kassentage.
 im Rohformat samt TSE-Signaturen und Stammdaten.
 
 Auf dem Kassenrechner zieht jotti vor jedem Update automatisch ein Backup. Geht ein
-Update schief, stellt `jotti-restore.cmd` (Doppelklick) das letzte zurück.
+Update schief, spielt ihr es
+[über das Menü zurück](aktualisieren.md#ein-backup-zurückspielen).
 
-Diese Backups liegen auf demselben Rechner und gehen mit ihm verloren. Euer vom
-Rechner unabhängiges Archiv ist deshalb der DSFinV-K-Export oben.
+Diese Backups liegen auf demselben Rechner und gehen mit ihm verloren. Sichert die Daten
+deshalb nach jedem Fest zusätzlich auf einen USB-Stick.
 
-Für eine Kopie der Rohdaten außer Haus kopiert ihr den Ordner `C:\ProgramData\jotti\backups`
-([Aktualisieren](aktualisieren.md#warum-eure-daten-erhalten-bleiben)) auf einen USB-Stick
-oder in eine Cloud. Diese Kopie ist ein Sicherheitsnetz: Auf einem neuen Rechner
-spielt sie kein Skript zurück. Ein weiteres Backup auf Wunsch zeigt die `KURZANLEITUNG.md` im ZIP.
+### Daten auf einen USB-Stick sichern
+
+1. Steckt den USB-Stick ein. Im Explorer steht neben ihm sein Buchstabe, zum Beispiel
+   `E:`.
+2. Doppelklickt `jotti.exe`. jotti muss laufen; steht dort `gestoppt`, tippt erst `1` und
+   drückt Enter.
+3. Tippt `5` und drückt Enter. Das ist der Menüpunkt
+   `Daten sichern, etwa auf einen USB-Stick`.
+4. Tippt den Buchstaben des Sticks mit Doppelpunkt und Schrägstrich, zum Beispiel `E:\`,
+   und drückt Enter.
+5. Wartet auf die Zeile `Gesichert:`. Dahinter steht der Name der Datei.
+
+Die Datei enthält alle Buchungen und Zugänge. Bewahrt den Stick so sicher auf wie die
+Vereinskasse. Auch auf einem neuen Rechner
+[spielt ihr sie zurück](aktualisieren.md#vom-usb-stick-auf-einen-neuen-rechner).
+
+Den DSFinV-K-Export oben ersetzt diese Datei nicht, denn lesen kann sie nur jotti.
 
 Wer die Rohdaten laufend automatisch außer Haus sichern will, betreibt jotti auf
 einem Server (siehe [Backups](aktualisieren-backups.md#backups) im Experten-Weg).
+
+### Was sonst noch ins Archiv gehört
 
 Ebenfalls aufbewahren: die Z-Bons (Tagesabschlüsse, im DSFinV-K-Export enthalten)
 und die Zählprotokolle vom Kassensturz. Sorgt dafür, dass nur berechtigte Personen

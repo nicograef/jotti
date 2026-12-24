@@ -80,9 +80,9 @@ wie oben ab, am nächsten Morgen eröffnet ihr einen neuen.
 Vor dem Abschluss müssen alle Tische kassiert oder storniert sein. Offene Beträge
 lassen sich nicht in den nächsten Tag mitnehmen.
 
-Habt ihr jotti über Nacht mit `jotti-stop.cmd` beendet, startet ihr am Morgen
-`jotti-start.exe` und für Bons `jotti-relay.exe`. Zählt das Wechselgeld neu und
-tragt es beim Eröffnen als Anfangsbestand ein.
+War der Kassenrechner über Nacht aus, doppelklickt ihr am Morgen `jotti.exe`, tippt `1`
+und drückt Enter. Zählt das Wechselgeld neu und tragt es beim Eröffnen als
+Anfangsbestand ein.
 
 Eine Anmeldung gilt 24 Stunden. An jedem Festtag melden sich die Helfer einmal neu an.
 Produkte, Tische und Benutzer bleiben über alle Tage erhalten.

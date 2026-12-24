@@ -1,35 +1,35 @@
 ---
 title: Aktualisieren (Standardweg)
-description: 'So bringt ihr jotti auf dem Windows-Rechner in drei Schritten auf die neueste Version. Eure Daten bleiben erhalten, und es gibt einen Weg zurück.'
+description: 'So bringt ihr jotti auf dem Windows-Rechner per Doppelklick auf die neueste Version. Eure Daten bleiben erhalten, und es gibt einen Weg zurück.'
 ---
 
-Manchmal meldet der Starter beim Hochfahren „Neue Version verfügbar" mit einem
-Download-Link. Dann bringt ihr jotti in drei Schritten auf den neuen Stand. Eure
-Daten bleiben dabei erhalten.
+Gibt es eine neue Version, zeigt das schwarze Fenster nach dem Start
+`Neue Version … verfuegbar` und einen Link. Dann bringt ihr jotti in vier Schritten auf den
+neuen Stand. Eure Daten bleiben dabei erhalten.
 
-> ⚠️ **Zuhause mit Internet aktualisieren, nicht auf dem Fest.** Wie beim
-> Erststart lädt jotti dabei neue Programmteile herunter. Erledigt das Update in
-> Ruhe vorab, nicht erst am Veranstaltungstag.
+> [!WARNING]
+> **Zuhause aktualisieren, nicht auf dem Fest.** Zum Herunterladen braucht ihr Internet,
+> und die Kasse steht währenddessen kurz still.
 
-> ℹ️ **v0.20.0 ist die letzte Version mit Docker unter Windows.** Ab 1.0 ist jotti
-> eine einzige Datei ohne Docker. Der Starter nennt dann statt des ZIP den Umzug und
-> den Link zur Anleitung. Folgt in dem Fall der Anleitung, nicht den drei Schritten.
+Läuft jotti bei euch noch mit Docker, folgt dem [Umzug von Docker zu jotti.exe](umzug.md).
 
-## In drei Schritten
+## In vier Schritten
 
-1. **`jotti-stop.cmd`** doppelklicken, um das laufende jotti sauber zu beenden.
-2. Das **neue Release-ZIP entpacken**. Der Ort ist egal: Es muss nicht derselbe
-   Ordner wie vorher sein, ein frischer Ordner ist völlig in Ordnung.
-3. **`jotti-start.exe`** im neuen Ordner doppelklicken und die UAC-Abfrage mit
-   „Ja" bestätigen.
+1. **Herunterladen.** Ladet die neue
+   [jotti.exe](https://github.com/nicograef/jotti/releases/latest/download/jotti.exe).
+   Heißt sie im Ordner „Downloads" etwa `jotti (1).exe`, ist das in Ordnung.
+2. **Doppelklicken.** Bestätigt die beiden Hinweise von Windows wie bei der
+   [Installation](installation.md#installieren-per-doppelklick). Ihr müsst jotti vorher
+   nicht beenden.
+3. **Zustimmen.** jotti fragt, ob es aktualisieren soll. Tippt `j` und drückt Enter.
+4. **Warten.** Fertig ist das Update mit der Zeile `jotti ist jetzt auf Version …`.
 
-Den alten Programmordner erst löschen, wenn das nächste Fest gelaufen ist. Bis
-dahin liegt darin die `jotti-start.exe` des vorherigen Release. Sie ist der Rückweg,
-falls das Update Ärger macht (siehe [Der Weg zurück](#der-weg-zurück-wenn-das-update-schiefgeht)).
+Scheitert das Update, stellt jotti die vorige Version mit allen Daten selbst wieder her.
 
-> ⛔ **Während eines Updates keine TSE-Einrichtung starten.** Die Einrichtung legt
+> [!CAUTION]
+> **Während eines Updates keine TSE-Einrichtung starten.** Die Einrichtung legt
 > bei fiskaly eine TSE an: in LIVE eine kostenpflichtige, in TEST eine kostenlose.
-> `jotti-stop.cmd` bricht sie mittendrin ab.
+> Das Update bricht sie mittendrin ab.
 >
 > Meist setzt der Assistent danach dort fort, wo er stand. In einem schmalen
 > Zeitfenster fragt er aber nach einer Admin-PIN, die euch nie angezeigt wurde
@@ -49,16 +49,15 @@ des laufenden Betriebs sein, haltet euch an diese Reihenfolge.
 2. **Der Kassentag bleibt offen.** Für ein Update braucht es keinen
    Tagesabschluss. Er liegt in der Datenbank und übersteht das Update
    unverändert.
-3. **Die drei Schritte von oben ausführen:** `jotti-stop.cmd`, neues ZIP
-   entpacken, `jotti-start.exe`. In dieser Zeit erreicht kein Handy die Kasse.
-4. **Warten, bis der Starter „jotti laeuft" meldet.** Erst dann ist der neue
+3. **Die vier Schritte von oben ausführen.** Ladet die neue Datei schon vor der Pause
+   herunter. Während des Updates erreicht kein Handy die Kasse.
+4. **Warten auf die Zeile `jotti ist jetzt auf Version …`.** Erst dann ist der neue
    Stand wirklich da.
 5. **Kurz warten, dann den [Rauchtest](#rauchtest-fünf-abläufe-vor-dem-weitermachen)
    machen.** Die Bedienoberfläche am Rechner lädt sich von selbst neu, sobald jotti
    wieder läuft. Rechnet mit einer halben Minute (siehe nächster Abschnitt).
 6. **Erst danach dem Team Bescheid geben**, dass es weitergeht. Die Handys laden
-   sich von selbst neu; nur beim Update von einer Version vor 0.17.3 nicht (siehe
-   nächster Abschnitt).
+   sich von selbst neu.
 
 ## Danach: die Geräte laden sich von selbst neu
 
@@ -70,24 +69,6 @@ ebenso beim Hervorholen eines weggelegten Handys. Weicht sie ab, lädt sich die
 Seite selbst neu, im Browser wie in der als App installierten jotti.
 
 **Ihr müsst das Neuladen also nicht ansagen**, und niemand muss eine App wegwischen.
-
-> ⚠️ **Beim Update von einer Version vor 0.17.3 noch ein letztes Mal von Hand neu
-> laden.** Das automatische Neuladen steckt in der Bedienoberfläche selbst.
->
-> Eine Bedienoberfläche älter als 0.17.3, die auf den Geräten noch im Speicher
-> liegt, kennt es nicht. Bei diesem Update erneuert sich deshalb kein Gerät von
-> allein.
->
-> Das gilt auch für den Rechner, an dem ihr gleich den Rauchtest macht. Ladet
-> einmal überall von Hand neu:
->
-> - **Handy im Browser:** die Seite von ganz oben nach unten ziehen.
-> - **Rechner:** `Strg` + `F5`.
-> - **Als App auf dem Startbildschirm installiert:** Dort gibt es weder Adresszeile
->   noch Neu-laden-Pfeil. Die App **ganz schließen** und aus der Übersicht der
->   laufenden Apps wegwischen, dann neu öffnen.
->
-> Jedes Update, das von 0.17.3 oder neuer aus startet, erledigt jotti allein.
 
 **Wer gerade mitten in etwas steckt, verliert nichts.** Solange ein angefangener
 Vorgang offen ist, wartet das Neuladen. Offen ist ein Vorgang bei:
@@ -129,18 +110,6 @@ Dann genügt ein Antippen von **„Jetzt neu laden"**. Das kommt selten vor; ans
 müsst ihr dafür nichts. Kommt das Band danach noch einmal, wartet einen Moment und
 tippt erneut.
 
-## Das Print-Relay beim Update
-
-Das Print-Relay ist das Fenster, das die Bons an die Drucker schickt
-(`jotti-relay.exe`). `jotti-stop.cmd` beendet es nicht, und jedes Release-ZIP
-bringt eine eigene `jotti-relay.exe` mit.
-
-Schließt beim Update erst das alte Relay-Fenster. Startet dann die
-`jotti-relay.exe` aus dem neuen Ordner.
-
-> ⚠️ **Nie zwei Relays gleichzeitig.** Laufen zwei Relays, druckt jedes jeden Bon
-> — also alles doppelt.
-
 ## Rauchtest: fünf Abläufe vor dem Weitermachen
 
 Bevor der Betrieb wieder anläuft, einmal komplett durchspielen. Dauert zwei
@@ -164,70 +133,68 @@ Fällt einer der fünf Punkte durch, macht **nicht** weiter, sondern schaut in
 
 ## Warum eure Daten erhalten bleiben
 
-Bestellungen, Benutzer, Produkte, der Installations-Schlüssel und das grüne
-Zertifikat liegen nicht im Programmordner. Sie liegen geschützt außerhalb (in
-Docker-Volumes und unter `C:\ProgramData\jotti`).
+Bestellungen, Benutzer, Produkte und das grüne Zertifikat liegen nicht in der Datei
+`jotti.exe`. Sie liegen im Ordner `C:\ProgramData\jotti`, und den lässt das Update stehen.
 
-Egal wohin ihr das neue ZIP entpackt: jotti findet die Daten beim Start wieder.
+**Automatisches Backup vor dem Update.** Bevor die neue Version die Daten anfasst, sichert
+jotti sie in den Ordner `C:\ProgramData\jotti\backups`. Dort bleiben die letzten fünf
+Backups liegen.
 
-**Automatisches Backup vor dem Update.** Erkennt der Starter eine neue Version,
-sichert er die Datenbank automatisch, bevor er die Aktualisierung ausführt.
+Der Name nennt Datum, Uhrzeit und die Version von vor dem Update, zum Beispiel
+`jotti-20270612-181500-v1.0.0.dump`.
 
-Diese Sicherung landet im geschützten Datenbereich und zusätzlich im Ordner
-`C:\ProgramData\jotti\backups` (die letzten fünf werden vorgehalten).
+> [!NOTE]
+> **Nur vorwärts.** Eine ältere `jotti.exe` startet nicht mit neueren Daten. Sie meldet
+> dann `Start verweigert:` und nennt den Link zur neuen Version. Zurück führt nur ein
+> Backup.
 
-Geht beim Update etwas schief, ist dieses Backup euer Rückweg. Wie ihr es
-einspielt, steht unter [Der Weg zurück](#der-weg-zurück-wenn-das-update-schiefgeht).
+## Ein Backup zurückspielen
 
-> 🔁 **Nur vorwärts, kein Downgrade.** Spielt keine ältere Version über eine
-> neuere Datenbank. Updates verändern die Datenbank; eine alte Version kann mit
-> den neuen Daten nicht mehr starten.
+So holt ihr einen älteren Stand zurück, etwa wenn die neue Version bei euch Ärger macht.
+Derselbe Weg bringt eure Daten auf einen neuen Rechner.
+
+> [!WARNING]
+> **Alles seit dem Backup fehlt danach in der Kasse.** Aktualisiert ihr mitten im Fest und
+> geht zurück, fehlt jede Bestellung und jede Zahlung aus der Zeit nach dem Update.
 >
-> Der Starter verweigert einen solchen Rückschritt selbst. Nach einer
-> Wiederherstellung steht die Datenbank selbst wieder auf dem alten Stand;
-> verweigert der Starter trotzdem, siehe [Der Weg zurück](#der-weg-zurück-wenn-das-update-schiefgeht).
+> Nehmt diesen Weg nur, wenn jotti wirklich nicht mehr arbeitsfähig ist. Sagt vorher im
+> Team an, was fehlen wird.
 
-> ⛔ **Niemals `docker compose down -v` ausführen.** Das `-v` löscht alle
-> Docker-Volumes und damit Daten, Installations-Schlüssel und Zertifikat
-> unwiderruflich — auch ein Update bringt sie dann nicht zurück.
->
-> Zum Beenden immer `jotti-stop.cmd` verwenden.
+1. Doppelklickt `jotti.exe`. Fragt sie nach einem Update, tippt `n` und drückt Enter.
+2. Tippt `3` und drückt Enter. Das ist der Menüpunkt `Backup zurueckspielen`.
+3. jotti zeigt die Backups auf diesem Rechner, das neueste mit der Nummer 1. Tippt die
+   Nummer und drückt Enter. Liegt das Backup auf einem USB-Stick, gebt stattdessen den
+   Pfad der Datei ein (siehe [unten](#vom-usb-stick-auf-einen-neuen-rechner)).
+4. jotti nennt das Backup und die Version, mit der es danach läuft. Tippt `j` und drückt
+   Enter.
+5. Wartet auf die Zeile `Das Backup ist zurueckgespielt.`
 
-## Der Weg zurück, wenn das Update schiefgeht
+Nach einem Update liegt die vorige Version noch auf dem Rechner. Ein Backup von vor dem
+Update bringt sie deshalb wieder mit.
 
-Der Rückweg ist **nicht**, einfach das alte ZIP wieder auszupacken: die Daten
-bleiben dabei auf dem neuen Stand. Updates verändern die Datenbank, und diese
-Änderung wird nicht zurückgenommen.
+Die abgelöste Datenbank löscht jotti nicht. Sie bleibt im Ordner `C:\ProgramData\jotti`
+liegen, ihr Name beginnt mit `pgdata-verworfen-`.
 
-Der Rückweg ist das automatische Backup von vor dem Update:
+### Vom USB-Stick auf einen neuen Rechner
 
-1. **`jotti-restore.cmd`** aus dem **neuen** Release-Ordner doppelklicken. Das
-   Skript der alten Version scheitert, wenn das Update neue Tabellen angelegt hat.
-2. Die Rückfrage **`Fortfahren? (j/N)`** mit **`j`** beantworten.
-3. Das Skript startet die Datenbank, hält die Anwendung währenddessen an und
-   spielt das neueste automatische Backup ein. Am Ende meldet es
-   „Wiederherstellung abgeschlossen." — jotti läuft dann noch nicht.
-4. **`jotti-start.exe`** des **vorherigen** Release doppelklicken — aus dem alten
-   Programmordner, oder aus dem erneut geladenen ZIP
-   (<https://github.com/nicograef/jotti/releases>). Nur der Starter gibt dem
-   Reverse-Proxy die Netzwerk-Adresse des Rechners mit. Zur zurückgespielten
-   Datenbank passt die Version von vor dem Update.
+1. [Installiert](installation.md#installieren-per-doppelklick) jotti auf dem neuen Rechner.
+   Das Passwort für `admin` braucht ihr nicht festzulegen, denn eure Zugänge stehen im
+   Backup.
+2. Öffnet den USB-Stick im Explorer. Klickt das Backup mit der rechten Maustaste an und
+   wählt „Als Pfad kopieren". Fehlt der Eintrag, haltet beim Rechtsklick die
+   Umschalttaste gedrückt.
+3. Tippt im schwarzen Fenster `3` und drückt Enter.
+4. Fügt den Pfad mit `Strg` + `V` ein, drückt Enter und bestätigt mit `j`.
+5. Scannt mit den Handys den QR-Code auf der Status-Seite. Der neue Rechner hat eine
+   eigene Adresse, die Passwörter bleiben.
 
-> ℹ️ **Verweigert der Starter den Start** („Diese Version … ist aelter als die
-> zuletzt gestartete …"), lief die neue Version schon einmal vollständig.
->
-> Nehmt dann `jotti-start.exe` aus dem **neuen** ZIP; es aktualisiert die
-> zurückgespielte Datenbank wieder auf seinen Stand.
+Startet jotti auf dem alten Rechner danach nicht mehr. Sonst entstehen zwei Kassen mit
+derselben Seriennummer und derselben TSE.
 
-> ⚠️ **Alles seit dem Backup ist danach weg.** Das Backup entsteht unmittelbar
-> vor dem Update. Aktualisiert ihr mitten im Fest, verliert ihr also jede
-> Bestellung und jede Zahlung aus der Zeit nach dem Update.
->
-> Nehmt diesen Weg nur, wenn jotti wirklich nicht mehr arbeitsfähig ist — und
-> sagt vorher im Team an, was verloren geht.
+## Wenn das Update nicht klappt
 
-## Wenn nach dem Update niemand mehr hineinkommt
+Meldet jotti `Das Update auf … ist gescheitert.`, läuft die vorige Version wieder, mit
+allen Daten. Ihr könnt weiter verkaufen und das Update später noch einmal versuchen.
 
-Bricht der Starter nach dem Update mit einer Fehlermeldung ab, sind eure Daten
-nicht verloren. Den Weg zurück beschreibt
-[Nach einem Update startet jotti nicht mehr](fehlersuche.md#nach-einem-update-startet-jotti-nicht-mehr).
+Startet auch die vorige Version nicht, hilft die
+[Fehlersuche](fehlersuche.md#nach-einem-update-startet-jotti-nicht-mehr).

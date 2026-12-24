@@ -46,9 +46,8 @@ beteiligt.
    Hilfsprogramme: `apt install make git openssl dnsutils`.
 2. **Projektdateien holen.** Das Repository nach `/opt/jotti` klonen. Alternativ
    das Quellcode-Archiv des Releases („Source code (zip)" auf der Releases-Seite)
-   dorthin entpacken. Wechselt dann in diesen Ordner. Nicht das `jotti-windows`-ZIP
-   verwenden: Es enthält nur den Windows-Starter, aber weder `Makefile`, `scripts/`
-   noch `docker-compose.prod.yml`.
+   dorthin entpacken. Wechselt dann in diesen Ordner. `jotti.exe` von derselben Seite
+   ist nur für Windows.
 3. **`.env` anlegen** mit `make init` (erzeugt sichere Zufallswerte für die
    Geheimnisse).
 4. **Domain, E-Mail und Version eintragen** in der `.env`:
@@ -98,8 +97,8 @@ auf HTTPS um.
 
 Der Server erreicht eure Drucker nicht selbst. Startet deshalb `jotti-relay.exe`
 auf einem Windows-Rechner im selben Netz wie die Drucker. Ihr findet das Programm
-im `jotti-windows`-ZIP des Releases. Legt daneben eine Datei `.env` mit zwei Zeilen
-an:
+auf der [GitHub-Releases-Seite](https://github.com/nicograef/jotti/releases/latest).
+Legt daneben eine Datei `.env` mit zwei Zeilen an:
 
 ```bash
 RELAY_BACKEND_URL=https://<eure-domain>/api
@@ -107,13 +106,18 @@ RELAY_AUTH_TOKEN=<Wert aus der .env des Servers>
 ```
 
 Die Druckstationen richtet ihr ein wie unter
-[Bondruck einrichten](installation.md#bondruck-einrichten).
+[Bondruck einrichten](installation.md#bondruck-einrichten). Nach einem Druckertausch
+schließt ihr das Fenster von `jotti-relay.exe` und startet das Programm neu.
+
+> [!WARNING]
+> **`jotti-relay.exe` nur einmal starten, und nie neben `jotti.exe`.** `jotti.exe` druckt
+> selbst. Laufen zwei Programme für dieselbe Kasse, kommt jeder Bon doppelt.
 
 ## Erster Login
 
 `make prod-init` gibt beim ersten Start einen einmaligen, 6-stelligen
-Anmelde-Code aus. Damit meldet ihr euch an wie unter
-[Installation und Start](installation.md#erster-login) beschrieben.
+Anmelde-Code aus. Öffnet `https://<eure-domain>` und wählt „Neues Passwort festlegen".
+Der Benutzername ist `admin`, das Einmalpasswort ist der Code.
 
 ## Admin-Passwort vergessen
 

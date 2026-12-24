@@ -31,8 +31,8 @@ Reicht das WLAN nicht über das ganze Gelände, erreichen die Handys jotti auch
 **Was passiert bei einem Stromausfall?** Der Kassenrechner geht aus, eure Daten
 bleiben erhalten. Der Kassentag bleibt offen, ihr macht danach einfach weiter.
 
-Kommt der Strom zurück, startet ihr `jotti-start.exe` und für Bons `jotti-relay.exe`
-neu. Die Status-Seite zeigt danach die dann gültige Adresse.
+Kommt der Strom zurück, doppelklickt ihr `jotti.exe`, tippt `1` und drückt Enter. Die
+Status-Seite zeigt danach die dann gültige Adresse.
 
 Eine noch nicht abgeschickte Bestellung bleibt bis zu 12 Stunden im Korb, auch wenn
 die Seite neu lädt. Nur schließen dürft ihr die Seite nicht. Schickt die Bestellung
@@ -94,9 +94,17 @@ Einen Bon per E-Mail gibt es nicht; das ist bewusst kein Ziel von jotti
 (siehe [Nicht-Ziele](../anforderungen.md#nicht-ziele)). Passende Drucker nennt
 [Bondruck einrichten](installation.md#bondruck-einrichten).
 
-**Wo stehen die Anmeldedaten für den ersten Login?** In der Startkonsole, dem
-Fenster von `jotti-start.exe`. Dort steht ein 6-stelliger Code für den Benutzer
-`admin`; wie ihr ihn einlöst, steht unter [Erster Login](installation.md#erster-login).
+**Wo stehen die Anmeldedaten für den ersten Login?** Auf der Status-Seite, die sich nach
+der Installation öffnet. Ein Klick auf „jotti einrichten" trägt sie gleich ein (siehe
+[Erster Login](installation.md#erster-login)).
+
+**Warum warnt Windows vor jotti.exe?** Die Datei hat keine kostenpflichtige Signatur,
+deshalb kennt Windows den Herausgeber nicht. Was ihr dann anklickt, steht unter
+[Installation und Start](installation.md#warum-windows-warnt).
+
+**Startet jotti mit dem Rechner?** Nein. Nach dem Hochfahren doppelklickt ihr `jotti.exe`,
+tippt `1` und drückt Enter. Danach läuft jotti im Hintergrund, bis ihr es beendet oder den
+Rechner herunterfahrt.
 
 **Wo bekommen wir Zugangsdaten, Freigabecode oder Lizenzschlüssel?** Nirgends,
 jotti braucht nichts davon. Die Nutzungsvereinbarung schließt ihr mit einer
@@ -108,16 +116,12 @@ jotti läuft auf eurem Rechner, ein Konto braucht ihr nur bei fiskaly für die T
 Antwortet der Autor doch, landet die E-Mail manchmal im Spam-Ordner. Schaut dort
 nach, wenn ihr eine Antwort erwartet.
 
-**Nehmen wir für unser Fest die aktuelle Version oder warten wir auf 1.0?** Nehmt
-die aktuelle Version. jotti 1.0 läuft unter Windows ohne Docker, als eine einzige
-Datei. Ihr zieht dann per Doppelklick um; Daten, Zugänge und Adresse bleiben erhalten.
+**Wir nutzen jotti unter Windows noch mit Docker. Müssen wir etwas tun?** Zieht in Ruhe vor
+dem nächsten Fest um: `jotti.exe` übernimmt Daten, Zugänge und Adresse. Die Anleitung steht
+unter [Umzug von Docker zu jotti.exe](umzug.md).
 
-Sobald 1.0 da ist, zeigt `jotti-start.exe` beim Start den Link zur Umzugsanleitung.
-v0.20.0 ist die letzte Version mit Docker unter Windows. Der Betrieb auf einem eigenen
-Server bleibt bei Docker.
-
-Aktualisiert zuhause vor dem Fest, nicht am Veranstaltungstag (siehe
-[Aktualisieren](aktualisieren.md)).
+[Version 0.20.0](https://github.com/nicograef/jotti/releases/tag/v0.20.0) ist die letzte mit
+Docker unter Windows. Der Betrieb auf einem eigenen Server bleibt bei Docker.
 
 **Welche Rechtsform gibt eine Ortsgruppe eines Verbands an?** Wählt im Formular
 „Untergliederung eines eingetragenen Verbands". Eine eigene Eintragung braucht die
