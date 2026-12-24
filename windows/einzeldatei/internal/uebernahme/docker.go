@@ -37,6 +37,7 @@ const (
 	Uebernehmen
 	DockerStarten // ohne Antwort von Docker ist offen, ob Buchungen im Volume liegen
 	Nachfragen    // dasselbe, aber nichts deutet auf jotti mit Docker hin oder es gibt nichts zu starten
+	Bestaetigen   // jotti lief hier schon, aber seine Datenbank ist nirgends
 )
 
 // Entscheide verbindet den Befund mit den Spuren im Datenverzeichnis.
@@ -44,6 +45,8 @@ func Entscheide(befund Befund, spuren bool) Entscheidung {
 	switch {
 	case befund == Vorhanden:
 		return Uebernehmen
+	case befund == Fehlt && spuren:
+		return Bestaetigen
 	case befund == Fehlt:
 		return Anlegen
 	case befund == Unbekannt && spuren:
@@ -116,6 +119,10 @@ func (d *Docker) Erkenne(ctx context.Context) Befund {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
+	// Im Modus für Windows-Container kennt Docker Desktop die Volumes der Linux-Container nicht.
+	if system, err := d.lauf(ctx, "version", "--format", "{{.Server.Os}}"); err != nil || system != "linux" {
+		return Unbekannt
+	}
 	return d.sucheVolume(ctx, volumeDaten)
 }
 

@@ -251,13 +251,19 @@ func pruefeDocker(ctx context.Context, ein *eingabe, paths layout.Paths) (*ueber
 		}
 	case uebernahme.DockerStarten:
 		return nil, errDockerStarten
+	case uebernahme.Bestaetigen:
+		fmt.Printf("jotti lief auf diesem Rechner schon, aber seine Datenbank fehlt: weder in %s noch in Docker.\n", paths.Data)
+		fmt.Println("Fuer eine leere Kasse \"neu\" eingeben; ein Backup laesst sich danach mit 3 zurueckspielen. Enter allein bricht ab.")
+		if antwort, _ := ein.Zeile(ctx); !strings.EqualFold(antwort, "neu") {
+			return nil, errors.New("Nichts geaendert") //nolint:staticcheck // Konsolentext
+		}
 	case uebernahme.Anlegen, uebernahme.Uebernehmen:
 	}
 	return nil, nil //nolint:nilnil // keine Übernahme ist kein Fehler
 }
 
-var errDockerStarten = errors.New("Start verweigert: Docker Desktop ist installiert, laeuft aber nicht. Ob dort jotti-Daten liegen, ist deshalb offen.\n" + //nolint:staticcheck // Konsolentext
-	"  Bitte Docker Desktop starten und jotti.exe noch einmal doppelklicken: " + releasesURL)
+var errDockerStarten = errors.New("Start verweigert: Docker Desktop ist installiert, antwortet aber nicht. Ob dort jotti-Daten liegen, ist deshalb offen.\n" + //nolint:staticcheck // Konsolentext
+	"  Bitte Docker Desktop starten und jotti.exe noch einmal doppelklicken. Laeuft es schon, dort \"Switch to Linux containers\" waehlen")
 
 // aktiviereVersion stellt Dienst und Firewall-Regel gemeinsam auf eine Version im Programmordner um.
 func aktiviereVersion(ctx context.Context, v string) error {

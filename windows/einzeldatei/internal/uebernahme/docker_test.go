@@ -35,7 +35,8 @@ func TestEntscheide(t *testing.T) {
 	}{
 		{"Volume da, keine Spuren", Vorhanden, "", Uebernehmen},
 		{"Volume da, .env", Vorhanden, ".env", Uebernehmen},
-		{"kein Volume, untergeschobene .env", Fehlt, ".env", Anlegen},
+		{"kein Volume, .env", Fehlt, ".env", Bestaetigen},
+		{"kein Volume, last-version", Fehlt, "last-version", Bestaetigen},
 		{"kein Volume", Fehlt, "", Anlegen},
 		{"Docker aus, .env", Unbekannt, ".env", DockerStarten},
 		{"Docker aus, last-version", Unbekannt, "last-version", DockerStarten},
