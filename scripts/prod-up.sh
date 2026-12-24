@@ -30,10 +30,9 @@ if [[ -z "$DEPLOYED" ]] && data_volume_exists; then
   save_deploy_state "$DEPLOYED" "$VERSION" "$PREDUMP"
 fi
 
-# reverse-proxy depends on a healthy backend, so a clean exit proves the version runs.
-if ! docker compose -f "$COMPOSE_FILE" up -d --remove-orphans; then
+if ! start_stack "$COMPOSE_FILE"; then
   [[ -z "$PREDUMP" ]] || error "The backup from before the last version change: $PREDUMP"
-  fatal "The stack did not come up healthy. Check the logs: make prod-logs"
+  fatal "jotti $VERSION did not come up healthy. Fix the cause, then run 'make prod-up' again."
 fi
 save_deploy_state "$VERSION" "" ""
 info "jotti $VERSION is running."

@@ -33,6 +33,7 @@ fi
 resolve_backup_dir
 select_dump "$BACKUP_DIR" "${1:-}"
 load_deploy_state
+START_COMMAND="make $([[ -n "$ATTEMPTED" ]] && echo prod-update || echo prod-up)"
 
 if (( ${#DUMPS_FOUND[@]} > 0 )); then
   info "Available backups in $BACKUP_DIR:"
@@ -78,7 +79,7 @@ if ! decompress | docker compose -f "$COMPOSE_FILE" exec -T postgres \
        sh -c 'psql -U "$POSTGRES_USER" -d jotti -q -1 -v ON_ERROR_STOP=1 \
          -c "SET client_min_messages = warning; DROP SCHEMA public CASCADE; CREATE SCHEMA public" -f -'; then
   error "Restore failed and was rolled back; the database is unchanged."
-  error "Application services are stopped. Restart them: make $([[ -n "$ATTEMPTED" ]] && echo prod-update || echo prod-up)"
+  error "Application services are stopped. Restart them: $START_COMMAND"
   exit 1
 fi
 
@@ -97,9 +98,11 @@ if [[ "$START" == false ]]; then
   exit 0
 fi
 
-# reverse-proxy depends on a healthy backend, so a clean exit proves the version runs.
 info "Restarting the full stack ..."
-docker compose -f "$COMPOSE_FILE" up -d
+if ! start_stack "$COMPOSE_FILE"; then
+  error "The backup is restored, but jotti did not come up healthy."
+  fatal "Fix the cause, then start jotti: $START_COMMAND"
+fi
 save_deploy_state "$(read_env JOTTI_VERSION)" "" ""
 
 echo ""

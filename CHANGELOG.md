@@ -88,6 +88,7 @@ Erste stabile Version von jotti, dem kostenlosen Kassensystem für Vereinsfeste.
 - Server-Stack: `make prod-update` sichert die Datenbank auch nach `make prod-down`. `make prod-up` startet keine neuere Version als die zuletzt gelaufene, sondern verweist auf `make prod-update`.
 - Server-Stack: Schlägt ein Update wiederholt fehl, bleibt das Backup von vor dem ersten Versuch der Rückweg.
 - Server-Stack: Backups aus dem automatischen Lauf (cron, systemd) gehören dem Besitzer des Projektordners. Lesen, Einspielen und Kopieren klappen ohne root.
+- Server-Stack: Ein Update, ein Start oder ein Wiederherstellen meldet nur noch Erfolg, wenn auch der Reverse-Proxy läuft. Bisher galt ein Update als geglückt, obwohl kein Handy jotti erreichte, und der Rückweg war vergessen.
 - `make prod-harden` sperrt die root-Anmeldung per SSH. Vorher einen sudo-Benutzer mit SSH-Schlüssel anlegen.
 
 ## [0.20.0]

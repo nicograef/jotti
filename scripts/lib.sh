@@ -146,6 +146,20 @@ wait_for_healthy() {
   return 1
 }
 
+# start_stack COMPOSE_FILE — starts the whole stack; returns 1 unless backend and reverse proxy come up
+# healthy. `up` waits for the backend itself; the proxy's healthcheck asks port 80 and needs no certificate.
+start_stack() {
+  if ! docker compose -f "$1" up -d --remove-orphans; then
+    error "The stack did not start. Check the logs: docker compose -f $1 logs --tail 50"
+    return 1
+  fi
+  info "Waiting for the reverse proxy ..."
+  wait_for_healthy jotti-reverse-proxy && return 0
+  error "The reverse proxy is not healthy, so no phone reaches jotti."
+  error "Check its logs: docker compose -f $1 logs --tail 50 reverse-proxy"
+  return 1
+}
+
 # wait_https_ok URL TRIES — true once URL answers 2xx, after at most TRIES
 # attempts 3 s apart.
 wait_https_ok() {
@@ -195,8 +209,9 @@ deploy_state_file() {
 
 # load_deploy_state — sets DEPLOYED, ATTEMPTED and PREDUMP, each empty when unknown. A stack
 # that serves wins over the file, which may come from an older project folder; its data is newer than any PREDUMP.
+# Docker reports a proxy in a restart loop as running, so its health counts where the image has a check.
 load_deploy_state() {
-  local file tag running health
+  local file tag running health proxy
   file="$(deploy_state_file)"
   require_readable "$(dirname "$file")"
   require_readable "$file"
@@ -208,8 +223,9 @@ load_deploy_state() {
     '{{.Config.Image}} {{.State.Running}} {{.State.Health.Status}}' jotti-backend 2>/dev/null) || return 0
   tag="${tag##*:}"
   parse_semver "$tag" >/dev/null || return 0
-  if [[ "$running $health" == "true healthy" &&
-    "$(docker inspect -f '{{.State.Running}}' jotti-reverse-proxy 2>/dev/null)" == "true" ]]; then
+  proxy="$(docker inspect -f '{{.State.Running}}{{if .State.Health}} {{.State.Health.Status}}{{end}}' \
+    jotti-reverse-proxy 2>/dev/null)" || proxy=""
+  if [[ "$running $health" == "true healthy" && ( "$proxy" == "true" || "$proxy" == "true healthy" ) ]]; then
     DEPLOYED="$tag" ATTEMPTED="" PREDUMP=""
   elif [[ -z "$DEPLOYED$ATTEMPTED" ]]; then
     DEPLOYED="$tag"
