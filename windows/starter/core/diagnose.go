@@ -2,6 +2,7 @@ package core
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -51,6 +52,12 @@ func PortBelegtDiagnose(port int, owners []PortOwner) string {
 			"Port %d ist bereits belegt, der Verursacher konnte nicht ermittelt werden (%s). "+
 				"Bitte das betreffende Programm beenden und jotti erneut starten.",
 			port, typischePortVerursacher)
+	}
+
+	// Prozess 4 ist Windows selbst: http.sys lauscht dort fuer Dienste, und beenden laesst er sich nicht.
+	if slices.ContainsFunc(owners, func(o PortOwner) bool { return o.PID == 4 }) {
+		return fmt.Sprintf("Port %d ist durch einen Windows-Dienst belegt ('System', PID 4), meist durch IIS. "+
+			"Bitte in der Windows-Suche \"Dienste\" oeffnen, dort den \"WWW-Publishingdienst\" beenden und jotti erneut starten.", port)
 	}
 
 	beschreibungen := make([]string, 0, len(owners))

@@ -8,7 +8,7 @@ import (
 
 func TestPortBelegtDiagnoseNamesOwner(t *testing.T) {
 	msg := PortBelegtDiagnose(80, []PortOwner{{LocalPort: 80, PID: 4, ProcessName: "System"}})
-	for _, want := range []string{"Port 80", "System", "PID 4", "belegt", "beenden"} {
+	for _, want := range []string{"Port 80", "System", "PID 4", "belegt", "WWW-Publishingdienst", "beenden"} {
 		if !strings.Contains(msg, want) {
 			t.Fatalf("Diagnose enthaelt %q nicht: %q", want, msg)
 		}
