@@ -28,9 +28,11 @@ resolve_backup_dir
 BACKUP_KEEP="${BACKUP_KEEP:-$(read_env BACKUP_KEEP)}"
 [[ -n "$BACKUP_KEEP" ]] || BACKUP_KEEP="14"
 
-if ! [[ "$BACKUP_KEEP" =~ ^-?[0-9]+$ ]]; then
+# Bash reads a leading zero as octal, so 08 would be an error and 010 would mean 8.
+if ! [[ "$BACKUP_KEEP" =~ ^(-?)0*([0-9]+)$ ]]; then
   fatal "BACKUP_KEEP must be an integer (got: $BACKUP_KEEP)."
 fi
+BACKUP_KEEP="${BASH_REMATCH[1]}${BASH_REMATCH[2]}"
 
 BACKUP_PING_URL="${BACKUP_PING_URL:-$(read_env BACKUP_PING_URL)}"
 

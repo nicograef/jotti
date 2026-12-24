@@ -162,5 +162,20 @@ run v1.0.0 prod-backup.sh
 run v1.0.0 prod-backup-verify.sh
 passes
 
+# rotation KEEP WANT — 11 dumps lie there, the run adds one; WANT are left.
+rotation() {
+  server "BACKUP_KEEP=$1" v1.0.0 "$V1"
+  local i
+  for i in $(seq 10 20); do : >"$PROJECT/backups/jotti-20250101-0000$i.sql.gz"; done
+  BACKUP_KEEP="$1" run v1.0.0 prod-backup.sh
+  passes
+  check "keeps $2 dumps" test "$(find "$PROJECT/backups" -name "jotti-*.sql.gz" | wc -l)" -eq "$2"
+}
+rotation 8 8
+rotation 08 8
+rotation 010 10
+rotation 0 12
+rotation -08 12
+
 ((failures == 0)) || fatal "$failures check(s) of the prod scripts failed."
 info "The prod scripts pass: a failed start is reported and keeps the way back."
