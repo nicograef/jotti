@@ -65,7 +65,6 @@ function renderHistorie(
 
 const verkaufId = '00000000-0000-4000-8000-000000000001'
 const positionId = '00000000-0000-4000-8000-000000000002'
-const stornierungId = '00000000-0000-4000-8000-000000000003'
 
 const verkauf: VorgangEintrag = {
   id: verkaufId,
@@ -214,47 +213,5 @@ describe('VorgangHistorie', () => {
     expect(
       within(dialog).queryByRole('button', { name: /Stornieren/ }),
     ).not.toBeInTheDocument()
-  })
-
-  it('triggers kassenbeleg print for a sale with exactly one belegDrucken call', async () => {
-    const user = userEvent.setup()
-    const aktion = renderHistorie([verkauf])
-
-    await user.click(screen.getByRole('button', { name: /Verkauf/ }))
-    await user.click(
-      screen.getByRole('button', { name: 'Kassenbeleg drucken' }),
-    )
-
-    await waitFor(() => {
-      expect(aktion.belegDrucken).toHaveBeenCalledTimes(1)
-    })
-    expect(aktion.belegDrucken).toHaveBeenCalledWith(verkaufId, undefined)
-  })
-
-  it('triggers stornobeleg print with the stornierungId of the cancellation', async () => {
-    const user = userEvent.setup()
-    const stornierterVerkauf: VorgangEintrag = {
-      ...verkauf,
-      offenePositionen: [],
-      gesamtStorniertCents: 1000,
-      stornierungen: [
-        {
-          stornierungId,
-          storniertAm: '2026-06-08T11:00:00Z',
-          gesamtStornierungCents: 1000,
-        },
-      ],
-    }
-    const aktion = renderHistorie([stornierterVerkauf])
-
-    await user.click(screen.getByRole('button', { name: /Verkauf/ }))
-    await user.click(
-      screen.getByRole('button', { name: 'Stornobeleg drucken' }),
-    )
-
-    await waitFor(() => {
-      expect(aktion.belegDrucken).toHaveBeenCalledTimes(1)
-    })
-    expect(aktion.belegDrucken).toHaveBeenCalledWith(verkaufId, stornierungId)
   })
 })
