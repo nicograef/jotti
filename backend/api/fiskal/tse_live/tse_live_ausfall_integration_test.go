@@ -1,6 +1,6 @@
 //go:build integration
 
-// Outage, re-signing and latency tests of the TSE live suite, on the setup of tse_live_suite_test.go.
+// Outage, re-signing and latency tests of the TSE live suite, on the setup of tse_live_suite_integration_test.go.
 package tse_live
 
 import (

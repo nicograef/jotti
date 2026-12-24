@@ -1,5 +1,5 @@
 -- name: GetOffeneTischeDetails :many
--- Live-Dashboard: Offene Tische der offenen Kassensitzung mit Name und aktuellem
+-- Live-Dashboard: Offene Tische der aktiven Kassensitzung mit Name und aktuellem
 -- Saldo, größte offene Beträge zuerst (Tisch-Name als stabiler Tiebreaker).
 SELECT ts.tisch_id, t.name AS tisch_name, ts.saldo_cents
 FROM tisch_sessions ts

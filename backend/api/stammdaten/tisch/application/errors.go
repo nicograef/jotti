@@ -16,7 +16,7 @@ var ErrDatabase = db.ErrDatabase
 var ErrInvalidTischData = errors.New("invalid tisch data")
 
 // ErrTischSaldoOffen is returned when a tisch cannot be deactivated or deleted
-// because it carries an open balance in the currently open Kassensitzung.
+// because it carries an open balance in the active Kassensitzung.
 var ErrTischSaldoOffen = errors.New("tisch has open saldo")
 
 func fromRepositoryError(err error, log *slog.Logger, id int) error {

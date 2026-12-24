@@ -245,7 +245,7 @@ func (c Command) GeldtransitBuchen(ctx context.Context, userID int, userName str
 // KasseAbschliessen writes Kassensturz, Differenzbuchung (only if nonzero) and Tagesabschluss without
 // an enclosing transaction: a retry resumes at a Kassensturz that still holds or counts anew
 // (docs/handbuch.md §3.10). angezeigterSollCents is the Soll-Bestand the user confirmed the count against.
-// reporting_repo/summen_abschluss_test.go pins kasse.ComputeAbschlussSummen to the SQL reporting sums.
+// reporting_repo/summen_abschluss_integration_test.go pins kasse.ComputeAbschlussSummen to the SQL reporting sums.
 func (c Command) KasseAbschliessen(ctx context.Context, userID int, userName string, istBestandCents, angezeigterSollCents int) (ergebnis KassenabschlussErgebnis, err error) {
 	log := logging.FromContext(ctx)
 

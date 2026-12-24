@@ -122,9 +122,6 @@ func TestStatusPageWithoutGreenNameAsksForRestart(t *testing.T) {
 	page := render(t, s)
 	headline, notice := noticeText(noticeNoGreen)
 
-	// Die Zusage am Hinweistext selbst prüfen, nicht an der Seite: „jotti neu
-	// starten" steht auch in der Ersteinrichtungs-Karte, die immer mitgerendert
-	// wird — eine Suche auf der Seite ginge deshalb nie rot.
 	if !strings.Contains(notice, "jotti neu starten") {
 		t.Errorf("der noGreen-Hinweis nennt den Neustart nicht: %q", notice)
 	}

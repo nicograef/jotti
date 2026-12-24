@@ -213,7 +213,7 @@ type GetOffeneTischeDetailsRow struct {
 	SaldoCents int
 }
 
-// Live-Dashboard: Offene Tische der offenen Kassensitzung mit Name und aktuellem
+// Live-Dashboard: Offene Tische der aktiven Kassensitzung mit Name und aktuellem
 // Saldo, größte offene Beträge zuerst (Tisch-Name als stabiler Tiebreaker).
 func (q *Queries) GetOffeneTischeDetails(ctx context.Context, kassensitzungNr int) ([]GetOffeneTischeDetailsRow, error) {
 	rows, err := q.db.QueryContext(ctx, getOffeneTischeDetails, kassensitzungNr)
