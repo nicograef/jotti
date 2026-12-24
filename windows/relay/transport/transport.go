@@ -41,9 +41,6 @@ const defaultDruckerPort = "9100"
 // ohne echte Drucker testbar ist.
 type druckFunc func(ctx context.Context, a DruckAuftrag) error
 
-// meldeFunc meldet das Ergebnis eines Zyklus ans Backend; injizierbar für Tests.
-type meldeFunc func(ergebnis zyklusErgebnis) error
-
 type fehlversuch struct {
 	ID     int    `json:"id"`
 	Fehler string `json:"fehler"`
@@ -162,11 +159,9 @@ func Run(ctx context.Context, cfg Config) error {
 }
 
 func druckeUndMelde(ctx context.Context, client *http.Client, cfg Config, auftraege []DruckAuftrag, druck druckFunc) {
+	ergebnis := verarbeiteZyklus(ctx, auftraege, druck)
 	// The report goes out even after ctx ends: printed IDs the backend never hears about print again.
-	melde := func(ergebnis zyklusErgebnis) error {
-		return meldeErgebnis(context.WithoutCancel(ctx), client, ergebnis, cfg)
-	}
-	ergebnis, meldeErr := fuehreZyklusAus(ctx, auftraege, druck, melde)
+	meldeErr := meldeErgebnis(context.WithoutCancel(ctx), client, ergebnis, cfg)
 
 	for _, id := range ergebnis.gedruckteIDs {
 		log.Printf("Auftrag %d erfolgreich gedruckt", id)
@@ -176,18 +171,10 @@ func druckeUndMelde(ctx context.Context, client *http.Client, cfg Config, auftra
 	}
 	if meldeErr != nil {
 		log.Printf("Ergebnis-Meldung fehlgeschlagen: %v", meldeErr)
-	} else if len(ergebnis.gedruckteIDs) > 0 || len(ergebnis.fehlversuche) > 0 {
+	} else {
 		log.Printf("Zyklus gemeldet: %d gedruckt, %d Fehlversuche",
 			len(ergebnis.gedruckteIDs), len(ergebnis.fehlversuche))
 	}
-}
-
-func fuehreZyklusAus(ctx context.Context, auftraege []DruckAuftrag, druck druckFunc, melde meldeFunc) (zyklusErgebnis, error) {
-	ergebnis := verarbeiteZyklus(ctx, auftraege, druck)
-	if len(ergebnis.gedruckteIDs) == 0 && len(ergebnis.fehlversuche) == 0 {
-		return ergebnis, nil
-	}
-	return ergebnis, melde(ergebnis)
 }
 
 // verarbeiteZyklus gruppiert die Aufträge eines Polls nach Ziel-IP; die Gruppen

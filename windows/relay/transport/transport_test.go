@@ -261,43 +261,22 @@ func TestVerarbeiteZyklusSkipNachErstfehler(t *testing.T) {
 		{ID: 4, ZielIP: "10.0.0.2"},
 		{ID: 5, ZielIP: "10.0.0.2"},
 	}
-	printer := newFakePrinter(map[int]string{1: "nicht erreichbar"})
+	printer := newFakePrinter(map[int]string{2: "nicht erreichbar"})
 
 	ergebnis := verarbeiteZyklus(t.Context(), auftraege, printer.druck)
 
-	if want := []int{4, 5}; !reflect.DeepEqual(ergebnis.gedruckteIDs, want) {
+	if want := []int{1, 4, 5}; !reflect.DeepEqual(ergebnis.gedruckteIDs, want) {
 		t.Fatalf("gedruckteIDs: got %v, want %v", ergebnis.gedruckteIDs, want)
 	}
-	if want := []fehlversuch{{ID: 1, Fehler: "nicht erreichbar"}}; !reflect.DeepEqual(ergebnis.fehlversuche, want) {
+	if want := []fehlversuch{{ID: 2, Fehler: "nicht erreichbar"}}; !reflect.DeepEqual(ergebnis.fehlversuche, want) {
 		t.Fatalf("fehlversuche: got %v, want %v", ergebnis.fehlversuche, want)
 	}
-	if want := []int{1}; !reflect.DeepEqual(printer.callsByIP["10.0.0.1"], want) {
+	if want := []int{1, 2}; !reflect.DeepEqual(printer.callsByIP["10.0.0.1"], want) {
 		t.Fatalf("IP1-Versuche: got %v, want %v", printer.callsByIP["10.0.0.1"], want)
 	}
 	// Der tote Drucker blockiert IP2 nicht.
 	if want := []int{4, 5}; !reflect.DeepEqual(printer.callsByIP["10.0.0.2"], want) {
 		t.Fatalf("IP2-Versuche: got %v, want %v", printer.callsByIP["10.0.0.2"], want)
-	}
-}
-
-func TestVerarbeiteGruppeFehlerInMitteUeberspringtRest(t *testing.T) {
-	gruppe := []DruckAuftrag{
-		{ID: 1, ZielIP: "10.0.0.1"},
-		{ID: 2, ZielIP: "10.0.0.1"},
-		{ID: 3, ZielIP: "10.0.0.1"},
-	}
-	printer := newFakePrinter(map[int]string{2: "senden fehlgeschlagen"})
-
-	gedruckte, fehler := verarbeiteGruppe(t.Context(), gruppe, printer.druck)
-
-	if want := []int{1}; !reflect.DeepEqual(gedruckte, want) {
-		t.Fatalf("gedruckte: got %v, want %v", gedruckte, want)
-	}
-	if fehler == nil || fehler.ID != 2 || fehler.Fehler != "senden fehlgeschlagen" {
-		t.Fatalf("fehler: got %+v, want {2 senden fehlgeschlagen}", fehler)
-	}
-	if want := []int{1, 2}; !reflect.DeepEqual(printer.callsByIP["10.0.0.1"], want) {
-		t.Fatalf("Versuche: got %v, want %v", printer.callsByIP["10.0.0.1"], want)
 	}
 }
 
@@ -320,74 +299,6 @@ func TestVerarbeiteGruppeStopptNachKontextende(t *testing.T) {
 	}
 	if fehler != nil {
 		t.Fatalf("fehler: got %+v, want none", fehler)
-	}
-}
-
-func TestFuehreZyklusAusMeldetErfolgeUndFehlversuche(t *testing.T) {
-	auftraege := []DruckAuftrag{
-		{ID: 1, ZielIP: "10.0.0.1"},
-		{ID: 2, ZielIP: "10.0.0.1"},
-		{ID: 3, ZielIP: "10.0.0.2"},
-		{ID: 4, ZielIP: "10.0.0.2"},
-	}
-	printer := newFakePrinter(map[int]string{3: "kaputt"})
-
-	var gemeldet []zyklusErgebnis
-	melde := func(ergebnis zyklusErgebnis) error {
-		gemeldet = append(gemeldet, ergebnis)
-		return nil
-	}
-
-	ergebnis, err := fuehreZyklusAus(t.Context(), auftraege, printer.druck, melde)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if len(gemeldet) != 1 {
-		t.Fatalf("melde calls: got %d, want 1", len(gemeldet))
-	}
-	if !reflect.DeepEqual(gemeldet[0], ergebnis) {
-		t.Fatalf("gemeldetes Ergebnis weicht ab: got %+v, want %+v", gemeldet[0], ergebnis)
-	}
-	if want := []int{1, 2}; !reflect.DeepEqual(ergebnis.gedruckteIDs, want) {
-		t.Fatalf("gedruckteIDs: got %v, want %v", ergebnis.gedruckteIDs, want)
-	}
-	if want := []fehlversuch{{ID: 3, Fehler: "kaputt"}}; !reflect.DeepEqual(ergebnis.fehlversuche, want) {
-		t.Fatalf("fehlversuche: got %v, want %v", ergebnis.fehlversuche, want)
-	}
-}
-
-func TestFuehreZyklusAusOhneAuftraegeMeldetNicht(t *testing.T) {
-	printer := newFakePrinter(nil)
-
-	called := false
-	melde := func(zyklusErgebnis) error {
-		called = true
-		return nil
-	}
-
-	ergebnis, err := fuehreZyklusAus(t.Context(), nil, printer.druck, melde)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if called {
-		t.Fatalf("melde wurde ohne Auftraege aufgerufen")
-	}
-	if len(ergebnis.gedruckteIDs) != 0 || len(ergebnis.fehlversuche) != 0 {
-		t.Fatalf("Ergebnis nicht leer: %+v", ergebnis)
-	}
-}
-
-func TestFuehreZyklusAusGibtMeldefehlerWeiter(t *testing.T) {
-	auftraege := []DruckAuftrag{{ID: 1, ZielIP: "10.0.0.1"}}
-	printer := newFakePrinter(nil)
-
-	melde := func(zyklusErgebnis) error {
-		return errors.New("backend nicht erreichbar")
-	}
-
-	_, err := fuehreZyklusAus(t.Context(), auftraege, printer.druck, melde)
-	if err == nil || !strings.Contains(err.Error(), "backend nicht erreichbar") {
-		t.Fatalf("expected melde error, got %v", err)
 	}
 }
 
