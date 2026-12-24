@@ -32,10 +32,6 @@ const faqs: FaqItem[] = [
     a: 'Ihr verkauft weiter, jotti signiert später nach. Lädt die gewohnte Adresse nicht, nehmt ihr die zweite Adresse auf der Status-Seite. Die Browserwarnung bestätigt ihr einmal.',
   },
   {
-    q: 'Was, wenn jotti nicht mehr weiterentwickelt wird?',
-    a: 'Das Programm läuft auf eurem Rechner weiter, eure Daten bleiben dort. Es fehlen dann neue Versionen und die Adresse ohne Browserwarnung.',
-  },
-  {
     q: 'Gibt es Unterstützung beim Einrichten?',
     a: 'Ja. Die Software bleibt kostenlos — wer sich Einrichtung, Hosting oder Schulung der Helfer nicht allein zutraut, kann diese Unterstützung auf Anfrage kostenpflichtig dazubuchen. Sie ist freiwillig und unabhängig von jotti; die Verantwortung für den Betrieb bleibt bei eurem Verein. Schreibt einfach kurz, was ihr braucht.',
   },
