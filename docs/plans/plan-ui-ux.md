@@ -168,12 +168,12 @@ Risiken:
 
 **Depends on**: 2
 
-**Files**: `backend/domain/user/user.go`, `backend/domain/tisch/tisch.go`, `backend/domain/produkt/variante.go`, `backend/domain/produkt/variante_test.go`, `backend/api/stammdaten/tisch/application/command_test.go`, `frontend/src/admin/produkte/NewVariantDialog.tsx`, `frontend/src/admin/users/HelferPanels.tsx`, `scripts/ops-smoke.sh`, `e2e/tests/admin-benutzer-verwalten.spec.ts`, `e2e/tests/admin-produkte-verwalten.spec.ts`, `docs/handbuch.md`
+**Files**: `backend/domain/user/user.go`, `backend/domain/tisch/tisch.go`, `backend/domain/produkt/variante.go`, `backend/domain/produkt/variante_test.go`, `backend/api/stammdaten/tisch/application/command_test.go`, `frontend/src/admin/produkte/NewVarianteDialog.tsx`, `frontend/src/admin/users/HelferPanels.tsx`, `scripts/ops-smoke.sh`, `e2e/tests/admin-benutzer-verwalten.spec.ts`, `e2e/tests/admin-produkte-verwalten.spec.ts`, `docs/handbuch.md`
 
 ### What to build
 
 - `NewUser()`, `NewTisch()` und `NewVariante()` setzen `ActiveStatus`. Der Schalter in der Liste bleibt zum Abschalten.
-- `NewVariantDialog.tsx` verliert den Satz „Sie können später aktiviert werden."
+- `NewVarianteDialog.tsx` verliert den Satz „Sie können später aktiviert werden."
 - `HelferPanels.tsx` nennt im letzten Schritt, dass der Helfer danach sofort arbeiten kann.
 - `ops-smoke.sh` verliert den Schritt `activate-variante`.
 - `admin-benutzer-verwalten.spec.ts` legt an, setzt das Passwort und meldet den Helfer ohne Aktivierung an.
@@ -383,7 +383,7 @@ Risiken:
 
 **Depends on**: 7
 
-**Files**: `frontend/src/service/kassieren/KassierAbschluss.tsx`, `frontend/src/service/kassieren/BarzahlungFelder.tsx`, `frontend/src/service/kassieren/ScheinChips.tsx` (neu), `frontend/src/service/kassieren/ScheinChips.test.tsx` (neu), `frontend/src/service/kassieren/AufrundenChips.tsx`, `frontend/src/service/kassieren/AufrundenChips.test.tsx`, `frontend/src/service/drawerUtils.ts`, `frontend/src/service/drawerUtils.test.ts`, `frontend/src/service/Receipt.tsx`, `frontend/src/service/Receipt.test.tsx`, `frontend/src/service/pfand/PfandAbschnitt.tsx`, `frontend/src/service/pfand/PfandVerrechnung.tsx`, `frontend/src/service/tisch/ZahlungAbschluss.tsx`, `frontend/src/service/tisch/ZahlungAbschluss.test.tsx`, `frontend/src/service/tisch/ZahlungDrawer.test.tsx`, `frontend/src/service/direktverkauf/DirektverkaufAbschluss.tsx`, `frontend/src/service/direktverkauf/DirektverkaufAbschluss.test.tsx`, `e2e/tests/tischservice-lange-bestellung.mobile.spec.ts`
+**Files**: `frontend/src/service/kassieren/KassierAbschluss.tsx`, `frontend/src/service/kassieren/BarzahlungFelder.tsx`, `frontend/src/service/kassieren/ScheinChips.tsx` (neu), `frontend/src/service/kassieren/ScheinChips.test.tsx` (neu), `frontend/src/service/kassieren/AufrundenChips.tsx`, `frontend/src/service/kassieren/AufrundenChips.test.tsx`, `frontend/src/service/drawerUtils.ts`, `frontend/src/service/drawerUtils.test.ts`, `frontend/src/service/BelegListe.tsx`, `frontend/src/service/BelegListe.test.tsx`, `frontend/src/service/pfand/PfandAbschnitt.tsx`, `frontend/src/service/pfand/PfandVerrechnung.tsx`, `frontend/src/service/tisch/ZahlungAbschluss.tsx`, `frontend/src/service/tisch/ZahlungAbschluss.test.tsx`, `frontend/src/service/tisch/ZahlungDrawer.test.tsx`, `frontend/src/service/direktverkauf/DirektverkaufAbschluss.tsx`, `frontend/src/service/direktverkauf/DirektverkaufAbschluss.test.tsx`, `e2e/tests/tischservice-lange-bestellung.mobile.spec.ts`
 
 ### Context
 
@@ -446,7 +446,7 @@ Das Blatt zeigt von oben nach unten:
 
 **Depends on**: 11
 
-**Files**: `frontend/src/components/ui/button.tsx`, `frontend/src/components/ui/tabs.tsx`, `frontend/src/components/ui/dropdown-menu.tsx`, `frontend/src/components/common/UserDropdown.tsx`, `frontend/src/service/ServiceLayout.tsx`, `frontend/src/service/ProduktListe.tsx`, `frontend/src/service/Stepper.tsx`, `frontend/src/service/Stepper.test.tsx`, `frontend/src/service/CommentField.tsx`, `frontend/src/service/Receipt.tsx`, `frontend/src/service/StornoDrawer.tsx`, `frontend/src/service/VorgangHistorie.tsx`, `frontend/src/service/kassieren/KassierAbschluss.tsx`, `frontend/src/service/kassieren/BarzahlungFelder.tsx`, `frontend/src/service/kassieren/AufrundenChips.tsx`, `frontend/src/service/tisch/BestellungAbschluss.tsx`, `frontend/src/service/tisch/BestellungTab.test.tsx`, `frontend/src/service/tisch/HistorieUmbuchungDrawer.tsx`, `frontend/src/service/tisch/TischPage.tsx`, `frontend/src/service/tisch/TischHistorie.tsx`, `frontend/src/service/direktverkauf/DirektverkaufPage.tsx`, `e2e/support/viewport.ts`, `e2e/tests/tischservice-viewport-ueberlauf.mobile.spec.ts`, `e2e/tests/variantenname-umbruch.mobile.spec.ts`
+**Files**: `frontend/src/components/ui/button.tsx`, `frontend/src/components/ui/tabs.tsx`, `frontend/src/components/ui/dropdown-menu.tsx`, `frontend/src/components/common/UserDropdown.tsx`, `frontend/src/service/ServiceLayout.tsx`, `frontend/src/service/ProduktListe.tsx`, `frontend/src/service/Stepper.tsx`, `frontend/src/service/Stepper.test.tsx`, `frontend/src/service/KommentarField.tsx`, `frontend/src/service/BelegListe.tsx`, `frontend/src/service/StornoDrawer.tsx`, `frontend/src/service/VorgangHistorie.tsx`, `frontend/src/service/kassieren/KassierAbschluss.tsx`, `frontend/src/service/kassieren/BarzahlungFelder.tsx`, `frontend/src/service/kassieren/AufrundenChips.tsx`, `frontend/src/service/tisch/BestellungAbschluss.tsx`, `frontend/src/service/tisch/BestellungTab.test.tsx`, `frontend/src/service/tisch/HistorieUmbuchungDrawer.tsx`, `frontend/src/service/tisch/TischPage.tsx`, `frontend/src/service/tisch/TischHistorie.tsx`, `frontend/src/service/direktverkauf/DirektverkaufPage.tsx`, `e2e/support/viewport.ts`, `e2e/tests/tischservice-viewport-ueberlauf.mobile.spec.ts`, `e2e/tests/variantenname-umbruch.mobile.spec.ts`
 
 ### What to build
 
@@ -455,7 +455,7 @@ Das Blatt zeigt von oben nach unten:
 - Der Bestätigen-Knopf in Bestellung, Zahlung, Storno und Umbuchung ist 56 px hoch. „Abbrechen" folgt mit 16 px Abstand.
 - Betragsfelder, Positionskommentar, Ziel-Tisch und die Knöpfe im Historien-Detail sind heute 36 px hoch und bekommen mindestens 44 px.
 - Das Benutzermenü ist mindestens 220 px breit, seine Einträge 48 px hoch. „Zu Direktverkauf wechseln" steht ungekürzt.
-- `ProduktListe.tsx — VariantRow()`: Ein Tipp irgendwo in der Zeile fügt ein Stück hinzu.
+- `ProduktListe.tsx — VarianteRow()`: Ein Tipp irgendwo in der Zeile fügt ein Stück hinzu.
   Der Plus-Knopf spannt dafür eine unsichtbare Fläche über die Zeile und behält den Namen „Variante hinzufügen". Minus liegt darüber.
 - Der Produktname steht in 16 px und normaler Textfarbe über seinen Varianten.
 - Ab 768 px Breite der Produktliste (Container-Abfrage) stehen die Produkte zweispaltig. Die Kategorieleiste klebt in beiden Anordnungen oben.
