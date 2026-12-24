@@ -1,11 +1,11 @@
 name: Release
 
 # Produktweite SemVer-Tags (vX.Y.Z) auf main sind der einzige Publish-Mechanismus:
-# Tag-Push baut, smoke-testet, pusht die Images nach GHCR und veröffentlicht das
-# Windows-ZIP; Dispatch ist ein Dry-Run (Version dev-<shortsha>) ohne Publish.
-# Zuerst prüft der Job `ci` alle Bereiche des Commits, und `tse-live` signiert gegen
-# fiskaly TEST; erst danach baut `release` und testet, was die CI nicht abdeckt: den
-# Stack aus docker-compose.release.yml. Nur der Dry-Run baut und prüft auch jotti.exe.
+# Tag-Push baut, smoke-testet, pusht die Images nach GHCR und veröffentlicht jotti.exe
+# und jotti-relay.exe; Dispatch ist ein Dry-Run (Version dev-<shortsha>) ohne Publish.
+# Zuerst prüft der Job `ci` alle Bereiche des Commits, `tse-live` signiert gegen fiskaly
+# TEST, und `einzeldatei-pruefen` startet die jotti.exe des Release auf Windows. Danach
+# baut `release` die Images und testet sie im Stack aus docker-compose.local.yml.
 
 on:
   push:
@@ -37,9 +37,8 @@ jobs:
       FISKALY_TEST_API_SECRET: ${{ secrets.FISKALY_TEST_API_SECRET }}
 
   # jotti.exe wie im Release gebaut, dazu zwei spätere Testversionen für den Smoke-Modus betrieb.
-  # v0.0.0-<sha> statt dev-<sha>: Die Datei verweigert ein Downgrade nur zwischen Versionsnummern.
+  # Im Dry-Run v0.0.0-<sha> statt dev-<sha>: Die Datei verweigert ein Downgrade nur zwischen Versionsnummern.
   einzeldatei:
-    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -63,7 +62,9 @@ jobs:
           package-manager-cache: false
 
       - name: jotti.exe bauen
-        run: make build-einzeldatei-windows VERSION="v0.0.0-${GITHUB_SHA::7}"
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then version="$GITHUB_REF_NAME"; else version="v0.0.0-${GITHUB_SHA::7}"; fi
+          make build-einzeldatei-windows VERSION="$version"
 
       - name: Spätere Testversionen bauen
         run: |
@@ -145,10 +146,6 @@ jobs:
 
   release:
     needs: [ci, tse-live, einzeldatei-pruefen]
-    # Beim Tag entfällt einzeldatei-pruefen; ohne eigene Bedingung entfiele dieser Job mit.
-    if: >-
-      ${{ !cancelled() && needs.ci.result == 'success' && needs.tse-live.result == 'success' &&
-      (github.event_name == 'push' || needs.einzeldatei-pruefen.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -164,7 +161,7 @@ jobs:
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: go.work # builds windows/relay and windows/starter
+          go-version-file: windows/relay/go.mod
           cache: false
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -237,16 +234,23 @@ jobs:
               "${ctx[$svc]}"
           done
 
-      - name: Image-Tag in der Release-Compose pinnen
+      # docker-compose.local.yml baut seine Images sonst selbst; unter diesen Namen nimmt es die des Release.
+      - name: Images für docker-compose.local.yml umtaggen
         env:
           VERSION: ${{ steps.version.outputs.version }}
-        run: sed -i "s|:RELEASE_VERSION|:$VERSION|g" docker-compose.release.yml
+        run: |
+          for svc in $SERVICES; do
+            docker tag "ghcr.io/nicograef/jotti-$svc:$VERSION" "jotti-local-$svc"
+          done
 
       - name: .env für den Smoke-Test erzeugen
         run: make init
 
+      # Ohne den Mount des Repositorys laufen die Migrationen aus dem Image, wie auf einem Server.
       - name: Smoke-Test — Stack starten
-        run: docker compose -f docker-compose.release.yml up -d
+        run: |
+          printf 'services:\n  migrate:\n    volumes: !reset []\n' > "$RUNNER_TEMP/migrationen-aus-image.yml"
+          docker compose -f docker-compose.local.yml -f "$RUNNER_TEMP/migrationen-aus-image.yml" up -d --no-build
 
       - name: Smoke-Test — auf /api/health warten
         run: |
@@ -265,45 +269,40 @@ jobs:
       # prod-backup-verify.sh fails on an empty kassenjournal; the demo seed
       # gives the fresh stack events to back up.
       - name: Smoke test — seed demo data
-        run: docker compose -f docker-compose.release.yml run --rm --no-deps -e JOTTI_ALLOW_SEED=1 backend seed
+        run: docker compose -f docker-compose.local.yml run --rm --no-deps -e JOTTI_ALLOW_SEED=1 backend seed
 
       - name: Smoke-Test — Backup ziehen
         id: backup
         run: |
-          dump="$(COMPOSE_FILE=docker-compose.release.yml ./scripts/prod-backup.sh)"
+          dump="$(COMPOSE_FILE=docker-compose.local.yml ./scripts/prod-backup.sh)"
           [ -n "$dump" ] || { echo "Kein Dump erzeugt."; exit 1; }
           echo "dump=$dump" >> "$GITHUB_OUTPUT"
 
       - name: Smoke-Test — Backup verifizieren
         env:
           DUMP: ${{ steps.backup.outputs.dump }}
-        run: COMPOSE_FILE=docker-compose.release.yml ./scripts/prod-backup-verify.sh "$DUMP"
+        run: COMPOSE_FILE=docker-compose.local.yml ./scripts/prod-backup-verify.sh "$DUMP"
 
       - name: Smoke-Test — Logs bei Fehler
         if: failure()
-        run: docker compose -f docker-compose.release.yml logs
+        run: docker compose -f docker-compose.local.yml logs
 
       - name: Smoke-Test — Stack stoppen
         if: always()
-        run: docker compose -f docker-compose.release.yml down -v
+        run: docker compose -f docker-compose.local.yml down -v
 
-      # Auch im Dry-Run, damit ein kaputter ZIP-Bau vor dem Tag auffällt und nicht
-      # erst nach dem Image-Push.
-      - name: Windows-Release-ZIP bauen
+      - name: jotti-relay.exe bauen
         env:
           VERSION: ${{ steps.version.outputs.version }}
-        run: make release-windows VERSION="$VERSION"
+        run: make build-relay-windows VERSION="$VERSION"
 
-      # Nur im Dry-Run: Ein Tag veröffentlicht das ZIP allein.
       - name: jotti.exe laden
-        if: steps.version.outputs.publish != 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: jotti-exe-release
           path: dist
 
-      - name: jotti.exe, jotti-relay.exe und Prüfsummen bereitlegen
-        if: steps.version.outputs.publish != 'true'
+      - name: jotti-relay.exe und Prüfsummen bereitlegen
         env:
           GEPRUEFT: ${{ needs.einzeldatei-pruefen.outputs.sha256 }}
         run: |
@@ -340,4 +339,6 @@ jobs:
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ steps.version.outputs.version }}
           NOTES_FILE: ${{ steps.changelog.outputs.changelog }}
-        run: gh release create "$VERSION" "dist/jotti-windows-$VERSION.zip" --verify-tag --notes-file "$NOTES_FILE"
+        run: |
+          gh release create "$VERSION" --verify-tag --notes-file "$NOTES_FILE" \
+            dist/jotti.exe dist/jotti.exe.sha256 dist/jotti-relay.exe dist/jotti-relay.exe.sha256
