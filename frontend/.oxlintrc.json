@@ -55,11 +55,11 @@
             "patterns": [
               {
                 "group": [
-                  "./table/*",
+                  "./tisch/*",
                   "./direktverkauf/*",
                   "./pfand/*",
                   "./kassieren/*",
-                  "@/service/table/*",
+                  "@/service/tisch/*",
                   "@/service/direktverkauf/*",
                   "@/service/pfand/*",
                   "@/service/kassieren/*"
@@ -80,10 +80,10 @@
             "patterns": [
               {
                 "group": [
-                  "../table/*",
+                  "../tisch/*",
                   "../direktverkauf/*",
                   "../kassieren/*",
-                  "@/service/table/*",
+                  "@/service/tisch/*",
                   "@/service/direktverkauf/*",
                   "@/service/kassieren/*"
                 ],
@@ -103,9 +103,9 @@
             "patterns": [
               {
                 "group": [
-                  "../table/*",
+                  "../tisch/*",
                   "../direktverkauf/*",
-                  "@/service/table/*",
+                  "@/service/tisch/*",
                   "@/service/direktverkauf/*"
                 ],
                 "message": "KassierAbschluss serves table service and Direktverkauf and depends on neither."
@@ -116,7 +116,7 @@
       }
     },
     {
-      "files": ["src/service/table/**"],
+      "files": ["src/service/tisch/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -139,7 +139,7 @@
           {
             "patterns": [
               {
-                "group": ["../table/*", "@/service/table/*"],
+                "group": ["../tisch/*", "@/service/tisch/*"],
                 "message": "Table service and Direktverkauf share building blocks only through service/."
               }
             ]

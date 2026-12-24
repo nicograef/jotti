@@ -1,6 +1,6 @@
 import type { Produkt, Variante } from '@/lib/produktSchemas'
-import type { Position } from '@/service/table/Bestellung'
-import type { UnbezahltePosition } from '@/service/table/Tisch'
+import type { Position } from '@/service/tisch/Bestellung'
+import type { UnbezahltePosition } from '@/service/tisch/Tisch'
 
 // Die aktive Variante „Normal" zu 3,50 € von testProdukt.
 export const testVariante: Variante = {

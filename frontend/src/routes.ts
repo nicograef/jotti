@@ -73,7 +73,7 @@ export function ServiceDirektverkaufLoader() {
 
 const tischauswahl = seite(
   async () =>
-    (await import('./service/table/TableSelectionPage')).TableSelectionPage,
+    (await import('./service/tisch/TableSelectionPage')).TableSelectionPage,
 )
 const direktverkauf = seite(
   async () =>
@@ -81,7 +81,7 @@ const direktverkauf = seite(
       .DirektverkaufPage,
 )
 const tischseite = seite(
-  async () => (await import('./service/table/TablePage')).TablePage,
+  async () => (await import('./service/tisch/TablePage')).TablePage,
 )
 
 export const router = createBrowserRouter([
@@ -122,7 +122,7 @@ export const router = createBrowserRouter([
             path: 'produkte',
             lazy: seite(
               async () =>
-                (await import('./admin/products/AdminProductsPage'))
+                (await import('./admin/produkte/AdminProductsPage'))
                   .AdminProductsPage,
             ),
           },
@@ -130,7 +130,7 @@ export const router = createBrowserRouter([
             path: 'tische',
             lazy: seite(
               async () =>
-                (await import('./admin/tables/AdminTablesPage'))
+                (await import('./admin/tische/AdminTablesPage'))
                   .AdminTablesPage,
             ),
           },
