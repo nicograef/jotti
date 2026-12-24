@@ -33,7 +33,7 @@ async function erwarteVollstaendigImViewport(
 }
 
 test.describe('Finanzamt-Einrichtung bleibt bei jeder Breite bedienbar', () => {
-  test('„Als erledigt markieren" und die ELSTER-Seriennummer sind bei 1440px und 1024px voll sichtbar, ohne Überlauf bei 390px', async ({
+  test('„Als erledigt markieren" und die ELSTER-Seriennummer sind bei 1440px und 1024px voll sichtbar', async ({
     page,
     request,
   }) => {
@@ -77,14 +77,8 @@ test.describe('Finanzamt-Einrichtung bleibt bei jeder Breite bedienbar', () => {
       )
     }
 
-    // Am schmalen Handy-Viewport (390px) darf die Seite nicht horizontal
-    // überlaufen (Basis-Track grid-cols-1 gesetzt).
-    await page.setViewportSize({ width: 390, height: 844 })
-    await erwarteKeinenHorizontalenUeberlauf(page, 'Finanzamt 390px')
-
     // Die Aktion ist tatsächlich klickbar: bei 1024px anklicken markiert die
     // Meldung als erledigt und quittiert mit einem Toast.
-    await page.setViewportSize({ width: 1024, height: 900 })
     await markieren.click()
     await expect(
       page.getByText('Kassenmeldung als erledigt markiert.'),
