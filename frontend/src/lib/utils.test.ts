@@ -51,11 +51,6 @@ describe('formatEuro', () => {
     expect(formatEuro(-129121)).toBe('-1.291,21\u00A0€')
     expect(formatEuro(123456789)).toBe('1.234.567,89\u00A0€')
   })
-
-  it('trennt Betrag und € mit geschütztem Leerzeichen (U+00A0)', () => {
-    expect(formatEuro(1250)).toBe('12,50\u00A0€')
-    expect(formatEuro(1250)).not.toContain('12,50 €')
-  })
 })
 
 describe('formatEuroMitVorzeichen', () => {

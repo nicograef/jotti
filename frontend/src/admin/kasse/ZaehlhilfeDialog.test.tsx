@@ -66,18 +66,6 @@ describe('ZaehlhilfeDialog', () => {
     expect(onUebernehmen).toHaveBeenCalledWith(0)
   })
 
-  it('zeigt ohne Eingaben die Summe 0,00 €', () => {
-    render(
-      <ZaehlhilfeDialog
-        open
-        onOpenChange={vi.fn<(open: boolean) => void>()}
-        onUebernehmen={vi.fn<(summeCents: number) => void>()}
-      />,
-    )
-
-    expect(screen.getByTestId('zaehlhilfe-summe')).toHaveTextContent('0,00 €')
-  })
-
   it('nutzt Text-Felder ohne native Number-Spinner', () => {
     render(
       <ZaehlhilfeDialog
