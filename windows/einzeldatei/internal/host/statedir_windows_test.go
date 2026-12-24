@@ -41,8 +41,8 @@ type ace struct {
 	sid   string
 }
 
-// TestPrepareStateDirACL prueft die Rechte, die Windows tatsaechlich setzt, unter
-// ProgramData, dessen geerbte ACL jedem Benutzer Lesezugriff gaebe.
+// TestPrepareStateDirACL prüft die Rechte, die Windows tatsächlich setzt, unter
+// ProgramData, dessen geerbte ACL jedem Benutzer Lesezugriff gäbe.
 func TestPrepareStateDirACL(t *testing.T) {
 	user, _, err := stateDirUsers()
 	if err != nil {
@@ -101,9 +101,9 @@ func TestPrepareStateDirACL(t *testing.T) {
 	}
 }
 
-// TestPreparePrivateDirACL prueft die eigene DACL von pgdata unter dem Zustandsverzeichnis:
-// Sie erbt nicht dessen Aenderungsrecht fuer den angemeldeten Benutzer, gibt aber dem
-// Prozessbenutzer Vollzugriff, den Postgres mit eingeschraenktem Token braucht.
+// TestPreparePrivateDirACL prüft die eigene DACL von pgdata unter dem Zustandsverzeichnis:
+// Sie erbt nicht dessen Änderungsrecht für den angemeldeten Benutzer, gibt aber dem
+// Prozessbenutzer Vollzugriff, den Postgres mit eingeschränktem Token braucht.
 func TestPreparePrivateDirACL(t *testing.T) {
 	process, err := processUserSID()
 	if err != nil {
@@ -165,7 +165,7 @@ func TestPreparePrivateDirACL(t *testing.T) {
 	}
 }
 
-// TestPrivateDirUeberstehtRueckgabe: Nach einer abgebrochenen Uebernahme gehoert das Zustandsverzeichnis
+// TestPrivateDirUeberstehtRueckgabe: Nach einer abgebrochenen Übernahme gehört das Zustandsverzeichnis
 // wieder dem angemeldeten Benutzer, samt den Backups, in die er mit der alten Installation sichert.
 // Die Zugangsdaten der Einzeldatei darunter liest er trotzdem nicht.
 func TestPrivateDirUeberstehtRueckgabe(t *testing.T) {
@@ -217,7 +217,7 @@ func TestPrivateDirUeberstehtRueckgabe(t *testing.T) {
 	}
 }
 
-// prepareFuncs sind die Funktionen, die einen vorgefundenen Ordner nur pruefend uebernehmen.
+// prepareFuncs sind die Funktionen, die einen vorgefundenen Ordner nur prüfend übernehmen.
 var prepareFuncs = []struct {
 	name    string
 	prepare func(dir string) error
@@ -228,11 +228,11 @@ var prepareFuncs = []struct {
 	{"PreparePrivateDir mit Dienstkonto", func(dir string) error { return PreparePrivateDir(dir, testDienstSID) }},
 }
 
-// testDienstSID gehoert zu keinem registrierten Dienst; Windows nimmt sie trotzdem in eine DACL auf.
+// testDienstSID gehört zu keinem registrierten Dienst; Windows nimmt sie trotzdem in eine DACL auf.
 var testDienstSID = core.ServiceSID("jotti-acl-test")
 
-// TestPrepareDirDienstkonto prueft die Ordner der Einzeldatei: Das Dienstkonto steht an der
-// Stelle der Benutzer, und neue Ordner gehoeren den Administratoren.
+// TestPrepareDirDienstkonto prüft die Ordner der Einzeldatei: Das Dienstkonto steht an der
+// Stelle der Benutzer, und neue Ordner gehören den Administratoren.
 func TestPrepareDirDienstkonto(t *testing.T) {
 	const maskReadExecute = 0x1200a9
 	system := ace{aceTypeAllowed, aceFlagsDirInherit, maskFullAccess, "S-1-5-18"}
@@ -274,7 +274,7 @@ func TestPrepareDirDienstkonto(t *testing.T) {
 	}
 }
 
-// TestAdoptData: Ein Ordner der Administratoren beweist nichts ueber die Dateien darin, erst
+// TestAdoptData: Ein Ordner der Administratoren beweist nichts über die Dateien darin, erst
 // eine Datenbank des Dienstkontos tut es.
 func TestAdoptData(t *testing.T) {
 	vorbereiten := func(t *testing.T) (dir, env string) {
@@ -352,7 +352,7 @@ func TestPrepareDirRefusesForeignOwner(t *testing.T) {
 }
 
 // Die Anleitung der Docker-Installation legt den Backup-Ordner als der angemeldete Benutzer an. Er
-// weicht mit seinem Inhalt, und kein schon beiseite gelegter wird ueberschrieben.
+// weicht mit seinem Inhalt, und kein schon beiseite gelegter wird überschrieben.
 func TestPrepareBackupDirFremderBesitzer(t *testing.T) {
 	dir := filepath.Join(programDataTempDir(t), "backups")
 	asides := map[string]bool{}
@@ -388,7 +388,7 @@ func TestPrepareBackupDirFremderBesitzer(t *testing.T) {
 	}
 }
 
-// Liegt in einem abgewiesenen Ordner die Datenbank, raet die Meldung nicht zum Umbenennen.
+// Liegt in einem abgewiesenen Ordner die Datenbank, rät die Meldung nicht zum Umbenennen.
 func TestPrepareStateDirSchuetztDatenbank(t *testing.T) {
 	for _, datenbank := range []bool{false, true} {
 		dir := filepath.Join(programDataTempDir(t), "jotti")
@@ -448,7 +448,7 @@ func programDataTempDir(t *testing.T) string {
 	return base
 }
 
-// assertUntouched prueft, dass ein verweigerter Ordner noch die geerbte ACL traegt.
+// assertUntouched prüft, dass ein verweigerter Ordner noch die geerbte ACL trägt.
 func assertUntouched(t *testing.T, path string) {
 	t.Helper()
 	protected, got := readDACL(t, path)
@@ -478,7 +478,7 @@ func assertACEs(t *testing.T, path string, got, want []ace) {
 	}
 }
 
-// readDACL liest die DACL ueber GetNamedSecurityInfoW und zerlegt sie nach dem
+// readDACL liest die DACL über GetNamedSecurityInfoW und zerlegt sie nach dem
 // dokumentierten ACL-/ACE-Layout.
 func readDACL(t *testing.T, path string) (protected bool, aces []ace) {
 	t.Helper()
@@ -525,7 +525,7 @@ func readDACL(t *testing.T, path string) (protected bool, aces []ace) {
 	return control&seDaclProtected != 0, aces
 }
 
-// setOwner setzt einen fremden Besitzer; dafuer braucht der Prozess
+// setOwner setzt einen fremden Besitzer; dafür braucht der Prozess
 // SeRestorePrivilege, das ein elevierter Administrator besitzt.
 func setOwner(t *testing.T, path, ownerSID string) {
 	t.Helper()

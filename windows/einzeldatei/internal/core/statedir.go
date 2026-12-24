@@ -9,7 +9,7 @@ import (
 	"unicode/utf16"
 )
 
-// Wohlbekannte SIDs, denen das Zustandsverzeichnis gehoeren darf.
+// Wohlbekannte SIDs, denen das Zustandsverzeichnis gehören darf.
 const (
 	SIDSystem         = "S-1-5-18"
 	SIDAdministrators = "S-1-5-32-544"
@@ -31,9 +31,9 @@ func ServiceSID(name string) string {
 }
 
 // StateDirOwnerAllowed meldet, ob ein vorgefundenes Zustandsverzeichnis mit diesem
-// Besitzer uebernommen werden darf: SYSTEM, Administratoren oder eines der zulaessigen
-// Konten: das Dienstkonto oder, bei der Rueckgabe an die Docker-Installation, die aktuellen
-// Benutzer. Ein anderer Besitzer koennte eine .env mit ihm bekannten Secrets oder einen
+// Besitzer übernommen werden darf: SYSTEM, Administratoren oder eines der zulässigen
+// Konten: das Dienstkonto oder, bei der Rückgabe an die Docker-Installation, die aktuellen
+// Benutzer. Ein anderer Besitzer könnte eine .env mit ihm bekannten Secrets oder einen
 // last-version-Marker untergeschoben haben.
 func StateDirOwnerAllowed(owner string, accounts []string) bool {
 	if owner == "" {
@@ -42,27 +42,27 @@ func StateDirOwnerAllowed(owner string, accounts []string) bool {
 	return owner == SIDSystem || owner == SIDAdministrators || slices.Contains(accounts, owner)
 }
 
-// StateDirSDDL ist die geschuetzte, nicht erbende DACL des Zustandsverzeichnisses:
-// Vollzugriff fuer SYSTEM und Administratoren, Aendern (0x1301bf) fuer das Dienstkonto. In einer
+// StateDirSDDL ist die geschützte, nicht erbende DACL des Zustandsverzeichnisses:
+// Vollzugriff für SYSTEM und Administratoren, Ändern (0x1301bf) für das Dienstkonto. In einer
 // Docker-Installation steht dort der angemeldete Benutzer, als der jotti-relay.exe die .env liest.
-// Vollzugriff fuer die Administratoren haelt WRITE_DAC fuer den naechsten Start offen,
-// auch wenn der Ordner einem anderen Konto gehoert.
+// Vollzugriff für die Administratoren hält WRITE_DAC für den nächsten Start offen,
+// auch wenn der Ordner einem anderen Konto gehört.
 func StateDirSDDL(accountSID string) string {
 	return "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1301bf;;;" + accountSID + ")"
 }
 
-// PrivateDirSDDL ist die geschuetzte DACL der Unterordner, deren Inhalt Code als
-// Administrator ausfuehren koennte (pgdata, Caddys CA-Schluessel): Vollzugriff nur fuer
-// SYSTEM, Administratoren und den Prozessbenutzer, nicht fuer den angemeldeten Benutzer.
-// Postgres laeuft mit eingeschraenktem Token, in dem die Administratoren nur noch
-// verweigern; es schreibt allein ueber die SID des Prozessbenutzers. In der Einzeldatei
+// PrivateDirSDDL ist die geschützte DACL der Unterordner, deren Inhalt Code als
+// Administrator ausführen könnte (pgdata, Caddys CA-Schlüssel): Vollzugriff nur für
+// SYSTEM, Administratoren und den Prozessbenutzer, nicht für den angemeldeten Benutzer.
+// Postgres läuft mit eingeschränktem Token, in dem die Administratoren nur noch
+// verweigern; es schreibt allein über die SID des Prozessbenutzers. In der Einzeldatei
 // ist das das Dienstkonto.
 func PrivateDirSDDL(accountSID string) string {
 	return "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;" + accountSID + ")"
 }
 
-// ProgramDirSDDL ist die geschuetzte DACL des Programmordners: Lesen und Ausfuehren
-// (0x1200a9) fuer das Dienstkonto und die Benutzer, Schreiben nur fuer SYSTEM und Administratoren.
+// ProgramDirSDDL ist die geschützte DACL des Programmordners: Lesen und Ausführen
+// (0x1200a9) für das Dienstkonto und die Benutzer, Schreiben nur für SYSTEM und Administratoren.
 func ProgramDirSDDL(accountSID string) string {
 	return "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)(A;OICI;0x1200a9;;;" + accountSID + ")"
 }

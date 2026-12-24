@@ -13,12 +13,12 @@ func StateDir(goos, programData, fallback string) string {
 	return fallback
 }
 
-// PostgresUser ist der Postgres-Rollenname, den EnvContent in die .env schreibt. Wert wie
+// PostgresUser ist der Postgres-Rollenname, den EnvContent in zugangsdaten.env schreibt. Wert wie
 // .env.example und scripts/init-env.sh.
 const PostgresUser = "admin"
 
-// EnvContent erzeugt den .env-Inhalt mit frisch erzeugten Secrets. Die erste Zeile
-// ist bewusst ein Kommentar: schreibt Notepad spaeter ein UTF-8-BOM, landet es so
+// EnvContent erzeugt den Inhalt von zugangsdaten.env mit frisch erzeugten Secrets. Die erste Zeile
+// ist bewusst ein Kommentar: schreibt Notepad später ein UTF-8-BOM, landet es so
 // vor dem Kommentar statt vor einem Key.
 func EnvContent() string {
 	lines := []string{
@@ -32,8 +32,8 @@ func EnvContent() string {
 	return strings.Join(lines, "\n")
 }
 
-// MaterializeEnv schreibt die .env nach path, falls sie noch nicht existiert. Eine
-// vorhandene Datei wird nie ueberschrieben — die Secrets werden dann gar nicht erst
+// MaterializeEnv schreibt zugangsdaten.env nach path, falls es sie noch nicht gibt. Eine
+// vorhandene Datei wird nie überschrieben — die Secrets werden dann gar nicht erst
 // erzeugt.
 func MaterializeEnv(path string, exists func(string) (bool, error), write func(string, []byte) error) (created bool, err error) {
 	present, err := exists(path)

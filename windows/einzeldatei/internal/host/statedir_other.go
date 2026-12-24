@@ -16,7 +16,7 @@ func PrepareStateDir(dir, _, _ string) error {
 	return nil
 }
 
-// PreparePrivateDir legt im Linux-Dev-Lauf einen nur fuer den Besitzer lesbaren Ordner an.
+// PreparePrivateDir legt im Linux-Dev-Lauf einen nur für den Besitzer lesbaren Ordner an.
 func PreparePrivateDir(dir, _ string) error {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return fmt.Errorf("%s konnte nicht angelegt werden: %w", dir, err)

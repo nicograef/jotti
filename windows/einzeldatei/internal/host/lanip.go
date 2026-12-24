@@ -7,12 +7,12 @@ import (
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/core"
 )
 
-// LANIP ermittelt die LAN-IP fuer die Caddy-Konfiguration.
+// LANIP ermittelt die LAN-IP für die Caddy-Konfiguration.
 func LANIP(ctx context.Context) (string, error) {
 	return core.SelectLANIP(outboundIP(ctx), localInterfaces())
 }
 
-// outboundIP liefert die IP des Default-Route-Interfaces ueber einen UDP-"Connect"
+// outboundIP liefert die IP des Default-Route-Interfaces über einen UDP-"Connect"
 // (es wird kein Paket gesendet).
 func outboundIP(ctx context.Context) string {
 	conn, err := (&net.Dialer{}).DialContext(ctx, "udp", "1.1.1.1:80")

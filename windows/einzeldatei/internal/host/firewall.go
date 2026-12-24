@@ -8,14 +8,14 @@ import (
 	"strings"
 )
 
-// FirewallRule beschreibt eine eingehende TCP-Freigabe fuer Program aus dem lokalen Subnetz.
+// FirewallRule beschreibt eine eingehende TCP-Freigabe für Program aus dem lokalen Subnetz.
 type FirewallRule struct {
 	Name    string
 	Ports   []int
 	Program string
 }
 
-// EnsureFirewallRule legt die Regel immer neu an: Eine gleichnamige kann fuer eine andere Version
+// EnsureFirewallRule legt die Regel immer neu an: Eine gleichnamige kann für eine andere Version
 // gelten, abgeschaltet sein oder sperren.
 // Ein Fehlschlag ist kein Abbruchgrund — nur eine Warnung mit manuellem Hinweis. Meldet, ob
 // die Regel danach besteht.
@@ -29,7 +29,7 @@ func EnsureFirewallRule(ctx context.Context, rule FirewallRule) bool {
 	return true
 }
 
-// RemoveFirewallRule loescht alle Regeln dieses Namens und meldet, ob danach keine mehr besteht.
+// RemoveFirewallRule löscht alle Regeln dieses Namens und meldet, ob danach keine mehr besteht.
 func RemoveFirewallRule(ctx context.Context, name string) bool {
 	_ = exec.CommandContext(ctx, "netsh", "advfirewall", "firewall", "delete", "rule", "name="+name).Run()
 	return !firewallRuleExists(ctx, name)

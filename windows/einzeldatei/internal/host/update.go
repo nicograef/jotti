@@ -12,13 +12,13 @@ import (
 
 const (
 	latestReleaseAPI = "https://api.github.com/repos/nicograef/jotti/releases/latest"
-	// updateCheckTimeout haelt den Online-Check kurz, damit ein Start auch offline
-	// nicht spuerbar verzoegert wird.
+	// updateCheckTimeout hält den Online-Check kurz, damit ein Start auch offline
+	// nicht spürbar verzögert wird.
 	updateCheckTimeout = 3 * time.Second
 )
 
 // NotifyIfUpdateAvailable weist nach einem gesunden Start auf eine neuere Version
-// hin. Jeder Fehler wird still verschluckt — der Check darf den Start nie stoeren.
+// hin. Jeder Fehler wird still verschluckt — der Check darf den Start nie stören.
 // Bewusst nur melden, nie automatisch aktualisieren (kein Auto-Update einer
 // laufenden Kasse). hinweis liefert den Text, "" ohne neuere Version.
 func NotifyIfUpdateAvailable(ctx context.Context, version string, hinweis func(current, latest string) string) {

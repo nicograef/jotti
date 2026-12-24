@@ -11,11 +11,11 @@ type NetInterface struct {
 	IPs  []string
 }
 
-// SelectLANIP waehlt die LAN-IPv4 fuer die Caddy-Konfiguration:
+// SelectLANIP wählt die LAN-IPv4 für die Caddy-Konfiguration:
 // bevorzugt die Outbound-Route-IP, sofern privat (RFC 1918). Auf Rechnern mit
 // Docker Desktop tragen vEthernet-/WSL-Adapter eigene private 172.x-Adressen, die
-// Smartphones nicht erreichen — "erste private IPv4" waere also falsch. Sonst greift
-// die Heuristik 192.168.x > 10.x > 172.16-31.x; Loopback und Link-Local zaehlen nie.
+// Smartphones nicht erreichen — "erste private IPv4" wäre also falsch. Sonst greift
+// die Heuristik 192.168.x > 10.x > 172.16-31.x; Loopback und Link-Local zählen nie.
 func SelectLANIP(outboundIP string, interfaces []NetInterface) (string, error) {
 	if privateRank(outboundIP) >= 0 {
 		return strings.TrimSpace(outboundIP), nil
@@ -29,8 +29,8 @@ func SelectLANIP(outboundIP string, interfaces []NetInterface) (string, error) {
 			if rank < 0 {
 				continue
 			}
-			// Kleinerer Rank = hoehere Praeferenz; bei Gleichstand gewinnt der
-			// zuerst aufgefuehrte Adapter.
+			// Kleinerer Rank = höhere Präferenz; bei Gleichstand gewinnt der
+			// zuerst aufgeführte Adapter.
 			if best == "" || rank < bestRank {
 				best = strings.TrimSpace(ip)
 				bestRank = rank
