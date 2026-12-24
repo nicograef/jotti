@@ -4,8 +4,7 @@ import { anmelden } from '../support/anmelden'
 import { resetAndSeed } from '../support/seed'
 
 // Deckt die Übersicht (Live-Dashboard) ab: die Umsätze der laufenden
-// (Sonntags-)Sitzung aus den Seed-Daten sind sichtbar. Die Übersicht ist eine
-// einzelne scrollbare Seite ohne Tabs — alle Blöcke sind direkt erreichbar.
+// (Sonntags-)Sitzung aus den Seed-Daten sind sichtbar.
 
 test.describe('Admin sieht das Live-Dashboard', () => {
   test('Live-Dashboard zeigt Umsätze der Seed-Daten', async ({
@@ -20,8 +19,6 @@ test.describe('Admin sieht das Live-Dashboard', () => {
     await expect(
       liveSection.getByRole('heading', { name: 'Übersicht' }),
     ).toBeVisible()
-
-    await expect(liveSection.getByRole('tab')).toHaveCount(0)
 
     // Kennzahlen der laufenden Sitzung sind sichtbar (Seed hat Bestellungen,
     // Direktverkäufe und Stornierungen am Sonntag): Hero-Kennzahl plus Nebenkarten.

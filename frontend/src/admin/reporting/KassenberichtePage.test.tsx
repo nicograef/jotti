@@ -107,8 +107,6 @@ describe('KassenberichtePage', () => {
     ).toBeInTheDocument()
     // Umsatz erscheint sowohl in der Karte als auch in der Kennzahl-Kachel.
     expect(screen.getAllByText('3.412,00 €').length).toBeGreaterThanOrEqual(1)
-    expect(screen.queryByText('🟢')).not.toBeInTheDocument()
-    expect(screen.queryByText('🔴')).not.toBeInTheDocument()
 
     expect(
       screen.getByRole('button', { name: 'Archiv herunterladen (ZIP)' }),

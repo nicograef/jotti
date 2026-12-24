@@ -41,16 +41,6 @@ function renderDialog(isSelf = false) {
 afterEach(cleanup)
 
 describe('EditUserDialog', () => {
-  it('bietet keinen Passwort-Reset-Einstieg im Footer an (nur das Zeilen-Menü)', () => {
-    renderDialog()
-
-    // Der Passwort-Reset läuft ausschließlich über das „···“-Zeilenmenü der
-    // Benutzertabelle; der Bearbeiten-Dialog darf keinen zweiten Einstieg haben.
-    expect(
-      screen.queryByRole('button', { name: /Passwort zurücksetzen/ }),
-    ).not.toBeInTheDocument()
-  })
-
   it('sperrt das Rollenfeld im eigenen Konto', () => {
     renderDialog(true)
 

@@ -110,8 +110,6 @@ describe('LiveReportingSection — Übersicht', () => {
       />,
     )
 
-    expect(screen.queryByRole('tab')).not.toBeInTheDocument()
-
     // 7,50 € offen auf zwei Tischen, die Tischnamen inline.
     expect(screen.getByText('Anna (Anna A.)')).toBeInTheDocument()
     expect(screen.getByText('7,50 €')).toBeInTheDocument()

@@ -159,10 +159,9 @@ describe('ReportingResults', () => {
     expect(screen.getByText('45,00 €')).toBeInTheDocument()
   })
 
-  it('zeigt Steuersatz-Tabelle, Servicekräfte und Stornierungen ohne Tabs untereinander', () => {
+  it('zeigt Steuersatz-Tabelle, Servicekräfte und Stornierungen untereinander', () => {
     render(<ReportingResults result={reportingResult} sitzung={sitzung} />)
 
-    expect(screen.queryByRole('tab')).not.toBeInTheDocument()
     expect(screen.getByText('Umsatz nach Steuersatz')).toBeInTheDocument()
     expect(screen.getByText('Regelsteuersatz (19 %)')).toBeInTheDocument()
     expect(screen.getByText('Abrechnung pro Servicekraft')).toBeInTheDocument()

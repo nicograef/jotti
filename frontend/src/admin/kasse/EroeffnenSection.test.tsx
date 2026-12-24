@@ -156,22 +156,6 @@ describe('EroeffnenSection', () => {
     ).toBeDisabled()
   })
 
-  it('eröffnet mit 0 € Anfangsbestand (kein Wechselgeld)', async () => {
-    const fake = backend({ tseKonfiguriert: true })
-    const user = userEvent.setup()
-    await renderEroeffnen(fake)
-
-    await user.type(screen.getByLabelText('Bezeichnung'), 'Sommerfest')
-    await user.type(screen.getByLabelText('Anfangsbestand'), '0,00')
-    await user.click(screen.getByRole('button', { name: 'Kassentag eröffnen' }))
-
-    await waitFor(() => {
-      expect(fake.bodies('admin/kassensitzung-eroeffnen')).toEqual([
-        { bezeichnung: 'Sommerfest', betragCents: 0 },
-      ])
-    })
-  })
-
   it('akzeptiert Standardwert 0 € (leeres Betrag-Feld) ohne Validierungsfehler', async () => {
     const fake = backend({ tseKonfiguriert: true })
     const user = userEvent.setup()

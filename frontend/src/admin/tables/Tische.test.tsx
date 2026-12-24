@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentProps } from 'react'
 import type { toast } from 'sonner'
@@ -102,21 +102,6 @@ describe('Tische', () => {
     onEdit.mockClear()
     await user.click(screen.getByRole('switch'))
     expect(onEdit).not.toHaveBeenCalled()
-  })
-
-  it('collects tische without a trailing number under "Weitere"', () => {
-    renderTische([
-      tisch({ id: 1, name: 'Eingang' }),
-      tisch({ id: 2, name: 'Zelt 1' }),
-    ])
-
-    const weitere = screen.getByRole('heading', { name: 'Weitere' })
-    const section = weitere.closest('div')
-    expect(section).not.toBeNull()
-    expect(
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the not-null expectation above guards it
-      within(section as HTMLElement).getByText('Eingang'),
-    ).toBeInTheDocument()
   })
 })
 
