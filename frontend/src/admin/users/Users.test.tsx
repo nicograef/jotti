@@ -1,6 +1,6 @@
-import { cleanup, screen, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { toast } from 'sonner'
+import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { type User } from '@/admin/components/benutzer/User'
@@ -106,6 +106,27 @@ describe('Users', () => {
     expect(
       within(menu).getByRole('menuitem', { name: /Löschen/ }),
     ).toBeInTheDocument()
+  })
+
+  it('keeps the delete dialog open when deleting fails, for a retry', async () => {
+    const u = userEvent.setup()
+    const { fake } = renderUsers([user({ id: 5, name: 'Felix Maier' })])
+    fake.fail('admin/delete-user')
+
+    await u.click(screen.getByRole('button', { name: 'Weitere Aktionen' }))
+    await u.click(screen.getByRole('menuitem', { name: /Löschen/ }))
+    await u.click(screen.getByRole('button', { name: 'Löschen' }))
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalled()
+    })
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+
+    fake.respond('admin/delete-user', {})
+    await u.click(screen.getByRole('button', { name: 'Löschen' }))
+    await waitFor(() => {
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    })
+    expect(fake.bodies('admin/delete-user')).toEqual([{ id: 5 }, { id: 5 }])
   })
 
   it('reaches password reset via the row menu', async () => {

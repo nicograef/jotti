@@ -35,7 +35,8 @@ interface UserRowProps {
   onActivate: (userId: number) => Promise<void>
   onDeactivate: (userId: number) => Promise<void>
   onResetPassword: (userId: number) => Promise<void>
-  onDelete: (userId: number) => Promise<void>
+  // Meldet, ob das Löschen gelang.
+  onDelete: (userId: number) => Promise<boolean>
 }
 
 // Ersetzt am Handy die Spaltenüberschrift, die dort entfällt.
@@ -154,8 +155,8 @@ export function UserRow(props: UserRowProps) {
               variant="destructive-solid"
               onClick={(e) => {
                 e.preventDefault()
-                void props.onDelete(props.user.id).then(() => {
-                  setDeleteOpen(false)
+                void props.onDelete(props.user.id).then((geloescht) => {
+                  if (geloescht) setDeleteOpen(false)
                 })
               }}
               disabled={props.loading}

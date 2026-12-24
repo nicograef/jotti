@@ -45,12 +45,11 @@ export function Users(props: UsersProps) {
     })
   }
 
-  const deleteUser = async (userId: number) => {
-    await runDelete(async () => {
+  const deleteUser = (userId: number) =>
+    runDelete(async () => {
       await userBackend.deleteUser(userId)
       props.onDeleted(userId)
     })
-  }
 
   if (props.users.length === 0 && !props.loading) {
     return (
