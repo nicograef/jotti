@@ -1,7 +1,6 @@
 package http
 
 import (
-	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -9,262 +8,122 @@ import (
 	"testing"
 
 	"github.com/nicograef/jotti/backend/api/auth/application"
+	"github.com/nicograef/jotti/backend/api/auth/throttle"
+	"github.com/nicograef/jotti/backend/db"
 	"github.com/nicograef/jotti/backend/domain/user"
+	"github.com/nicograef/jotti/backend/repository/repotest"
 )
 
-type mockAuthCommand struct {
-	token string
-	err   error
+// testUserHash is the Argon2id hash of "testpassword".
+const testUserHash = "$argon2id$v=19$m=64,t=2,p=4$QzFPUlMxVUd2Wm51a09BNA$WC7jqeO84JjhcPYJKIN6Ep71DLRc0wog7vjIwYq+EEk"
+
+func newHandler(users []user.User, repoErr error) *CommandHandler {
+	return &CommandHandler{Command: application.Command{
+		UserRepo:  repotest.NewUserRepo(users, repoErr),
+		JWTSecret: "test-secret",
+		Throttle:  throttle.NewLoginThrottle(),
+	}}
 }
 
-func (m mockAuthCommand) GenerateJWTToken(ctx context.Context, username, password string) (string, error) {
-	return m.token, m.err
-}
-
-func (m mockAuthCommand) SetNewPassword(ctx context.Context, username, password, onetimePassword string) error {
-	return m.err
-}
-
-func TestLoginHandler_Success(t *testing.T) {
-	command := mockAuthCommand{token: "test-token", err: nil}
-	handler := CommandHandler{Command: command}
-
-	body := `{"username":"testuser","password":"Test123!"}`
-	req := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader(body))
-	req.Header.Set("Content-Type", "application/json")
+// post returns the status and the error code; the code is empty on success.
+func post(t *testing.T, handler http.HandlerFunc, body string) (status int, code string) {
+	t.Helper()
 	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body)))
 
-	handler.LoginHandler().ServeHTTP(rec, req)
-
-	if rec.Code != http.StatusOK {
-		t.Errorf("expected status 200, got %d", rec.Code)
+	var resp struct {
+		Code string `json:"code"`
 	}
+	if err := json.NewDecoder(rec.Body).Decode(&resp); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+	return rec.Code, resp.Code
 }
 
-func TestLoginHandler_InvalidCredentials(t *testing.T) {
-	command := mockAuthCommand{token: "", err: application.ErrInvalidPassword}
-	handler := CommandHandler{Command: command}
+func TestLoginHandler(t *testing.T) {
+	aktiv := user.User{ID: 1, Username: "testuser", Role: user.ServiceRole, Status: user.ActiveStatus, PasswordHash: testUserHash}
+	inaktiv := aktiv
+	inaktiv.Status = user.InactiveStatus
+	ohnePasswort := aktiv
+	ohnePasswort.PasswordHash = ""
 
-	body := `{"username":"testuser","password":"wrongpassword"}`
-	req := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader(body))
-	req.Header.Set("Content-Type", "application/json")
-	rec := httptest.NewRecorder()
-
-	handler.LoginHandler().ServeHTTP(rec, req)
-
-	if rec.Code != http.StatusBadRequest {
-		t.Errorf("expected status 400, got %d", rec.Code)
-	}
-}
-
-func TestLoginHandler_Throttled(t *testing.T) {
-	command := mockAuthCommand{token: "", err: application.ErrLoginThrottled}
-	handler := CommandHandler{Command: command}
-
-	body := `{"username":"testuser","password":"Test123!"}`
-	req := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader(body))
-	req.Header.Set("Content-Type", "application/json")
-	rec := httptest.NewRecorder()
-
-	handler.LoginHandler().ServeHTTP(rec, req)
-
-	if rec.Code != http.StatusTooManyRequests {
-		t.Errorf("expected status 429 for throttled login, got %d", rec.Code)
-	}
-	if !strings.Contains(rec.Body.String(), "login_throttled") {
-		t.Errorf("expected body to carry the login_throttled code, got %s", rec.Body.String())
-	}
-}
-
-func TestLoginHandler_InactiveUser(t *testing.T) {
-	command := mockAuthCommand{token: "", err: application.ErrNotActive}
-	handler := CommandHandler{Command: command}
-
-	body := `{"username":"testuser","password":"Test123!"}`
-	req := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader(body))
-	req.Header.Set("Content-Type", "application/json")
-	rec := httptest.NewRecorder()
-
-	handler.LoginHandler().ServeHTTP(rec, req)
-
-	if rec.Code != http.StatusBadRequest {
-		t.Errorf("expected status 400, got %d", rec.Code)
-	}
-}
-
-func TestLoginHandler_InvalidInput(t *testing.T) {
-	command := mockAuthCommand{token: "test-token", err: nil}
-	handler := CommandHandler{Command: command}
-
-	body := `{"username":"","password":""}`
-	req := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader(body))
-	req.Header.Set("Content-Type", "application/json")
-	rec := httptest.NewRecorder()
-
-	handler.LoginHandler().ServeHTTP(rec, req)
-
-	if rec.Code != http.StatusBadRequest {
-		t.Errorf("expected status 400, got %d", rec.Code)
-	}
-}
-
-func TestSetPasswordHandler_InvalidInput(t *testing.T) {
-	command := mockAuthCommand{err: nil}
-	handler := CommandHandler{Command: command}
-
-	body := `{"username":"INVALID","password":"123","onetimePassword":""}`
-	req := httptest.NewRequest(http.MethodPost, "/set-password", strings.NewReader(body))
-	req.Header.Set("Content-Type", "application/json")
-	rec := httptest.NewRecorder()
-
-	handler.SetPasswordHandler().ServeHTTP(rec, req)
-
-	if rec.Code != http.StatusBadRequest {
-		t.Errorf("expected status 400, got %d", rec.Code)
-	}
-}
-
-// Ein Einmalpasswort, das nicht genau 6 Ziffern ist, wird vom Schema abgelehnt,
-// bevor der Command (und damit der Hashvergleich) überhaupt erreicht wird.
-func TestSetPasswordHandler_RejectsNon6DigitOTP(t *testing.T) {
-	cases := []struct {
-		name string
-		otp  string
-	}{
-		{"empty", ""},
-		{"too short", "12345"},
-		{"too long", "1234567"},
-		{"letters", "abcdef"},
-		{"mixed", "12ab56"},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			// Der Command darf gar nicht erst aufgerufen werden — schlägt er an, ist
-			// die Formatvalidierung durchgerutscht.
-			command := mockAuthCommand{err: nil}
-			handler := CommandHandler{Command: command}
-
-			body := `{"username":"testuser","password":"newSecurePass123","onetimePassword":"` + tc.otp + `"}`
-			req := httptest.NewRequest(http.MethodPost, "/set-password", strings.NewReader(body))
-			req.Header.Set("Content-Type", "application/json")
-			rec := httptest.NewRecorder()
-
-			handler.SetPasswordHandler().ServeHTTP(rec, req)
-
-			if rec.Code != http.StatusBadRequest {
-				t.Errorf("expected status 400 for OTP %q, got %d", tc.otp, rec.Code)
-			}
-		})
-	}
-}
-
-// Ein wohlgeformtes 6-Ziffern-Einmalpasswort passiert die Formatvalidierung und
-// erreicht den Command.
-func TestSetPasswordHandler_AcceptsValid6DigitOTP(t *testing.T) {
-	command := mockAuthCommand{err: nil}
-	handler := CommandHandler{Command: command}
-
-	body := `{"username":"testuser","password":"newSecurePass123","onetimePassword":"123456"}`
-	req := httptest.NewRequest(http.MethodPost, "/set-password", strings.NewReader(body))
-	req.Header.Set("Content-Type", "application/json")
-	rec := httptest.NewRecorder()
-
-	handler.SetPasswordHandler().ServeHTTP(rec, req)
-
-	if rec.Code != http.StatusOK {
-		t.Errorf("expected status 200 for a valid 6-digit OTP, got %d", rec.Code)
-	}
-}
-
-// passwordVerifyingCommand prüft das übergebene Passwort gegen einen echten
-// Benutzerdatensatz. So misst der Test die Normalisierung des Login-Schemas am
-// tatsächlich gesetzten Passwort statt an einem festen Rückgabewert.
-type passwordVerifyingCommand struct {
-	stored user.User
-}
-
-func (c passwordVerifyingCommand) GenerateJWTToken(ctx context.Context, username, password string) (string, error) {
-	if err := c.stored.VerifyPassword(password); err != nil {
-		return "", application.ErrInvalidPassword
-	}
-	return "test-token", nil
-}
-
-func (c passwordVerifyingCommand) SetNewPassword(ctx context.Context, username, password, onetimePassword string) error {
-	return nil
-}
-
-// Das Setzen trimmt das Passwort (PasswordSchema), also muss der Login dieselbe
-// Normalisierung anwenden: beide Schreibweisen führen auf dasselbe Geheimnis.
-func TestLoginHandler_TrimsSurroundingWhitespace(t *testing.T) {
-	stored := user.User{Username: "testuser", Status: user.ActiveStatus}
-	onetimePassword, err := stored.ResetPassword()
-	if err != nil {
-		t.Fatalf("failed to reset password: %v", err)
-	}
-	if err := stored.SetPassword(onetimePassword, "  geheim123  "); err != nil {
-		t.Fatalf("failed to set password: %v", err)
-	}
-
-	cases := []struct {
-		name     string
-		password string
-	}{
-		{"trimmed", "geheim123"},
-		{"padded", "  geheim123  "},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			handler := CommandHandler{Command: passwordVerifyingCommand{stored: stored}}
-
-			body := `{"username":"testuser","password":"` + tc.password + `"}`
-			req := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader(body))
-			req.Header.Set("Content-Type", "application/json")
-			rec := httptest.NewRecorder()
-
-			handler.LoginHandler().ServeHTTP(rec, req)
-
-			if rec.Code != http.StatusOK {
-				t.Errorf("expected status 200 for password %q, got %d", tc.password, rec.Code)
-			}
-		})
-	}
-}
-
-// Jeder Sentinel von SetNewPassword ergibt genau einen Status und Fehlercode; ein unbekannter
-// Fehler wird zum Serverfehler.
-func TestSetPasswordHandler_Fehlercodes(t *testing.T) {
 	tests := []struct {
-		err        error
-		wantStatus int
-		wantCode   string
+		name         string
+		user         user.User
+		fehlversuche int
+		repoErr      error
+		body         string
+		wantStatus   int
+		wantCode     string
 	}{
-		{application.ErrUserNotFound, http.StatusBadRequest, "invalid_credentials"},
-		{application.ErrInvalidPassword, http.StatusBadRequest, "invalid_credentials"},
-		{application.ErrNoOnetimePassword, http.StatusBadRequest, "already_has_password"},
-		{application.ErrPasswordTooWeak, http.StatusBadRequest, "password_too_weak"},
-		{application.ErrOnetimePasswordLocked, http.StatusBadRequest, "onetime_password_locked"},
-		{application.ErrDatabase, http.StatusInternalServerError, "internal_server_error"},
+		{"success", aktiv, 0, nil, `{"username":"testuser","password":"testpassword"}`, http.StatusOK, ""},
+		// PasswordSchema trims on setting, so the login must reach the same secret.
+		{"padded password", aktiv, 0, nil, `{"username":"testuser","password":"  testpassword  "}`, http.StatusOK, ""},
+		{"empty input", aktiv, 0, nil, `{"username":"","password":""}`, http.StatusBadRequest, "validation_error"},
+		{"wrong password", aktiv, 0, nil, `{"username":"testuser","password":"wrongpassword"}`, http.StatusBadRequest, "invalid_credentials"},
+		{"unknown user", aktiv, 0, nil, `{"username":"nobody","password":"testpassword"}`, http.StatusBadRequest, "invalid_credentials"},
+		{"inactive user", inaktiv, 0, nil, `{"username":"testuser","password":"testpassword"}`, http.StatusBadRequest, "user_inactive"},
+		{"no password yet", ohnePasswort, 0, nil, `{"username":"testuser","password":"testpassword"}`, http.StatusBadRequest, "no_password_set"},
+		{"throttled after five failures", aktiv, 5, nil, `{"username":"testuser","password":"testpassword"}`, http.StatusTooManyRequests, "login_throttled"},
+		{"database error", aktiv, 0, db.ErrDatabase, `{"username":"testuser","password":"testpassword"}`, http.StatusInternalServerError, "internal_server_error"},
 	}
 	for _, tt := range tests {
-		t.Run(tt.err.Error(), func(t *testing.T) {
-			handler := CommandHandler{Command: mockAuthCommand{err: tt.err}}
-
-			body := `{"username":"testuser","password":"newSecurePass123","onetimePassword":"123456"}`
-			req := httptest.NewRequest(http.MethodPost, "/set-password", strings.NewReader(body))
-			req.Header.Set("Content-Type", "application/json")
-			rec := httptest.NewRecorder()
-
-			handler.SetPasswordHandler().ServeHTTP(rec, req)
-
-			var resp struct {
-				Code string `json:"code"`
+		t.Run(tt.name, func(t *testing.T) {
+			handler := newHandler([]user.User{tt.user}, tt.repoErr).LoginHandler()
+			for range tt.fehlversuche {
+				post(t, handler, `{"username":"testuser","password":"wrongpassword"}`)
 			}
-			if err := json.NewDecoder(rec.Body).Decode(&resp); err != nil {
-				t.Fatalf("decode response: %v", err)
+
+			status, code := post(t, handler, tt.body)
+			if status != tt.wantStatus || code != tt.wantCode {
+				t.Errorf("expected %d %q, got %d %q", tt.wantStatus, tt.wantCode, status, code)
 			}
-			if rec.Code != tt.wantStatus || resp.Code != tt.wantCode {
-				t.Errorf("expected %d %q, got %d %q", tt.wantStatus, tt.wantCode, rec.Code, resp.Code)
+		})
+	}
+}
+
+func TestSetPasswordHandler(t *testing.T) {
+	mitEinmalpasswort := user.User{ID: 1, Username: "testuser", Role: user.ServiceRole, Status: user.ActiveStatus}
+	onetimePassword, err := mitEinmalpasswort.ResetPassword()
+	if err != nil {
+		t.Fatalf("ResetPassword: %v", err)
+	}
+	falsch := "000000"
+	if onetimePassword == falsch {
+		falsch = "111111"
+	}
+	vorSperre := mitEinmalpasswort
+	vorSperre.OnetimePasswordAttempts = user.MaxOnetimePasswordAttempts - 1
+	mitPasswort := user.User{ID: 1, Username: "testuser", Role: user.ServiceRole, Status: user.ActiveStatus, PasswordHash: testUserHash}
+
+	tests := []struct {
+		name            string
+		user            user.User
+		repoErr         error
+		username        string
+		password        string
+		onetimePassword string
+		wantStatus      int
+		wantCode        string
+	}{
+		{"success", mitEinmalpasswort, nil, "testuser", "newSecurePass123", onetimePassword, http.StatusOK, ""},
+		{"malformed one-time password", mitEinmalpasswort, nil, "testuser", "newSecurePass123", "12ab56", http.StatusBadRequest, "validation_error"},
+		{"invalid username", mitEinmalpasswort, nil, "INVALID", "newSecurePass123", onetimePassword, http.StatusBadRequest, "validation_error"},
+		{"password too short", mitEinmalpasswort, nil, "testuser", "123", onetimePassword, http.StatusBadRequest, "validation_error"},
+		{"unknown user", mitEinmalpasswort, nil, "nobody", "newSecurePass123", onetimePassword, http.StatusBadRequest, "invalid_credentials"},
+		{"wrong one-time password", mitEinmalpasswort, nil, "testuser", "newSecurePass123", falsch, http.StatusBadRequest, "invalid_credentials"},
+		{"last attempt locks", vorSperre, nil, "testuser", "newSecurePass123", falsch, http.StatusBadRequest, "onetime_password_locked"},
+		{"password already set", mitPasswort, nil, "testuser", "newSecurePass123", onetimePassword, http.StatusBadRequest, "already_has_password"},
+		{"database error", mitEinmalpasswort, db.ErrDatabase, "testuser", "newSecurePass123", onetimePassword, http.StatusInternalServerError, "internal_server_error"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			handler := newHandler([]user.User{tt.user}, tt.repoErr).SetPasswordHandler()
+			body := `{"username":"` + tt.username + `","password":"` + tt.password + `","onetimePassword":"` + tt.onetimePassword + `"}`
+
+			status, code := post(t, handler, body)
+			if status != tt.wantStatus || code != tt.wantCode {
+				t.Errorf("expected %d %q, got %d %q", tt.wantStatus, tt.wantCode, status, code)
 			}
 		})
 	}
