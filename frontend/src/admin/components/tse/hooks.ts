@@ -51,7 +51,7 @@ interface TSEKonfigurationResult extends QueryResult<TSEKonfiguration> {
 
 export function useTSEKonfiguration(): TSEKonfigurationResult {
   const queryClient = useQueryClient()
-  const { isPending, isError, data, refetch } = useQuery({
+  const { isPending, isLoadingError, data, refetch } = useQuery({
     queryKey: [TSE_KONFIGURATION_KEY],
     queryFn: () => tseBackend.getTSEKonfiguration(),
   })
@@ -69,7 +69,7 @@ export function useTSEKonfiguration(): TSEKonfigurationResult {
   return {
     tseKonfiguration: data,
     isPending,
-    isError,
+    isLoadingError,
     refetch,
     saveTSEKonfiguration,
     clearTSEKonfiguration,

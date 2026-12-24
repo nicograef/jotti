@@ -55,7 +55,7 @@ export function KassenberichtePage() {
   const {
     kassensitzungen,
     isPending: listLoading,
-    isError: listFehler,
+    isLoadingError: listFehler,
     refetch: listNeuLaden,
   } = useAbgeschlosseneKassensitzungen()
   const { kassensitzung: aktiveSitzung, abschlussUnterbrochen } =
@@ -68,7 +68,7 @@ export function KassenberichtePage() {
   const {
     result,
     isPending: reportLoading,
-    isError: reportFehler,
+    isLoadingError: reportFehler,
     refetch: reportNeuLaden,
   } = useReport(effectiveNr)
 

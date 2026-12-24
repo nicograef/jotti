@@ -37,9 +37,7 @@ export function useAktiveKassensitzung(): AktiveKassensitzungResult {
     abschlussUnterbrochen:
       data?.status === KassensitzungStatus.WIRD_ABGESCHLOSSEN,
     isPending,
-    // Nur ein Erstladefehler: Ein gescheiterter Refetch behält die geladene
-    // Sitzung, sonst verlöre die Seite den gezählten Ist-Bestand samt Rückfrage.
-    isError: isLoadingError,
+    isLoadingError,
     refetch,
   }
 }

@@ -8,6 +8,7 @@ import type { LiveReportingData } from '@/admin/components/reporting/types'
 import { TSE_TEST_WARNUNG } from '@/admin/components/tse/tseAmpel'
 import { BackendError } from '@/lib/Backend'
 import { FakeBackend } from '@/test/FakeBackend'
+import { refetchAll } from '@/test/refetch'
 import { renderWithBackend } from '@/test/render'
 
 import { AdminDashboardPage } from './AdminDashboardPage'
@@ -155,6 +156,19 @@ describe('AdminDashboardPage Status-Zeile', () => {
     ).toBeInTheDocument()
     await alleGeladen(queryClient)
     expect(screen.queryByText(/Soll-Bestand/)).not.toBeInTheDocument()
+  })
+
+  it('zeigt einen Ladefehler statt des Leerzustands, wenn das Nachladen scheitert', async () => {
+    const fake = backend({ liveData: null })
+    const { queryClient } = renderWithBackend(<AdminDashboardPage />, fake)
+    await screen.findByText('Kein Kassentag geöffnet')
+
+    fake.fail('admin/get-live-reporting')
+    await refetchAll(queryClient)
+
+    expect(
+      screen.getByText('Übersicht konnte nicht geladen werden'),
+    ).toBeInTheDocument()
   })
 
   it('zeigt im Normalzustand Kasse/TSE/Drucker ohne Beheben-Button', async () => {

@@ -381,7 +381,7 @@ export function ZusatzdruckerAbschnitt() {
     zusatzdrucker,
     produktAuswahl,
     isPending,
-    isError,
+    isLoadingError,
     refetch,
     anlegen,
     aendern,
@@ -394,7 +394,7 @@ export function ZusatzdruckerAbschnitt() {
   if (isPending) {
     return null
   }
-  if (isError) {
+  if (isLoadingError) {
     return (
       <div className="mt-4">
         <LadefehlerAlert

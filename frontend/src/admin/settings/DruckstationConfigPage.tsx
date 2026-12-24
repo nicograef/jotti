@@ -351,7 +351,7 @@ export function DruckstationConfigPage() {
   const {
     druckstationen,
     isPending,
-    isError,
+    isLoadingError,
     refetch,
     updateDruckstation,
     testbonDrucken,
@@ -360,7 +360,7 @@ export function DruckstationConfigPage() {
   let inhalt
   if (isPending) {
     inhalt = <p className="text-muted-foreground">Lade Druckstationen…</p>
-  } else if (isError) {
+  } else if (isLoadingError) {
     inhalt = (
       <LadefehlerAlert
         titel="Druckstationen konnten nicht geladen werden"

@@ -262,6 +262,36 @@ describe('DruckstationConfigPage — Stationskarten', () => {
     ])
   })
 
+  it('behält eine gespeicherte IP, wenn das Nachladen danach scheitert', async () => {
+    const user = userEvent.setup()
+    const fake = backend({ druckstationen: [makeStation({})] })
+    await renderPage(fake)
+
+    fake.fail('admin/get-druckstationen')
+    const input = screen.getByLabelText('Drucker-IP')
+    await user.clear(input)
+    await user.type(input, '192.168.1.99')
+    await user.tab()
+    expect(await screen.findByText('Gespeichert')).toBeInTheDocument()
+
+    expect(input).toHaveValue('192.168.1.99')
+    await user.click(screen.getByRole('button', { name: /Pro Bestellung/ }))
+    await waitFor(() => {
+      expect(fake.bodies('admin/update-druckstationen')).toEqual([
+        {
+          kategorie: 'essen',
+          druckerIp: '192.168.1.99',
+          bonmodus: 'pro_position',
+        },
+        {
+          kategorie: 'essen',
+          druckerIp: '192.168.1.99',
+          bonmodus: 'pro_bestellung',
+        },
+      ])
+    })
+  })
+
   it('zeigt nach erfolgreichem IP-Speichern eine Inline-Bestätigung, die nach ~2 Sekunden verschwindet', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })

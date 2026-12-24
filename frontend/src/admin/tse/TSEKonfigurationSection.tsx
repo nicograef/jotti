@@ -289,7 +289,7 @@ export function TSEKonfigurationSection() {
   const {
     tseKonfiguration,
     isPending,
-    isError,
+    isLoadingError,
     refetch,
     saveTSEKonfiguration,
     clearTSEKonfiguration,
@@ -301,7 +301,7 @@ export function TSEKonfigurationSection() {
     inhalt = (
       <p className="text-muted-foreground text-sm">Lade TSE-Konfiguration…</p>
     )
-  } else if (isError) {
+  } else if (isLoadingError) {
     inhalt = (
       <LadefehlerAlert
         titel="TSE-Konfiguration konnte nicht geladen werden"

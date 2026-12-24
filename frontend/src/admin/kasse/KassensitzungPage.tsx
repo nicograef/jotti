@@ -105,8 +105,13 @@ function EroeffnetKarte({
 }
 
 export function KassensitzungPage() {
-  const { kassensitzung, abschlussUnterbrochen, isPending, isError, refetch } =
-    useAktiveKassensitzung()
+  const {
+    kassensitzung,
+    abschlussUnterbrochen,
+    isPending,
+    isLoadingError,
+    refetch,
+  } = useAktiveKassensitzung()
   // Eigener Abruf für Schritt 1 (Anfangsbestand); TanStack Query dedupliziert
   // ihn mit dem Abruf in LaufenderBetriebSection.
   const { kassenbestand } = useKassenbestand(kassensitzung?.zNr ?? null)
@@ -150,7 +155,7 @@ export function KassensitzungPage() {
 
   // Expliziter Fehlerzustand statt des Leer-Defaults — sonst wirkt die Kasse bei
   // Netzabbruch fälschlich geschlossen.
-  if (isError) {
+  if (isLoadingError) {
     return (
       <>
         {header}

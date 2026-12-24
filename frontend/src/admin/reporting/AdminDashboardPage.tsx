@@ -30,9 +30,9 @@ function useErststart(): { erststart: boolean; isPending: boolean } {
   return {
     erststart:
       aktive.kassensitzung === null &&
-      !aktive.isError &&
+      !aktive.isLoadingError &&
       abgeschlossene.kassensitzungen.length === 0 &&
-      !abgeschlossene.isError,
+      !abgeschlossene.isLoadingError,
     isPending: aktive.isPending || abgeschlossene.isPending,
   }
 }

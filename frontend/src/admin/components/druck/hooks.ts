@@ -41,7 +41,7 @@ export function useDruckstationen(): DruckstationenResult {
   const queryClient = useQueryClient()
   const {
     isPending,
-    isError,
+    isLoadingError,
     data = [],
     refetch,
   } = useQuery({
@@ -51,13 +51,19 @@ export function useDruckstationen(): DruckstationenResult {
 
   const updateDruckstation = async (newConfig: DruckstationConfig) => {
     await druckstationBackend.updateDruckstation(newConfig)
+    // Scheitert das Nachladen, darf die nächste Speicherung nicht den alten Stand senden.
+    queryClient.setQueryData<DruckstationConfig[]>(
+      [DRUCKSTATIONEN_KEY],
+      (alt) =>
+        alt?.map((d) => (d.kategorie === newConfig.kategorie ? newConfig : d)),
+    )
     await queryClient.invalidateQueries({ queryKey: [DRUCKSTATIONEN_KEY] })
   }
 
   return {
     druckstationen: data,
     isPending,
-    isError,
+    isLoadingError,
     refetch,
     updateDruckstation,
     testbonDrucken: druckstationTestbonDrucken,
@@ -75,7 +81,8 @@ export function useDruckerEingerichtet(): {
     (drucker) => drucker.druckerIp !== '',
   )
   const isPending = stationen.isPending || zusatz.isPending
-  const unbekannt = isPending || stationen.isError || zusatz.isError
+  const unbekannt =
+    isPending || stationen.isLoadingError || zusatz.isLoadingError
   return {
     druckerEingerichtet: gefunden || (unbekannt ? undefined : false),
     isPending,
@@ -139,7 +146,7 @@ interface ZusatzdruckerResult extends QueryResult<ZusatzdruckerUebersicht> {
 
 export function useZusatzdrucker(): ZusatzdruckerResult {
   const queryClient = useQueryClient()
-  const { isPending, isError, data, refetch } = useQuery({
+  const { isPending, isLoadingError, data, refetch } = useQuery({
     queryKey: [ZUSATZDRUCKER_KEY],
     queryFn: () => zusatzdruckerBackend.getZusatzdrucker(),
   })
@@ -154,6 +161,17 @@ export function useZusatzdrucker(): ZusatzdruckerResult {
 
   const aendern = async (zusatzdrucker: Zusatzdrucker) => {
     await zusatzdruckerBackend.aendern(zusatzdrucker)
+    // Wie bei den Druckstationen: der gespeicherte Stand gilt auch ohne Nachladen.
+    queryClient.setQueryData<ZusatzdruckerUebersicht>(
+      [ZUSATZDRUCKER_KEY],
+      (alt) =>
+        alt && {
+          ...alt,
+          zusatzdrucker: alt.zusatzdrucker.map((zd) =>
+            zd.id === zusatzdrucker.id ? zusatzdrucker : zd,
+          ),
+        },
+    )
     await invalidate()
   }
 
@@ -179,7 +197,7 @@ export function useZusatzdrucker(): ZusatzdruckerResult {
     zusatzdrucker: data?.zusatzdrucker ?? [],
     produktAuswahl: data?.produktAuswahl ?? [],
     isPending,
-    isError,
+    isLoadingError,
     refetch,
     anlegen,
     aendern,

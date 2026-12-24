@@ -31,7 +31,7 @@ export function useKassenidentitaet(): {
 interface BetreiberResult {
   betreiber: Betreiber | undefined
   isPending: boolean
-  isError: boolean
+  isLoadingError: boolean
   refetchBetreiber: UseQueryResult<Betreiber>['refetch']
   saveBetreiber: (b: BetreiberEingabe) => Promise<void>
   setElsterMeldung: () => Promise<void>
@@ -40,7 +40,7 @@ interface BetreiberResult {
 
 export function useBetreiber(): BetreiberResult {
   const queryClient = useQueryClient()
-  const { isPending, isError, data, refetch } = useQuery({
+  const { isPending, isLoadingError, data, refetch } = useQuery({
     queryKey: [BETREIBER_KEY],
     queryFn: () => betreiberBackend.getBetreiber(),
   })
@@ -63,7 +63,7 @@ export function useBetreiber(): BetreiberResult {
   return {
     betreiber: data,
     isPending,
-    isError,
+    isLoadingError,
     refetchBetreiber: refetch,
     saveBetreiber,
     setElsterMeldung,

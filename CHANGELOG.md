@@ -58,6 +58,7 @@ Erste stabile Version von jotti, dem kostenlosen Kassensystem für Vereinsfeste.
 - Sicheres Onboarding per Einmalpasswort, Passwort-Hashing mit Argon2id und Anmeldung über JWT.
 - Event-Sourcing für eine lückenlose, unveränderliche Bestellhistorie (GoBD-konform durch ein Append-only-Kassenjournal).
 - Anbindung einer BSI-zertifizierten Cloud-TSE von fiskaly, die jeden Vorgang signiert.
+- Eingaben im Admin-Bereich bleiben stehen, wenn das Nachladen in einem Funkloch scheitert.
 - Die TSE-Einrichtung bleibt gesperrt, solange eine Kassensitzung aktiv ist.
 - Fehlgeschlagene TSE-Signaturen meldet die Finanzamt-Seite vor dem Signatur-Rückstand.
 - Ein neues oder zurückgesetztes Passwort meldet alle Sitzungen der Person ab.

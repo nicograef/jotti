@@ -8,10 +8,12 @@ import { toast } from 'sonner'
 import { BackendError, ResponseBodyError, VerbindungsFehler } from './Backend'
 import { appendReferenz } from './errorMessages'
 
-// Lade- und Fehlerzustand, den jeder Query-Hook neben seinen Daten zurückgibt.
+// Lade- und Fehlerzustand, den ein Query-Hook neben seinen Daten zurückgibt.
+// isLoadingError heißt: noch nie Daten. Ein gescheitertes Nachladen lässt die
+// Seite samt Getipptem stehen.
 export interface QueryResult<T> {
   isPending: boolean
-  isError: boolean
+  isLoadingError: boolean
   refetch: UseQueryResult<T>['refetch']
 }
 

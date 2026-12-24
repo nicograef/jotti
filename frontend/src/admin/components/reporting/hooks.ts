@@ -27,13 +27,13 @@ export function useAbgeschlosseneKassensitzungen(): QueryResult<
   const {
     data: kassensitzungen = [] as AbgeschlosseneSitzung[],
     isPending,
-    isError,
+    isLoadingError,
     refetch,
   } = useQuery({
     queryKey: [ABGESCHLOSSENE_KASSENSITZUNGEN_KEY],
     queryFn: () => reportingBackend.getAbgeschlosseneKassensitzungen(),
   })
-  return { kassensitzungen, isPending, isError, refetch }
+  return { kassensitzungen, isPending, isLoadingError, refetch }
 }
 
 export function useReport(
@@ -42,23 +42,26 @@ export function useReport(
   const {
     data: result = null as ReportingData | null,
     isPending,
-    isError,
+    isLoadingError,
     refetch,
   } = useQuery({
     queryKey: [REPORT_KEY, kassensitzungNr],
     queryFn: () => reportingBackend.getReporting(kassensitzungNr ?? 0),
     enabled: kassensitzungNr !== null,
   })
-  return { result, isPending, isError, refetch }
+  return { result, isPending, isLoadingError, refetch }
 }
 
 export function useLiveReporting(): QueryResult<LiveReportingData | null> & {
   liveData: LiveReportingData | null
+  // Auch ein gescheitertes Nachladen: Alte offene Tische sperren den Abschluss nicht.
+  isError: boolean
   dataUpdatedAt: number
 } {
   const {
     data: liveData = null as LiveReportingData | null,
     isPending,
+    isLoadingError,
     isError,
     dataUpdatedAt,
     refetch,
@@ -68,7 +71,14 @@ export function useLiveReporting(): QueryResult<LiveReportingData | null> & {
     // 30 s Auto-Refresh ist vertretbar: lokaler Server, eine Admin-Session.
     refetchInterval: 30_000,
   })
-  return { liveData, isPending, isError, dataUpdatedAt, refetch }
+  return {
+    liveData,
+    isPending,
+    isLoadingError,
+    isError,
+    dataUpdatedAt,
+    refetch,
+  }
 }
 
 export function useDsfinvkExport(): {
