@@ -3,7 +3,7 @@
 #
 # Usage:
 #   make windows-vm-test EXE=windows/einzeldatei/jotti.exe
-#   make windows-vm-test EXE=windows/einzeldatei/jotti.exe UMZUG=v0.19.1
+#   make windows-vm-test EXE=windows/einzeldatei/jotti.exe UMZUG=v0.20.0
 #
 # What it does:
 #   1. Installs the German evaluation of Windows 11 Enterprise once in the dockurr/windows container
@@ -25,6 +25,7 @@
 # The EXIT trap removes the container and the layer. Every port listens on 127.0.0.1.
 # shellcheck disable=SC2016 # single-quoted PowerShell
 set -euo pipefail
+shopt -s inherit_errexit
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -52,6 +53,9 @@ cleanup() {
   # A one-time code on the screen must not reach the screenshot.
   if ((status != 0)) && [[ -z "${CODE_ON_SCREEN:-}" && -n "$(docker ps -q --filter "name=^$CONTAINER$")" ]]; then
     shot fehler || true
+  fi
+  if ((status != 0)) && [[ -n "$(docker ps -q --filter "name=^$CONTAINER$")" ]]; then
+    smart_app_control || true
   fi
   docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
   [[ -z "${WORK:-}" ]] || rm -rf "$WORK"
@@ -266,12 +270,18 @@ wait_reachable() {
 
 require_healthy() {
   wait_healthy 60
-  reaches_vm || fatal "$1: jotti does not answer from outside."
+  wait_reachable "$1: jotti"
   info "$1: jotti answers."
 }
+
 # admit_laptop — the rule makes this computer a neighbour of the VM, as a phone in the club's network is.
 admit_laptop() {
   docker exec "$CONTAINER" iptables -t nat -A POSTROUTING -o docker -p tcp --dport 443 -j MASQUERADE
+}
+
+# require_refusal — without that rule this computer calls from outside the VM's subnet.
+require_refusal() {
+  ! reaches_vm || fatal "The firewall lets a caller outside the local subnet in."
 }
 
 # api PATH — POSTs the JSON on stdin with $TOKEN, requires 200 and prints the answer. Neither the
@@ -292,14 +302,18 @@ login() {
 # till_state prints what must survive the move: serial number, closed days, the report of the
 # first one, master data, TSE configuration, the addresses of the status page and the CA the phones know.
 till_state() {
-  api admin/get-kassenidentitaet <<<'{}' | jq -c '.seriennummer'
-  api admin/get-abgeschlossene-kassensitzungen <<<'{}' | jq -cS '[.. | objects | select(has("zNr")) | {zNr, bezeichnung}]'
+  api admin/get-kassenidentitaet <<<'{}' | jq -ec '.seriennummer'
+  api admin/get-abgeschlossene-kassensitzungen <<<'{}' | jq -ecS '[.. | objects | select(has("zNr")) | {zNr, bezeichnung}] | select(length > 0)'
   # The container answers in UTC and Windows in its own zone, so times count from the minute on.
   api admin/get-abrechnung <<<'{"kassensitzungNr":1}' \
-    | jq -cS '.metadaten |= map_values(if type == "string" then sub("^.*T[0-9]{2}:"; "") | sub("(Z|[+-][0-9:]+)$"; "") else . end)'
-  api admin/get-betreiber <<<'{}' | jq -cS '.. | objects | select(has("vereinsname")) | {vereinsname, plz}'
-  api admin/get-tse-konfiguration <<<'{}' | jq -cS .
-  in_vm <<<'[regex]::Matches((Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8484/).Content, "https://[a-z0-9.-]+") | ForEach-Object Value | Sort-Object -Unique'
+    | jq -ecS '.metadaten |= map_values(if type == "string" then sub("^.*T[0-9]{2}:"; "") | sub("(Z|[+-][0-9:]+)$"; "") else . end)'
+  api admin/get-betreiber <<<'{}' | jq -ecS '.. | objects | select(has("vereinsname")) | {vereinsname, plz}'
+  api admin/get-tse-konfiguration <<<'{}' | jq -ecS .
+  in_vm <<'PS'
+$addresses = [regex]::Matches((Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8484/).Content, 'https://[a-z0-9.-]+') | ForEach-Object Value | Sort-Object -Unique
+if (-not $addresses) { throw 'The status page shows no address.' }
+$addresses
+PS
   openssl s_client -connect "127.0.0.1:$HTTPS_PORT" -noservername -showcerts </dev/null 2>/dev/null \
     | awk '/BEGIN CERT/ { pem = "" } { pem = pem $0 "\n" } /END CERT/ { last = pem } END { printf "%s", last }' \
     | openssl x509 -noout -subject -fingerprint -sha256
@@ -312,14 +326,23 @@ in_docker() {
 
 # old_containers lists the containers of the Docker installation with their state.
 old_containers() {
-  in_docker <<<'& $docker ps -a --filter label=com.docker.compose.project=jotti-local --format "{{.ID}} {{.Names}} {{.State}}" | Sort-Object'
+  in_docker <<'PS'
+$list = & $docker ps -a --filter label=com.docker.compose.project=jotti-local --format '{{.ID}} {{.Names}} {{.State}}'
+if ($LASTEXITCODE -ne 0) { throw 'docker lists no containers.' }
+$list | Sort-Object
+PS
 }
 
 # old_volumes prints a checksum over the content of each volume of the Docker installation.
 old_volumes() {
   in_docker <<'PS'
 $image = @(& $docker image ls --filter reference=postgres -q)[0]
-foreach ($volume in (& $docker volume ls -q --filter name=jotti-local_ | Sort-Object)) {
+$volumes = & $docker volume ls -q --filter name=jotti-local_
+if ($LASTEXITCODE -ne 0 -or -not $image) { throw 'docker lists no volumes or no image of Postgres.' }
+foreach ($volume in 'jotti-local_postgres-data', 'jotti-local_caddy-data', 'jotti-local_proxy-state') {
+  if ($volumes -notcontains $volume) { throw "The volume $volume is missing." }
+}
+foreach ($volume in ($volumes | Sort-Object)) {
   $sum = & $docker run --rm --network none --tmpfs /var/lib/postgresql/data -v "${volume}:/v:ro" --entrypoint sh $image -c 'cd /v && find . -type f -exec sha256sum {} + | sort | sha256sum'
   if ($LASTEXITCODE -ne 0) { throw "$volume is not readable." }
   "$volume $sum"
@@ -363,18 +386,24 @@ PS
   # The installation under test asks Let's Encrypt's staging CA, if any.
   in_vm <<'PS'
 [Environment]::SetEnvironmentVariable('PROXY_LE_STAGING', '1', 'Machine')
+function Assert-Signer($path, $name) {
+  $signature = Get-AuthenticodeSignature $path
+  if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notlike "CN=$name, O=$name, *") {
+    throw "$path is not signed by ${name}: $($signature.Status) $($signature.SignerCertificate.Subject)"
+  }
+}
 # Over SSH the wsl.exe of Windows installs nothing, so WSL comes as Microsoft's package.
 $url = ((curl.exe -fsSL --retry 3 https://api.github.com/repos/microsoft/WSL/releases/latest | Out-String | ConvertFrom-Json).assets |
   Where-Object name -like 'wsl.*.x64.msi').browser_download_url
 $msi = "$env:TEMP\wsl.msi"
 curl.exe -fsSL --retry 3 -o $msi $url
-if ((Get-AuthenticodeSignature $msi).Status -ne 'Valid') { throw 'The WSL package is not signed.' }
+Assert-Signer $msi 'Microsoft Corporation'
 $p = Start-Process msiexec.exe -ArgumentList '/i', $msi, '/quiet', '/norestart' -Wait -PassThru
 if ($p.ExitCode -notin 0, 3010) { throw "The WSL package ends with $($p.ExitCode)." }
 Remove-Item $msi
 $setup = "$env:TEMP\DockerDesktop.exe"
 curl.exe -fsSL --retry 3 -o $setup https://desktop.docker.com/win/main/amd64/Docker%20Desktop%20Installer.exe
-if ((Get-AuthenticodeSignature $setup).Status -ne 'Valid') { throw 'The Docker Desktop installer is not signed.' }
+Assert-Signer $setup 'Docker Inc'
 $p = Start-Process $setup -ArgumentList 'install', '--quiet', '--accept-license', '--backend=wsl-2' -Wait -PassThru
 if ($p.ExitCode -ne 0) { throw "The Docker Desktop installer ends with $($p.ExitCode)." }
 Remove-Item $setup
@@ -418,7 +447,10 @@ run_a_day() {
 
 # run_club — starts the ZIP of $UMZUG and runs a day with it; sets BEFORE.
 run_club() {
-  local code
+  local code sha256
+  # GitHub publishes the checksum of every release file.
+  sha256="$(curl -fsSL --retry 3 "https://api.github.com/repos/nicograef/jotti/releases/tags/$UMZUG" \
+    | jq -er --arg name "jotti-windows-$UMZUG.zip" '.assets[] | select(.name == $name) | .digest | ltrimstr("sha256:")')"
   # On the first start Windows asks whether both may listen; the club has answered "Zulassen".
   in_vm <<PS
 foreach (\$exe in "\$env:ProgramFiles\\Docker\\Docker\\resources\\com.docker.backend.exe", "\$HOME\\Downloads\\jotti-windows-$UMZUG\\jotti-start.exe") {
@@ -429,6 +461,7 @@ PS
   in_vm <<PS
 \$zip = "\$HOME\\Downloads\\jotti.zip"
 curl.exe -fsSL --retry 3 -o \$zip https://github.com/nicograef/jotti/releases/download/$UMZUG/jotti-windows-$UMZUG.zip
+if ((Get-FileHash \$zip).Hash -ne '$sha256') { throw 'The ZIP has another checksum than the release.' }
 Expand-Archive \$zip "\$HOME\\Downloads"
 \$action = New-ScheduledTaskAction -Execute explorer.exe -Argument "\`"\$HOME\\Downloads\\jotti-windows-$UMZUG\\jotti-start.exe\`""
 \$user = New-ScheduledTaskPrincipal -UserId \$env:USERNAME -LogonType Interactive -RunLevel Limited
@@ -507,7 +540,7 @@ reboot_beside_docker() {
   admit_laptop
   start_docker
   sleep 30
-  ! old_containers | grep -w running || fatal "$1: the Docker installation started again beside jotti.exe."
+  require_docker_stopped "$1: after the reboot"
   double_click
   sleep 8
   keys 1 ret
@@ -515,27 +548,44 @@ reboot_beside_docker() {
   same_till "$1: after the reboot"
 }
 
+# require_docker_stopped WHEN
+require_docker_stopped() {
+  local list
+  list="$(old_containers)"
+  [[ "$list" != *running* ]] || fatal "$1 the Docker installation runs:"$'\n'"$list"
+}
+
 mode_umzug() {
-  local zustand containers volumes
+  local zustand containers volumes after
   NESTED=Y
   ensure_docker_layer
   for zustand in laufend gestoppt; do
     new_work
     start_layer "$DOCKER" "$WORK"
     run_club
+    containers="$(old_containers)"
+    [[ "$containers" == *running* ]] || fatal "The Docker installation does not run before the move."
     if [[ "$zustand" == gestoppt ]]; then
       # PowerShell would take what docker writes to stderr as an error.
       in_vm <<<"cmd.exe /c \"echo.| \$HOME\\Downloads\\jotti-windows-$UMZUG\\jotti-stop.cmd >NUL 2>&1\""
+      # jotti-stop.cmd removes the containers and keeps the volumes.
+      containers="$(old_containers)"
+      [[ -z "$containers" ]] || fatal "jotti-stop.cmd left containers:"$'\n'"$containers"
       volumes="$(old_volumes)"
+      info "umzug-$zustand: jotti-stop.cmd removed the containers. The volumes:"$'\n'"$volumes"
     fi
-    containers="$(old_containers | cut -d' ' -f1,2)"
     take_over "umzug-$zustand"
-    [[ "$(old_containers | cut -d' ' -f1,2)" == "$containers" ]] || fatal "The move changed the old containers."
-    ! old_containers | grep -w running || fatal "The Docker installation still runs beside jotti.exe."
+    require_docker_stopped "umzug-$zustand: after the move"
+    after="$(old_containers)"
+    [[ "$(cut -d' ' -f1,2 <<<"$after")" == "$(cut -d' ' -f1,2 <<<"$containers")" ]] || fatal "The move changed the old containers:"$'\n'"$after"
     # A running Postgres writes while it stops, so only the stopped stack has a checksum from before.
-    [[ "$zustand" == laufend || "$(old_volumes)" == "$volumes" ]] || fatal "The move changed the old volumes."
-    [[ "$zustand" == laufend ]] || info "umzug-$zustand: the old volumes are untouched."
+    if [[ "$zustand" == gestoppt ]]; then
+      after="$(old_volumes)"
+      [[ "$after" == "$volumes" ]] || fatal "The move changed the old volumes:"$'\n'"$after"
+      info "umzug-$zustand: the old volumes are untouched."
+    fi
     reboot_beside_docker "umzug-$zustand"
+    smart_app_control
     docker rm -f "$CONTAINER" >/dev/null
   done
 }
@@ -606,17 +656,27 @@ if ((Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8484/).Content -match '
 PS
 }
 
+# smart_app_control — reports its state (0 off, 1 on, 2 evaluation) and every file it blocked or would block.
 smart_app_control() {
-  local hits
-  hits="$(in_vm <<'PS'
-Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-CodeIntegrity/Operational'; Id = 3076, 3077 } -ErrorAction SilentlyContinue |
-  ForEach-Object { "$($_.Id) $($_.TimeCreated.ToString('s')) $($_.Properties[1].Value)" }
+  local report
+  report="$(in_vm <<'PS'
+$state = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy').VerifiedAndReputablePolicyState
+if ($null -eq $state) { throw 'Smart App Control has no state.' }
+"state $state"
+try {
+  $events = Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-CodeIntegrity/Operational'; Id = 3076, 3077 } -ErrorAction Stop
+} catch {
+  if ($_.FullyQualifiedErrorId -notlike 'NoMatchingEventsFound*') { throw }
+  $events = @()
+}
+"$(@($events).Count) events"
+$events | ForEach-Object { "$($_.Id) $($_.TimeCreated.ToString('s')) $($_.Properties[1].Value)" }
 PS
-  )"
-  if [[ -n "$hits" ]]; then
-    warn "Smart App Control logged:"$'\n'"$hits"
+  )" || { error "Smart App Control is not readable."; return 1; }
+  if [[ "$report" == *$'\n0 events' ]]; then
+    info "Smart App Control: ${report//$'\n'/, }."
   else
-    info "Smart App Control logged nothing."
+    warn "Smart App Control: $report"
   fi
 }
 
@@ -635,10 +695,12 @@ mode_frisch() {
   keys ret
   wait_healthy 600
 
-  # The network of the container is not the VM's subnet, so the firewall rule must refuse this caller.
-  ! reaches_vm || fatal "The firewall lets a caller outside the local subnet in."
+  require_refusal
   admit_laptop
-  reaches_vm || fatal "The firewall refuses a caller of the local subnet."
+  wait_reachable "A caller of the local subnet: jotti"
+  docker exec "$CONTAINER" iptables -t nat -D POSTROUTING -o docker -p tcp --dport 443 -j MASQUERADE
+  require_refusal
+  admit_laptop
   info "The firewall admits the local subnet only."
 
   link="$(in_vm <<'PS'
