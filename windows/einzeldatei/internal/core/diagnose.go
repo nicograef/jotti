@@ -8,6 +8,9 @@ import (
 
 const typischePortVerursacher = "z. B. VMware Workstation, IIS (World Wide Web Publishing Service) oder Skype"
 
+// portMerkmal steht in jeder PortBelegtDiagnose.
+const portMerkmal = ", den jotti braucht. "
+
 // PortOwner ist ein Prozess, der auf einem Port lauscht; ProcessName ist leer, wenn er unbekannt ist.
 type PortOwner struct {
 	LocalPort   int
@@ -41,6 +44,10 @@ func PortBelegtDiagnose(port int, owners []PortOwner) string {
 		"Ein anderes Programm (%s) benutzt Port %d, den jotti braucht. Bitte dieses Programm beenden und jotti erneut starten.",
 		strings.Join(beschreibungen, "; "), port)
 }
+
+// IstPortDiagnose erkennt einen Text aus PortBelegtDiagnose, auch aus dem Log des Dienstes. Er nennt
+// den naechsten Schritt schon selbst.
+func IstPortDiagnose(text string) bool { return strings.Contains(text, portMerkmal) }
 
 // DiagnoseZustandsverzeichnisFremd verweigert ein vorgefundenes Zustandsverzeichnis,
 // das weder jotti noch ein Administrator angelegt hat; befund nennt den Grund, programm die

@@ -6,6 +6,17 @@ import (
 	"testing"
 )
 
+func TestIstPortDiagnose(t *testing.T) {
+	for _, owners := range [][]PortOwner{nil, {{LocalPort: 443, PID: 4}}, {{LocalPort: 443, PID: 9999, ProcessName: "skype"}}} {
+		if msg := PortBelegtDiagnose(443, owners); !IstPortDiagnose("jotti: " + msg) {
+			t.Errorf("nicht erkannt: %q", msg)
+		}
+	}
+	if IstPortDiagnose("postgres startet nicht: exit status 1") {
+		t.Error("ein anderer Fehler gilt als Port-Diagnose")
+	}
+}
+
 func TestPortBelegtDiagnoseNamesOwner(t *testing.T) {
 	msg := PortBelegtDiagnose(80, []PortOwner{{LocalPort: 80, PID: 4, ProcessName: "System"}})
 	for _, want := range []string{"Port 80", "System", "PID 4", "den jotti braucht", "WWW-Publishingdienst", "beenden"} {

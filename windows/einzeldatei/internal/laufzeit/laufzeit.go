@@ -34,6 +34,9 @@ const (
 // errSignatur trennt eine abgelehnte Signatur von einer Datei, die sich nicht öffnen lässt.
 var errSignatur = errors.New("signatur abgelehnt")
 
+// ErrUnklar heißt: Windows verriet nicht, ob die Laufzeit da ist; installiert wurde nichts.
+var ErrUnklar = errors.New("Windows sagt nicht, ob Visual C++ von Microsoft installiert ist") //nolint:staticcheck // Konsolentext
+
 // laufzeitDLLs braucht Postgres samt ICU; fehlt eine, startet initdb nicht.
 var laufzeitDLLs = []string{"vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll"}
 
@@ -64,15 +67,15 @@ func New(neben, arbeit string, out io.Writer, bestaetigen func(ctx context.Conte
 }
 
 // Sicherstellen kehrt ohne Fehler zurück, wenn alle drei Laufzeit-DLLs in System32 liegen.
-// Der Fehler nennt den Grund und den Weg per Download oder USB-Stick.
+// Der Fehler nennt den Grund und den Weg per Download oder USB-Stick, ErrUnklar nur den Grund.
 func (i Installer) Sicherstellen(ctx context.Context) error {
 	system, err := i.system32()
 	if err != nil {
-		return fmt.Errorf("ermitteln des System32-Ordners: %w", err)
+		return fmt.Errorf("%w: ermitteln des System32-Ordners: %w", ErrUnklar, err)
 	}
 	da, err := vorhanden(system)
 	if err != nil {
-		return err
+		return fmt.Errorf("%w: %w", ErrUnklar, err)
 	}
 	if da {
 		return nil
@@ -80,7 +83,7 @@ func (i Installer) Sicherstellen(ctx context.Context) error {
 	daneben := filepath.Join(i.Neben, paketName)
 	liegtDaneben, err := dateiVorhanden(daneben)
 	if err != nil {
-		return err
+		return fmt.Errorf("%w: %w", ErrUnklar, err)
 	}
 	quelle := i.url
 	if liegtDaneben {

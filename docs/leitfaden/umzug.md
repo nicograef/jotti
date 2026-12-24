@@ -269,9 +269,9 @@ Fehlt dieser Satz, startet `jotti.exe` erneut und klickt bei der Nachfrage von W
 „Ja". Bleibt die Meldung, drückt `Windows` + `R`, tippt `C:\ProgramData` und drückt Enter.
 Gebt dem Ordner `jotti` den Namen `jotti-alt`. Löscht ihn nicht.
 
-**`Start verweigert: C:\ProgramData\jotti\backups gehoert …`**\
-Gebt dem Ordner `backups` in `C:\ProgramData\jotti` den Namen `backups-alt`. Eure alten
-Sicherungen bleiben darin liegen.
+**`Eure alten Backups liegen jetzt in C:\ProgramData\jotti\backups-vorgefunden-….`**\
+Ihr müsst nichts tun. jotti hat den Ordner mit euren alten Sicherungen umbenannt und legt
+neue in `C:\ProgramData\jotti\backups` ab.
 
 **`Start verweigert: Die Datenbank wurde nicht von jotti auf diesem Rechner angelegt.`**\
 Gebt dem Ordner, den die Meldung nennt, den Namen `pgdata-alt`. Löscht ihn nicht.
@@ -398,6 +398,7 @@ nichts.
 | `Start verweigert: C:\ProgramData\jotti\… gehoert …`                           |
 | `Start verweigert: In … liegt eine Datenbank, aber die Zugangsdaten … fehlen.` |
 | `Windows sagt nicht, ob jotti laeuft: …`                                       |
+| `Windows sagt nicht, ob Visual C++ von Microsoft installiert ist: …`           |
 | `Zugangsdaten konnten nicht angelegt werden: …`                                |
 
 ### Hilfe holen

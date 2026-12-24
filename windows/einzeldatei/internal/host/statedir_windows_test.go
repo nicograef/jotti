@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
@@ -350,6 +351,43 @@ func TestPrepareDirRefusesForeignOwner(t *testing.T) {
 	}
 }
 
+// Die Anleitung der Docker-Installation legt den Backup-Ordner als der angemeldete Benutzer an. Er
+// weicht mit seinem Inhalt, und kein schon beiseite gelegter wird ueberschrieben.
+func TestPrepareBackupDirFremderBesitzer(t *testing.T) {
+	dir := filepath.Join(programDataTempDir(t), "backups")
+	asides := map[string]bool{}
+	for _, inhalt := range []string{"eins", "zwei"} {
+		if err := os.RemoveAll(dir); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Mkdir(dir, 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "manuell.sql"), []byte(inhalt), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		setOwner(t, dir, sidUsers)
+
+		aside, err := PrepareBackupDir(dir, testDienstSID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, err := os.ReadFile(filepath.Join(aside, "manuell.sql")); err != nil || string(got) != inhalt {
+			t.Fatalf("%s: %q, %v; want %q", aside, got, err, inhalt)
+		}
+		asides[aside] = true
+		if rest, err := os.ReadDir(dir); err != nil || len(rest) != 0 {
+			t.Fatalf("der neue Ordner haelt %v, %v", rest, err)
+		}
+	}
+	if len(asides) != 2 {
+		t.Fatalf("beiseite gelegt: %v, want zwei Ordner", asides)
+	}
+	if aside, err := PrepareBackupDir(dir, testDienstSID); err != nil || aside != "" {
+		t.Fatalf("der eigene Ordner bleibt nicht liegen: %q, %v", aside, err)
+	}
+}
+
 // Liegt in einem abgewiesenen Ordner die Datenbank, raet die Meldung nicht zum Umbenennen.
 func TestPrepareStateDirSchuetztDatenbank(t *testing.T) {
 	for _, datenbank := range []bool{false, true} {
@@ -372,7 +410,10 @@ func TestPrepareStateDirSchuetztDatenbank(t *testing.T) {
 }
 
 func TestPrepareDirRefusesJunction(t *testing.T) {
-	for _, f := range prepareFuncs {
+	backups := prepareFuncs[0]
+	backups.name = "PrepareBackupDir"
+	backups.prepare = func(dir string) error { _, err := PrepareBackupDir(dir, testDienstSID); return err }
+	for _, f := range append(slices.Clone(prepareFuncs), backups) {
 		t.Run(f.name, func(t *testing.T) {
 			base := programDataTempDir(t)
 			target := filepath.Join(base, "ziel")

@@ -119,6 +119,19 @@ func requireOwner(dir, sid string) error {
 	return nil
 }
 
+// foreignOwner meldet einen echten Ordner, den PreparePrivateDir wegen seines Besitzers abwiese.
+func foreignOwner(dir, dienstSID string) (bool, error) {
+	info, err := os.Lstat(dir)
+	if errors.Is(err, os.ErrNotExist) || err == nil && !info.IsDir() {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	owner, err := ownerSID(dir)
+	return err == nil && !core.StateDirOwnerAllowed(owner, []string{dienstSID}), err
+}
+
 // foreignDirError meldet einen vorgefundenen Ordner, der nicht uebernommen wird:
 // owner ist der unzulaessige Besitzer, leer bei einer Verknuepfung oder Datei.
 type foreignDirError struct {

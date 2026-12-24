@@ -30,3 +30,5 @@ func PrepareProgramDir(dir, _ string) error {
 }
 
 func requireOwner(string, string) error { return nil }
+
+func foreignOwner(string, string) (bool, error) { return false, nil }

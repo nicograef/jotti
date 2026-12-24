@@ -161,6 +161,18 @@ func TestSicherstellen_AbbruchStartetNichts(t *testing.T) {
 	}
 }
 
+// Vor der Installation hilft weder ein Download noch ein USB-Stick; die Konsole nennt dann ihren eigenen Schritt.
+func TestSicherstellen_SystemordnerUnbekannt(t *testing.T) {
+	i := New(t.TempDir(), t.TempDir(), &bytes.Buffer{}, func(context.Context) bool {
+		t.Error("fragt nach der Installation")
+		return false
+	})
+	i.system32 = func() (string, error) { return "", errors.New("zugriff verweigert") }
+	if err := i.Sicherstellen(context.Background()); !errors.Is(err, ErrUnklar) {
+		t.Fatalf("Sicherstellen = %v, want ErrUnklar", err)
+	}
+}
+
 // pruefeFehler verlangt bei jedem Fehler auch den Download-Link und den Weg per USB-Stick.
 func pruefeFehler(t *testing.T, err error, want string) {
 	t.Helper()

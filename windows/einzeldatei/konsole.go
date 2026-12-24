@@ -305,7 +305,9 @@ func programmordner(ctx context.Context, ein *eingabe, paths layout.Paths) error
 	if err := layout.CopyExe(exe, paths.Exe); err != nil {
 		return ratlos("jotti.exe konnte nicht nach %s kopiert werden: %w", paths.Program, err)
 	}
-	if err := laufzeit.New(filepath.Dir(exe), paths.Laufzeit, os.Stdout, ein.Bestaetigen).Sicherstellen(ctx); err != nil {
+	if err := laufzeit.New(filepath.Dir(exe), paths.Laufzeit, os.Stdout, ein.Bestaetigen).Sicherstellen(ctx); errors.Is(err, laufzeit.ErrUnklar) {
+		return err
+	} else if err != nil {
 		return ausweg("Es fehlt Visual C++, ein Paket von Microsoft, das die Datenbank von jotti braucht.\n%w", err)
 	}
 	return nil
@@ -351,7 +353,7 @@ func datenverzeichnis(paths layout.Paths, fremd []string) error {
 	}
 	// Eigene DACL ohne den angemeldeten Benutzer: pgdata und Caddys CA-Schlüssel ließen ihn sonst
 	// Code als Dienst ausführen, zugang hält das Datenbankpasswort, Dumps enthalten Passwort-Hashes. pgdata legt der Dienst an.
-	private := []string{paths.Zugang, paths.Logs, paths.Caddy, paths.Backups, paths.Auftraege}
+	private := []string{paths.Zugang, paths.Logs, paths.Caddy, paths.Auftraege}
 	if datenbank {
 		private = append(private, paths.PGData)
 	}
@@ -359,6 +361,13 @@ func datenverzeichnis(paths layout.Paths, fremd []string) error {
 		if err := host.PreparePrivateDir(dir, dienstSID()); err != nil {
 			return ratlos("Start verweigert: %w", err)
 		}
+	}
+	beiseite, err := host.PrepareBackupDir(paths.Backups, dienstSID())
+	if beiseite != "" {
+		fmt.Printf("Eure alten Backups liegen jetzt in %s.\n", beiseite)
+	}
+	if err != nil {
+		return ratlos("Start verweigert: %w", err)
 	}
 
 	env, err := vorhanden(paths.Env)
@@ -496,13 +505,21 @@ func warteAufKasse(ctx context.Context, paths layout.Paths) error {
 			}
 		}
 		if zustand, _, err := service.Status(); err == nil && zustand == service.Gestoppt {
-			ursache := letzterLauf(paths).letzter
-			if ursache == "" {
-				ursache = "Ursache unbekannt"
-			}
-			return ratlos("jotti ist beim Start stehen geblieben: %s", ursache)
+			return stehenGeblieben(paths)
 		}
 	}
+}
+
+func stehenGeblieben(paths layout.Paths) error {
+	const text = "jotti ist beim Start stehen geblieben: %s"
+	ursache := letzterLauf(paths).letzter
+	switch {
+	case ursache == "":
+		return ratlos(text, "Ursache unbekannt")
+	case core.IstPortDiagnose(ursache):
+		return ausweg(text, ursache)
+	}
+	return ratlos(text, ursache)
 }
 
 func oeffneStatusSeite(ctx context.Context) {

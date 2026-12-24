@@ -21,18 +21,54 @@ func AdoptData(dir, pgdata, dienstSID string, names []string) (aside []string, e
 	case !errors.Is(err, fs.ErrNotExist):
 		return nil, err
 	}
-	suffix := "-vorgefunden-" + time.Now().Format("20060102-150405")
 	for _, name := range names {
 		from := filepath.Join(dir, name)
 		if _, err := os.Lstat(from); errors.Is(err, fs.ErrNotExist) {
 			continue
 		}
-		if err := os.Rename(from, from+suffix); err != nil {
-			return aside, fmt.Errorf("umbenennen von %s: %w", from, err)
+		to, err := setAside(from)
+		if err != nil {
+			return aside, err
 		}
-		aside = append(aside, name+suffix)
+		aside = append(aside, filepath.Base(to))
 	}
 	return aside, nil
+}
+
+// setAside benennt from um und liefert den neuen Pfad; einen vorhandenen ueberschreibt es nie.
+func setAside(from string) (string, error) {
+	base := from + "-vorgefunden-" + time.Now().Format("20060102-150405")
+	to := base
+	for n := 2; ; n++ {
+		if _, err := os.Lstat(to); errors.Is(err, fs.ErrNotExist) {
+			break
+		} else if err != nil {
+			return "", err
+		}
+		to = fmt.Sprintf("%s-%d", base, n)
+	}
+	if err := os.Rename(from, to); err != nil {
+		return "", fmt.Errorf("umbenennen von %s: %w", from, err)
+	}
+	return to, nil
+}
+
+// PrepareBackupDir ist PreparePrivateDir fuer den Backup-Ordner. Gehoert ein vorgefundener einem anderen
+// Konto, benennt es ihn um und liefert den neuen Pfad: Die Anleitung der Docker-Installation legt ihn
+// als der angemeldete Benutzer an. Eine Verknuepfung weist es ab.
+// Zurueckbenennen muss ihn nach einer abgebrochenen Uebernahme niemand: jotti-start.exe und die Anleitung
+// schreiben in den neuen Ordner, und jotti-restore.cmd liest nur aus dem Docker-Volume.
+func PrepareBackupDir(dir, dienstSID string) (aside string, err error) {
+	foreign, err := foreignOwner(dir, dienstSID)
+	if err != nil {
+		return "", err
+	}
+	if foreign {
+		if aside, err = setAside(dir); err != nil {
+			return "", err
+		}
+	}
+	return aside, PreparePrivateDir(dir, dienstSID)
 }
 
 // ReturnStateDir gibt dem angemeldeten Benutzer das Zustandsverzeichnis fuer die Docker-Installation

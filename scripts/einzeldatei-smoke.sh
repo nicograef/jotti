@@ -791,7 +791,11 @@ mode_uebernahme() {
   [[ ! -e "$data" ]] || mv "$data" "$data-vor-uebernahme-$(date +%s)"
   mkdir "$data"
   printf 'JWT_SECRET=docker\n' >"$data/.env"
+  # The short guide of the Docker installation creates backups as a user without administrator rights.
+  mkdir "$data/backups"
+  printf 'alt\n' >"$data/backups/manuell-20270102.sql"
   icacls "$(cygpath -w "$data")" //setowner '*S-1-5-32-544' //T >/dev/null
+  icacls "$(cygpath -w "$data/backups")" //setowner '*S-1-5-32-545' >/dev/null
   mkdir -p "$bin"
   cp "$stub" "$bin/docker.exe"
   # The backend was stopped before: it must stay so.
@@ -812,7 +816,10 @@ mode_uebernahme() {
   docker_as_before "$RUNNING" "Open Kassensitzung"
   mv "$UEBERNAHME_QUELLE/offen" "$UEBERNAHME_QUELLE/offen-kopie"
   offered "$exe" j
+  console_expect 'Eure alten Backups liegen jetzt in'
   taken_back "Kassensitzung opened in between" 'noch ein Kassentag offen'
+  [[ "$(cat "$data"/backups-vorgefunden-*/manuell-20270102.sql)" == alt ]] || fail "The old backups are gone."
+  icacls "$(cygpath -w "$data/backups")" | grep -qiF "$USERNAME:(OI)(CI)(M)" || fail "The user cannot write backups after the rollback."
   rm "$UEBERNAHME_QUELLE/offen-kopie"
 
   cp "$UEBERNAHME_QUELLE/kennzahlen.json" "$UEBERNAHME_QUELLE/kennzahlen.gut"
