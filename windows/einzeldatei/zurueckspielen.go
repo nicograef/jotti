@@ -101,6 +101,14 @@ func zurueckspielen(ctx context.Context, ein *eingabe, paths layout.Paths) error
 		return nil
 	}
 
+	if err := sicherung.SchreibeBeginn(ctx, paths, datei); err != nil {
+		return err
+	}
+	defer func() {
+		if ctx.Err() == nil { // Sonst sagt erst das nächste Fenster, dass nichts eingespielt ist.
+			_ = sicherung.LoescheBeginn(paths)
+		}
+	}()
 	if err := service.Stop(ctx); err != nil {
 		return ratlos("jotti laesst sich nicht beenden: %w", err)
 	}
@@ -112,6 +120,25 @@ func zurueckspielen(ctx context.Context, ein *eingabe, paths layout.Paths) error
 	return spieleEin(ctx, sicherung.Auftrag{
 		Datei: datei, Version: ziel.Version, Vorher: vorher, LetzteVersion: service.ReadLastVersion(paths.LastVersion),
 	}, paths, ziel)
+}
+
+// meldeUnterbrochenes sagt nach einem Abbruch, ob das Backup eingespielt wird oder alles beim Alten ist.
+func meldeUnterbrochenes(paths layout.Paths, zustand service.Zustand) error {
+	auftrag, err := sicherung.LiesAuftrag(paths)
+	if err != nil {
+		return err
+	}
+	begonnen, err := sicherung.BeendeBeginn(paths, auftrag)
+	switch {
+	case err != nil || zustand == service.Laeuft:
+		return err
+	case auftrag != nil:
+		fmt.Printf("Ein angefangenes Einspielen von %s ist noch offen. \"jotti starten\" im Menue beendet es.\n", auftrag.Datei)
+	case begonnen:
+		fmt.Println("Das Zurueckspielen wurde unterbrochen, bevor es begann. Es ist nichts eingespielt, eure Daten sind wie vorher.")
+		fmt.Println("Im Menue startet 1 jotti wieder, 3 spielt das Backup zurueck.")
+	}
+	return nil
 }
 
 // loeseAuftragAb nimmt ein offenes Einspielen zurück und liefert die Version, die läuft, wenn auch das
@@ -152,6 +179,9 @@ func versionFuer(quelle string, installiert layout.Paths) (layout.Paths, error) 
 func spieleEin(ctx context.Context, auftrag sicherung.Auftrag, vorher, ziel layout.Paths) error {
 	if err := sicherung.SchreibeAuftrag(ctx, vorher, auftrag); err != nil {
 		return errors.Join(err, starteDienst(ctx, vorher))
+	}
+	if err := sicherung.LoescheBeginn(vorher); err != nil {
+		return zurueckVomEinspielen(ctx, auftrag, vorher, err)
 	}
 	if err := aktiviereVersion(ctx, ziel.Version); err != nil {
 		return zurueckVomEinspielen(ctx, auftrag, vorher, err)

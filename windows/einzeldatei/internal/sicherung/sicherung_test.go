@@ -271,3 +271,34 @@ func TestLoescheZettel_WartetAufLeser(t *testing.T) {
 		t.Fatal("der Merkzettel liegt noch da")
 	}
 }
+
+func TestBeendeBeginn(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		auftrag     bool
+		abgebrochen bool
+	}{
+		{"Abbruch vor dem Auftrag", false, true},
+		{"Abbruch nach dem Auftrag", true, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := layout.NewPaths(t.TempDir(), t.TempDir(), "v1.0.0")
+			pruefeFehler(t, os.MkdirAll(p.Auftraege, 0o700))
+			kopie := filepath.Join(p.Auftraege, "einspielen-20270102-030405.dump")
+			pruefeFehler(t, os.WriteFile(kopie, []byte("x"), 0o600))
+			pruefeFehler(t, SchreibeBeginn(t.Context(), p, kopie))
+			var auftrag *Auftrag
+			if tc.auftrag {
+				auftrag = &Auftrag{Datei: kopie}
+			}
+			for _, want := range []bool{tc.abgebrochen, false} { // gemeldet wird einmal
+				if got, err := BeendeBeginn(p, auftrag); err != nil || got != want {
+					t.Fatalf("BeendeBeginn = %v, %v; want %v", got, err, want)
+				}
+			}
+			if istDa(kopie) != tc.auftrag {
+				t.Fatalf("Kopie liegt da = %v, want %v", istDa(kopie), tc.auftrag)
+			}
+		})
+	}
+}

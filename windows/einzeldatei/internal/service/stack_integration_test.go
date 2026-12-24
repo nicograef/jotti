@@ -296,6 +296,24 @@ func TestStack_AbgeschnittenesBackup(t *testing.T) {
 	ok(t, c.starte(neu, gut, c.buchungen("42")))
 }
 
+// Ein Auftrag ohne vorige Version bleibt nach jedem Fehlschlag offen, bis ein anderes Backup ihn ablöst.
+func TestStack_AuftragOhneRueckweg(t *testing.T) {
+	c := neuerClub(t)
+	c.buche()
+	ok(t, c.starte(neu, gut, nil))
+	halb := filepath.Join(c.pfade.Auftraege, "einspielen.dump")
+	ok(t, os.WriteFile(halb, []byte("PGDMP"), 0o600))
+	ok(t, sicherung.SchreibeAuftrag(t.Context(), c.pfade, sicherung.Auftrag{Datei: halb, Version: neu, LetzteVersion: neu}))
+	for range 2 {
+		c.scheitert(neu, gut, "nicht einspielbar")
+		if offen, err := sicherung.LiesAuftrag(c.pfade); err != nil || offen == nil {
+			t.Fatalf("Auftrag = %v, %v; want offen", offen, err)
+		}
+	}
+	ok(t, sicherung.SchreibeAuftrag(t.Context(), c.pfade, sicherung.Auftrag{Datei: c.backups()[0], Version: neu, LetzteVersion: neu}))
+	ok(t, c.starte(neu, gut, c.buchungen("42")))
+}
+
 // Die Quelle ist hier der Cluster eines anderen Vereins; aus Docker liest sie uebernahme_integration_test.go.
 func TestStack_Uebernahme(t *testing.T) {
 	quelle := neuerClub(t)

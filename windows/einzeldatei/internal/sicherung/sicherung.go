@@ -33,6 +33,7 @@ const (
 
 	updateDatei  = "update.json"
 	auftragDatei = "zurueckspielen.json"
+	beginnDatei  = "zurueckspielen-beginn.json"
 	zeitFormat   = "20060102-150405"
 	schlusszeile = "-- PostgreSQL database dump complete"
 )
@@ -137,6 +138,35 @@ func LiesAuftrag(p layout.Paths) (*Auftrag, error) { return LiesZettel[Auftrag](
 // SchreibeAuftrag ersetzt den Auftrag.
 func SchreibeAuftrag(ctx context.Context, p layout.Paths, a Auftrag) error {
 	return SchreibeZettel(ctx, p, auftragDatei, a)
+}
+
+// beginn ist der Merkzettel vom Halt des Dienstes bis zum Auftrag: Bricht die Konsole dazwischen ab,
+// ist nichts eingespielt.
+type beginn struct {
+	Datei string `json:"datei"`
+}
+
+// SchreibeBeginn hält fest, dass datei gleich eingespielt werden soll.
+func SchreibeBeginn(ctx context.Context, p layout.Paths, datei string) error {
+	return SchreibeZettel(ctx, p, beginnDatei, beginn{datei})
+}
+
+// LoescheBeginn entfernt den Merkzettel; ab dann gilt der Auftrag.
+func LoescheBeginn(p layout.Paths) error { return LoescheZettel(p, beginnDatei) }
+
+// BeendeBeginn entfernt einen liegen gebliebenen Merkzettel und meldet, ob das Einspielen ohne Auftrag
+// abbrach. Die Kopie der fremden Datei geht mit, sofern sie nicht zu auftrag gehört.
+func BeendeBeginn(p layout.Paths, auftrag *Auftrag) (abgebrochen bool, err error) {
+	b, err := LiesZettel[beginn](p, beginnDatei)
+	if err != nil || b == nil {
+		return false, err
+	}
+	if filepath.Dir(b.Datei) == p.Auftraege && (auftrag == nil || auftrag.Datei != b.Datei) {
+		if err := entferne(b.Datei); err != nil {
+			return false, err
+		}
+	}
+	return auftrag == nil, LoescheBeginn(p)
 }
 
 // LoescheUpdate entfernt den Merkzettel des Updates.

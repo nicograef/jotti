@@ -71,6 +71,9 @@ func konsole(ctx context.Context, ein *eingabe) error {
 	}
 
 	warneVorRelay(ctx)
+	if err := meldeUnterbrochenes(paths, zustand); err != nil {
+		return err
+	}
 	if err := bringeAufStand(ctx, ein, paths, zustand, installiert, plan); err != nil {
 		return err
 	}
