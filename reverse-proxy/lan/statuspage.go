@@ -139,7 +139,7 @@ type pageData struct {
 	LEStaging   bool
 	RebindGuide string
 
-	CodeInKonsole bool   // Container: Der Code steht in der Startkonsole
+	CodeImLog     bool   // Container: Der Code steht im Backend-Log
 	AnmeldeCode   string // leer ⇒ kein Code
 	EinrichtenURL string
 	CodeGesperrt  bool
@@ -164,7 +164,7 @@ func (s *statusServer) pageData(a adressen, view statusView) pageData {
 		d.QR = qrDataURI(a.greenURL)
 	}
 	if s.cfg.anmeldeCode == nil {
-		d.CodeInKonsole = true
+		d.CodeImLog = true
 		return d
 	}
 	d.AnmeldeCode, d.CodeGesperrt = s.cfg.anmeldeCode()
@@ -316,12 +316,11 @@ const statusHTML = `<!doctype html>
        auf das Kassengerät).</p>
   </section>
 
-  {{if .CodeInKonsole}}
+  {{if .CodeImLog}}
   <section class="card">
     <p class="label">Ersteinrichtung</p>
     <p class="muted">Falls ihr jotti gerade zum ersten Mal einrichtet: Der Anmelde-Code steht
-       in der Startkonsole. Konsole schon geschlossen? Startet jotti neu, dann zeigt sie einen
-       neuen Code.</p>
+       im Backend-Log: <code>docker logs jotti-backend-local</code></p>
   </section>
   {{end}}
 

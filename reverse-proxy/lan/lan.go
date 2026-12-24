@@ -36,7 +36,7 @@ type Options struct {
 	StorageRoot string // Caddys Speicherort; leer ⇒ Caddys Vorgabe
 	// AnmeldeCode liefert den Anmelde-Code des Admins, solange er kein Passwort hat. gesperrt heißt:
 	// Der Admin hat kein Passwort, und einen gültigen Code gibt nur noch das Menü von jotti.exe aus.
-	// nil ⇒ der Code steht wie im Container in der Startkonsole.
+	// nil ⇒ der Code steht wie im Container im Backend-Log.
 	AnmeldeCode func() (code string, gesperrt bool)
 }
 

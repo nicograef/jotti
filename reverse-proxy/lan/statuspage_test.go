@@ -86,8 +86,8 @@ func TestStatusPageShowsSetupHint(t *testing.T) {
 
 	body := render(t, s)
 
-	if !strings.Contains(body, "Startkonsole") {
-		t.Error("Ersteinrichtungs-Hinweis (Startkonsole) fehlt auf der Status-Seite")
+	if !strings.Contains(body, "docker logs jotti-backend-local") {
+		t.Error("Ersteinrichtungs-Hinweis (Backend-Log) fehlt auf der Status-Seite")
 	}
 }
 
@@ -202,12 +202,12 @@ func TestStatusSeite_FremderHost(t *testing.T) {
 
 func TestStatusSeite_AnmeldeCode(t *testing.T) {
 	const (
-		link     = `href="https://192-168-1-50.sub-1.lokal.jotti.rocks/set-password#benutzer=admin&amp;code=482913"`
-		refresh  = `http-equiv="refresh"`
-		konsole  = "Startkonsole"
-		menue    = "wählt im Menü <strong>2</strong>"
-		knopf    = "jotti einrichten"
-		codeText = "482913"
+		link       = `href="https://192-168-1-50.sub-1.lokal.jotti.rocks/set-password#benutzer=admin&amp;code=482913"`
+		refresh    = `http-equiv="refresh"`
+		backendLog = "docker logs jotti-backend-local"
+		menue      = "wählt im Menü <strong>2</strong>"
+		knopf      = "jotti einrichten"
+		codeText   = "482913"
 	)
 	cases := []struct {
 		name        string
@@ -215,10 +215,10 @@ func TestStatusSeite_AnmeldeCode(t *testing.T) {
 		want        []string
 		wantNot     []string
 	}{
-		{"Container ohne AnmeldeCode", nil, []string{konsole}, []string{codeText, knopf, menue, refresh}},
-		{"Admin ohne Passwort", func() (string, bool) { return "482913", false }, []string{codeText, link, knopf, refresh}, []string{konsole, menue}},
-		{"Code gesperrt", func() (string, bool) { return "", true }, []string{menue}, []string{codeText, knopf, konsole, refresh}},
-		{"eingerichtet", func() (string, bool) { return "", false }, nil, []string{codeText, knopf, konsole, menue, refresh}},
+		{"Container ohne AnmeldeCode", nil, []string{backendLog}, []string{codeText, knopf, menue, refresh}},
+		{"Admin ohne Passwort", func() (string, bool) { return "482913", false }, []string{codeText, link, knopf, refresh}, []string{backendLog, menue}},
+		{"Code gesperrt", func() (string, bool) { return "", true }, []string{menue}, []string{codeText, knopf, backendLog, refresh}},
+		{"eingerichtet", func() (string, bool) { return "", false }, nil, []string{codeText, knopf, backendLog, menue, refresh}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
