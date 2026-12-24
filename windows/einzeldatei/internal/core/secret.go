@@ -6,8 +6,7 @@ import (
 )
 
 // GenerateSecret erzeugt 32 Bytes aus crypto/rand, hex-kodiert (64 Zeichen) —
-// identisch zu "openssl rand -hex 32" in scripts/init-env.sh. Hex statt Base64,
-// damit das Secret die Postgres-URL im migrate-CMD nie durch +/= bricht.
+// identisch zu "openssl rand -hex 32" in scripts/init-env.sh.
 func GenerateSecret() string {
 	b := make([]byte, 32)
 	if _, err := rand.Read(b); err != nil {

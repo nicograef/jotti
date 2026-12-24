@@ -32,7 +32,7 @@ func TestShouldBackupOnlyOnVersionChangeWithData(t *testing.T) {
 }
 
 func TestDumpsToDeleteKeepsNewest(t *testing.T) {
-	// Bewusst unsortiert uebergeben — die Funktion sortiert selbst.
+	// Bewusst unsortiert übergeben — die Funktion sortiert selbst.
 	names := []string{
 		"jotti-20260613-090000.sql",
 		"jotti-20260610-080000.sql",

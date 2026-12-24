@@ -22,8 +22,8 @@ const (
 	wtsDomainName                    = 7
 )
 
-// advapi32 und kernel32 laedt Go nur aus System32. wtsapi32 kommt per absolutem Pfad,
-// sonst koennte eine DLL neben der Exe Code in den elevierten Prozess einschleusen.
+// advapi32 und kernel32 lädt Go nur aus System32. wtsapi32 kommt per absolutem Pfad,
+// sonst könnte eine DLL neben der Exe Code in den elevierten Prozess einschleusen.
 var (
 	advapi32                      = syscall.NewLazyDLL("advapi32.dll")
 	procGetNamedSecurityInfoW     = advapi32.NewProc("GetNamedSecurityInfoW")
@@ -33,9 +33,9 @@ var (
 	procGetSystemDirectoryW       = syscall.NewLazyDLL("kernel32.dll").NewProc("GetSystemDirectoryW")
 )
 
-// PrepareStateDir legt %PROGRAMDATA%\jotti an und sperrt es fuer andere lokale
-// Benutzer: die geerbte ProgramData-ACL gaebe jedem Benutzer Lesezugriff auf .env
-// und Backups. Ein vorgefundener Ordner wird nur mit unbedenklichem Besitzer uebernommen.
+// PrepareStateDir legt %PROGRAMDATA%\jotti an und sperrt es für andere lokale
+// Benutzer: die geerbte ProgramData-ACL gäbe jedem Benutzer Lesezugriff auf
+// install.json und die .env der Docker-Installation. Ein vorgefundener Ordner wird nur mit unbedenklichem Besitzer übernommen.
 // programm ist die Datei, die eine Fehlermeldung zum erneuten Start nennt. dienstSID ist das
 // Dienstkonto der Einzeldatei; leer gilt der angemeldete Benutzer.
 func PrepareStateDir(dir, programm, dienstSID string) error {
@@ -61,7 +61,7 @@ func PrepareStateDir(dir, programm, dienstSID string) error {
 	return nil
 }
 
-// hatDatenbank zaehlt jeden anderen Befund als "fehlt" als Datenbank: Der Rat zum Umbenennen braucht Gewissheit.
+// hatDatenbank zählt jeden anderen Befund als "fehlt" als Datenbank: Der Rat zum Umbenennen braucht Gewissheit.
 func hatDatenbank(dir string) bool {
 	_, err := os.Lstat(filepath.Join(dir, "pgdata"))
 	return !errors.Is(err, os.ErrNotExist)
@@ -69,8 +69,8 @@ func hatDatenbank(dir string) bool {
 
 // PreparePrivateDir legt einen Unterordner des Zustandsverzeichnisses mit eigener,
 // nicht erbender DACL an (core.PrivateDirSDDL). Ein vorgefundener Ordner muss SYSTEM,
-// den Administratoren oder dem Dienstkonto dienstSID gehoeren, leer dem Prozessbenutzer:
-// Hat der angemeldete Benutzer ihn angelegt, koennte er darin Konfiguration fuer den
+// den Administratoren oder dem Dienstkonto dienstSID gehören, leer dem Prozessbenutzer:
+// Hat der angemeldete Benutzer ihn angelegt, könnte er darin Konfiguration für den
 // Postmaster hinterlegt haben.
 func PreparePrivateDir(dir, dienstSID string) error {
 	account := dienstSID
@@ -107,7 +107,7 @@ func prepareAccountDir(dir, sddl, account string) error {
 	return nil
 }
 
-// requireOwner verlangt genau diesen Besitzer; die Administratoren genuegen nicht.
+// requireOwner verlangt genau diesen Besitzer; die Administratoren genügen nicht.
 func requireOwner(dir, sid string) error {
 	owner, err := ownerSID(dir)
 	if err != nil {
@@ -132,8 +132,8 @@ func foreignOwner(dir, dienstSID string) (bool, error) {
 	return err == nil && !core.StateDirOwnerAllowed(owner, []string{dienstSID}), err
 }
 
-// foreignDirError meldet einen vorgefundenen Ordner, der nicht uebernommen wird:
-// owner ist der unzulaessige Besitzer, leer bei einer Verknuepfung oder Datei.
+// foreignDirError meldet einen vorgefundenen Ordner, der nicht übernommen wird:
+// owner ist der unzulässige Besitzer, leer bei einer Verknüpfung oder Datei.
 type foreignDirError struct {
 	owner string
 }
@@ -157,18 +157,18 @@ func prepareProtectedDir(dir, sddl string, owners []string) error {
 	info, err := os.Lstat(dir)
 	switch {
 	case errors.Is(err, os.ErrNotExist):
-		// Mit der DACL anlegen statt nachtraeglich setzen: kein Zeitfenster, in dem ein
-		// anderer Benutzer eine Datei hineinlegen koennte.
+		// Mit der DACL anlegen statt nachträglich setzen: kein Zeitfenster, in dem ein
+		// anderer Benutzer eine Datei hineinlegen könnte.
 		if err := createDirWithSD(dir, sd); err != nil {
 			return fmt.Errorf("anlegen: %w", err)
 		}
-		// Je nach Gruppenrichtlinie gehoert ein neuer Ordner dem Administrator persoenlich statt
-		// der Gruppe; der naechste Start wiese ihn dann ab. Der Dienst darf das nicht und bleibt Besitzer.
+		// Je nach Gruppenrichtlinie gehört ein neuer Ordner dem Administrator persönlich statt
+		// der Gruppe; der nächste Start wiese ihn dann ab. Der Dienst darf das nicht und bleibt Besitzer.
 		_ = setOwnerAdministrators(dir)
 	case err != nil:
 		return err
 	case !info.IsDir():
-		// Eine Verknuepfung koennte die Rechtevergabe auf einen Systemordner umlenken.
+		// Eine Verknüpfung könnte die Rechtevergabe auf einen Systemordner umlenken.
 		return &foreignDirError{}
 	default:
 		owner, err := ownerSID(dir)
@@ -183,8 +183,8 @@ func prepareProtectedDir(dir, sddl string, owners []string) error {
 }
 
 // stateDirUsers liefert den in dieser Sitzung angemeldeten Benutzer und den Benutzer
-// des elevierten Prozesses. Bestaetigt ein anderes Admin-Konto die UAC-Abfrage,
-// unterscheiden sie sich; das nicht-elevierte jotti-relay laeuft als der angemeldete.
+// des elevierten Prozesses. Bestätigt ein anderes Admin-Konto die UAC-Abfrage,
+// unterscheiden sie sich; das nicht-elevierte jotti-relay läuft als der angemeldete.
 func stateDirUsers() (interactive, process string, err error) {
 	process, err = processUserSID()
 	if err != nil {
@@ -251,7 +251,7 @@ func wtsSessionString(query, free *syscall.Proc, class uintptr) (string, error) 
 		return "", e
 	}
 	defer func() { _, _, _ = free.Call(uintptr(unsafe.Pointer(buf))) }()
-	// size zaehlt Bytes einschliesslich der abschliessenden Null.
+	// size zählt Bytes einschließlich der abschließenden Null.
 	return syscall.UTF16ToString(unsafe.Slice(buf, size/2)), nil
 }
 
@@ -280,7 +280,7 @@ func ownerSID(path string) (string, error) {
 	return owner.String()
 }
 
-// accountName macht eine SID fuer die Meldung lesbar; ohne Aufloesung bleibt die SID.
+// accountName macht eine SID für die Meldung lesbar; ohne Auflösung bleibt die SID.
 func accountName(sidString string) string {
 	sid, err := syscall.StringToSid(sidString)
 	if err != nil {
@@ -319,7 +319,7 @@ func createDirWithSD(dir string, sd uintptr) error {
 }
 
 // setProtectedDACL ersetzt die DACL und kappt die Vererbung von ProgramData; Windows
-// gibt die neuen vererbbaren Eintraege an vorhandene Dateien und Unterordner weiter.
+// gibt die neuen vererbbaren Einträge an vorhandene Dateien und Unterordner weiter.
 func setProtectedDACL(dir string, sd uintptr) error {
 	var present, defaulted int32
 	var dacl uintptr

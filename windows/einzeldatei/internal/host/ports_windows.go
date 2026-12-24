@@ -26,7 +26,7 @@ var tcpLayouts = []tcpLayout{
 	{family: syscall.AF_INET6, row: 56, addr: 0, addrLen: net.IPv6len, port: 20, pid: 52},
 }
 
-// portOwners liefert, wer auf port so lauscht, dass ip dort nicht frei ist; ip nil steht fuer alle
+// portOwners liefert, wer auf port so lauscht, dass ip dort nicht frei ist; ip nil steht für alle
 // Schnittstellen. Ist die Tabelle nicht lesbar, bleibt das Ergebnis leer: Der Start meldet den Port dann selbst.
 func portOwners(port int, ip net.IP) []core.PortOwner {
 	var owners []core.PortOwner
@@ -49,7 +49,7 @@ func portOwners(port int, ip net.IP) []core.PortOwner {
 			}
 			pid := binary.LittleEndian.Uint32(row[layout.pid:])
 			owner := core.PortOwner{LocalPort: port, PID: int(pid), ProcessName: processName(pid)}
-			if !slices.Contains(owners, owner) { // IPv4 und IPv6 fuehren denselben Prozess je einmal
+			if !slices.Contains(owners, owner) { // IPv4 und IPv6 führen denselben Prozess je einmal
 				owners = append(owners, owner)
 			}
 		}

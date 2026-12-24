@@ -25,8 +25,8 @@ func ParseLatestRelease(data []byte) (string, error) {
 	return release.TagName, nil
 }
 
-// IsNewerVersion meldet, ob latest hoeher als current ist (vMAJOR.MINOR.PATCH, "v"
-// optional). Eine Vorabversion ist aelter als ihr Release, ein +-Suffix zaehlt nicht. Ist eine Seite kein Semver — etwa der Dev-Build
+// IsNewerVersion meldet, ob latest höher als current ist (vMAJOR.MINOR.PATCH, "v"
+// optional). Eine Vorabversion ist älter als ihr Release, ein +-Suffix zählt nicht. Ist eine Seite kein Semver — etwa der Dev-Build
 // "dev" —, wird bewusst nichts gemeldet.
 func IsNewerVersion(current, latest string) bool {
 	c, okc := parseSemver(current)
@@ -48,7 +48,7 @@ func prerelease(version string) string {
 	return suffix
 }
 
-// comparePrerelease ordnet nach Semver: Kein Suffix steht ueber jedem, Zahlen unter Text.
+// comparePrerelease ordnet nach Semver: Kein Suffix steht über jedem, Zahlen unter Text.
 func comparePrerelease(a, b string) int {
 	switch {
 	case a == b:
@@ -73,7 +73,7 @@ func comparePrerelease(a, b string) int {
 	})
 }
 
-// IsDowngrade meldet, ob exeVersion streng aelter als dataVersion ist. Ohne Semver
+// IsDowngrade meldet, ob exeVersion streng älter als dataVersion ist. Ohne Semver
 // auf einer Seite ("dev", "latest", leer beim Erststart) greift die Sperre nicht —
 // die Reihenfolge ist dann unbekannt. is_older aus scripts/lib.sh kennt keine Vorabversionen.
 func IsDowngrade(exeVersion, dataVersion string) bool {

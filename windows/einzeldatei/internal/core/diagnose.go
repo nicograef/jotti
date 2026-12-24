@@ -26,7 +26,7 @@ func PortBelegtDiagnose(port int, owners []PortOwner) string {
 			port, typischePortVerursacher)
 	}
 
-	// Prozess 4 ist Windows selbst: http.sys lauscht dort fuer Dienste, und beenden laesst er sich nicht.
+	// Prozess 4 ist Windows selbst: http.sys lauscht dort für Dienste, und beenden lässt er sich nicht.
 	if slices.ContainsFunc(owners, func(o PortOwner) bool { return o.PID == 4 }) {
 		return fmt.Sprintf("Ein Teil von Windows ('System', PID 4), meist IIS, benutzt Port %d, den jotti braucht. "+
 			"Bitte in der Windows-Suche \"Dienste\" oeffnen, dort den \"WWW-Publishingdienst\" beenden und jotti erneut starten.", port)
@@ -46,13 +46,13 @@ func PortBelegtDiagnose(port int, owners []PortOwner) string {
 }
 
 // IstPortDiagnose erkennt einen Text aus PortBelegtDiagnose, auch aus dem Log des Dienstes. Er nennt
-// den naechsten Schritt schon selbst.
+// den nächsten Schritt schon selbst.
 func IstPortDiagnose(text string) bool { return strings.Contains(text, portMerkmal) }
 
 // DiagnoseZustandsverzeichnisFremd verweigert ein vorgefundenes Zustandsverzeichnis,
 // das weder jotti noch ein Administrator angelegt hat; befund nennt den Grund, programm die
-// Datei, die der Benutzer danach startet. Zum Umbenennen raet es nur ohne datenbank: Mit ihr
-// verschwaenden alle Buchungen, und der naechste Start richtete eine leere Kasse ein.
+// Datei, die der Benutzer danach startet. Zum Umbenennen rät es nur ohne datenbank: Mit ihr
+// verschwänden alle Buchungen, und der nächste Start richtete eine leere Kasse ein.
 func DiagnoseZustandsverzeichnisFremd(dir, befund, programm string, datenbank bool) string {
 	text := fmt.Sprintf("Start verweigert: Der Ordner \"%s\" %s. "+
 		"Ein anderer Benutzer dieses PCs koennte ihn angelegt und darin Zugangsdaten hinterlegt haben.\n", dir, befund)
@@ -64,7 +64,7 @@ func DiagnoseZustandsverzeichnisFremd(dir, befund, programm string, datenbank bo
 }
 
 // DiagnoseZustandsverzeichnisRechte meldet, dass die Zugriffsrechte des
-// Zustandsverzeichnisses nicht geprueft oder gesetzt werden konnten.
+// Zustandsverzeichnisses nicht geprüft oder gesetzt werden konnten.
 func DiagnoseZustandsverzeichnisRechte(dir string, err error, programm string, datenbank bool) string {
 	text := fmt.Sprintf("Start verweigert: Die Zugriffsrechte fuer \"%s\" konnten nicht eingerichtet werden (%v). "+
 		"Ohne sie koennten andere Benutzer dieses PCs die Zugangsdaten und Backups lesen.\n", dir, err)

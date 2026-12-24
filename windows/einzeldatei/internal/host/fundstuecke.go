@@ -9,10 +9,10 @@ import (
 	"time"
 )
 
-// AdoptData entscheidet, ob ein vorgefundenes Datenverzeichnis zu jotti gehoert. Der Beweis ist
+// AdoptData entscheidet, ob ein vorgefundenes Datenverzeichnis zu jotti gehört. Der Beweis ist
 // der Besitzer von pgdata: Diesen Ordner legt nur der Dienst selbst an, und kein Benutzer ohne
 // Administratorrechte kann ihn dem Dienstkonto zuschreiben. Fehlt pgdata, gibt es noch keine
-// Daten; dann benennt AdoptData names um, statt fremde Secrets zu uebernehmen, und liefert die
+// Daten; dann benennt AdoptData names um, statt fremde Secrets zu übernehmen, und liefert die
 // neuen Namen. dir muss schon gesperrt sein.
 func AdoptData(dir, pgdata, dienstSID string, names []string) (aside []string, err error) {
 	switch _, err := os.Lstat(pgdata); {
@@ -35,7 +35,7 @@ func AdoptData(dir, pgdata, dienstSID string, names []string) (aside []string, e
 	return aside, nil
 }
 
-// setAside benennt from um und liefert den neuen Pfad; einen vorhandenen ueberschreibt es nie.
+// setAside benennt from um und liefert den neuen Pfad; einen vorhandenen überschreibt es nie.
 func setAside(from string) (string, error) {
 	base := from + "-vorgefunden-" + time.Now().Format("20060102-150405")
 	to := base
@@ -53,10 +53,10 @@ func setAside(from string) (string, error) {
 	return to, nil
 }
 
-// PrepareBackupDir ist PreparePrivateDir fuer den Backup-Ordner. Gehoert ein vorgefundener einem anderen
+// PrepareBackupDir ist PreparePrivateDir für den Backup-Ordner. Gehört ein vorgefundener einem anderen
 // Konto, benennt es ihn um und liefert den neuen Pfad: Die Anleitung der Docker-Installation legt ihn
-// als der angemeldete Benutzer an. Eine Verknuepfung weist es ab.
-// Zurueckbenennen muss ihn nach einer abgebrochenen Uebernahme niemand: jotti-start.exe und die Anleitung
+// als der angemeldete Benutzer an. Eine Verknüpfung weist es ab.
+// Zurückbenennen muss ihn nach einer abgebrochenen Übernahme niemand: jotti-start.exe und die Anleitung
 // schreiben in den neuen Ordner, und jotti-restore.cmd liest nur aus dem Docker-Volume.
 func PrepareBackupDir(dir, dienstSID string) (aside string, err error) {
 	foreign, err := foreignOwner(dir, dienstSID)
@@ -71,8 +71,8 @@ func PrepareBackupDir(dir, dienstSID string) (aside string, err error) {
 	return aside, PreparePrivateDir(dir, dienstSID)
 }
 
-// ReturnStateDir gibt dem angemeldeten Benutzer das Zustandsverzeichnis fuer die Docker-Installation
-// zurueck, dazu die vorhandenen Ordner in subdirs, die PreparePrivateDir ihm genommen hat.
+// ReturnStateDir gibt dem angemeldeten Benutzer das Zustandsverzeichnis für die Docker-Installation
+// zurück, dazu die vorhandenen Ordner in subdirs, die PreparePrivateDir ihm genommen hat.
 func ReturnStateDir(dir, programm string, subdirs ...string) error {
 	if err := PrepareStateDir(dir, programm, ""); err != nil {
 		return err
