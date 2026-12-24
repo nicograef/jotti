@@ -18,6 +18,7 @@ func TestZielVersion(t *testing.T) {
 		"Update abgelehnt, Backup der neuen":      {"jotti-20270102-030405-v1.1.0.dump", "v1.0.0", "v1.1.0", []string{"v1.0.0"}, "v1.1.0"},
 		"Update abgelehnt, Backup dazwischen":     {"jotti-20270102-030405-v1.1.0.dump", "v1.0.0", "v1.2.0", []string{"v1.0.0"}, "v1.2.0"},
 		"Update abgelehnt, Name ohne Version":     {"von-hand.sql", "v1.0.0", "v1.1.0", []string{"v1.0.0"}, "v1.1.0"},
+		"Update abgelehnt, Dump einer Uebernahme": {"uebernahme-20270102-030405-v0.20.0.dump", "v1.0.0", "v1.1.0", []string{"v1.0.0"}, "v1.0.0"},
 		"kein Update offen, Name ohne Version":    {"von-hand.sql", "v1.0.0", "v1.0.0", []string{"v1.0.0"}, "v1.0.0"},
 	} {
 		t.Run(name, func(t *testing.T) {

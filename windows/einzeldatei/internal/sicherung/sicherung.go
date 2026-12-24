@@ -39,7 +39,7 @@ const (
 )
 
 var (
-	dumpName    = regexp.MustCompile(`^jotti-\d{8}-\d{6}-(v?\d+\.\d+\.\d+[0-9A-Za-z.+-]*)\.dump$`)
+	dumpName    = regexp.MustCompile(`^(?:jotti|uebernahme)-\d{8}-\d{6}-(v?\d+\.\d+\.\d+[0-9A-Za-z.+-]*)\.dump$`)
 	versionName = regexp.MustCompile(`^v?\d+\.\d+\.\d+[0-9A-Za-z.+-]*$`)
 )
 
