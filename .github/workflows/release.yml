@@ -11,6 +11,10 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      version:
+        description: Version in jotti.exe, etwa v1.0.0. Leer baut v0.0.0-<sha>. Veröffentlicht wird nichts.
+        type: string
 
 # Least-privilege default; the release job requests the write scopes it
 # actually needs (below) at job level.
@@ -38,6 +42,7 @@ jobs:
 
   # jotti.exe wie im Release gebaut, dazu zwei spätere Testversionen für den Smoke-Modus betrieb.
   # Im Dry-Run v0.0.0-<sha> statt dev-<sha>: Die Datei verweigert ein Downgrade nur zwischen Versionsnummern.
+  # Der Dry-Run vor einem Release bekommt dessen Version: Nur so übernimmt die Datei eine 0.x-Installation.
   einzeldatei:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -62,8 +67,11 @@ jobs:
           package-manager-cache: false
 
       - name: jotti.exe bauen
+        env:
+          WUNSCHVERSION: ${{ inputs.version }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = "push" ]; then version="$GITHUB_REF_NAME"; else version="v0.0.0-${GITHUB_SHA::7}"; fi
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then version="$GITHUB_REF_NAME"; else version="${WUNSCHVERSION:-v0.0.0-${GITHUB_SHA::7}}"; fi
+          [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9a-z.-]+)?$ ]] || { echo "::error::Keine Versionsnummer: $version"; exit 1; }
           make build-einzeldatei-windows VERSION="$version"
 
       - name: Spätere Testversionen bauen

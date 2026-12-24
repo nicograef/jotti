@@ -121,7 +121,7 @@ Der Durchgang nimmt keine Funktion hinzu. Was ein Verein bemerken würde, wird e
   - Windows: eine Datei `jotti.exe`, ohne Docker Desktop; Umzug einer Docker-Installation mit allen Daten und derselben Adresse; bei einem gescheiterten Update startet die vorige Version.
   - Hinweise für 0.x stehen unter der Überschrift „Umzug von 0.x". Formulierungen wie „nicht mehr" und „nur noch" entfallen im übrigen Abschnitt.
 - `docs/leitfaden/self-hosting.md` nennt `JOTTI_VERSION=v1.0.0`; die Frage „Warten wir auf 1.0?" entfällt.
-- Der Probelauf von `release.yml` baut die Datei aus dem Release-Commit. `make windows-vm-test` prüft genau sie: einmal frisch, einmal als Umzug von v0.20.0.
+- Der Probelauf `gh workflow run release.yml -f version=v1.0.0` baut die Datei aus dem Release-Commit. Ohne die Version hält sich die Datei für älter als v0.20.0 und verweigert den Umzug. `make windows-vm-test` prüft genau sie: einmal frisch, einmal als Umzug von v0.20.0.
 - Danach `make prod-release VERSION=1.0.0`. Der Release-Text unten steht vor den git-cliff-Notes.
 - Direkt nach dem Tag rollt `git pull --ff-only && make rocks-up` die Website auf dem Server aus. Zwischen Einzeldatei Phase 13 und dem Tag läuft es nicht, weil der Leitfaden dann schon `jotti.exe` beschreibt.
 - Der Rauchtest prüft die Server-Images. Dieser Plan, die erledigten Pläne und das PRD der Einzeldatei entfallen samt Verweisen. `plan-externer-pruefer.md` bleibt, solange er offen ist.
