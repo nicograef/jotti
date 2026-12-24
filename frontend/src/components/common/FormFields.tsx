@@ -36,7 +36,7 @@ export interface FieldProps<TField extends FieldValues> {
 export function NameField<AllFormFields extends FieldValues>({
   form,
   placeholder,
-}: FieldProps<{ name: string } & AllFormFields> & { placeholder?: string }) {
+}: FieldProps<{ name: string } & AllFormFields> & { placeholder: string }) {
   const id = useId()
   return (
     <Controller
@@ -50,7 +50,7 @@ export function NameField<AllFormFields extends FieldValues>({
             {...field}
             id={id}
             aria-invalid={fieldState.invalid}
-            placeholder={placeholder ?? 'Vor- und Nachname eingeben'}
+            placeholder={placeholder}
             autoComplete="off"
           />
           {fieldState.invalid && <FieldError errors={[fieldState.error]} />}

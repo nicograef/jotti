@@ -90,7 +90,7 @@ export function EditUserDialog(props: EditUserDialogProps) {
             }}
           >
             <FieldGroup>
-              <NameField form={form} />
+              <NameField form={form} placeholder="Vor- und Nachname eingeben" />
               <UsernameField form={form} withLabel />
               <RoleField form={form} disabled={props.isSelf} />
             </FieldGroup>

@@ -103,7 +103,7 @@ export function EditProductDialog(props: EditProductDialogProps) {
             }}
           >
             <FieldGroup>
-              <NameField form={form} />
+              <NameField form={form} placeholder="Produktname eingeben" />
               <CategoryField form={form} />
               <SteuersatzField form={form} />
               <PfandField form={form} />

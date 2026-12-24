@@ -110,7 +110,7 @@ export function EditTischDialog(props: EditTischDialogProps) {
             }}
           >
             <FieldGroup>
-              <NameField form={form} />
+              <NameField form={form} placeholder="z.B. Tisch 34" />
             </FieldGroup>
           </form>
         </DialogBody>
