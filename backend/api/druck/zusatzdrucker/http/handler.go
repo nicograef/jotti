@@ -1,7 +1,6 @@
 package http
 
 import (
-	"context"
 	"net/http"
 
 	z "github.com/Oudwins/zog"
@@ -11,12 +10,8 @@ import (
 	"github.com/nicograef/jotti/backend/domain/produkt"
 )
 
-type zusatzdruckerQuery interface {
-	GetAlle(ctx context.Context) (application.Uebersicht, error)
-}
-
 type QueryHandler struct {
-	Query zusatzdruckerQuery
+	Query application.Query
 }
 
 type zugeordnetesProduktDTO struct {
@@ -82,17 +77,8 @@ func (h *QueryHandler) GetZusatzdruckerHandler() http.HandlerFunc {
 	}
 }
 
-type zusatzdruckerCommand interface {
-	Anlegen(ctx context.Context, name string) (int, error)
-	Aendern(ctx context.Context, id int, name, druckerIP, bonmodus string) error
-	Loeschen(ctx context.Context, id int) error
-	TestbonDrucken(ctx context.Context, id int) error
-	ProduktZuordnen(ctx context.Context, produktID, zusatzdruckerID int) error
-	ZuordnungEntfernen(ctx context.Context, produktID int) error
-}
-
 type CommandHandler struct {
-	Command zusatzdruckerCommand
+	Command application.Command
 }
 
 type createZusatzdruckerRequest struct {

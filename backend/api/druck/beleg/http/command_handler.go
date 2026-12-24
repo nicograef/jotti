@@ -1,7 +1,6 @@
 package http
 
 import (
-	"context"
 	"net/http"
 	"slices"
 
@@ -11,12 +10,8 @@ import (
 	"github.com/nicograef/jotti/backend/domain/tisch"
 )
 
-type command interface {
-	KassenbelegDrucken(ctx context.Context, cmd application.KassenbelegDruckenCommand) (application.BelegStatus, error)
-}
-
 type CommandHandler struct {
-	Command command
+	Command application.Command
 }
 
 type belegDruckenRequest struct {

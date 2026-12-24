@@ -1,26 +1,19 @@
 package http
 
 import (
-	"context"
 	"net/http"
 	"time"
 
 	z "github.com/Oudwins/zog"
 	"github.com/nicograef/jotti/backend/api/helper"
 	"github.com/nicograef/jotti/backend/api/middleware"
+	"github.com/nicograef/jotti/backend/api/reporting/application"
 	"github.com/nicograef/jotti/backend/domain/kasse"
 	"github.com/nicograef/jotti/backend/domain/reporting"
 )
 
-type query interface {
-	GetReporting(ctx context.Context, kassensitzungNr int) (reporting.ReportingData, error)
-	GetEigeneUebersicht(ctx context.Context, userID int) (reporting.EigeneUebersicht, error)
-	GetAbgeschlosseneKassensitzungen(ctx context.Context) ([]reporting.AbgeschlosseneSitzung, error)
-	GetLiveReporting(ctx context.Context) (*reporting.LiveReportingData, error)
-}
-
 type QueryHandler struct {
-	Query query
+	Query application.Query
 }
 
 type getReportingRequest struct {

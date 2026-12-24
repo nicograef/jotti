@@ -1,7 +1,6 @@
 package http
 
 import (
-	"context"
 	"net/http"
 
 	"github.com/nicograef/jotti/backend/api/helper"
@@ -9,13 +8,8 @@ import (
 	dom "github.com/nicograef/jotti/backend/domain/produkt"
 )
 
-type query interface {
-	GetAllProdukte(ctx context.Context) ([]dom.Produkt, error)
-	GetActiveProdukte(ctx context.Context) (application.AktiveProdukte, error)
-}
-
 type QueryHandler struct {
-	Query query
+	Query application.Query
 }
 
 // variante: PfandVarianteID is the linked Pfand-Variante or null.

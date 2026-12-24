@@ -1,20 +1,16 @@
 package http
 
 import (
-	"context"
 	"net/http"
 
 	"github.com/nicograef/jotti/backend/api/helper"
+	"github.com/nicograef/jotti/backend/api/kasse/direktverkauf/application"
 	"github.com/nicograef/jotti/backend/api/kasse/vorgang"
 	"github.com/nicograef/jotti/backend/domain/kasse"
 )
 
-type query interface {
-	GetDirektverkaufHistorie(ctx context.Context) ([]kasse.DirektverkaufHistorieEintrag, error)
-}
-
 type QueryHandler struct {
-	Query query
+	Query application.Query
 }
 
 type direktverkaufHistorieEintrag struct {

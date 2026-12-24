@@ -1,19 +1,14 @@
 package http
 
 import (
-	"context"
 	"net/http"
 
 	"github.com/nicograef/jotti/backend/api/helper"
 	"github.com/nicograef/jotti/backend/api/stammdaten/tisch/application"
 )
 
-type query interface {
-	GetAllTische(ctx context.Context) ([]application.TischMitSaldo, error)
-}
-
 type QueryHandler struct {
-	Query query
+	Query application.Query
 }
 
 type tisch struct {

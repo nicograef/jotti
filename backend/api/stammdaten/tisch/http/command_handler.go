@@ -10,17 +10,8 @@ import (
 	tischDom "github.com/nicograef/jotti/backend/domain/tisch"
 )
 
-type command interface {
-	TischErstellen(ctx context.Context, name string) (int, error)
-	TischeErstellen(ctx context.Context, basis string, anzahl int) ([]int, error)
-	TischAktualisieren(ctx context.Context, id int, name string) error
-	TischAktivieren(ctx context.Context, id int) error
-	TischDeaktivieren(ctx context.Context, id int) error
-	TischLoeschen(ctx context.Context, id int) error
-}
-
 type CommandHandler struct {
-	Command command
+	Command application.Command
 }
 
 // createTischRequest creates one Tisch named Name; with Anzahl it creates that many, named "<Name> <number>".

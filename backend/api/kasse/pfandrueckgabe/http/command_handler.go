@@ -1,7 +1,6 @@
 package http
 
 import (
-	"context"
 	"math"
 	"net/http"
 	"slices"
@@ -9,21 +8,14 @@ import (
 	z "github.com/Oudwins/zog"
 	"github.com/nicograef/jotti/backend/api/helper"
 	"github.com/nicograef/jotti/backend/api/kasse/eingabe"
-	"github.com/nicograef/jotti/backend/api/kasse/enrichment"
 	enrichmentHTTP "github.com/nicograef/jotti/backend/api/kasse/enrichment/http"
 	"github.com/nicograef/jotti/backend/api/kasse/pfandrueckgabe/application"
 	"github.com/nicograef/jotti/backend/api/middleware"
-	"github.com/nicograef/jotti/backend/domain/kasse"
 	"github.com/nicograef/jotti/backend/internal/zeichen"
 )
 
-type command interface {
-	PfandZurueckgeben(ctx context.Context, userID int, userName string, rueckgabeID string, tischID int, positionen []enrichment.PositionInput, kommentar string) error
-	PfandrueckgabeStornieren(ctx context.Context, userID int, userName string, stornierungID string, rueckgabeID string, positionen []kasse.PositionRef, kommentar string) error
-}
-
 type CommandHandler struct {
-	Command command
+	Command application.Command
 }
 
 var kasseFehler = []helper.ErrorCode{

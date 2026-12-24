@@ -1,22 +1,16 @@
 package http
 
 import (
-	"context"
 	"net/http"
 
 	z "github.com/Oudwins/zog"
 	"github.com/nicograef/jotti/backend/api/helper"
+	"github.com/nicograef/jotti/backend/api/stammdaten/betreiber/application"
 	"github.com/nicograef/jotti/backend/domain/betreiber"
 )
 
-type betreiberCommand interface {
-	UpdateBetreiber(ctx context.Context, b betreiber.Betreiber) error
-	SetzeElsterMeldung(ctx context.Context) error
-	NimmElsterMeldungZurueck(ctx context.Context) error
-}
-
 type CommandHandler struct {
-	Command betreiberCommand
+	Command application.Command
 }
 
 type updateBetreiberRequest struct {

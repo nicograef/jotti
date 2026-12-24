@@ -1,7 +1,6 @@
 package http
 
 import (
-	"context"
 	"net/http"
 	"time"
 
@@ -13,14 +12,8 @@ import (
 	"github.com/nicograef/jotti/backend/domain/tisch"
 )
 
-type query interface {
-	GetTischHistorie(ctx context.Context, tischID int) ([]kasse.HistorieEintrag, error)
-	GetTischState(ctx context.Context, tischID int, userID int) (application.TischStateView, error)
-	GetAktiveTische(ctx context.Context, userID int) ([]application.AktiverTisch, error)
-}
-
 type QueryHandler struct {
-	Query query
+	Query application.Query
 }
 
 type getTischHistorieRequest struct {

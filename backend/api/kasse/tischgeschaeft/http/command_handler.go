@@ -1,7 +1,6 @@
 package http
 
 import (
-	"context"
 	"net/http"
 	"slices"
 
@@ -9,24 +8,15 @@ import (
 	"github.com/google/uuid"
 	"github.com/nicograef/jotti/backend/api/helper"
 	"github.com/nicograef/jotti/backend/api/kasse/eingabe"
-	"github.com/nicograef/jotti/backend/api/kasse/enrichment"
 	enrichmentHTTP "github.com/nicograef/jotti/backend/api/kasse/enrichment/http"
 	"github.com/nicograef/jotti/backend/api/kasse/tischgeschaeft/application"
 	"github.com/nicograef/jotti/backend/api/middleware"
-	"github.com/nicograef/jotti/backend/domain/kasse"
 	"github.com/nicograef/jotti/backend/domain/tisch"
 	"github.com/nicograef/jotti/backend/internal/zeichen"
 )
 
-type command interface {
-	BestellungAufnehmen(ctx context.Context, userID int, userName string, bestellungID string, tischID int, positionen []enrichment.PositionInput, kommentar string) error
-	BestellungUmbuchen(ctx context.Context, userID int, userName string, umbuchungID string, quellTischID int, zielTischID int, positionen []kasse.PositionRef, benutzerKommentar string) error
-	ZahlungKassieren(ctx context.Context, userID int, userName string, zahlungID string, tischID int, positionen []kasse.PositionRef, kommentar string, pfand *enrichment.PfandEingabe) error
-	StornierungErteilen(ctx context.Context, userID int, userName string, stornoID uuid.UUID, tischID int, positionen []kasse.PositionRef, kommentar string) error
-}
-
 type CommandHandler struct {
-	Command command
+	Command application.Command
 }
 
 // kasseFehler opens every Kasse handler's table: a stale write or a closed Kasse is a 409.

@@ -1,22 +1,18 @@
 package http
 
 import (
-	"context"
 	"math"
 	"net/http"
 
 	z "github.com/Oudwins/zog"
 	"github.com/nicograef/jotti/backend/api/helper"
+	"github.com/nicograef/jotti/backend/api/kasse/pfandrueckgabe/application"
 	"github.com/nicograef/jotti/backend/api/kasse/vorgang"
 	"github.com/nicograef/jotti/backend/domain/kasse"
 )
 
-type query interface {
-	GetPfandrueckgabeHistorie(ctx context.Context, tischID int) ([]kasse.PfandrueckgabeHistorieEintrag, error)
-}
-
 type QueryHandler struct {
-	Query query
+	Query application.Query
 }
 
 type pfandrueckgabeHistorieEintrag struct {

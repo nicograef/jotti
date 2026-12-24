@@ -1,21 +1,15 @@
 package http
 
 import (
-	"context"
 	"errors"
 	"net/http"
 
 	"github.com/nicograef/jotti/backend/api/helper"
 	"github.com/nicograef/jotti/backend/api/stammdaten/betreiber/application"
-	"github.com/nicograef/jotti/backend/domain/betreiber"
 )
 
-type betreiberQuery interface {
-	GetBetreiber(ctx context.Context) (betreiber.Betreiber, error)
-}
-
 type QueryHandler struct {
-	Query betreiberQuery
+	Query application.Query
 }
 
 type betreiberResponse struct {

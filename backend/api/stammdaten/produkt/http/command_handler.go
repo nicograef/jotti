@@ -1,7 +1,6 @@
 package http
 
 import (
-	"context"
 	"net/http"
 
 	z "github.com/Oudwins/zog"
@@ -11,23 +10,8 @@ import (
 	"github.com/nicograef/jotti/backend/domain/steuer"
 )
 
-type command interface {
-	CreateProdukt(ctx context.Context, name string, kategorie dom.Kategorie, steuersatz steuer.Steuersatz, pfand bool, ersteVariante *application.ErsteVariante) (int, error)
-	UpdateProdukt(ctx context.Context, id int, name string, kategorie dom.Kategorie, steuersatz steuer.Steuersatz, pfand bool) error
-	DeleteProdukt(ctx context.Context, produktID int) error
-	VerschiebeProdukt(ctx context.Context, produktID int, richtung dom.Richtung) error
-	CreateVariante(ctx context.Context, produktID int, name string, preisCents int, pfandVarianteID *int) (int, error)
-	UpdateVariante(ctx context.Context, varianteID int, name string, preisCents int, pfandVarianteID *int) error
-	ActivateVariante(ctx context.Context, varianteID int) error
-	DeactivateVariante(ctx context.Context, varianteID int) error
-	DeactivateAlleVarianten(ctx context.Context, produktID int) error
-	DeleteVariante(ctx context.Context, produktID int, varianteID int) error
-	VerschiebeVariante(ctx context.Context, varianteID int, richtung dom.Richtung) error
-	SortiereVariantenAlphabetisch(ctx context.Context, produktID int) error
-}
-
 type CommandHandler struct {
-	Command command
+	Command application.Command
 }
 
 type createProduktRequest struct {

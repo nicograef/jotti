@@ -10,12 +10,8 @@ import (
 	"github.com/nicograef/jotti/backend/domain/druckstation"
 )
 
-type druckstationQuery interface {
-	GetAlleDruckstationen(ctx context.Context) ([]druckstation.Druckstation, error)
-}
-
 type QueryHandler struct {
-	Query druckstationQuery
+	Query application.Query
 }
 
 type druckstationDTO struct {

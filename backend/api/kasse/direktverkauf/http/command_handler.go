@@ -1,7 +1,6 @@
 package http
 
 import (
-	"context"
 	"net/http"
 	"slices"
 
@@ -9,20 +8,13 @@ import (
 	"github.com/nicograef/jotti/backend/api/helper"
 	"github.com/nicograef/jotti/backend/api/kasse/direktverkauf/application"
 	"github.com/nicograef/jotti/backend/api/kasse/eingabe"
-	"github.com/nicograef/jotti/backend/api/kasse/enrichment"
 	enrichmentHTTP "github.com/nicograef/jotti/backend/api/kasse/enrichment/http"
 	"github.com/nicograef/jotti/backend/api/middleware"
-	"github.com/nicograef/jotti/backend/domain/kasse"
 	"github.com/nicograef/jotti/backend/internal/zeichen"
 )
 
-type command interface {
-	DirektverkaufTaetigen(ctx context.Context, userID int, userName string, verkaufID string, positionen []enrichment.PositionInput, kommentar string, pfand *enrichment.PfandEingabe) error
-	DirektverkaufStornieren(ctx context.Context, userID int, userName string, stornierungID string, verkaufID string, positionen []kasse.PositionRef, kommentar string) error
-}
-
 type CommandHandler struct {
-	Command command
+	Command application.Command
 }
 
 var kasseFehler = []helper.ErrorCode{

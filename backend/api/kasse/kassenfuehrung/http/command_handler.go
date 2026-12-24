@@ -1,7 +1,6 @@
 package http
 
 import (
-	"context"
 	"errors"
 	"net/http"
 
@@ -13,14 +12,8 @@ import (
 	"github.com/nicograef/jotti/backend/internal/zeichen"
 )
 
-type command interface {
-	KassensitzungEroeffnen(ctx context.Context, userID int, userName string, bezeichnung string, betragCents int) (int, error)
-	GeldtransitBuchen(ctx context.Context, userID int, userName string, geldtransitID string, richtung string, betragCents int, kommentar string) error
-	KasseAbschliessen(ctx context.Context, userID int, userName string, istBestandCents, angezeigterSollCents int) (kasseApp.KassenabschlussErgebnis, error)
-}
-
 type CommandHandler struct {
-	Command command
+	Command kasseApp.Command
 }
 
 // maxBetragCents caps each cash amount on input. The journal is append-only and its sums are int4, so one

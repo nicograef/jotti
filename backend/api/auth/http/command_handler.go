@@ -1,7 +1,6 @@
 package http
 
 import (
-	"context"
 	"errors"
 	"net/http"
 
@@ -11,13 +10,8 @@ import (
 	"github.com/nicograef/jotti/backend/domain/user"
 )
 
-type authCommand interface {
-	GenerateJWTToken(ctx context.Context, username, password string) (string, error)
-	SetNewPassword(ctx context.Context, username, password, onetimePassword string) error
-}
-
 type CommandHandler struct {
-	Command authCommand
+	Command application.Command
 }
 
 type loginRequest struct {

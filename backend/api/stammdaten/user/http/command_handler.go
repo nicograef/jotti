@@ -1,7 +1,6 @@
 package http
 
 import (
-	"context"
 	"net/http"
 
 	z "github.com/Oudwins/zog"
@@ -11,17 +10,8 @@ import (
 	"github.com/nicograef/jotti/backend/domain/user"
 )
 
-type command interface {
-	CreateUser(ctx context.Context, name, username string, role user.Role) (int, string, error)
-	UpdateUser(ctx context.Context, actorID, id int, name, username string, role user.Role) error
-	ActivateUser(ctx context.Context, id int) error
-	DeactivateUser(ctx context.Context, actorID, id int) error
-	DeleteUser(ctx context.Context, actorID, id int) error
-	ResetPassword(ctx context.Context, userID int) (string, error)
-}
-
 type CommandHandler struct {
-	Command command
+	Command application.Command
 }
 
 type createUserRequest struct {

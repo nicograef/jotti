@@ -1,23 +1,17 @@
 package http
 
 import (
-	"context"
 	"net/http"
 	"time"
 
 	z "github.com/Oudwins/zog"
 	"github.com/nicograef/jotti/backend/api/helper"
+	"github.com/nicograef/jotti/backend/api/kasse/kassenfuehrung/application"
 	"github.com/nicograef/jotti/backend/domain/kasse"
 )
 
-type query interface {
-	GetAktiveKassensitzung(ctx context.Context) (*kasse.Kassensitzung, error)
-	GetKassenbestand(ctx context.Context, kassensitzungNr int) (kasse.Kassenbestand, error)
-	GetGeldtransitListe(ctx context.Context, kassensitzungNr int) ([]kasse.Geldtransit, error)
-}
-
 type QueryHandler struct {
-	Query query
+	Query application.Query
 }
 
 type aktiveKassensitzungResponse struct {

@@ -1,19 +1,15 @@
 package http
 
 import (
-	"context"
 	"net/http"
 
 	"github.com/nicograef/jotti/backend/api/helper"
+	"github.com/nicograef/jotti/backend/api/stammdaten/user/application"
 	"github.com/nicograef/jotti/backend/domain/user"
 )
 
-type query interface {
-	GetAllUsers(ctx context.Context) ([]user.User, error)
-}
-
 type QueryHandler struct {
-	Query query
+	Query application.Query
 }
 
 type benutzer struct {
