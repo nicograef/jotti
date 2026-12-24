@@ -154,12 +154,13 @@ test('Verein richtet jotti ein, kassiert, schließt ab und exportiert', async ({
     return vertraulich(page, [], async () => {
       const code = page.getByTestId('onetime-password')
       await expect(code).toHaveText(/^\s*\d{6}\s*$/)
-      return ((await code.textContent()) ?? '').trim()
+      const text = ((await code.textContent()) ?? '').trim()
+      await page.goto('/admin/kasse')
+      return text
     })
   })
 
   await test.step('Kasse öffnen', async () => {
-    await page.goto('/admin/kasse')
     await page.getByLabel(TEXT.bezeichnung).fill(KASSENTAG)
     await page.getByLabel(TEXT.anfangsbestand).fill('100,00')
     await page.getByRole('button', { name: TEXT.eroeffnen }).click()
