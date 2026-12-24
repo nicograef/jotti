@@ -69,7 +69,7 @@ Bewusst nicht geplant.
 
 ### Reporting
 
-Zeitraumbezogene Auswertungen beziehen sich je auf eine Kassensitzung (`kassensitzung_nr`). Live-Dashboard (R-07) und eigene Übersicht (R-06) zeigen fest die offene Sitzung; die Tagesabrechnung (R-01) nur abgeschlossene, vorausgewählt die jüngste.
+Zeitraumbezogene Auswertungen beziehen sich je auf eine Kassensitzung (`kassensitzung_nr`). Live-Dashboard (R-07) und eigene Übersicht (R-06) zeigen fest die aktive Sitzung; die Tagesabrechnung (R-01) nur abgeschlossene, vorausgewählt die jüngste.
 
 | ID   | Titel                        | Beschreibung                                                                                                                                                                                                    |
 | ---- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

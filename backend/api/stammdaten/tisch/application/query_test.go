@@ -8,10 +8,10 @@ import (
 	"github.com/nicograef/jotti/backend/repository/repotest"
 )
 
-// TestGetAllTische_SaldoAusOffenerSitzung deckt die saldoCents-Projektion gegen
+// TestGetAllTische_SaldoAusAktiverSitzung deckt die saldoCents-Projektion gegen
 // die tisch_sessions der aktiven Kassensitzung ab: nur der Tisch mit offenem
 // Saldo trägt den Betrag, alle anderen bleiben bei 0.
-func TestGetAllTische_SaldoAusOffenerSitzung(t *testing.T) {
+func TestGetAllTische_SaldoAusAktiverSitzung(t *testing.T) {
 	repo := repotest.NewTischRepo([]tisch.Tisch{
 		{ID: 1, Name: "Tisch 1", Status: tisch.ActiveStatus},
 		{ID: 2, Name: "Tisch 2", Status: tisch.ActiveStatus},
