@@ -1,6 +1,7 @@
 package postgres
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 
@@ -26,6 +27,25 @@ func umgebung(bin, temp string) []string {
 		"TEMP=" + temp,
 		"TMP=" + temp,
 	}
+}
+
+// fremd meldet, dass pid sicher kein Postgres von jotti ist: Nach einem Stromausfall gibt Windows die PID
+// aus postmaster.pid neu aus. bin liegt in <Programmordner>\<version>\postgres\bin; jede Version zählt.
+func fremd(pid int, bin string) bool {
+	process, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, uint32(pid))
+	if err != nil {
+		return errors.Is(err, windows.ERROR_INVALID_PARAMETER) // Diese PID gibt es nicht.
+	}
+	defer windows.CloseHandle(process) //nolint:errcheck // nur ein Handle
+	name := make([]uint16, windows.MAX_LONG_PATH)
+	size := uint32(len(name))
+	if err := windows.QueryFullProcessImageName(process, 0, &name[0], &size); err != nil {
+		return false
+	}
+	// Als Dateien verglichen: Der Programmordner kann hinter einer Verknüpfung liegen.
+	eigene, errEigene := os.Stat(filepath.Join(bin, "..", "..", ".."))
+	seine, errSeine := os.Stat(filepath.Join(filepath.Dir(windows.UTF16ToString(name[:size])), "..", "..", ".."))
+	return errEigene == nil && errSeine == nil && !os.SameFile(eigene, seine)
 }
 
 // watchProcess hält ein Handle auf den Prozess; so täuscht eine neu vergebene PID keinen Postmaster vor.

@@ -80,8 +80,9 @@ func (c Cluster) initdb(ctx context.Context, dir, user, password string) error {
 // StopOrphan stoppt einen verwaisten Postmaster, etwa nach einem abgestürzten Lauf.
 // Erst danach ist Port wieder frei, wenn kein fremdes Programm ihn hält.
 func (c Cluster) StopOrphan(ctx context.Context) error {
-	if !c.Running(ctx) {
-		return nil
+	laeuft, err := c.Running(ctx)
+	if err != nil || !laeuft {
+		return err
 	}
 	if err := c.Stop(ctx); err != nil {
 		return fmt.Errorf("verwaisten Postmaster stoppen: %w", err)
@@ -105,23 +106,56 @@ func (c Cluster) Stop(ctx context.Context) error {
 
 // Watch liefert einen Kanal, der schließt, sobald der jetzt laufende Postmaster endet.
 func (c Cluster) Watch() (<-chan struct{}, error) {
-	data, err := os.ReadFile(filepath.Join(c.Data, "postmaster.pid"))
+	pid, err := c.pid()
 	if err != nil {
 		return nil, err
-	}
-	line, _, _ := strings.Cut(string(data), "\n")
-	pid, err := strconv.Atoi(strings.TrimSpace(line))
-	if err != nil {
-		return nil, fmt.Errorf("postmaster.pid: %w", err)
 	}
 	return watchProcess(pid)
 }
 
-// Running meldet, ob pg_ctl einen laufenden Postmaster für Data findet.
-func (c Cluster) Running(ctx context.Context) bool {
+// pid liest postmaster.pid. Ein Stromausfall kann die Datei leer hinterlassen; das meldet errOhnePID.
+func (c Cluster) pid() (int, error) {
+	data, err := os.ReadFile(filepath.Join(c.Data, "postmaster.pid"))
+	if err != nil {
+		return 0, err
+	}
+	line, _, _ := strings.Cut(string(data), "\n")
+	pid, err := strconv.Atoi(strings.TrimSpace(line))
+	if err != nil {
+		return 0, fmt.Errorf("%w: %w", errOhnePID, err)
+	}
+	return pid, nil
+}
+
+var errOhnePID = errors.New("postmaster.pid nennt keinen Prozess")
+
+// statusSteht ist die Antwort von "pg_ctl status", wenn kein Postmaster läuft.
+const statusSteht = 3
+
+// Running meldet, ob auf Data ein Postmaster läuft. Nur eine Antwort von pg_ctl zählt als "steht"; ohne
+// postmaster.pid oder mit der PID eines fremden Prozesses braucht es keine.
+func (c Cluster) Running(ctx context.Context) (bool, error) {
+	pid, err := c.pid()
+	if errors.Is(err, os.ErrNotExist) || errors.Is(err, errOhnePID) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if fremd(pid, c.Bin) {
+		return false, nil
+	}
 	cmd := exec.CommandContext(ctx, c.exe("pg_ctl"), "status", "-D", c.Data)
 	cmd.Env = umgebung(c.Bin, c.Temp)
-	return cmd.Run() == nil
+	err = cmd.Run()
+	var exitErr *exec.ExitError
+	if errors.As(err, &exitErr) && exitErr.ExitCode() == statusSteht {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("pg_ctl status: %w", err)
+	}
+	return true, nil
 }
 
 func (c Cluster) logFile() string {
