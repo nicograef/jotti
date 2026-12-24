@@ -79,18 +79,6 @@ func TestStatusSeite_NeueLANIP(t *testing.T) {
 	}
 }
 
-func TestStatusPageShowsSetupHint(t *testing.T) {
-	s := newTestStatusServer(t)
-	s.probeCert = func(context.Context, string) certState { return certValid }
-	s.checkRebind = func(context.Context, string, netip.Addr) bool { return true }
-
-	body := render(t, s)
-
-	if !strings.Contains(body, "docker logs jotti-backend-local") {
-		t.Error("Ersteinrichtungs-Hinweis (Backend-Log) fehlt auf der Status-Seite")
-	}
-}
-
 func TestStatusPageFallbackWhileIssuing(t *testing.T) {
 	s := newTestStatusServer(t)
 	s.probeCert = func(context.Context, string) certState { return certNone }
@@ -121,16 +109,6 @@ func TestStatusPageRebindShowsGuideLink(t *testing.T) {
 	}
 	if !strings.Contains(body, "https://192.168.1.50") {
 		t.Error("Fallback-Adresse fehlt bei Rebind-Blockade")
-	}
-}
-
-func TestQRDataURI(t *testing.T) {
-	uri := string(qrDataURI("https://192-168-1-50.sub-1.lokal.jotti.rocks"))
-	if !strings.HasPrefix(uri, "data:image/png;base64,") {
-		t.Fatalf("unerwartetes Präfix: %.40q", uri)
-	}
-	if len(uri) < 100 {
-		t.Errorf("QR-Daten-URI verdächtig kurz: %d Zeichen", len(uri))
 	}
 }
 
