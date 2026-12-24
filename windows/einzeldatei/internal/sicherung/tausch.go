@@ -79,9 +79,14 @@ func Verwirf(ctx context.Context, p layout.Paths, dir string) error {
 	return layout.Umbenennen(ctx, dir, filepath.Join(p.Data, verworfenName(p)))
 }
 
-// LetzteVersion liefert die zuletzt gesund gestartete Version, leer nur ohne Marker.
+// LetzteVersion liefert die zuletzt gesund gestartete Version, leer nur ohne Marker. Wie entferne wartet
+// es auf Virenscanner.
 func LetzteVersion(p layout.Paths) (string, error) {
-	data, err := os.ReadFile(p.LastVersion)
+	var data []byte
+	err := beharrlich(func() (err error) {
+		data, err = os.ReadFile(p.LastVersion)
+		return err
+	})
 	if errors.Is(err, fs.ErrNotExist) {
 		return "", nil
 	}
