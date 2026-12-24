@@ -181,7 +181,10 @@ const footerSpalten = [
 
         <ThemeToggle client:load />
 
-        <a href="/fuer-vereine/" class="btn btn-sm btn-primary">jotti starten</a>
+        <a href="/fuer-vereine/" class="btn btn-sm btn-primary max-[359px]:px-3">
+          <span class="sm:hidden">Loslegen</span>
+          <span class="max-sm:hidden">Mit jotti loslegen</span>
+        </a>
 
         <MobileNav links={navLinks} client:load />
       </div>
