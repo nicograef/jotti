@@ -43,7 +43,7 @@ const TEXT = {
   serviceleitung: 'Serviceleitung',
   bezeichnung: 'Bezeichnung',
   anfangsbestand: 'Anfangsbestand',
-  eroeffnen: /eröffnen$/,
+  eroeffnen: 'Kassentag eröffnen',
   trotzdemEroeffnen: 'Trotzdem eröffnen',
   laufenderBetrieb: 'Laufender Betrieb',
   istBestand: 'Gezählter Ist-Bestand',
