@@ -51,6 +51,9 @@ type druckauftragCleaner interface {
 	DiscardAlleFehlgeschlagenen(ctx context.Context) (int64, error)
 }
 
+// barriereResetTimeout bounds the reset of the Abschluss barrier, which outlives a cancelled request.
+const barriereResetTimeout = 10 * time.Second
+
 type Command struct {
 	KassenjournalRepo   kassenjournalRepo
 	KassensitzungenRepo kassensitzungenRepo
@@ -276,10 +279,13 @@ func (c Command) KasseAbschliessen(ctx context.Context, userID int, userName str
 
 	// Fehler nach dem Statuswechsel setzen die Sitzung best effort zurück auf 'offen'. Ausnahme:
 	// ErrConflict bedeutet einen konkurrierenden zweiten Abschluss — dann darf diese Instanz die
-	// Barriere nicht unter dem gewinnenden Abschluss wegräumen.
+	// Barriere nicht unter dem gewinnenden Abschluss wegräumen. Der Reset löst sich vom Request:
+	// Reißt die Verbindung ab, ist dessen Kontext schon beendet.
 	defer func() {
 		if err != nil && !errors.Is(err, ErrConflict) {
-			if _, resetErr := c.KassensitzungenRepo.SetKassensitzungOffen(ctx, ks.ZNr); resetErr != nil {
+			resetCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), barriereResetTimeout)
+			defer cancel()
+			if _, resetErr := c.KassensitzungenRepo.SetKassensitzungOffen(resetCtx, ks.ZNr); resetErr != nil {
 				log.Error("Failed to reset Kassensitzung status to offen after Abschluss error", "error", resetErr, "z_nr", ks.ZNr)
 			}
 		}

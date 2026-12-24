@@ -316,6 +316,35 @@ func (u *unterbrochenesJournalRepo) WriteAbschlussEvent(ctx context.Context, e e
 	return u.kassenjournalRepo.WriteAbschlussEvent(ctx, e, kassensitzungNr, erwarteteEvents)
 }
 
+// The client drops the connection behind the barrier, so the request context dies. Nothing gets booked, and
+// the reset still reopens the session.
+func TestKasseAbschliessen_VerbindungsabbruchSetztStatusZurueck(t *testing.T) {
+	ctx, _, db, userID := setupKassenfuehrungIntegration(t)
+	anfrage, abbrechen := context.WithCancel(ctx)
+	defer abbrechen()
+	cmd := gateCommand(db)
+	cmd.KassenjournalRepo = &unterbrochenesJournalRepo{
+		kassenjournalRepo: cmd.KassenjournalRepo,
+		vorTyp:            kasse.EventTypeKassensturzDurchgefuehrtV1,
+		unterbrechung: func() {
+			if status := kassensitzungStatus(t, db); status != string(kasse.KassensitzungWirdAbgeschlossen) {
+				t.Errorf("vor dem Abbruch: Status = %q, erwartet 'wird_abgeschlossen'", status)
+			}
+			abbrechen()
+		},
+	}
+
+	if _, err := cmd.KasseAbschliessen(anfrage, userID, "test", 500, 0); err == nil {
+		t.Error("abgebrochene Anfrage: Fehler erwartet, bekam nil")
+	}
+	if count := countJournalEvents(t, db, string(kasse.EventTypeKassensturzDurchgefuehrtV1)); count != 0 {
+		t.Errorf("erwartet kein kassensturz-Event, gespeichert: %d", count)
+	}
+	if status := kassensitzungStatus(t, db); status != string(kasse.KassensitzungOffen) {
+		t.Errorf("Status = %q, erwartet 'offen'", status)
+	}
+}
+
 // verkaufNachAbbruch: an Abschluss with an outdated Soll fails and lifts the barrier; a sale of 350 follows.
 func verkaufNachAbbruch(ctx context.Context, t *testing.T, db *sql.DB, userID int) {
 	t.Helper()
