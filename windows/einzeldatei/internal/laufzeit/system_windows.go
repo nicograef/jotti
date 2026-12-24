@@ -26,7 +26,7 @@ var (
 
 // cryptProviderCert ist der Anfang von CRYPT_PROVIDER_CERT aus wintrust.h.
 type cryptProviderCert struct {
-	size uint32
+	_    uint32 // cbStruct
 	cert *windows.CertContext
 }
 

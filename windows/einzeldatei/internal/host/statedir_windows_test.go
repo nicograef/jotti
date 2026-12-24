@@ -126,12 +126,8 @@ func TestPreparePrivateDirACL(t *testing.T) {
 	}{
 		{"neuer Ordner", func(*testing.T, string) {}},
 		{"vorhandener Ordner mit der ACL des Zustandsverzeichnisses", func(t *testing.T, dir string) {
-			if err := os.Mkdir(dir, 0o750); err != nil {
-				t.Fatal(err)
-			}
-			if err := os.WriteFile(filepath.Join(dir, "PG_VERSION"), []byte("17\n"), 0o600); err != nil {
-				t.Fatal(err)
-			}
+			ordner(t, dir)
+			schreibe(t, filepath.Join(dir, "PG_VERSION"), "17\n")
 		}},
 	}
 	for _, tt := range tests {
@@ -156,9 +152,7 @@ func TestPreparePrivateDirACL(t *testing.T) {
 			assertACEs(t, dir, got, wantDir)
 
 			conf := filepath.Join(dir, "postgresql.auto.conf")
-			if err := os.WriteFile(conf, []byte("\n"), 0o600); err != nil {
-				t.Fatal(err)
-			}
+			schreibe(t, conf, "\n")
 			_, got = readDACL(t, conf)
 			assertACEs(t, conf, got, wantFile)
 		})
@@ -279,14 +273,10 @@ func TestPrepareDirDienstkonto(t *testing.T) {
 func TestAdoptData(t *testing.T) {
 	vorbereiten := func(t *testing.T) (dir, env string) {
 		dir = filepath.Join(programDataTempDir(t), "jotti")
-		if err := os.Mkdir(dir, 0o750); err != nil {
-			t.Fatal(err)
-		}
+		ordner(t, dir)
 		setOwner(t, dir, core.SIDAdministrators)
 		env = filepath.Join(dir, ".env")
-		if err := os.WriteFile(env, []byte("JWT_SECRET=fremd\n"), 0o600); err != nil {
-			t.Fatal(err)
-		}
+		schreibe(t, env, "JWT_SECRET=fremd\n")
 		if err := PrepareStateDir(dir, "jotti.exe", testDienstSID); err != nil {
 			t.Fatal(err)
 		}
@@ -319,9 +309,7 @@ func TestAdoptData(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			dir, env := vorbereiten(t)
 			pgdata := filepath.Join(dir, "pgdata")
-			if err := os.Mkdir(pgdata, 0o750); err != nil {
-				t.Fatal(err)
-			}
+			ordner(t, pgdata)
 			setOwner(t, pgdata, tt.owner)
 			if _, err := AdoptData(dir, pgdata, testDienstSID, []string{".env"}); (err == nil) != tt.ok {
 				t.Fatalf("AdoptData = %v, want ok = %v", err, tt.ok)
@@ -431,6 +419,20 @@ func TestPrepareDirRefusesJunction(t *testing.T) {
 			}
 			assertUntouched(t, target)
 		})
+	}
+}
+
+func ordner(t *testing.T, dir string) {
+	t.Helper()
+	if err := os.Mkdir(dir, 0o750); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func schreibe(t *testing.T, path, inhalt string) {
+	t.Helper()
+	if err := os.WriteFile(path, []byte(inhalt), 0o600); err != nil {
+		t.Fatal(err)
 	}
 }
 

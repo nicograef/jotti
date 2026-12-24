@@ -262,8 +262,8 @@ check-sqlc: ## Prüfen, ob backend/sqlc/dbgen zu Queries und Migrationen passt (
 check-relay: ## Print-Relay komplett prüfen (Deps, Format, Lint, Vet, Test, Build)
 	cd windows/relay && $(go-module-check)
 
-check-einzeldatei: ## Windows-Einzeldatei komplett prüfen (Deps, Format, Lint, Vet, Test, Build, Vet für Windows)
-	cd windows/einzeldatei && $(go-module-check) && GOOS=windows go vet ./...
+check-einzeldatei: ## Windows-Einzeldatei komplett prüfen (Deps, Format, Lint, Vet, Test, Build, Lint und Vet für Windows)
+	cd windows/einzeldatei && $(go-module-check) && GOOS=windows golangci-lint run && GOOS=windows go vet ./...
 
 check-resolver: ## DNS-Resolver komplett prüfen (Deps, Format, Lint, Vet, Test, Build)
 	cd resolver && $(go-module-check)

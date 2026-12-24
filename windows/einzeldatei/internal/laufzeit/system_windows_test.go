@@ -16,32 +16,20 @@ func TestSperren(t *testing.T) {
 	if err != nil || len(pakete) == 0 {
 		t.Fatalf("kein %s im Package Cache: %v", paketName, err)
 	}
-	paket, err := os.ReadFile(pakete[0])
-	if err != nil {
-		t.Fatal(err)
-	}
-	explorer, err := os.ReadFile(filepath.Join(os.Getenv("SystemRoot"), "explorer.exe"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	paket := lies(t, pakete[0])
+	explorer := lies(t, filepath.Join(os.Getenv("SystemRoot"), "explorer.exe"))
 	veraendert := append([]byte(nil), paket...)
 	veraendert[len(veraendert)/2] ^= 0xff
 	gitPfad, err := exec.LookPath("git")
 	if err != nil {
 		t.Fatal(err)
 	}
-	git, err := os.ReadFile(gitPfad)
-	if err != nil {
-		t.Fatal(err)
-	}
+	git := lies(t, gitPfad)
 	eigene, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
 	}
-	unsigniert, err := os.ReadFile(eigene)
-	if err != nil {
-		t.Fatal(err)
-	}
+	unsigniert := lies(t, eigene)
 
 	cases := []struct {
 		name   string
@@ -60,33 +48,54 @@ func TestSperren(t *testing.T) {
 			if err := os.WriteFile(path, tc.inhalt, 0o600); err != nil {
 				t.Fatal(err)
 			}
-			freigeben, err := sperren(path)
 			if tc.fehler != "" {
-				if err == nil {
-					freigeben()
-					t.Fatal("sperren nimmt die Datei an")
-				}
-				if !errors.Is(err, errSignatur) || !strings.Contains(err.Error(), tc.fehler) {
-					t.Fatalf("Fehler = %v, want %q", err, tc.fehler)
-				}
+				pruefeAbgewiesen(t, path, tc.fehler)
 				return
 			}
+			freigeben, err := sperren(path)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if err := os.WriteFile(path, unsigniert, 0o600); err == nil {
-				t.Error("gesperrte Datei laesst sich ueberschreiben")
-			}
-			if err := os.Rename(path, path+".alt"); err == nil {
-				t.Error("gesperrte Datei laesst sich umbenennen")
-			}
-			if err := os.Rename(filepath.Dir(path), filepath.Dir(path)+"-alt"); err == nil {
-				t.Error("Ordner der gesperrten Datei laesst sich umbenennen")
-			}
+			pruefeGesperrt(t, path)
 			freigeben()
 			if err := os.Remove(path); err != nil {
 				t.Errorf("freigegebene Datei bleibt gesperrt: %v", err)
 			}
 		})
+	}
+}
+
+func lies(t *testing.T, path string) []byte {
+	t.Helper()
+	data, err := os.ReadFile(path) //nolint:gosec // G703: ein Programm des Rechners, das der Test nur liest
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
+func pruefeAbgewiesen(t *testing.T, path, fehler string) {
+	t.Helper()
+	freigeben, err := sperren(path)
+	if err == nil {
+		freigeben()
+		t.Fatal("sperren nimmt die Datei an")
+	}
+	if !errors.Is(err, errSignatur) || !strings.Contains(err.Error(), fehler) {
+		t.Fatalf("Fehler = %v, want %q", err, fehler)
+	}
+}
+
+// pruefeGesperrt verlangt, dass niemand die geprüfte Datei austauschen kann.
+func pruefeGesperrt(t *testing.T, path string) {
+	t.Helper()
+	if err := os.WriteFile(path, []byte("anderes"), 0o600); err == nil {
+		t.Error("gesperrte Datei laesst sich ueberschreiben")
+	}
+	if err := os.Rename(path, path+".alt"); err == nil {
+		t.Error("gesperrte Datei laesst sich umbenennen")
+	}
+	if err := os.Rename(filepath.Dir(path), filepath.Dir(path)+"-alt"); err == nil {
+		t.Error("Ordner der gesperrten Datei laesst sich umbenennen")
 	}
 }

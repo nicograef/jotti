@@ -106,6 +106,10 @@ linters:
       - path: ^windows/
         linters: [gosec]
         text: G304
+      # Win32 calls take their buffers and structures as unsafe pointers.
+      - path: ^windows/.*_windows(_test)?\.go$
+        linters: [gosec]
+        text: G103
       # Tests read the fixture files they wrote to their own temporary directory.
       - path: _test\.go$
         linters: [gosec]
