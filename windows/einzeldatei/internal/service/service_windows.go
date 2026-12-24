@@ -191,13 +191,13 @@ func Status() (Zustand, string, error) {
 		if err != nil {
 			return err
 		}
+		zustand = Laeuft
 		switch status.State {
 		case svc.Stopped:
 			zustand = Gestoppt
 		case svc.StopPending:
 			zustand = Beendet
-		default:
-			zustand = Laeuft
+		case svc.StartPending, svc.Running, svc.ContinuePending, svc.PausePending, svc.Paused:
 		}
 		return nil
 	})
@@ -261,6 +261,9 @@ func (h handler) Execute(_ []string, requests <-chan svc.ChangeRequest, status c
 				cancel()
 				status <- stopPending
 				ticker = time.Tick(fortschritt)
+			case svc.Pause, svc.Continue, svc.Shutdown, svc.ParamChange, svc.NetBindAdd, svc.NetBindRemove,
+				svc.NetBindEnable, svc.NetBindDisable, svc.DeviceEvent, svc.HardwareProfileChange, svc.PowerEvent,
+				svc.SessionChange: // Diese Befehle nennt accepts nicht.
 			}
 		case <-ticker:
 			stopPending.CheckPoint++
