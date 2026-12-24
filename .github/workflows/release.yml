@@ -285,7 +285,10 @@ jobs:
 
       - name: Smoke-Test — Logs bei Fehler
         if: failure()
-        run: docker compose -f docker-compose.local.yml logs
+        run: |
+          docker compose -f docker-compose.local.yml logs
+          # Ist ein Port belegt, nennt der Fehler von Docker den Verursacher nicht.
+          sudo ss -tulpn 'sport = :80 or sport = :443 or sport = :8484'
 
       - name: Smoke-Test — Stack stoppen
         if: always()
