@@ -233,7 +233,6 @@ PS
 # double_click [SHOT] — opens jotti.exe and confirms UAC; with SHOT it confirms SmartScreen before and
 # takes a screenshot of both.
 double_click() {
-  keys meta_l-m # another window would keep the keyboard
   in_vm <<<'Start-ScheduledTask -TaskName jotti-doppelklick'
   if [[ -n "${1:-}" ]]; then
     wait_vm 60 "SmartScreen" <<<'Get-Process smartscreen -ErrorAction SilentlyContinue'
