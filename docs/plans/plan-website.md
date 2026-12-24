@@ -343,9 +343,9 @@ Neun Abschnitte unter dem Hero, mit den vorhandenen Ankern und im vorhandenen St
 
 ### Acceptance criteria
 
-- [ ] Drei Schritte in der richtigen Reihenfolge: `make website-build && grep -oE 'Vereinbarung schließen|Herunterladen|Einrichten' website/dist/fuer-vereine/index.html | awk '!s[$0]++' | tr '\n' ' ' | grep -x 'Vereinbarung schließen Herunterladen Einrichten '`
-- [ ] Auch diese Seite lädt die Datei direkt: `grep -q 'releases/latest/download/jotti.exe' website/dist/fuer-vereine/index.html`
-- [ ] Kein Text unter 15 px, außer im Absatz über den Entwickler: `! grep -rnE 'text-(xs|sm)\b|text-\[(1[0-4](\.[0-9]+)?px|0\.[0-8][0-9]*rem)\]' website/src --include='*.astro' --include='*.tsx' --exclude=Autor.astro`
-- [ ] Das Touch-Icon ist klein: `test "$(stat -c %s website/public/icons/apple-touch-icon.png)" -lt 40000 && test ! -e website/public/icons/jotti-logo-icon-light.png`
-- [ ] Linkprüfung ohne Treffer
-- [ ] Gates sind grün: `make check-website check-repo`
+- [x] Drei Schritte in der richtigen Reihenfolge: `make website-build && grep -oE 'Vereinbarung schließen|Herunterladen|Einrichten' website/dist/fuer-vereine/index.html | awk '!s[$0]++' | tr '\n' ' ' | grep -x 'Vereinbarung schließen Herunterladen Einrichten '`
+- [x] Auch diese Seite lädt die Datei direkt: `grep -q 'releases/latest/download/jotti.exe' website/dist/fuer-vereine/index.html`
+- [x] Kein Text unter 15 px, außer im Absatz über den Entwickler: `! grep -rnE 'text-(xs|sm)\b|text-\[(1[0-4](\.[0-9]+)?px|0\.[0-8][0-9]*rem)\]' website/src --include='*.astro' --include='*.tsx' --exclude=Autor.astro`
+- [x] Das Touch-Icon ist klein: `test "$(stat -c %s website/public/icons/apple-touch-icon.png)" -lt 40000 && test ! -e website/public/icons/jotti-logo-icon-light.png`
+- [x] Linkprüfung ohne Treffer
+- [x] Gates sind grün: `make check-website check-repo`
