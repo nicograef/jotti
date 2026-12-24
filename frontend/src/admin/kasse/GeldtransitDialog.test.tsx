@@ -82,6 +82,22 @@ describe('GeldtransitDialog', () => {
     expect(VorgangsRegisterSingleton.anzahlOffen()).toBe(0)
   })
 
+  it('bucht nur bis zur Obergrenze', async () => {
+    const fake = new FakeBackend().respond('admin/geldtransit-buchen', {})
+    renderWithBackend(dialog(true), fake)
+
+    await buche('1000000,00')
+    expect(
+      await screen.findByText('Der Betrag darf höchstens 999.999,99 € sein.'),
+    ).toBeInTheDocument()
+    expect(fake.bodies('admin/geldtransit-buchen')).toHaveLength(0)
+
+    await buche('999999,99')
+    await waitFor(() => {
+      expect(fake.bodies('admin/geldtransit-buchen')).toHaveLength(1)
+    })
+  })
+
   it('erneuert den geldtransitId beim erneuten Öffnen nach einem Fehlversuch', async () => {
     const geldtransitBuchen = vi
       .fn<Handler>()
