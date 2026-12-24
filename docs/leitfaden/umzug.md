@@ -41,14 +41,14 @@ einen anderen, nehmt ihr [Weg B](#weg-b-ein-neuer-laptop).
    ausführen". Warum Windows warnt, steht unter
    [Installation und Start](installation.md#warum-windows-warnt).
 
-   ![Klickt im blauen Fenster auf „Weitere Informationen".](bilder/umzug-1.png)
+   ![Klickt im blauen Fenster auf „Weitere Informationen".](bilder/smartscreen.png)
 
-   ![Klickt danach unten auf „Trotzdem ausführen".](bilder/umzug-2.png)
+   ![Klickt danach unten auf „Trotzdem ausführen".](bilder/smartscreen-trotzdem.png)
 
 4. **Die Nachfrage bestätigen.** Windows fragt, ob diese App Änderungen an eurem Gerät
    vornehmen darf. Klickt auf „Ja".
 
-   ![Klickt bei der Nachfrage von Windows auf „Ja".](bilder/umzug-3.png)
+   ![Klickt bei der Nachfrage von Windows auf „Ja".](bilder/uac.png)
 
 5. **Den Umzug beginnen.** Es öffnet sich ein schwarzes Fenster. Darin steht:
 
@@ -76,7 +76,7 @@ einen anderen, nehmt ihr [Weg B](#weg-b-ein-neuer-laptop).
 
    Außerdem öffnet sich im Browser die Status-Seite.
 
-   ![Die Status-Seite nennt die Adresse, die ihr öffnet. Fehlt das grüne Zertifikat noch, wartet einige Minuten.](bilder/umzug-7.png)
+   ![Die Status-Seite meldet, dass das Zertifikat noch ausgestellt wird. Wartet einige Minuten oder öffnet solange die angezeigte Adresse.](bilder/umzug-7.png)
 
 8. **Am Handy anmelden.** Öffnet jotti auf einem Handy wie gewohnt. Im Vereins-WLAN
    bleibt die Adresse dieselbe. Seid ihr in einem anderen WLAN, scannt den QR-Code auf
