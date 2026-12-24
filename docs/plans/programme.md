@@ -1,7 +1,7 @@
 # Programm: Roadmap bis v1.0.0
 
 Ausführung von [plan-release-v1.0.0.md](plan-release-v1.0.0.md), freigegeben für alle Etappen. Diese Datei ist der einzige Status.
-Die Tabelle nennt die Etappen 1 und 3 und vorgezogene Teile der Etappe 5; die übrigen Spuren folgen, wenn ihre Etappe beginnt.
+Die Tabelle nennt die Etappen 1 und 3 und vorgezogene Teile späterer Etappen; die übrigen Spuren folgen, wenn ihre Etappe beginnt.
 
 Eine Spur startet, sobald ihre Voraussetzungen auf `main` stehen. Höchstens sechs schreiben zugleich.
 QA steht für `plan-qa-automatisierung`, UI für `plan-ui-ux`, WEB für `plan-website`, EZ für `plan-windows-einzeldatei`.
@@ -24,6 +24,7 @@ QA steht für `plan-qa-automatisierung`, UI für `plan-ui-ux`, WEB für `plan-we
 | pruefstand  | EZ 16, 17                                    | EZ 11; Landen nach EZ 12 und UI 17     | 5464, 8095              | läuft  |
 | ohne-zip    | EZ 14                                        | pruefstand gebaut; Landen nach EZ 17   | 5465, 8096              | läuft  |
 | umzug       | EZ 13                                        | EZ 12; Landen nach EZ 14               | keiner                  | läuft  |
+| durchgang   | Roadmap 2, Schritt 1 ohne windows/, scripts/ | ohne-zip gebaut; Landen nach EZ 13     | 5461, 8094              | läuft  |
 | startseite  | WEB 4, 5, 6 ohne neue Bilder und Umzugstexte | website; Landen nach EZ 13 und WEB 3   | 5467, 8093              | läuft  |
 | bilder      | WEB 3                                        | oberflaeche                            | 5462, 8091              | fertig |
 
