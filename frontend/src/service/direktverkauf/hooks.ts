@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { BackendSingleton } from '@/lib/Backend'
-import { type QueryResult,SERVICE_ABFRAGE } from '@/lib/queryClient'
+import { type QueryResult, SERVICE_ABFRAGE } from '@/lib/queryClient'
 
 import type { DirektverkaufHistorieEintrag } from './Direktverkauf'
 import { DirektverkaufBackend } from './DirektverkaufBackend'
