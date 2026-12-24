@@ -1,4 +1,6 @@
 ---
+import { Check } from '@lucide/astro'
+
 import AnfrageFormular from '../components/AnfrageFormular.tsx'
 import Herunterladen from '../components/Herunterladen.astro'
 import Landing from '../layouts/Landing.astro'
@@ -7,6 +9,28 @@ import { betreiberEmail, installationUrl } from '../lib/links'
 const title = 'Mit jotti loslegen: kostenlose Kasse für Vereine'
 const description =
   'Mit einer E-Mail startet ihr die kostenlose Kasse für euer Vereinsfest: Formular ausfüllen, absenden, installieren. Ohne Freigabe und Wartezeit.'
+const vorteile = [
+  {
+    accent: 'var(--sp-green)',
+    titel: 'Voller Funktionsumfang, 0 €',
+    text: 'Alle Kassen-, Küchen- und Reporting-Funktionen ohne Einschränkung.',
+  },
+  {
+    accent: 'var(--sp-teal)',
+    titel: 'Eure Daten bei euch',
+    text: 'jotti läuft auf eurem eigenen Rechner oder Server.',
+  },
+  {
+    accent: 'var(--sp-blue)',
+    titel: 'TSE, Belege und Export',
+    text: 'TSE-Anbindung, Kassenbelege und der Export fürs Finanzamt sind dabei.',
+  },
+  {
+    accent: 'var(--sp-violet)',
+    titel: 'Optionaler Service',
+    text: 'Einrichtung, Hosting-Hilfe und Schulung auf Wunsch — freiwillig und kostenpflichtig.',
+  },
+]
 const linkKlassen = 'font-semibold text-brand hover:underline'
 const kreisKlassen =
   'font-brand flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[17px] font-bold text-white'
@@ -22,7 +46,7 @@ const titelKlassen = 'font-brand text-[24px] font-bold tracking-[-0.02em]'
       <h1
         class="font-brand mt-3.5 text-[length:var(--fs-h1)] leading-[1.03] font-bold tracking-[-0.03em]"
       >
-        jotti starten
+        Mit jotti loslegen
       </h1>
       <p class="mt-[18px] max-w-[36em] text-[1.125rem] leading-relaxed text-muted">
         Eingetragene Vereine und andere Organisationen ohne
@@ -31,7 +55,27 @@ const titelKlassen = 'font-brand text-[24px] font-bold tracking-[-0.02em]'
       </p>
     </div>
 
-    <ol class="mt-12 flex flex-col gap-14">
+    <ul class="reveal mt-9 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+      {
+        vorteile.map(({ accent, titel, text }) => (
+          <li class="flex gap-3">
+            <span
+              class="mt-0.5 shrink-0"
+              style={{ color: accent }}
+              aria-hidden="true"
+            >
+              <Check size={20} stroke-width={2.3} />
+            </span>
+            <div>
+              <div class="text-[16px] font-semibold">{titel}</div>
+              <div class="text-[15px] leading-[1.45] text-muted">{text}</div>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+
+    <ol class="mt-14 flex flex-col gap-14">
       <li>
         <div class="flex items-center gap-3.5">
           <span
