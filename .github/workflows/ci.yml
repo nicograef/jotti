@@ -50,7 +50,6 @@ jobs:
       website: ${{ steps.areas.outputs.website == 'true' }}
       e2e: ${{ steps.areas.outputs.e2e == 'true' }}
       scripts: ${{ steps.areas.outputs.scripts == 'true' }}
-      ci: ${{ steps.areas.outputs.ci == 'true' }}
       golangci-lint: ${{ steps.lint-version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -79,7 +78,7 @@ jobs:
   # sqlc reads the queries and database/migrations, so database/** changes run this job too.
   backend-ci:
     needs: changes
-    if: ${{ (needs.changes.outputs.backend == 'true') || (needs.changes.outputs.database == 'true') || (needs.changes.outputs.ci == 'true') }}
+    if: ${{ (needs.changes.outputs.backend == 'true') || (needs.changes.outputs.database == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -104,7 +103,7 @@ jobs:
   # The small Go modules share one job, because the setup takes longer than their checks.
   go-modules-ci:
     needs: changes
-    if: ${{ (needs.changes.outputs.resolver == 'true') || (needs.changes.outputs.proxy == 'true') || (needs.changes.outputs.windows == 'true') || (needs.changes.outputs.ci == 'true') }}
+    if: ${{ (needs.changes.outputs.resolver == 'true') || (needs.changes.outputs.proxy == 'true') || (needs.changes.outputs.windows == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -136,7 +135,7 @@ jobs:
   # only a Windows host runs its tests.
   windows-native:
     needs: changes
-    if: ${{ (needs.changes.outputs.einzeldatei == 'true') || (needs.changes.outputs.ci == 'true') }}
+    if: ${{ needs.changes.outputs.einzeldatei == 'true' }}
     runs-on: windows-latest
     timeout-minutes: 15
     defaults:
@@ -159,7 +158,7 @@ jobs:
 
   einzeldatei-ci:
     needs: changes
-    if: ${{ (needs.changes.outputs.einzeldatei == 'true') || (needs.changes.outputs.ci == 'true') }}
+    if: ${{ needs.changes.outputs.einzeldatei == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -184,7 +183,7 @@ jobs:
   # Cross-compiles jotti.exe with its embedded assets; einzeldatei-windows runs it.
   einzeldatei-build:
     needs: changes
-    if: ${{ (needs.changes.outputs.einzeldatei == 'true') || (needs.changes.outputs.ci == 'true') }}
+    if: ${{ needs.changes.outputs.einzeldatei == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -231,7 +230,7 @@ jobs:
   # The data of real Docker installations, for the smoke mode uebernahme.
   uebernahme-quelle:
     needs: changes
-    if: ${{ (needs.changes.outputs.einzeldatei == 'true') || (needs.changes.outputs.ci == 'true') }}
+    if: ${{ needs.changes.outputs.einzeldatei == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -264,7 +263,7 @@ jobs:
   # is uploaded either way.
   einzeldatei-windows:
     needs: [changes, einzeldatei-build, uebernahme-quelle]
-    if: ${{ (needs.changes.outputs.einzeldatei == 'true') || (needs.changes.outputs.ci == 'true') }}
+    if: ${{ needs.changes.outputs.einzeldatei == 'true' }}
     runs-on: windows-2025
     timeout-minutes: 30
     env:
@@ -418,7 +417,7 @@ jobs:
   # client Windows GitHub hosts; it emulates the x64 file.
   einzeldatei-e2e:
     needs: [changes, einzeldatei-build]
-    if: ${{ (needs.changes.outputs.einzeldatei == 'true') || (needs.changes.outputs.ci == 'true') }}
+    if: ${{ needs.changes.outputs.einzeldatei == 'true' }}
     strategy:
       fail-fast: false
       matrix:
@@ -489,7 +488,7 @@ jobs:
 
   frontend-ci:
     needs: changes
-    if: ${{ (needs.changes.outputs.frontend == 'true') || (needs.changes.outputs.ci == 'true') }}
+    if: ${{ needs.changes.outputs.frontend == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -513,7 +512,7 @@ jobs:
 
   website-ci:
     needs: changes
-    if: ${{ (needs.changes.outputs.website == 'true') || (needs.changes.outputs.ci == 'true') }}
+    if: ${{ needs.changes.outputs.website == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -632,7 +631,7 @@ jobs:
   # so the weekly run scans every module.
   vuln-scan-go:
     needs: changes
-    if: ${{ (needs.changes.outputs.backend == 'true') || (needs.changes.outputs.resolver == 'true') || (needs.changes.outputs.proxy == 'true') || (needs.changes.outputs.windows == 'true') || (needs.changes.outputs.einzeldatei == 'true') || (needs.changes.outputs.ci == 'true') }}
+    if: ${{ (needs.changes.outputs.backend == 'true') || (needs.changes.outputs.resolver == 'true') || (needs.changes.outputs.proxy == 'true') || (needs.changes.outputs.windows == 'true') || (needs.changes.outputs.einzeldatei == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -650,7 +649,7 @@ jobs:
 
   vuln-scan-npm:
     needs: changes
-    if: ${{ (needs.changes.outputs.frontend == 'true') || (needs.changes.outputs.website == 'true') || (needs.changes.outputs.ci == 'true') }}
+    if: ${{ (needs.changes.outputs.frontend == 'true') || (needs.changes.outputs.website == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -674,7 +673,7 @@ jobs:
 
   backend-integration-tests:
     needs: changes
-    if: ${{ (needs.changes.outputs.backend == 'true') || (needs.changes.outputs.database == 'true') || (needs.changes.outputs.einzeldatei == 'true') || (needs.changes.outputs.ci == 'true') }}
+    if: ${{ (needs.changes.outputs.backend == 'true') || (needs.changes.outputs.database == 'true') || (needs.changes.outputs.einzeldatei == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -703,7 +702,7 @@ jobs:
   # database/migrations/README.md.
   upgrade-path:
     needs: changes
-    if: ${{ (needs.changes.outputs.backend == 'true') || (needs.changes.outputs.database == 'true') || (needs.changes.outputs.ci == 'true') }}
+    if: ${{ (needs.changes.outputs.backend == 'true') || (needs.changes.outputs.database == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -810,7 +809,7 @@ jobs:
   # throwaway runner.
   prod-harden:
     needs: changes
-    if: ${{ (needs.changes.outputs.scripts == 'true') || (needs.changes.outputs.ci == 'true') }}
+    if: ${{ needs.changes.outputs.scripts == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -826,7 +825,7 @@ jobs:
   # secrets, JOTTI_ENABLE_TEST_API=1).
   e2e:
     needs: changes
-    if: ${{ (needs.changes.outputs.e2e == 'true') || (needs.changes.outputs.ci == 'true') }}
+    if: ${{ needs.changes.outputs.e2e == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -873,7 +872,7 @@ jobs:
   # go-modules-ci are the gate. A release (all: true) therefore ignores its failure.
   druck-emulator:
     needs: changes
-    if: ${{ (needs.changes.outputs.backend == 'true') || (needs.changes.outputs.windows == 'true') || (needs.changes.outputs.scripts == 'true') || (needs.changes.outputs.ci == 'true') }}
+    if: ${{ (needs.changes.outputs.backend == 'true') || (needs.changes.outputs.windows == 'true') || (needs.changes.outputs.scripts == 'true') }}
     continue-on-error: ${{ inputs.all == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
