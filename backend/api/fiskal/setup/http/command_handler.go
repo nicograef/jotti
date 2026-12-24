@@ -69,7 +69,7 @@ var updateTSEKonfigurationSchema = z.Struct(z.Shape{
 	"ClientID":  z.String().Max(255, z.Message("Client-ID darf höchstens 255 Zeichen lang sein")).Optional(),
 })
 
-// The credential and environment fields shared by the Einrichtung and the Übernahme.
+// The credential and environment fields shared by the Prüfung, the Einrichtung and the Übernahme.
 var (
 	setupApiKeySchema    = z.String().Min(1, z.Message("API-Key ist erforderlich")).Max(500, z.Message("API-Key darf höchstens 500 Zeichen lang sein")).Required()
 	setupApiSecretSchema = z.String().Min(1, z.Message("API-Secret ist erforderlich")).Max(500, z.Message("API-Secret darf höchstens 500 Zeichen lang sein")).Required()

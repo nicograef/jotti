@@ -2,7 +2,6 @@ package http
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"strconv"
 	"time"
@@ -57,14 +56,10 @@ func (h *Handler) ExportHandler() http.HandlerFunc {
 		helper.ExtendWriteDeadline(w, r, exportWriteTimeout)
 
 		if err != nil {
-			switch {
-			case errors.Is(err, application.ErrKassensitzungNichtGefunden):
-				helper.SendNotFound(w, "kassensitzung_nicht_gefunden")
-			case errors.Is(err, application.ErrLeereKassensitzung):
-				helper.SendClientError(w, "leere_kassensitzung", nil)
-			default:
-				helper.SendServerError(w)
-			}
+			helper.MapError(w, err, []helper.ErrorCode{
+				{Err: application.ErrKassensitzungNichtGefunden, Code: "kassensitzung_nicht_gefunden", Status: http.StatusNotFound},
+				{Err: application.ErrLeereKassensitzung, Code: "leere_kassensitzung"},
+			})
 			return
 		}
 

@@ -58,8 +58,8 @@ type checkTSESetupRequest struct {
 }
 
 var checkTSESetupSchema = z.Struct(z.Shape{
-	"ApiKey":    z.String().Min(1, z.Message("API-Key ist erforderlich")).Max(500, z.Message("API-Key darf höchstens 500 Zeichen lang sein")).Required(),
-	"ApiSecret": z.String().Min(1, z.Message("API-Secret ist erforderlich")).Max(500, z.Message("API-Secret darf höchstens 500 Zeichen lang sein")).Required(),
+	"ApiKey":    setupApiKeySchema,
+	"ApiSecret": setupApiSecretSchema,
 })
 
 type tseSetupBefundResponse struct {
@@ -123,14 +123,10 @@ func (h *QueryHandler) TestTSEVerbindungHandler() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		status, err := h.Query.TestTSEVerbindung(r.Context())
 		if err != nil {
-			switch {
-			case errors.Is(err, application.ErrTSENichtKonfiguriert):
-				helper.SendClientError(w, "tse_nicht_konfiguriert", nil)
-			case errors.Is(err, application.ErrTSEVerbindungFehlgeschlagen):
-				helper.SendClientError(w, "tse_verbindung_fehlgeschlagen", nil)
-			default:
-				helper.SendServerError(w)
-			}
+			helper.MapError(w, err, []helper.ErrorCode{
+				{Err: application.ErrTSENichtKonfiguriert, Code: "tse_nicht_konfiguriert"},
+				{Err: application.ErrTSEVerbindungFehlgeschlagen, Code: "tse_verbindung_fehlgeschlagen"},
+			})
 			return
 		}
 
@@ -157,14 +153,10 @@ func (h *QueryHandler) CheckTSESetupHandler() http.HandlerFunc {
 			ApiSecret: body.ApiSecret,
 		})
 		if err != nil {
-			switch {
-			case errors.Is(err, application.ErrTSESetupZugangsdaten):
-				helper.SendClientError(w, "tse_setup_zugangsdaten_ungueltig", nil)
-			case errors.Is(err, application.ErrTSEVerbindungFehlgeschlagen):
-				helper.SendClientError(w, "tse_verbindung_fehlgeschlagen", nil)
-			default:
-				helper.SendServerError(w)
-			}
+			helper.MapError(w, err, []helper.ErrorCode{
+				{Err: application.ErrTSESetupZugangsdaten, Code: "tse_setup_zugangsdaten_ungueltig"},
+				{Err: application.ErrTSEVerbindungFehlgeschlagen, Code: "tse_verbindung_fehlgeschlagen"},
+			})
 			return
 		}
 

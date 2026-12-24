@@ -38,10 +38,6 @@ func SendClientError(w http.ResponseWriter, code string, details any) {
 	SendJSONResponse(w, errorResponse{Code: code, Details: details}, http.StatusBadRequest)
 }
 
-func SendNotFound(w http.ResponseWriter, code string) {
-	SendJSONResponse(w, errorResponse{Code: code}, http.StatusNotFound)
-}
-
 // The frontend logs the user out and redirects to the login page on 401.
 func SendUnauthorized(w http.ResponseWriter, code string) {
 	SendJSONResponse(w, errorResponse{Code: code}, http.StatusUnauthorized)
