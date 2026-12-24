@@ -3,14 +3,13 @@ package kasse
 import (
 	"errors"
 	"testing"
-	"time"
 
 	"github.com/google/uuid"
 )
 
-// Every money sum of Kasse events and projections is >= 1 Cent, hence GTE(1).Required(): zog skips
-// GTE on the zero value, only Required() rejects 0. Six fields go through the event constructors
-// taking the sum; the other seven (summed from positions or copied from the event) through their schema.
+// Every money sum of Kasse events is >= 1 Cent, hence GTE(1).Required(): zog skips GTE on the zero
+// value, only Required() rejects 0. Six fields go through the event constructors taking the sum; the
+// other three, summed from positions, through their event schema.
 
 // ohnePositionsKommentar lifts base-form positions into the commented form with an empty Kommentar.
 func ohnePositionsKommentar(positionen []PositionEventData) []KommentiertePositionEventData {
@@ -34,7 +33,7 @@ func validEventPositionen() []PositionEventData {
 	}}
 }
 
-func validProjektionsPositionen() []Position {
+func validPositionen() []Position {
 	return []Position{{
 		PositionID:       uuid.New().String(),
 		VarianteID:       1,
@@ -50,7 +49,7 @@ func validProjektionsPositionen() []Position {
 func TestGeldsummen_MussPositiv(t *testing.T) {
 	subject := TischSessionSubject(1, 1)
 	// Die Storno-/Zahlungs-/Umbuchungs-Konstruktoren generieren keine PositionIDs.
-	positionen := validProjektionsPositionen()
+	positionen := validPositionen()
 	zahlungID := uuid.New().String()
 
 	cases := []struct {
@@ -108,7 +107,7 @@ func TestGeldsummen_MussPositiv(t *testing.T) {
 			},
 		},
 		{
-			name:  "BestellungAufgenommen.GesamtPreisCents (event)",
+			name:  "BestellungAufgenommen.GesamtPreisCents",
 			field: "GesamtPreisCents",
 			run: func(summe int) error {
 				data := BestellungAufgenommenV1Data{BestellungID: uuid.New().String(), Positionen: ohnePositionsKommentar(validEventPositionen()), GesamtPreisCents: summe}
@@ -116,7 +115,7 @@ func TestGeldsummen_MussPositiv(t *testing.T) {
 			},
 		},
 		{
-			name:  "DirektverkaufGetaetigt.GesamtbetragCents (event)",
+			name:  "DirektverkaufGetaetigt.GesamtbetragCents",
 			field: "GesamtbetragCents",
 			run: func(summe int) error {
 				data := DirektverkaufGetaetigtV1Data{VerkaufID: uuid.New().String(), Positionen: validEventPositionen(), GesamtbetragCents: summe}
@@ -129,38 +128,6 @@ func TestGeldsummen_MussPositiv(t *testing.T) {
 			run: func(summe int) error {
 				data := PfandZurueckgegebenV1Data{RueckgabeID: uuid.New().String(), Positionen: validEventPositionen(), GesamtbetragCents: summe}
 				return validateEventData(pfandZurueckgegebenV1DataSchema, &data, "test")
-			},
-		},
-		{
-			name:  "Bestellung.GesamtPreisCents (projektion)",
-			field: "GesamtPreisCents",
-			run: func(summe int) error {
-				b := Bestellung{ID: uuid.New().String(), UserID: 1, UserName: "TestUser", TischID: 1, Positionen: validProjektionsPositionen(), GesamtPreisCents: summe, AufgenommenAm: time.Now().UTC()}
-				return validateEventData(bestellungSchema, &b, "test")
-			},
-		},
-		{
-			name:  "Zahlung.GesamtZahlungCents (projektion)",
-			field: "GesamtZahlungCents",
-			run: func(summe int) error {
-				zahlung := Zahlung{ID: uuid.New().String(), UserID: 1, UserName: "TestUser", TischID: 1, Positionen: validProjektionsPositionen(), GesamtZahlungCents: summe, KassiertAm: time.Now().UTC()}
-				return validateEventData(zahlungSchema, &zahlung, "test")
-			},
-		},
-		{
-			name:  "Stornierung.GesamtStornierungCents (projektion)",
-			field: "GesamtStornierungCents",
-			run: func(summe int) error {
-				s := Stornierung{ID: uuid.New().String(), UserID: 1, UserName: "TestUser", TischID: 1, Positionen: validProjektionsPositionen(), GesamtStornierungCents: summe, Kommentar: "Test", StorniertAm: time.Now().UTC()}
-				return validateEventData(stornierungSchema, &s, "test")
-			},
-		},
-		{
-			name:  "Umbuchung.GesamtCents (projektion)",
-			field: "GesamtCents",
-			run: func(summe int) error {
-				u := Umbuchung{ID: uuid.New().String(), UserID: 1, UserName: "TestUser", TischID: 1, QuellTischID: 1, ZielTischID: 2, Positionen: validProjektionsPositionen(), GesamtCents: summe}
-				return validateEventData(umbuchungSchema, &u, "test")
 			},
 		},
 	}

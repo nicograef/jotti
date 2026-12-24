@@ -2,9 +2,6 @@ package kasse
 
 import (
 	"time"
-
-	z "github.com/Oudwins/zog"
-	"github.com/nicograef/jotti/backend/internal/zeichen"
 )
 
 // Umbuchung ist der Historien-Eintrag einer geldneutralen Umbuchung, wie er auf
@@ -28,16 +25,3 @@ type Umbuchung struct {
 func (u Umbuchung) IstZugang() bool {
 	return u.TischID == u.ZielTischID
 }
-
-var umbuchungSchema = z.Struct(z.Shape{
-	"ID":                z.String().UUID().Required(),
-	"UserID":            z.Int().GTE(1).Required(),
-	"UserName":          z.String().TestFunc(zeichen.Min(1)).Required(),
-	"TischID":           z.Int().GTE(1).Required(),
-	"QuellTischID":      z.Int().GTE(1).Required(),
-	"ZielTischID":       z.Int().GTE(1).Required(),
-	"Positionen":        z.Slice(positionSchema).Min(1).Required(),
-	"GesamtCents":       z.Int().GTE(1).Required(),
-	"Kommentar":         z.String().TestFunc(zeichen.Max(100)),
-	"BenutzerKommentar": z.String().TestFunc(zeichen.Max(100)),
-})

@@ -252,10 +252,6 @@ func NewBestellungUmgebuchtEvents(zNr int, umbuchungID string, quellTischID int,
 }
 
 func buildBestellungFromEvent(event e.Event) (Bestellung, error) {
-	if event.Type != string(EventTypeBestellungAufgenommenV1) {
-		return Bestellung{}, fmt.Errorf("unsupported event type: %s", event.Type)
-	}
-
 	tischID, err := ParseTischIDFromSubject(event.Subject)
 	if err != nil {
 		return Bestellung{}, err
@@ -267,7 +263,7 @@ func buildBestellungFromEvent(event e.Event) (Bestellung, error) {
 		return Bestellung{}, err
 	}
 
-	bestellung := Bestellung{
+	return Bestellung{
 		ID:               data.BestellungID,
 		UserID:           event.UserID,
 		UserName:         event.UserName,
@@ -276,21 +272,10 @@ func buildBestellungFromEvent(event e.Event) (Bestellung, error) {
 		GesamtPreisCents: data.GesamtPreisCents,
 		Kommentar:        data.Kommentar,
 		AufgenommenAm:    event.Time,
-	}
-
-	if err := bestellungSchema.Validate(&bestellung); err != nil {
-		issues := z.Issues.FlattenAndCollect(err)
-		return Bestellung{}, fmt.Errorf("bestellung validation failed: %v", issues)
-	}
-
-	return bestellung, nil
+	}, nil
 }
 
 func buildZahlungFromEvent(event e.Event) (Zahlung, error) {
-	if !IstZahlungKassiert(event.Type) {
-		return Zahlung{}, fmt.Errorf("unsupported event type: %s", event.Type)
-	}
-
 	tischID, err := ParseTischIDFromSubject(event.Subject)
 	if err != nil {
 		return Zahlung{}, err
@@ -302,7 +287,7 @@ func buildZahlungFromEvent(event e.Event) (Zahlung, error) {
 		return Zahlung{}, err
 	}
 
-	zahlung := Zahlung{
+	return Zahlung{
 		ID:                 data.ZahlungID,
 		UserID:             event.UserID,
 		UserName:           event.UserName,
@@ -311,21 +296,10 @@ func buildZahlungFromEvent(event e.Event) (Zahlung, error) {
 		GesamtZahlungCents: data.GesamtZahlungCents,
 		Kommentar:          data.Kommentar,
 		KassiertAm:         event.Time,
-	}
-
-	if err := zahlungSchema.Validate(&zahlung); err != nil {
-		issues := z.Issues.FlattenAndCollect(err)
-		return Zahlung{}, fmt.Errorf("zahlung validation failed: %v", issues)
-	}
-
-	return zahlung, nil
+	}, nil
 }
 
 func buildStornierungFromEvent(event e.Event) (Stornierung, error) {
-	if event.Type != string(EventTypeStornierungErteiltV1) {
-		return Stornierung{}, fmt.Errorf("unsupported event type: %s", event.Type)
-	}
-
 	tischID, err := ParseTischIDFromSubject(event.Subject)
 	if err != nil {
 		return Stornierung{}, err
@@ -337,7 +311,7 @@ func buildStornierungFromEvent(event e.Event) (Stornierung, error) {
 		return Stornierung{}, err
 	}
 
-	stornierung := Stornierung{
+	return Stornierung{
 		ID:                     data.StornierungID,
 		UserID:                 event.UserID,
 		UserName:               event.UserName,
@@ -347,23 +321,12 @@ func buildStornierungFromEvent(event e.Event) (Stornierung, error) {
 		Kommentar:              data.Kommentar,
 		StorniertAm:            event.Time,
 		BarRueckgabe:           true,
-	}
-
-	if err := stornierungSchema.Validate(&stornierung); err != nil {
-		issues := z.Issues.FlattenAndCollect(err)
-		return Stornierung{}, fmt.Errorf("stornierung validation failed: %v", issues)
-	}
-
-	return stornierung, nil
+	}, nil
 }
 
 // buildKorrekturFromEvent builds the money-neutral Korrektur as a Stornierung with BarRueckgabe =
-// false. It skips schema validation: the event was validated on creation and its Kommentar is optional.
+// false.
 func buildKorrekturFromEvent(event e.Event) (Stornierung, error) {
-	if event.Type != string(EventTypeBestellungKorrigiertV1) {
-		return Stornierung{}, fmt.Errorf("unsupported event type: %s", event.Type)
-	}
-
 	tischID, err := ParseTischIDFromSubject(event.Subject)
 	if err != nil {
 		return Stornierung{}, err
@@ -389,10 +352,6 @@ func buildKorrekturFromEvent(event e.Event) (Stornierung, error) {
 }
 
 func buildUmbuchungFromEvent(event e.Event) (Umbuchung, error) {
-	if event.Type != string(EventTypeBestellungUmgebuchtV1) {
-		return Umbuchung{}, fmt.Errorf("unsupported event type: %s", event.Type)
-	}
-
 	tischID, err := ParseTischIDFromSubject(event.Subject)
 	if err != nil {
 		return Umbuchung{}, err
@@ -404,7 +363,7 @@ func buildUmbuchungFromEvent(event e.Event) (Umbuchung, error) {
 		return Umbuchung{}, err
 	}
 
-	umbuchung := Umbuchung{
+	return Umbuchung{
 		ID:                data.UmbuchungID,
 		UserID:            event.UserID,
 		UserName:          event.UserName,
@@ -416,12 +375,5 @@ func buildUmbuchungFromEvent(event e.Event) (Umbuchung, error) {
 		Kommentar:         data.Kommentar,
 		BenutzerKommentar: data.BenutzerKommentar,
 		UmgebuchtAm:       event.Time,
-	}
-
-	if err := umbuchungSchema.Validate(&umbuchung); err != nil {
-		issues := z.Issues.FlattenAndCollect(err)
-		return Umbuchung{}, fmt.Errorf("umbuchung validation failed: %v", issues)
-	}
-
-	return umbuchung, nil
+	}, nil
 }
