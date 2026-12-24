@@ -14,7 +14,6 @@ func NewTSERepo(err error) *TSERepo {
 }
 
 type TSERepo struct {
-	konfiguration    *tse.Konfiguration
 	kassenidentitaet *tse.Kassenidentitaet
 	stoerung         *tse.Stoerung
 	// offene holds the Kassensitzung's Signaturaufträge not yet erledigt, for the Kassenabschluss gate.
@@ -24,7 +23,6 @@ type TSERepo struct {
 	err       error
 }
 
-func (m *TSERepo) SetKonfiguration(k tse.Konfiguration)            { m.konfiguration = &k }
 func (m *TSERepo) SetKassenidentitaet(k tse.Kassenidentitaet)      { m.kassenidentitaet = &k }
 func (m *TSERepo) SetAktiveStoerung(s *tse.Stoerung)               { m.stoerung = s }
 func (m *TSERepo) SetOffeneAuftraege(s []tse.SignaturauftragStand) { m.offene = s }
@@ -32,14 +30,12 @@ func (m *TSERepo) SetAuftragZuEvent(eventID int, s tse.SignaturauftragStand) {
 	m.auftraege[eventID] = s
 }
 
+// GetTSEKonfiguration always reports a missing configuration.
 func (m *TSERepo) GetTSEKonfiguration(_ context.Context) (tse.Konfiguration, error) {
 	if m.err != nil {
 		return tse.Konfiguration{}, m.err
 	}
-	if m.konfiguration == nil {
-		return tse.Konfiguration{}, db.ErrNotFound
-	}
-	return *m.konfiguration, nil
+	return tse.Konfiguration{}, db.ErrNotFound
 }
 
 func (m *TSERepo) GetKassenidentitaet(_ context.Context) (tse.Kassenidentitaet, error) {

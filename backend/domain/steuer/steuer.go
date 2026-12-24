@@ -107,14 +107,7 @@ func steuerAnteil(brutto int, prozent int) int {
 	return roundHalfUpDivide(brutto*prozent, 100+prozent)
 }
 
+// roundHalfUpDivide expects numerator >= 0 and denominator > 0.
 func roundHalfUpDivide(numerator int, denominator int) int {
-	if denominator <= 0 {
-		return 0
-	}
-
-	if numerator >= 0 {
-		return (numerator + denominator/2) / denominator
-	}
-
-	return (numerator - denominator/2) / denominator
+	return (numerator + denominator/2) / denominator
 }

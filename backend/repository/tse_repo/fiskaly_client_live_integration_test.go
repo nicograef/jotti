@@ -62,8 +62,8 @@ func TestFiskalyClient_LiveSigniertTransaktion(t *testing.T) {
 	if err != nil {
 		t.Fatalf("start transaction failed: %v", err)
 	}
-	if start.TransactionNumber == 0 {
-		t.Errorf("expected a transaction number, got 0")
+	if start.LogTime.IsZero() {
+		t.Error("expected a log time, got the zero time")
 	}
 
 	finish, err := client.FinishTransaction(ctx, txID, "Kassenbeleg-V1", "Beleg^0.00_2.55_0.00_0.00_0.00^2.55:Bar")

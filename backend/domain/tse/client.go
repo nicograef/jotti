@@ -85,10 +85,7 @@ type RetrieveResult struct {
 }
 
 type StartResult struct {
-	TransactionNumber int
-	LogTime           time.Time
-	SerialNumberTSE   string
-	SignatureCounter  int
+	LogTime time.Time
 }
 
 type FinishResult struct {

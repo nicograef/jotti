@@ -131,11 +131,8 @@ func TestFiskalyClient_StartAndFinishContract(t *testing.T) {
 	if err != nil {
 		t.Fatalf("start transaction failed: %v", err)
 	}
-	if start.TransactionNumber != 42 {
-		t.Errorf("expected transaction number 42, got %d", start.TransactionNumber)
-	}
-	if start.SignatureCounter != 7 {
-		t.Errorf("expected start signature counter 7, got %d", start.SignatureCounter)
+	if want := time.Unix(1700000000, 0); !start.LogTime.Equal(want) {
+		t.Errorf("expected start log time %v, got %v", want, start.LogTime)
 	}
 
 	finish, err := client.FinishTransaction(context.Background(), testTxID, "Kassenbeleg-V1", specProcessData)

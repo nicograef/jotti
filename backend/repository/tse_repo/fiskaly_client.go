@@ -300,17 +300,12 @@ func mapStartResult(resp transactionResponse) (tse.StartResult, error) {
 		}
 	}
 
-	signatureCounter, err := parseFlexibleInt(resp.Signature.Counter)
-	if err != nil {
+	// Only checked: a malformed counter marks a broken start response.
+	if _, err := parseFlexibleInt(resp.Signature.Counter); err != nil {
 		return tse.StartResult{}, err
 	}
 
-	return tse.StartResult{
-		TransactionNumber: resp.Number,
-		LogTime:           logTime,
-		SerialNumberTSE:   resp.TSSSerialNumber,
-		SignatureCounter:  signatureCounter,
-	}, nil
+	return tse.StartResult{LogTime: logTime}, nil
 }
 
 func mapFinishResult(resp transactionResponse) (tse.FinishResult, error) {

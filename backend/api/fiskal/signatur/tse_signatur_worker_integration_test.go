@@ -116,7 +116,7 @@ func (c txAbhaengigerClient) StartTransaction(_ context.Context, txID string) (t
 	if err, ok := c.ablehnungen[txID]; ok {
 		return tse.StartResult{}, err
 	}
-	return tse.StartResult{TransactionNumber: 60, LogTime: time.Date(2026, 6, 10, 20, 0, 1, 0, time.UTC)}, nil
+	return tse.StartResult{LogTime: time.Date(2026, 6, 10, 20, 0, 1, 0, time.UTC)}, nil
 }
 
 func (c txAbhaengigerClient) FinishTransaction(_ context.Context, txID string, _ string, _ string) (tse.FinishResult, error) {
@@ -278,7 +278,7 @@ func TestTSESignaturWorker_StoerungUndNachsignierung(t *testing.T) {
 	// fiskaly is back: the backlog signs and the period closes.
 	client.FakeClient = tsetest.FakeClient{
 		RetrieveErr:    tse.ErrTransactionNichtGefunden,
-		StartResponse:  tse.StartResult{TransactionNumber: 70, LogTime: jetzt},
+		StartResponse:  tse.StartResult{LogTime: jetzt},
 		FinishResponse: tse.FinishResult{TransactionNumber: 70, SignatureCounter: 900, SerialNumberTSE: "TSE-SN", LogTimeEnd: jetzt, Signature: "SIG-NACH"},
 	}
 	jetzt = jetzt.Add(11 * time.Second)

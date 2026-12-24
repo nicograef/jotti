@@ -133,7 +133,7 @@ func TestTSESignaturWorker_ProcessOnce_Success(t *testing.T) {
 		store:        store,
 		newTSEClient: newWorkerClient(tsetest.FakeClient{
 			RetrieveErr:   tse.ErrTransactionNichtGefunden,
-			StartResponse: tse.StartResult{TransactionNumber: 41, LogTime: time.Date(2026, 6, 10, 18, 0, 1, 0, time.UTC)},
+			StartResponse: tse.StartResult{LogTime: time.Date(2026, 6, 10, 18, 0, 1, 0, time.UTC)},
 			FinishResponse: tse.FinishResult{
 				TransactionNumber: 41,
 				SignatureCounter:  700,
@@ -513,7 +513,7 @@ func runWorker(t *testing.T, worker *tseSignaturWorker) (context.CancelFunc, <-c
 func signierenderFakeClient() tseClientFactory {
 	return newWorkerClient(tsetest.FakeClient{
 		RetrieveErr:    tse.ErrTransactionNichtGefunden,
-		StartResponse:  tse.StartResult{TransactionNumber: 50, LogTime: time.Date(2026, 6, 10, 19, 0, 1, 0, time.UTC)},
+		StartResponse:  tse.StartResult{LogTime: time.Date(2026, 6, 10, 19, 0, 1, 0, time.UTC)},
 		FinishResponse: tse.FinishResult{TransactionNumber: 50, SignatureCounter: 800, SerialNumberTSE: "TSE-SN", LogTimeEnd: time.Date(2026, 6, 10, 19, 0, 2, 0, time.UTC), Signature: "SIG"},
 	})
 }
