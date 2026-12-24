@@ -13,11 +13,9 @@ const (
 // Table is one DSFinV-K CSV file. It carries no field types or decimals because the
 // archive ships the official index.xml unchanged.
 type Table struct {
-	File        string
-	LogicalName string
-	Description string
-	Columns     []string
-	Records     [][]string
+	File    string
+	Columns []string
+	Records [][]string
 }
 
 // serializeCSV renders the table as DSFinV-K CSV: a header row, then one row per record.

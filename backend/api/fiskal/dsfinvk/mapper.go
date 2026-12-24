@@ -48,37 +48,30 @@ const (
 	kasseSoftware             = "jotti"
 )
 
-// Archive holds a DSFinV-K export as one Table per CSV file, in the order of
-// the official index.xml.
-type Archive struct {
-	tables []Table
-}
-
-func (a Archive) Tables() []Table { return a.tables }
-
-// Map turns a Kassensitzung's snapshot and events into the archive; revenue arises
-// at payment (DSFinV-K Tz. 2.7.2, see docs/compliance.md §6.8). signaturen maps
-// event ID to signature state, and an event without entry needs no signature.
-func Map(snapshot Snapshot, events []event.Event, signaturen map[int]tse.EventSignatur) (Archive, error) {
+// Map turns a Kassensitzung's snapshot and events into one Table per CSV file, in the
+// order of the official index.xml. Revenue arises at payment (DSFinV-K Tz. 2.7.2, see
+// docs/compliance.md §6.8). signaturen maps event ID to signature state, and an event
+// without entry needs no signature.
+func Map(snapshot Snapshot, events []event.Event, signaturen map[int]tse.EventSignatur) ([]Table, error) {
 	erstellung := snapshot.Erstellung.UTC().Format(time.RFC3339)
 
 	belege, err := belegeFromEvents(events, snapshot.Tischnamen, signaturen)
 	if err != nil {
-		return Archive{}, err
+		return nil, err
 	}
 	if len(belege) == 0 {
-		return Archive{}, ErrKeineVorgaenge
+		return nil, ErrKeineVorgaenge
 	}
 	tses := tseVerzeichnisAus(snapshot, belege)
 
-	// All 20 files the official index.xml declares, in its order; unfilled ones as
-	// header-only CSV.
-	tables := []Table{
+	// All 20 files the official index.xml declares, in its order; those of features jotti
+	// lacks (Terminals, Agenturen, Preisfindung, Zusatzinfo) as header-only CSV.
+	return []Table{
 		buildCashpointclosing(snapshot, erstellung, belege),
 		buildLocation(snapshot, erstellung),
 		buildCashregister(snapshot, erstellung),
-		headerOnlyTable("slaves.csv", "Stamm_Terminals", "Terminal-Kassen (in jotti nicht vorhanden)", slavesColumns),
-		headerOnlyTable("pa.csv", "Stamm_Agenturen", "Agenturgeschäft (in jotti nicht vorhanden)", paColumns),
+		headerOnlyTable("slaves.csv", slavesColumns),
+		headerOnlyTable("pa.csv", paColumns),
 		buildTSE(snapshot, erstellung, tses),
 		buildVat(snapshot, erstellung),
 		buildBusinesscases(snapshot, erstellung, belege),
@@ -87,16 +80,14 @@ func Map(snapshot Snapshot, events []event.Event, signaturen map[int]tse.EventSi
 		buildTransactions(snapshot, erstellung, belege),
 		buildDatapayment(snapshot, erstellung, belege),
 		buildLines(snapshot, erstellung, belege),
-		headerOnlyTable("itemamounts.csv", "Bonpos_Preisfindung", "Preisfindung je Position (in jotti nicht vorhanden)", itemamountsColumns),
-		headerOnlyTable("subitems.csv", "Bonpos_Zusatzinfo", "Zusatzinformationen je Position (in jotti nicht vorhanden)", subitemsColumns),
+		headerOnlyTable("itemamounts.csv", itemamountsColumns),
+		headerOnlyTable("subitems.csv", subitemsColumns),
 		buildTransactionsTSE(snapshot, erstellung, belege, tses),
 		buildTransactionsVat(snapshot, erstellung, belege),
 		buildLinesVat(snapshot, erstellung, belege),
 		buildAllocationGroups(snapshot, erstellung, belege),
 		buildReferences(snapshot, erstellung, belege),
-	}
-
-	return Archive{tables: tables}, nil
+	}, nil
 }
 
 // zeit formats the event time as ISO 8601 UTC for BON_START/BON_ENDE.

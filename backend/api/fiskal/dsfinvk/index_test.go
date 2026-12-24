@@ -35,11 +35,10 @@ func TestArchivEntsprichtAmtlicherIndexXML(t *testing.T) {
 		t.Errorf("amtliche index.xml deklariert %d Tabellen, erwartet 20", len(amtlich.Media.Tables))
 	}
 
-	archive, err := Map(testSnapshot(), []event.Event{barverkaufEvent(t)}, nil)
+	tables, err := Map(testSnapshot(), []event.Event{barverkaufEvent(t)}, nil)
 	if err != nil {
 		t.Fatalf("Map() error = %v", err)
 	}
-	tables := archive.Tables()
 
 	if len(tables) != len(amtlich.Media.Tables) {
 		t.Fatalf("Archiv enthält %d Tabellen, amtlich deklariert sind %d", len(tables), len(amtlich.Media.Tables))

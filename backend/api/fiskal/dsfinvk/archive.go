@@ -27,7 +27,7 @@ const (
 // BuildArchive zips a Kassensitzung's CSVs with the embedded index.xml and DTD.
 // signaturen is the per-event state from the Signaturauftrag table, the only signature source.
 func BuildArchive(snapshot Snapshot, events []event.Event, signaturen map[int]tse.EventSignatur) ([]byte, error) {
-	archive, err := Map(snapshot, events, signaturen)
+	tables, err := Map(snapshot, events, signaturen)
 	if err != nil {
 		return nil, err
 	}
@@ -41,7 +41,7 @@ func BuildArchive(snapshot Snapshot, events []event.Event, signaturen map[int]ts
 	if err := writeZipFile(zw, DTDFilename, gdpduDTD); err != nil {
 		return nil, err
 	}
-	for _, t := range archive.Tables() {
+	for _, t := range tables {
 		if err := writeZipFile(zw, t.File, serializeCSV(t)); err != nil {
 			return nil, err
 		}

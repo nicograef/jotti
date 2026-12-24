@@ -185,7 +185,7 @@ func TestUmsatzProSteuersatz_KonsistentMitDSFinVKBusinesscases(t *testing.T) {
 	}
 
 	var businesscases dsfinvk.Table
-	for _, table := range archive.Tables() {
+	for _, table := range archive {
 		if table.File == "businesscases.csv" {
 			businesscases = table
 		}

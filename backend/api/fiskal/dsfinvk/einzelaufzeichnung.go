@@ -43,11 +43,9 @@ func buildTransactions(s Snapshot, erstellung string, belege []beleg) Table {
 	}
 
 	return Table{
-		File:        "transactions.csv",
-		LogicalName: "Bonkopf",
-		Description: "Ein Datensatz je Kassenbon",
-		Columns:     transactionsColumns,
-		Records:     records,
+		File:    "transactions.csv",
+		Columns: transactionsColumns,
+		Records: records,
 	}
 }
 
@@ -72,11 +70,9 @@ func buildAllocationGroups(s Snapshot, erstellung string, belege []beleg) Table 
 	}
 
 	return Table{
-		File:        "allocation_groups.csv",
-		LogicalName: "Bonkopf_AbrKreis",
-		Description: "Zuordnung Bon zu Abrechnungskreis (Tisch)",
-		Columns:     allocationGroupsColumns,
-		Records:     records,
+		File:    "allocation_groups.csv",
+		Columns: allocationGroupsColumns,
+		Records: records,
 	}
 }
 
@@ -103,11 +99,9 @@ func buildTransactionsVat(s Snapshot, erstellung string, belege []beleg) Table {
 	}
 
 	return Table{
-		File:        "transactions_vat.csv",
-		LogicalName: "Bonkopf_USt",
-		Description: "USt-Aufschlüsselung je Bon",
-		Columns:     transactionsVatColumns,
-		Records:     records,
+		File:    "transactions_vat.csv",
+		Columns: transactionsVatColumns,
+		Records: records,
 	}
 }
 
@@ -132,11 +126,9 @@ func buildDatapayment(s Snapshot, erstellung string, belege []beleg) Table {
 	}
 
 	return Table{
-		File:        "datapayment.csv",
-		LogicalName: "Bonkopf_Zahlarten",
-		Description: "Zahlarten je Bon",
-		Columns:     datapaymentColumns,
-		Records:     records,
+		File:    "datapayment.csv",
+		Columns: datapaymentColumns,
+		Records: records,
 	}
 }
 
@@ -163,11 +155,9 @@ func buildReferences(s Snapshot, erstellung string, belege []beleg) Table {
 	}
 
 	return Table{
-		File:        "references.csv",
-		LogicalName: "Bon_Referenzen",
-		Description: "Referenzen auf andere Bons (Storno/Umbuchung → Ursprung)",
-		Columns:     referencesColumns,
-		Records:     records,
+		File:    "references.csv",
+		Columns: referencesColumns,
+		Records: records,
 	}
 }
 
@@ -189,7 +179,7 @@ func buildLines(s Snapshot, erstellung string, belege []beleg) Table {
 			// sign, the unit price the positive magnitude.
 			records = append(records, []string{
 				s.KasseSeriennummer, erstellung, itoa(s.KassensitzungNr),
-				b.bonID, "1", "", b.artikeltext,
+				b.bonID, "1", "", b.gvTyp,
 				"", b.gvTyp, "", "",
 				stornoNein, "0", "", "",
 				"", "", formatQuantity(b.sign()), "",
@@ -216,11 +206,9 @@ func buildLines(s Snapshot, erstellung string, belege []beleg) Table {
 	}
 
 	return Table{
-		File:        "lines.csv",
-		LogicalName: "Bonpos",
-		Description: "Artikelzeilen je Bon",
-		Columns:     linesColumns,
-		Records:     records,
+		File:    "lines.csv",
+		Columns: linesColumns,
+		Records: records,
 	}
 }
 
@@ -258,11 +246,9 @@ func buildLinesVat(s Snapshot, erstellung string, belege []beleg) Table {
 	}
 
 	return Table{
-		File:        "lines_vat.csv",
-		LogicalName: "Bonpos_USt",
-		Description: "USt-Aufschlüsselung je Artikelzeile",
-		Columns:     linesVatColumns,
-		Records:     records,
+		File:    "lines_vat.csv",
+		Columns: linesVatColumns,
+		Records: records,
 	}
 }
 
@@ -296,8 +282,8 @@ var subitemsColumns = []string{
 	"ZI_BASISPREIS_BRUTTO", "ZI_BASISPREIS_NETTO", "ZI_BASISPREIS_UST",
 }
 
-func headerOnlyTable(file, logicalName, description string, columns []string) Table {
-	return Table{File: file, LogicalName: logicalName, Description: description, Columns: columns, Records: nil}
+func headerOnlyTable(file string, columns []string) Table {
+	return Table{File: file, Columns: columns}
 }
 
 var transactionsTSEColumns = []string{
@@ -337,11 +323,9 @@ func buildTransactionsTSE(s Snapshot, erstellung string, belege []beleg, tses ts
 	}
 
 	return Table{
-		File:        "transactions_tse.csv",
-		LogicalName: "TSE_Transaktionen",
-		Description: "TSE-Transaktionsdaten je Bon",
-		Columns:     transactionsTSEColumns,
-		Records:     records,
+		File:    "transactions_tse.csv",
+		Columns: transactionsTSEColumns,
+		Records: records,
 	}
 }
 

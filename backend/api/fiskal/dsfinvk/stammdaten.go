@@ -32,11 +32,9 @@ func buildCashpointclosing(s Snapshot, erstellung string, belege []beleg) Table 
 	}
 
 	return Table{
-		File:        "cashpointclosing.csv",
-		LogicalName: "Stamm_Abschluss",
-		Description: "Metadaten zum Kassenabschluss (Z-Bon)",
-		Columns:     cashpointclosingColumns,
-		Records:     [][]string{record},
+		File:    "cashpointclosing.csv",
+		Columns: cashpointclosingColumns,
+		Records: [][]string{record},
 	}
 }
 
@@ -55,11 +53,9 @@ func buildLocation(s Snapshot, erstellung string) Table {
 	}
 
 	return Table{
-		File:        "location.csv",
-		LogicalName: "Stamm_Orte",
-		Description: "Betriebsstätte des Betreibers",
-		Columns:     locationColumns,
-		Records:     [][]string{record},
+		File:    "location.csv",
+		Columns: locationColumns,
+		Records: [][]string{record},
 	}
 }
 
@@ -79,11 +75,9 @@ func buildCashregister(s Snapshot, erstellung string) Table {
 	}
 
 	return Table{
-		File:        "cashregister.csv",
-		LogicalName: "Stamm_Kassen",
-		Description: "Seriennummer, Software-Typ und -Version der Kasse",
-		Columns:     cashregisterColumns,
-		Records:     [][]string{record},
+		File:    "cashregister.csv",
+		Columns: cashregisterColumns,
+		Records: [][]string{record},
 	}
 }
 
@@ -115,11 +109,9 @@ func buildVat(s Snapshot, erstellung string) Table {
 	}
 
 	return Table{
-		File:        "vat.csv",
-		LogicalName: "Stamm_USt",
-		Description: "Verwendete Umsatzsteuersätze",
-		Columns:     vatColumns,
-		Records:     records,
+		File:    "vat.csv",
+		Columns: vatColumns,
+		Records: records,
 	}
 }
 
@@ -195,10 +187,8 @@ func buildTSE(s Snapshot, erstellung string, tses tseVerzeichnis) Table {
 	}
 
 	return Table{
-		File:        "tse.csv",
-		LogicalName: "Stamm_TSE",
-		Description: "Stammdaten der technischen Sicherheitseinrichtung",
-		Columns:     tseColumns,
-		Records:     records,
+		File:    "tse.csv",
+		Columns: tseColumns,
+		Records: records,
 	}
 }

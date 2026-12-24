@@ -1690,9 +1690,9 @@ func TestMapTagesabschlussAusfallTraegtFehlerzeile(t *testing.T) {
 	}
 }
 
-func summe(t *testing.T, a Archive, file, spalte string) int {
+func summe(t *testing.T, tables []Table, file, spalte string) int {
 	t.Helper()
-	table := tableByFile(t, a, file)
+	table := tableByFile(t, tables, file)
 	total := 0
 	for row := range table.Records {
 		total += centsAus(t, field(t, table, row, spalte))
@@ -2029,7 +2029,7 @@ func TestMapErzeugtAlle20AmtlichenTabellen(t *testing.T) {
 	}
 
 	var got []string
-	for _, tbl := range archive.Tables() {
+	for _, tbl := range archive {
 		got = append(got, tbl.File)
 		if (tbl.File == "slaves.csv" || tbl.File == "pa.csv" || tbl.File == "itemamounts.csv" || tbl.File == "subitems.csv") && len(tbl.Records) != 0 {
 			t.Errorf("%s muss Header-only sein, hat %d Zeilen", tbl.File, len(tbl.Records))
@@ -2071,9 +2071,9 @@ func TestBuildCashregisterVersionAusSnapshot(t *testing.T) {
 	}
 }
 
-func tableByFile(t *testing.T, a Archive, file string) Table {
+func tableByFile(t *testing.T, tables []Table, file string) Table {
 	t.Helper()
-	for _, tbl := range a.Tables() {
+	for _, tbl := range tables {
 		if tbl.File == file {
 			return tbl
 		}

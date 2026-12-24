@@ -24,7 +24,6 @@ type beleg struct {
 	barabfluss       bool     // reduces the cash balance (Geldtransit withdrawal, shortfall); flips the sign like storno
 	geldneutral      bool     // AVBestellung or AVSonstige: TSE-signed, lines informative only; no revenue, VAT, Zahlart or cash effect
 	nichtSteuerbar   bool     // cash movement without VAT: one line with UST_SCHLUESSEL 5 instead of a tax split
-	artikeltext      string   // ARTIKELTEXT of the synthetic line (nichtSteuerbar only)
 	refBonIDs        []string // REF_BON_ID per origin Bon (Warenrücknahme → Zahlung, Korrektur → Bestellung, Umbuchung Zugang → Abgang, Pfand-Storno → Rückgabe)
 	zeitpunkt        string   // BON_START and BON_ENDE: a Vorgang is one event, so both are its time
 	bedienerID       int
@@ -511,7 +510,6 @@ func geldbewegung(bonID string, gvTyp string, betragCents int, barabfluss bool, 
 		zahlart:        zahlartBar,
 		barabfluss:     barabfluss,
 		nichtSteuerbar: true,
-		artikeltext:    gvTyp,
 		bruttoCents:    betragCents,
 		notiz:          notiz,
 	}

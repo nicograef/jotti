@@ -76,11 +76,9 @@ func buildBusinesscases(s Snapshot, erstellung string, belege []beleg) Table {
 	}
 
 	return Table{
-		File:        "businesscases.csv",
-		LogicalName: "Z_GV_Typ",
-		Description: "Aggregierte Beträge je Geschäftsvorfalltyp und Steuersatz",
-		Columns:     businesscasesColumns,
-		Records:     records,
+		File:    "businesscases.csv",
+		Columns: businesscasesColumns,
+		Records: records,
 	}
 }
 
@@ -117,11 +115,9 @@ func buildPayment(s Snapshot, erstellung string, belege []beleg) Table {
 	}
 
 	return Table{
-		File:        "payment.csv",
-		LogicalName: "Z_Zahlart",
-		Description: "Aggregierte Summen je Zahlart",
-		Columns:     paymentColumns,
-		Records:     records,
+		File:    "payment.csv",
+		Columns: paymentColumns,
+		Records: records,
 	}
 }
 
@@ -138,10 +134,8 @@ func buildCashPerCurrency(s Snapshot, erstellung string, belege []beleg) Table {
 	}
 
 	return Table{
-		File:        "cash_per_currency.csv",
-		LogicalName: "Z_Waehrungen",
-		Description: "Bargeldbestand je Währung zum Abschluss",
-		Columns:     cashPerCurrencyColumns,
-		Records:     [][]string{record},
+		File:    "cash_per_currency.csv",
+		Columns: cashPerCurrencyColumns,
+		Records: [][]string{record},
 	}
 }
