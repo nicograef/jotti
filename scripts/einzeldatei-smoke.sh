@@ -327,18 +327,26 @@ sale() {
     "$verkauf" "$produkt" "$variante")" "$1"
 }
 
-# no_secret_logged SECRET WHAT — requires that SECRET is in no log file and no Windows event.
+# no_secret_logged SECRET WHAT — requires that SECRET is in no log file and no Windows event. Six digits
+# also occur by chance inside a longer number, such as the fraction of a timestamp.
 no_secret_logged() {
   local found=0
-  grep -rqF -- "$1" "$(data_dir)/logs" || found=$?
+  grep -rqE -- "(^|[^0-9])$1([^0-9]|\$)" "$(data_dir)/logs" || found=$?
   [[ "$found" -ne 0 ]] || fail "$2 is in a log file."
   [[ "$found" -eq 1 ]] || fail "The log files are not readable."
+  found=0
   # shellcheck disable=SC2016 # PowerShell variables
   SECRET="$1" timeout "$TIMEOUT" powershell -NoProfile -Command '
     $e = Get-WinEvent -FilterHashtable @{ LogName = "Application", "System"; StartTime = (Get-Date).AddHours(-1) } -ErrorAction SilentlyContinue
     if (-not $e) { exit 2 }
-    if ($e | Where-Object { $_.ToXml().Contains($env:SECRET) }) { exit 1 }' \
-    || fail "$2 is in the Windows event log, or the log was not readable within ${TIMEOUT}s."
+    $secret = "(?<![0-9])" + [regex]::Escape($env:SECRET) + "(?![0-9])"
+    $hit = $e | Where-Object { ($_.ToXml() -replace "(?s)<System>.*?</System>") -match $secret } | Select-Object -First 1
+    if ($hit) { "Event $($hit.Id) of $($hit.ProviderName)"; exit 3 }' || found=$?
+  case "$found" in
+    0) ;;
+    3) fail "$2 is in the Windows event log." ;;
+    *) fail "The Windows event log is not readable (exit code $found)." ;;
+  esac
 }
 
 # firewall_names PROGRAM requires that the firewall rule opens exactly PROGRAM.
