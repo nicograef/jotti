@@ -35,7 +35,7 @@ func produktReihenfolge(t *testing.T, repo Repository, produktID int) int {
 	return wert
 }
 
-// Gleichstände stammen aus Bestandsdaten; über das Repository sind sie nicht herstellbar.
+// Gleichstände stammen aus Bestandsdaten oder parallelen Inserts; ein einzelner Aufruf stellt keine her.
 func setzeProduktReihenfolge(t *testing.T, repo Repository, produktID int, wert int) {
 	t.Helper()
 	if _, err := repo.db.Exec("UPDATE produkte SET reihenfolge = $1 WHERE id = $2", wert, produktID); err != nil {

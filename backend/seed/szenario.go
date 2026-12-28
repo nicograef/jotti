@@ -552,7 +552,7 @@ func demoSzenario() szenario {
 	}
 }
 
-// freitagsAktionen ist der ruhige Eröffnungsabend (~110 Events): neun Tische mit
+// freitagsAktionen ist der ruhige Eröffnungsabend: neun Tische mit
 // Standard-Zyklen plus Direktverkaufsstand, abends der Kassensturz ohne Differenz.
 func freitagsAktionen() []aktion {
 	stammtisch := runden(1, maria, 8,
@@ -614,7 +614,7 @@ func freitagsAktionen() []aktion {
 	return append(tag, kassensturz{User: thomas})
 }
 
-// samstagsAktionen is the main day (~470 events) on 16 tables, with both Storno kinds, a partial payment,
+// samstagsAktionen is the main day on 16 tables, with both Storno kinds, a partial payment,
 // a direct-sale stand with Storno, a cash withdrawal and a Kassensturz with a small difference.
 func samstagsAktionen() []aktion {
 	stammtisch := runden(1, maria, 18,
@@ -756,7 +756,7 @@ func samstagsAktionen() []aktion {
 	)
 }
 
-// sonntagsAktionen ist der offene aktuelle Tag (~90 Events): Tische in allen Zuständen
+// sonntagsAktionen ist der offene aktuelle Tag: Tische in allen Zuständen
 // (leer, frisch bestellt, teilbezahlt, Warenrücknahme nach Bezahlung, abgeschlossen),
 // eine Umbuchung vom Stehtisch Eingang an den freien Tisch 4 und die Wechselgeld-Einlage.
 func sonntagsAktionen() []aktion {

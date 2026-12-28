@@ -62,7 +62,7 @@ const UmsatzSteuersatzSchema = z.object({
   steuerCents: z.number().int(),
 })
 
-// Beide Werte ruhen auf derselben Ereignismenge; kassierte Zahlungen ändern den Umsatz nicht.
+// Menge und Umsatz ruhen auf denselben Ereignissen; kassierte Zahlungen ändern den Umsatz nicht.
 const VarianteStatistikSchema = z.object({
   varianteId: z.number().int(),
   varianteName: z.string(),

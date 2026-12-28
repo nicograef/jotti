@@ -691,7 +691,7 @@ jobs:
         run: make check-integration
 
   # The production stack, filled by the previous release's images, must survive the update to this
-  # checkout, the way back with the operator's scripts and a second update. Details:
+  # checkout, the way back with the operator's scripts and a second update. Rules for migrations:
   # database/migrations/README.md.
   upgrade-path:
     needs: changes

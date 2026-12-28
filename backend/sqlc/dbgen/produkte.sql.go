@@ -29,7 +29,7 @@ type CreateProduktParams struct {
 	Pfand      bool
 }
 
-// Die Datenbank berechnet die Reihenfolge, damit zwischen Lesen und Schreiben keine Lücke entsteht.
+// Parallele Inserts können denselben Wert ziehen; NormalisiereProduktReihenfolge löst das vor jedem Tausch auf.
 func (q *Queries) CreateProdukt(ctx context.Context, arg CreateProduktParams) (int, error) {
 	row := q.db.QueryRowContext(ctx, createProdukt,
 		arg.Name,

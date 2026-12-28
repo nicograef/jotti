@@ -17,11 +17,11 @@ Die KassenSichV konkretisiert § 146a AO. § 1 KassenSichV definiert als Aufzeic
 
 Für mobile Geräte gilt: Kann ein Gerät Zahlungsvorgänge eigenständig und offline erfassen, braucht es eine eigene TSE-Anbindung. Fungiert es nur als Eingabeterminal mit sofortiger Weiterleitung an ein TSE-gesichertes Backend, genügt die Backend-TSE. jotti ordnet die Smartphones der Servicekräfte im BYOD-Modell als reine Eingabegeräte ein. Sie benötigen deshalb keine eigene TSE.
 
-Jeder Vorgang ist ein synchroner Backend-Request. Das Frontend hat keinen Service Worker, keine optimistischen Updates und keinen Offline-Speicher für Vorgangsdaten. Ohne Verbindung schlägt jede Erfassung fehl. Eine Offline-Erfassung von Barzahlungen ist damit technisch ausgeschlossen. Darauf stützt jotti die Einordnung als Eingabegerät; zur Gegenposition bei der Meldepflicht → §7.5. [2, 11, 15]
+Jeder Vorgang ist ein synchroner Backend-Request. Das Frontend hat keinen Service Worker und keine optimistischen Updates. Nur die Auswahl eines unbestätigten Vorgangs liegt im Speicher des Browser-Tabs, höchstens zwölf Stunden. Gebucht wird erst im Backend. Ohne Verbindung schlägt jede Erfassung fehl. Eine Offline-Erfassung von Barzahlungen ist damit technisch ausgeschlossen. Darauf stützt jotti die Einordnung als Eingabegerät; zur Gegenposition bei der Meldepflicht → §7.5. [2, 11, 15]
 
 ### 2.3 GoBD
 
-Die GoBD (BMF-Schreiben 28.11.2019, geändert 11.03.2024 und 14.07.2025) fordern Nachvollziehbarkeit, Vollständigkeit, Richtigkeit, Zeitgerechtigkeit, Ordnung und Unveränderbarkeit. Sie gelten für alle Buchführungs- und Aufzeichnungspflichtigen, einschließlich gemeinnütziger Vereine im wirtschaftlichen Geschäftsbetrieb. [4]
+Die GoBD (BMF-Schreiben 28.11.2019, geändert 11.03.2024 und 14.07.2025) fordern Nachvollziehbarkeit, Vollständigkeit, Richtigkeit, Zeitgerechtigkeit, Ordnung und Unveränderbarkeit. Sie gelten für alle Buchführungs- und Aufzeichnungspflichtigen, einschließlich gemeinnütziger Vereine im wirtschaftlichen Geschäftsbetrieb. [4, 7, 8]
 
 ### 2.4 Weitere Pflichten
 
@@ -124,7 +124,7 @@ Jeder Zahlungsbeleg trägt zusätzlich den TSE-Startzeitpunkt der ersten Bestell
 
 Ohne physische Kassenhardware gibt es kein Typenschild, die gesetzlich geforderte eindeutige Seriennummer (§ 146a AO, § 6 KassenSichV, DSFinV-K) wird softwareseitig erfüllt:
 
-- Beim allerersten Start (Datenbank-Initialisierung) generiert jotti eine UUID als Kassen-Seriennummer. jotti speichert sie dauerhaft und überschreibt sie nie, auch nicht bei Updates oder Neustarts.
+- Beim allerersten Start (Datenbank-Initialisierung) generiert jotti eine UUID als Kassen-Seriennummer. jotti speichert sie dauerhaft und überschreibt sie nie, auch nicht bei Updates oder Neustarts. Der Hersteller muss die Seriennummer eindeutig vergeben (AEAO zu § 146a, Nr. 2.2.3.1). Eine UUID erfüllt das ohne zentrale Nummernvergabe. [15]
 - Die Seriennummer wird im Admin-Bereich unter „Finanzamt & TSE" angezeigt (für ELSTER-Meldung und DSFinV-K-Export).
 - **Disaster Recovery:** Geht die Datenbank ohne Backup verloren, muss die alte Seriennummer beim Finanzamt abgemeldet werden. Die neue Instanz wird dann neu angemeldet. Datenbank-Backups sichern die Seriennummern-Kontinuität.
 
@@ -153,7 +153,7 @@ Gründe für diese Entkopplung:
 - Das Buchen hängt nicht an der Verfügbarkeit der Cloud-TSE.
 - Jede Verzögerung ist nachweisbar statt verdeckt (Störungsprotokoll, Nachsigniert-Vermerk, `TSE_TA_FEHLER`-Zeile).
 
-Die typische Latenz liegt im Sekundenbereich (Ziel: p95 unter fünf Sekunden). Die gemessenen Werte stehen in [handbuch.md §3.13](handbuch.md#313-tse-architektur).
+Die typische Latenz liegt im Sekundenbereich (Ziel im Regelbetrieb: p95 unter fünf Sekunden). Viele gleichzeitige Vorgänge warten länger, weil der Worker seriell signiert. Die gemessenen Werte stehen in [handbuch.md §3.13](handbuch.md#313-tse-architektur).
 
 ## 4. GoBD-Konformität
 
@@ -291,7 +291,7 @@ Lehnt der Gast den Beleg ab, ist die Pflicht dennoch erfüllt. § 146a Abs. 2 AO
 
 ### 6.1 Verbindliche Version und Prüfsoftware
 
-Bei Kassen-Nachschau oder Betriebsprüfung verlangt die Finanzverwaltung einen genormten Export nach DSFinV-K, lesbar durch die Prüfsoftware IDEA. Verbindlich ist v2.4, Stand Dezember 2023. [5] Version 3.0 gilt verpflichtend für Aufzeichnungen nach dem 31.12.2028 und ist für Aufzeichnungen nach dem 31.12.2027 erlaubt (BMF 30.10.2026). Den Versionsstring hält jotti in der Konstante `dsfinvk.Version`. Der Umstieg auf 3.0 ist mehr als diese Konstante: Er ändert processTypes, Vorgangstypen, Dateien, Felder und Belegangaben (siehe [backlog.md](backlog.md)).
+Bei Kassen-Nachschau oder Betriebsprüfung verlangt die Finanzverwaltung einen genormten Export nach DSFinV-K, lesbar durch die Prüfsoftware IDEA. Maßgeblich ist v2.4, Stand Dezember 2023. [5] Version 3.0 gilt verpflichtend für Aufzeichnungen nach dem 31.12.2028 und ist für Aufzeichnungen nach dem 31.12.2027 erlaubt (BMF 30.10.2026). Den Versionsstring hält jotti in der Konstante `dsfinvk.Version`. Der Umstieg auf 3.0 ist mehr als diese Konstante: Er ändert processTypes, Vorgangstypen, Dateien, Felder und Belegangaben (siehe [backlog.md](backlog.md)).
 
 Das Paket `backend/dsfinvkpruefung` prüft einen Export gegen die Struktur- und Inhaltsregeln der DSFinV-K 2.4, auch gegen die Feldlängen (`MaxLength`) der `index.xml`. Ein Integrationstest prüft damit die Exporte des Seed-Szenarios, der Befehl `jotti dsfinvk-pruefen [-ohne-tse] [-signaturen] <Datei|->` jedes fertige ZIP ohne Datenbank. Mit `-signaturen` prüft er die Signaturen der Vorgangsarten `Kassenbeleg-V1` und `Bestellung-V1` kryptografisch. Einen `SonstigerVorgang` (Tagesabschluss) zählt er nur als nicht prüfbar, weil der Export dessen `processData` nicht enthält. Jeder Bon braucht eine Zeile in `transactions_tse.csv`, signiert oder mit `TSE_TA_FEHLER`; eine fehlende Zeile ist ein Befund. Schlüssel und Seriennummer stammen aus demselben ZIP. Die Prüfung belegt daher, dass Daten und Signaturen zusammenpassen, nicht dass eine echte TSE signiert hat. Das Paket parst CSV und `index.xml` unabhängig vom Erzeuger (`api/fiskal/dsfinvk`), damit ein beiderseits geteilter Formatfehler auffällt. Beträge plausibilisiert es nicht; das leisten die Golden-Row-Tests des Erzeugers.
 
@@ -323,7 +323,7 @@ Die Gegenprobe findet Fehler in Format, Feldern, Schlüsseln und Summen. Einen f
 
 ### 6.3 Modul-Struktur und offizielle Dateinamen
 
-Drei Module; jeweils offizieller Dateiname (englisch) und logische DSFinV-K-Bezeichnung (deutsch). Die DSFinV-K erlaubt, nicht befüllte Dateien wegzulassen. Die offizielle `index.xml` deklariert aber alle 20 Dateien, daher exportiert jotti nicht befüllte header-only.
+Drei Module; jeweils offizieller Dateiname (englisch) und logische DSFinV-K-Bezeichnung (deutsch). Die offizielle `index.xml` deklariert alle 20 Dateien, daher exportiert jotti nicht befüllte header-only.
 
 #### A. Stammdatenmodul
 
@@ -364,7 +364,7 @@ Drei Module; jeweils offizieller Dateiname (englisch) und logische DSFinV-K-Beze
 
 ### 6.4 Schlüsselfelder (Relationale Verknüpfung)
 
-Fast jede CSV-Datei führt in den ersten Spalten: `Z_KASSE_ID` (Kassen-ID), `Z_ERSTELLUNG` (Zeitstempel des Kassenabschlusses), `Z_NR` (fortlaufende Z-Bon-Nummer), `BON_ID` (Vorgangs-ID).
+Jede CSV-Datei beginnt mit `Z_KASSE_ID` (Kassen-ID), `Z_ERSTELLUNG` (Zeitstempel des Kassenabschlusses) und `Z_NR` (fortlaufende Z-Bon-Nummer). Die Dateien des Einzelaufzeichnungsmoduls führen danach `BON_ID` (Vorgangs-ID).
 
 Der Bonkopf (`transactions.csv`) führt zusätzlich `BEDIENER_ID` und `BEDIENER_NAME`. Die DSFinV-K definiert `BEDIENER_NAME` (Feldlänge 50) als „unternehmensinternen Namen der Person, die den Vorgang erfasst". jotti füllt `BEDIENER_ID` mit der stabilen Benutzer-ID (`user_id`) und `BEDIENER_NAME` mit dem zum Buchungszeitpunkt eingefrorenen Benutzernamen (`kassenjournal.user_name`), nicht mit dem bürgerlichen Klarnamen. Der unternehmensinterne Benutzername erfüllt die Felddefinition vollständig; der Klarname wird bewusst nicht exportiert (Datenminimierung nach Art. 5 Abs. 1 lit. c DSGVO) [19]. Die Zuordnung `BEDIENER_ID` → Person hält die Benutzerverwaltung (`users.name`) als Bedienerliste für die Betriebsprüfung vor (→ [verfahrensdokumentation.md](verfahrensdokumentation.md)). Ein Admin kann einen Benutzer umbenennen und den alten Namen neu vergeben; über die Aufbewahrungsfrist eindeutig ist nur `BEDIENER_ID`.
 
@@ -397,12 +397,12 @@ USt-Sätze als Stammdaten:
 
 - 19 % (Regelsteuersatz, z. B. Getränke)
 - 7 % (ermäßigt, z. B. Speisen)
-- 0 % / steuerbefreit (Kleinunternehmer nach § 19 UStG)
+- 0 % / steuerbefreit (Kleinunternehmer nach § 19 UStG) [10]
 - Kombi 70/30 (Kombinationsangebote nach Abschn. 10.1 Abs. 12 UStAE) [18]
 
 Produkte erhalten einen konfigurierbaren Steuersatz-Schlüssel. Bei `kombi`-Positionen entfaltet der Export den Pauschalpreis in zwei Steueranteile (70 % → 7 %, 30 % → 19 %): zwei VAT-Einträge in `lines_vat.csv`, beide Anteile in `transactions_vat.csv`. Steuerregeln: [steuerrecht.md](steuerrecht.md).
 
-`vat.csv` führt alle USt-Schlüssel 1–7 der DSFinV-K-Anlage 2, nicht nur die verwendeten, weil Prüfsoftware sie erwartet. Die historischen Sätze ab ID 11 entfallen. `UST_SATZ` trägt für 1–4 den bei Erfassung geltenden Satz, für 5–7 fest 0,00.
+`vat.csv` führt alle USt-Schlüssel 1–7 der DSFinV-K-Anlage 2, nicht nur die verwendeten, weil Prüfsoftware sie erwartet. Schlüssel 8 (§ 12 Abs. 3 UStG) und die historischen Sätze ab ID 11 entfallen. `UST_SATZ` trägt für 1–4 den bei Erfassung geltenden Satz, für 5–7 fest 0,00.
 
 ### 6.8 Bontypen und Geschäftsvorfälle
 
@@ -487,19 +487,18 @@ Zwei Betreiberpflichten, die sich aus jottis Bauweise ergeben:
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | § 146a AO: Ordnungsvorschrift für die Buchführung und für Aufzeichnungen mittels elektronischer Aufzeichnungssysteme                                    | https://www.gesetze-im-internet.de/ao_1977/__146a.html                                                                                                                |
 | 2   | KassenSichV: Kassensicherungsverordnung                                                                                                                 | https://www.gesetze-im-internet.de/kassensichv/BJNR351500017.html                                                                                                     |
-| 3   | BSI TR-03153 (v1.1.1): Technische Richtlinie für Technische Sicherheitseinrichtungen                                                                    | https://www.bsi.bund.de/DE/Themen/Unternehmen-und-Organisationen/Standards-und-Zertifizierung/Technische-Richtlinien/TR-nach-Thema-sortiert/tr03153/tr03153_node.html |
+| 3   | BSI TR-03153-1 (v1.1.1): Technische Richtlinie für Technische Sicherheitseinrichtungen                                                                  | https://www.bsi.bund.de/DE/Themen/Unternehmen-und-Organisationen/Standards-und-Zertifizierung/Technische-Richtlinien/TR-nach-Thema-sortiert/tr03153/tr03153_node.html |
 | 4   | GoBD: BMF-Schreiben zur ordnungsmäßigen Führung elektronischer Bücher                                                                                   | https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Weitere_Steuerthemen/Abgabenordnung/2019-11-28-GoBD.html                                    |
 | 5   | DSFinV-K: Digitale Schnittstelle der Finanzverwaltung für Kassensysteme (BZSt)                                                                          | https://www.bzst.de/DE/Unternehmen/Aussenpruefungen/DigitaleSchnittstelleFinV/digitaleschnittstellefinv_node.html                                                     |
 | 6   | ELSTER für Entwickler: Offizielle Entwickler-Dokumentation                                                                                              | https://www.elster.de/elsterweb/infoseite/entwickler                                                                                                                  |
 | 7   | § 14 AO: Wirtschaftlicher Geschäftsbetrieb                                                                                                              | https://www.gesetze-im-internet.de/ao_1977/__14.html                                                                                                                  |
 | 8   | § 64 AO: Steuerpflicht wirtschaftlicher Geschäftsbetriebe                                                                                               | https://www.gesetze-im-internet.de/ao_1977/__64.html                                                                                                                  |
-| 9   | § 67a AO: Sportliche Veranstaltungen (Zweckbetrieb)                                                                                                     | https://www.gesetze-im-internet.de/ao_1977/__67a.html                                                                                                                 |
 | 10  | § 19 UStG: Kleinunternehmerregelung                                                                                                                     | https://www.gesetze-im-internet.de/ustg_1980/__19.html                                                                                                                |
-| 11  | BMF-FAQ zu § 146a AO (Stand Januar 2026): Meldepflicht und processType-Erläuterungen                                                                    | https://www.bundesfinanzministerium.de/Content/DE/FAQ/FAQ-steuergerechtigkeit-belegpflicht.html                                                                       |
+| 11  | BMF-FAQ zu § 146a AO: Meldepflicht und processType-Erläuterungen                                                                                        | https://www.bundesfinanzministerium.de/Content/DE/FAQ/FAQ-steuergerechtigkeit-belegpflicht.html                                                                       |
 | 12  | BMF-Schreiben 28. Juni 2024: Elektronische Kassenmeldepflicht nach § 146a Abs. 4 AO                                                                     | https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Weitere_Steuerthemen/Abgabenordnung/2024-06-28-mitteilungsverpflichtung-nach-AO.html        |
 | 13  | DSFinV-K Nr. 2.7 und Anhang H: Vereinfachungen für langanhaltende Bestellvorgänge (Festzelt-/Durchbedienen-Muster)                                      | https://www.bzst.de/DE/Unternehmen/Aussenpruefungen/DigitaleSchnittstelleFinV/digitaleschnittstellefinv_node.html                                                     |
 | 14  | § 379 AO: Steuergefährdung (bis 25.000 € Bußgeld)                                                                                                       | https://www.gesetze-im-internet.de/ao_1977/__379.html                                                                                                                 |
-| 15  | AEAO zu § 146a AO: Anwendungserlass zur Abgabenordnung, Klarstellungen zu Eingabegeräten, Meldepflicht und Seriennummer                                 | https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Weitere_Steuerthemen/Abgabenordnung/AO-Anwendungserlass/2023-06-30-AEAO-Par-146-AO.html     |
+| 15  | AEAO zu § 146a AO, Fassung vom 30.06.2023, zuletzt geändert am 17.03.2026; Änderungsschreiben: [rechtsquellen](rechtsquellen/README.md)                 | https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Weitere_Steuerthemen/Abgabenordnung/AO-Anwendungserlass/2023-06-30-AEAO-Par-146-AO.html     |
 | 16  | §§ 146, 147 AO: Ordnungsvorschriften für Aufzeichnungen; Aufbewahrungspflicht (10/8/6 Jahre je Unterlagenart, § 147 Abs. 3), Datenzugriff, Radierverbot | https://www.gesetze-im-internet.de/ao_1977/__147.html                                                                                                                 |
 | 17  | § 24 UStG: Durchschnittssätze für land- und forstwirtschaftliche Betriebe (processData-Positionen 3 und 4)                                              | https://www.gesetze-im-internet.de/ustg_1980/__24.html                                                                                                                |
 | 18  | Abschn. 10.1 Abs. 12 UStAE: 30/70-Pauschalierung für Kombinationsangebote (Kombi-Steuersatz)                                                            | https://www.bundesfinanzministerium.de/UStAE                                                                                                                          |

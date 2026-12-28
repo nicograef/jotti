@@ -65,7 +65,7 @@ WHERE p.status = 'active'
 ORDER BY p.kategorie, p.reihenfolge, p.id;
 
 -- name: CreateProdukt :one
--- Die Datenbank berechnet die Reihenfolge, damit zwischen Lesen und Schreiben keine Lücke entsteht.
+-- Parallele Inserts können denselben Wert ziehen; NormalisiereProduktReihenfolge löst das vor jedem Tausch auf.
 INSERT INTO produkte (name, kategorie, steuersatz, pfand, status, created_at, updated_at, reihenfolge)
 VALUES ($1, $2, $3, $7, $4, $5, $6,
     COALESCE((SELECT MAX(reihenfolge) + 1 FROM produkte WHERE kategorie = $2), 1))

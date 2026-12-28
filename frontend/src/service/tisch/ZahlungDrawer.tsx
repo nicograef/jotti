@@ -88,7 +88,7 @@ function useAllesRueckgaengig({
   }
 }
 
-// Ab lg trägt die Abschluss-Spalte beides (ZahlungTab).
+// Nur unter lg; ab lg trägt die Abschluss-Spalte Knopf und Restbetrag (ZahlungTab).
 export function ZahlungDrawer(props: ZahlungDrawerProps) {
   const [open, setOpen] = useState(false)
   const noPositionenSelected = props.positionenToPay.length === 0

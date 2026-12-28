@@ -1,5 +1,5 @@
--- Die Insert-Queries setzen die IDs explizit, weil die Datensätze einander referenzieren; die
--- SeedReset-Queries ziehen die IDENTITY-Sequenzen danach auf den höchsten vergebenen Wert nach.
+-- Die Inserts für Stammdaten, Kassensitzungen und Events setzen die IDs explizit, weil sie einander referenzieren.
+-- Die SeedReset-Queries ziehen die IDENTITY-Sequenzen danach auf den höchsten vergebenen Wert nach.
 
 -- name: SeedCountKassenjournal :one
 SELECT COUNT(*)::int AS count FROM kassenjournal;

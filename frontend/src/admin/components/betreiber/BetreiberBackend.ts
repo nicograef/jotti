@@ -40,7 +40,7 @@ export const BetreiberEingabeSchema = z.object({
 export type BetreiberEingabe = z.infer<typeof BetreiberEingabeSchema>
 
 // istVollstaendig is the backend check that gates opening the Kasse. No length caps: fields are
-// empty before setup, and a stored value may exceed the maximum the export truncates to.
+// empty before setup, and a stored value may exceed the form's maximum.
 const BetreiberSchema = z.object({
   vereinsname: z.string(),
   strasse: z.string(),

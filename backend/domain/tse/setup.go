@@ -66,8 +66,8 @@ type TSSErstellt struct {
 	State TSSZustand
 }
 
-// ListTSS returns the Umgebung so the report shows TEST/LIVE even for an empty account.
 type SetupClient interface {
+	// ListTSS returns the Umgebung so the report shows TEST/LIVE even for an empty account.
 	ListTSS(ctx context.Context) (Umgebung, []TSSInfo, error)
 	ListClients(ctx context.Context, tssID string) ([]ClientInfo, error)
 

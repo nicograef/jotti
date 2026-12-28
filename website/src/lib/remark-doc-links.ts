@@ -3,7 +3,7 @@ import { dirname, relative } from 'node:path'
 import { rewriteDocLink } from './link-rewriter'
 import { publishedDocs } from './published-docs'
 
-// Macht außerdem aus GitHub-Hinweisen (`> [!WARNING]`) Starlights Kästen.
+// Macht aus GitHub-Hinweisen (`> [!WARNING]`) Starlights Kästen.
 
 export interface RemarkDocLinksOptions {
   /** Absoluter Pfad zum top-level `docs/`-Verzeichnis. */

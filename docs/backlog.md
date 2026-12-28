@@ -19,7 +19,7 @@ Offene Produktentscheidungen und Folgekandidaten. Die Reihenfolge bis v1.0.0 ste
       weder leeres Papier noch einen Hänger und meldet jeden Bon als gedruckt. Kein Verein hat so ein
       Modell gemeldet. Trifft es einen: Modell im Leitfaden ausschließen.
 - [ ] Umlaute auf Epson-Bondruckern (#144): jotti druckt in PC437 (`ESC t 0`), der Testbon zeigt
-      eine Umlautzeile. Offen: Druckprobe auf Epson TM-T20IV und Sam4s Hcube. Danach #144 schließen.
+      eine Umlautzeile. Offen: Druckprobe auf Epson TM-T20IV und Sam4s Hcube.
 - [ ] Migration vorab gegen eine Kopie prüfen: `make prod-update` sichert vor der Migration und nennt
       bei einem Fehlschlag den Restore-Weg. Eine Migration, die an Bestandsdaten scheitert, fällt aber
       erst im Live-Stack auf, der dann nicht mehr hochfährt ([Regel 3](../database/migrations/README.md)).
@@ -43,9 +43,9 @@ Offene Produktentscheidungen und Folgekandidaten. Die Reihenfolge bis v1.0.0 ste
       eine Lizenz von Microsoft (ungeprüft). Zweitens die drei DLLs mitliefern: Das verlangt eine
       Visual-Studio-Lizenz und einen Zusatz in den Nutzungsbedingungen. Nach v1.0.0 entscheiden.
 - [ ] Eigener Testserver bei netcup: Der Server-Test läuft in einer VM auf dem Entwicklungsrechner. Er
-      prüft weder öffentliches DNS noch das echte Let's Encrypt. Ein kleiner Server (VPS Lite 1, 5,86 € im
-      Monat, Stand 23. Dezember 2026) ließe sich vor jedem Lauf per REST-API neu aufsetzen
-      (`POST /api/v1/servers/{serverId}/image`). Die Anmeldung verfällt laut Forum nach 30 Tagen ohne Nutzung.
+      prüft weder öffentliches DNS noch das echte Let's Encrypt. Ein kleiner Server ließe
+      sich vor jedem Lauf per REST-API neu aufsetzen (`POST /api/v1/servers/{serverId}/image`). Der
+      [VPS Lite 1](https://www.netcup.com/de/server/vps-lite) kostet 5,86 € im Monat (Stand Dezember 2026).
 - [ ] DSFinV-K 3.0: Der Export folgt der DSFinV-K 2.4. Version 3.0 gilt für Aufzeichnungen nach dem
       31.12.2028 und ist nach dem 31.12.2027 wahlweise anwendbar (BMF 30.10.2026). 2.4 gegen 3.0
       abgleichen, Einstieg ist der Änderungsnachweis. Danach ein PRD für die Migration schreiben.

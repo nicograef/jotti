@@ -26,7 +26,7 @@ Es gibt bewusst **keine** `.down.sql`:
 
 Neue Status- und Kategorie-Spalten sind TEXT+CHECK, kein PostgreSQL-ENUM:
 
-- Ein neuer ENUM-Wert (`ALTER TYPE ... ADD VALUE`) muss committet sein, bevor er benutzbar ist. Er bräuchte also zwei Migrationen und bräche Regel 3.
+- Ein neuer ENUM-Wert (`ALTER TYPE ... ADD VALUE`) muss committet sein, bevor er benutzbar ist. Er bräuchte also zwei Migrationen.
 - Einen CHECK erweitert eine einzige transaktionale Migration: `ALTER TABLE ... DROP CONSTRAINT ..., ADD CONSTRAINT ... CHECK (... IN (..., 'neu'))`.
 - Die ENUMs `UserRole`, `EntityStatus`, `ProduktKategorie`, `Steuersatz` und `DruckstationKategorie` stammen aus `01_initial.up.sql` und bleiben.
 

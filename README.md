@@ -14,7 +14,7 @@ Servicekräfte nehmen auf ihren eigenen Smartphones Bestellungen auf, kassieren 
 - **Kassenführung:** fortlaufend nummerierte Kassensitzungen, Anfangsbestand, Soll-Bestand nach Komponenten, Einlagen und Entnahmen (Geldtransit). Kassensturz mit automatisch gebuchter Differenz. Tagesabschluss (Z-Bon) mit fortlaufender Nummer und Umsatzaggregation.
 - **Abrechnung und Reporting:** Tagesabrechnung nach Steuersatz, Abrechnung je Servicekraft, Produktumsatz-Reporting, DSFinV-K-Export als ZIP-Archiv (v2.4).
 - **Verwaltung und Sicherheit:** Admin-Bereich für Produkte (mit Varianten und Steuersätzen), Tische, Benutzer und Betreiber-Stammdaten; Rollen `admin`, `serviceleitung`, `service`; Onboarding per Einmalpasswort, Argon2id-Hashing, JWT-Auth.
-- **Fiskal:** Event-Sourcing für eine lückenlose, unveränderliche Bestellhistorie; TSE-Signatur jedes Vorgangs; Belegausgabe mit TSE-Signatur, QR-Code, Steuersatz und Betreiberadresse.
+- **Fiskal:** Event-Sourcing für eine lückenlose, unveränderliche Bestellhistorie; TSE-Signatur jedes fiskalischen Vorgangs; Belegausgabe mit TSE-Signatur, QR-Code, Steuersatz und Betreiberadresse.
 
 ## Installation für Vereine
 

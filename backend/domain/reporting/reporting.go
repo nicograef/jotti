@@ -59,7 +59,7 @@ const (
 type StornierungDetail struct {
 	Zeitpunkt    time.Time
 	Quelle       string // QuelleTisch oder QuelleDirektverkauf
-	BarRueckgabe bool   // true bei kassenwirksamer Warenrücknahme, false bei geldneutraler Korrektur
+	BarRueckgabe bool   // true bei kassenwirksamer Stornierung, false bei geldneutraler Korrektur
 	TischID      int
 	TischName    string
 	// Akteur ist die Servicekraft, die den Storno ausgelöst hat (Event-Umschlag).
@@ -81,8 +81,7 @@ type ProduktStatistikZeile struct {
 	UmsatzCents      int
 }
 
-// VarianteStatistik trägt Menge und Umsatz als bewusst getrennte Grundlagen
-// (nicht ineinander umrechenbar).
+// Menge und Umsatz ruhen auf denselben Ereignissen; kassierte Zahlungen ändern den Umsatz nicht.
 type VarianteStatistik struct {
 	VarianteID       int
 	VarianteName     string

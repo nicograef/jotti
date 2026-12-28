@@ -30,8 +30,8 @@ steckt im Image; `make rocks-up` übernimmt Änderungen daran.
 
 <!-- Settled: the demo is the author's staging environment, not a hosted offer, so TERMS.md "kein SaaS" stands. -->
 
-Caddy holt und erneuert die Zertifikate aller vier Hosts selbst per HTTP-01. Sie liegen im
-Volume `caddy-data`.
+Caddy holt und erneuert die Zertifikate aller vier Hosts selbst, per HTTP-01 oder TLS-ALPN-01
+über Port 80 und 443. Sie liegen im Volume `caddy-data`.
 
 ## 2. Voraussetzungen
 
