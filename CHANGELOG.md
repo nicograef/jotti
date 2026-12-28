@@ -94,6 +94,7 @@ Erste stabile Version von jotti, dem kostenlosen Kassensystem für Vereinsfeste.
 - Server-Stack: `BACKUP_KEEP=08` behält acht Backups. Bisher räumte eine Zahl mit führender Null keine alten Backups weg oder zu viele.
 - Server-Stack: Scheitert bei `make prod-init` die DNS-Abfrage der Domain, sagt das Skript das. Bisher brach es ohne Meldung ab.
 - `make prod-harden` sperrt die root-Anmeldung per SSH. Vorher einen sudo-Benutzer mit SSH-Schlüssel anlegen.
+- `make prod-harden` bricht auch ab, wenn der SSH-Schlüssel des sudo-Benutzers nur auskommentiert ist. Bisher konntet ihr euch damit aussperren.
 - Fehlt das WLAN beim Start, zeigt die Status-Seite die Adresse von selbst, sobald es da ist. Bisher war dafür ein Neuladen nötig.
 
 ## [0.20.0]

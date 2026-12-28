@@ -7,7 +7,7 @@
 # It changes the machine it runs on (firewall, sshd, users), so it refuses every other host.
 #
 # What it does:
-#   1. Without a sudo user holding an SSH key, prod-harden.sh must abort and change nothing.
+#   1. With no SSH key of a sudo user but a commented-out one, prod-harden.sh must abort and change nothing.
 #   2. Creates such a user and an sshd drop-in, like a hoster's, that allows password and root
 #      logins; all three logins must work.
 #   3. An sshd_config without the Include line plus a broken drop-in: the script must abort and
@@ -29,6 +29,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export LC_ALL=C
 
 TEST_USER=haertung
+COMMENTED_USER=auskommentiert
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 SSHPASS="$(openssl rand -hex 16)"
@@ -68,6 +69,8 @@ sudo apt-get update -qq
 sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openssh-server sshpass >/dev/null
 sudo systemctl start ssh
 
+ssh-keygen -q -t ed25519 -N '' -f "$WORK/key"
+
 info "1. No sudo user with a key: the script must abort ..."
 # The runner image may bring such a user of its own.
 for user in $(getent group sudo | cut -d: -f4 | tr ',' ' '); do
@@ -77,13 +80,16 @@ for user in $(getent group sudo | cut -d: -f4 | tr ',' ' '); do
     sudo mv "$keys" "$keys.aside"
   fi
 done
+# A commented-out key is no way back in.
+sudo useradd --create-home --shell /bin/bash --groups sudo "$COMMENTED_USER"
+sudo install -d -m 700 -o "$COMMENTED_USER" -g "$COMMENTED_USER" "/home/$COMMENTED_USER/.ssh"
+sed 's/^/# /' "$WORK/key.pub" | sudo tee "/home/$COMMENTED_USER/.ssh/authorized_keys" >/dev/null
 before="$(host_state)"
 if out="$(harden 2>&1)"; then fatal "prod-harden.sh ran without a sudo user holding an SSH key: $out"; fi
 grep -q 'Es wurde nichts geändert' <<<"$out" || fatal "prod-harden.sh failed for another reason: $out"
 [[ "$(host_state)" == "$before" ]] || fatal "prod-harden.sh aborted but changed the host."
 
 info "2. Sudo user with a key, and an sshd that allows password and root logins ..."
-ssh-keygen -q -t ed25519 -N '' -f "$WORK/key"
 sudo useradd --create-home --shell /bin/bash --groups sudo "$TEST_USER"
 printf '%s:%s\n' "$TEST_USER" "$SSHPASS" | sudo chpasswd
 sudo install -d -m 700 -o "$TEST_USER" -g "$TEST_USER" "/home/$TEST_USER/.ssh"

@@ -60,13 +60,13 @@ SSH_PORT="${SSH_PORT:-$(detect_ssh_port)}"
 [[ "$SSH_PORT" =~ ^[0-9]+$ ]] || fatal "SSH_PORT must be a number (got: $SSH_PORT)."
 
 # key_sudo_user — prints the first non-root member of group sudo whose
-# authorized_keys holds a key; the drop-in disables root login, so that user is the way back in.
+# authorized_keys holds a key that is not commented out; the drop-in disables root login, so that user is the way back in.
 key_sudo_user() {
   local user home
   for user in $(getent group sudo | cut -d: -f4 | tr ',' ' '); do
     [[ "$user" == root ]] && continue
     home="$(getent passwd "$user" | cut -d: -f6)"
-    if [[ -n "$home" ]] && $SUDO grep -qsE '(^|[[:space:]])(ssh-|ecdsa-|sk-)' "$home/.ssh/authorized_keys"; then
+    if [[ -n "$home" ]] && $SUDO grep -qsE '^([^#]*[[:space:]])?(ssh-|ecdsa-|sk-)' "$home/.ssh/authorized_keys"; then
       printf '%s\n' "$user"
       return 0
     fi
