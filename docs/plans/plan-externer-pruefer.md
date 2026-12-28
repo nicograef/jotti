@@ -28,7 +28,9 @@ Sobald der Schlüssel da ist: `gh api -X PUT repos/nicograef/jotti/environments/
 
 ## Open questions / Risks
 
-- **Anbieter.** Die Anfrage bei LINA / Gastro-MIS läuft seit 23. Dezember 2026: Preis, Testschlüssel, aktuelle API, DSFinV-K-Version.
+- **Anbieter.** Gastro-MIS hat am 28. Dezember 2026 geantwortet: Die API heißt „Verify as a Service" und ist in Betrieb.
+  Sie kostet je geprüfter Transaktion, prüft DSFinV-K 2.4 und hat keinen kostenlosen Testschlüssel. Die Dokumentation steht hinter dem Login.
+  Offen sind der Preis und ob Daten einer TEST-TSS bestehen. Der Shop zeigt nur das Windows-Programm für 499 € netto je Rechner, ohne API.
   AmadeusVerify ist der einzige gefundene Dienst, der einen fremden Export per API mit Schlüssel prüft. fiskaly nimmt keinen fertigen Export an.
 - **Preis passt nicht.** Dann entfällt dieser Plan. Einmalige Prüfungen im Browser bleiben möglich: Caseware nennt kostenlos die Zahl kritischer Fehler, Fiskal-Check (Kassensysteme Nord-Ost) zusätzlich Details für 50 € netto.
 - **Alte Dokumentation.** Sie stammt von 2022. Felder und Antworten vor dem Bau gegen einen echten Aufruf prüfen.
