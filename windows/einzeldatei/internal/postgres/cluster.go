@@ -1,5 +1,5 @@
 // Package postgres steuert den eingebetteten Postgres-Cluster über initdb und pg_ctl.
-// pg_ctl startet den Postmaster unter Administratorrechten mit eingeschränktem Token.
+// pg_ctl startet den Postmaster unter dem Dienstkonto mit eingeschränktem Token.
 package postgres
 
 import (

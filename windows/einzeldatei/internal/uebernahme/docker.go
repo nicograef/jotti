@@ -1,4 +1,5 @@
-// Package uebernahme erkennt eine jotti-Installation mit Docker auf demselben Rechner.
+// Package uebernahme erkennt eine jotti-Installation mit Docker auf demselben Rechner, hält sie an
+// und liest ihre Daten für die Übernahme.
 package uebernahme
 
 import (

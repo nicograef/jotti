@@ -125,7 +125,7 @@ func mitDienst(f func(s *mgr.Service) error) error {
 	return f(s)
 }
 
-// Start startet den Dienst; ob jotti antwortet, sagt erst WaitHealthy.
+// Start startet den Dienst; ob jotti antwortet, sagt erst WaitReady.
 func Start() error {
 	return mitDienst(func(s *mgr.Service) error {
 		if err := erlaube(s); err != nil {

@@ -53,10 +53,9 @@ func StateDirSDDL(accountSID string) string {
 
 // PrivateDirSDDL ist die geschützte DACL der Unterordner, deren Inhalt Code als
 // Administrator ausführen könnte (pgdata, Caddys CA-Schlüssel): Vollzugriff nur für
-// SYSTEM, Administratoren und den Prozessbenutzer, nicht für den angemeldeten Benutzer.
+// SYSTEM, Administratoren und das Konto accountSID, in der Einzeldatei das Dienstkonto.
 // Postgres läuft mit eingeschränktem Token, in dem die Administratoren nur noch
-// verweigern; es schreibt allein über die SID des Prozessbenutzers. In der Einzeldatei
-// ist das das Dienstkonto.
+// verweigern; es schreibt allein über accountSID.
 func PrivateDirSDDL(accountSID string) string {
 	return "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;" + accountSID + ")"
 }
