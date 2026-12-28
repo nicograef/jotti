@@ -4,55 +4,34 @@ Fachbegriffe der Domäne mit ihrer Entsprechung in Go, TypeScript, JSON, API-Pfa
 
 ## Sprachkonventionen
 
-1. **Domänenbegriffe sind deutsch.** Alle Fachbegriffe der Kasse, der Stammdaten und der Gastronomie-Domäne werden auf Deutsch benannt, in Code, Dokumentation und Kommunikation. Beispiele: `Bestellung`, `Tisch`, `Zahlung`, `Position`, `Stornierung`, `Saldo`, `Kassensitzung`, `Kassenjournal`.
+1. **Domänenbegriffe sind deutsch**, in Code, Dokumentation und Kommunikation: `Bestellung`, `Tisch`, `Zahlung`, `Kassensitzung`.
 
-2. **Infrastruktur-Code bleibt englisch.** Authentifizierung, Konfiguration, HTTP-Framework und generische Sub-Domains verwenden englische Bezeichnungen. Beispiele: `User`, `Role`, `Token`, `Config`, `Middleware`. Technische Felder (z. B. `created_at`, `status`, `id`) bleiben in allen Schichten englisch.
+2. **Infrastruktur-Code bleibt englisch**: Authentifizierung, Konfiguration, HTTP-Framework (`User`, `Role`, `Token`, `Config`, `Middleware`). Technische Felder (`created_at`, `status`, `id`) bleiben in allen Schichten englisch.
 
-3. **Benutzer-sichtbare Strings sind deutsch.** Alle UI-Labels, Fehlermeldungen, Platzhalter und Hilfetexte werden auf Deutsch formuliert. Im UI heißt es „Benutzer" (nicht „User"), „Einmalpasswort" (nicht „OnetimePassword"), „Getränke" (nicht „beverage"). Oberfläche und Leitfaden sagen „Kassentag" und „Einmalpasswort". Code, API, Rechtstexte, Handbuch und die übrige Dokumentation sagen „Kassensitzung".
+3. **Benutzer-sichtbare Strings sind deutsch.** Oberfläche und Leitfaden sagen „Kassentag" und „Einmalpasswort". Code, API, Rechtstexte, Handbuch und die übrige Dokumentation sagen „Kassensitzung".
 
-4. **Verben folgen dem Command/Query + Schicht-Prinzip.** Zustandsändernde Domänen-Commands — Vorgänge, die das Fiskalrecht oder ein Kassenwart benennt — tragen deutsche Fachverben: `BestellungAufnehmen`, `ZahlungKassieren`, `KasseAbschliessen`, `GeldtransitBuchen`. Queries, Derivationen, Persistence und Infrastruktur tragen englische Verben: `ComputeAbschlussSummen`, `DetermineSignaturstatus`, `GetHistorieFromEvents`, `SetKassensitzungOffen`. Neue Kombinationen aus englischem Verb und deutschem Nomen sind der Normalfall (`ComputeAbschlussSummen`, `ensureKeineAktiveKassensitzung`).
+4. **Verben folgen dem Command/Query + Schicht-Prinzip.** Zustandsändernde Domänen-Commands — Vorgänge, die das Fiskalrecht oder ein Kassenwart benennt — tragen deutsche Fachverben: `BestellungAufnehmen`, `ZahlungKassieren`, `KasseAbschliessen`, `GeldtransitBuchen`. Queries, Derivationen, Persistence und Infrastruktur tragen englische Verben: `ComputeAbschlussSummen`, `DetermineSignaturstatus`, `GetHistorieFromEvents`, `SetKassensitzungOffen`. Deutsche Bezeichner außerhalb der Commands sind Ausnahmen:
 
-| Deutscher Bezeichner (Ausnahme)                                                                                                                      | Warum deutsch                                                                                                                                                               |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `QuittiereTSESignaturauftrag`                                                                                                                        | „quittieren" ist der in diesem Glossar dokumentierte Domänenbegriff für das Zurückschreiben der Signatur an den Auftrag; ein englisches Einwort-Äquivalent existiert nicht. |
-| `VerschiebeProdukt`, `VerschiebeVariante` (Repository)                                                                                               | Verschieben ist der unter „Reihenfolge" definierte Admin-Vorgang.                                                                                                           |
-| `SortiereVariantenAlphabetisch` (Repository und sqlc), `NormalisiereProduktReihenfolge`, `NormalisiereVarianteReihenfolge` (sqlc)                    | Sortieren ist der unter „Reihenfolge" definierte Admin-Vorgang.                                                                                                             |
-| `EroeffneKassensitzung` (Repository), `EntfernePfandVerweise` (sqlc)                                                                                 | Eröffnen ist der Vorgang aus „Kassensitzung“; Entfernen löst eine Pfand-Verknüpfung.                                                                                        |
-| `PersonalisiereTSS`, `InitialisiereTSS`, `AuthentifiziereAdmin`, `RegistriereClient`, `ReaktiviereClient` (`SetupClient`)                            | Schritte der geführten TSE-Einrichtung, benannt wie im Handbuch §3.13.                                                                                                      |
-| private Helfer `pruefe*`, `schreibeTagesabschluss`, `ermittleAbschlussBestand`, `raeumeDruckOutboxAuf`, `holeStammdatenVonHand`, `beschaffeSignatur` | Teilschritte deutscher Fach-Commands bzw. der Signatur.                                                                                                                     |
+| Deutscher Bezeichner (Ausnahme)                                                                                                                      | Warum deutsch                                                                                                                               |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `QuittiereTSESignaturauftrag`                                                                                                                        | „quittieren" ist der Domänenbegriff für das Zurückschreiben der Signatur an den Auftrag; ein englisches Einwort-Äquivalent existiert nicht. |
+| `VerschiebeProdukt`, `VerschiebeVariante` (Repository)                                                                                               | Verschieben ist der unter „Reihenfolge" definierte Admin-Vorgang.                                                                           |
+| `SortiereVariantenAlphabetisch` (Repository und sqlc), `NormalisiereProduktReihenfolge`, `NormalisiereVarianteReihenfolge` (sqlc)                    | Sortieren ist der unter „Reihenfolge" definierte Admin-Vorgang.                                                                             |
+| `EroeffneKassensitzung` (Repository), `EntfernePfandVerweise` (sqlc)                                                                                 | Eröffnen ist der Vorgang aus „Kassensitzung“; Entfernen löst eine Pfand-Verknüpfung.                                                        |
+| `PersonalisiereTSS`, `InitialisiereTSS`, `AuthentifiziereAdmin`, `RegistriereClient`, `ReaktiviereClient` (`SetupClient`)                            | Schritte der geführten TSE-Einrichtung, benannt wie im Handbuch §3.13.                                                                      |
+| private Helfer `pruefe*`, `schreibeTagesabschluss`, `ermittleAbschlussBestand`, `raeumeDruckOutboxAuf`, `holeStammdatenVonHand`, `beschaffeSignatur` | Teilschritte deutscher Fach-Commands bzw. der Signatur.                                                                                     |
 
 5. **Frontend-Bezeichner der Domäne sind deutsch.** Komponenten, Typen, Props, Handler, Dateinamen und Verzeichnisse im App-Frontend folgen Regel 1. Endpunkt-Pfade bleiben, wie sie sind. Deutsche Endpunkt-Verben stehen für Vorgänge, die ein Kassenwart benennt; englische für Stammdaten-CRUD, Konfiguration, Queries und Benutzerverwaltung.
 
 ## Namenskonventionen pro Schicht
 
-| Schicht                   | Sprache  | Konvention                 | Beispiel                                                                                        |
-| ------------------------- | -------- | -------------------------- | ----------------------------------------------------------------------------------------------- |
-| Go-Domain-Structs         | Deutsch  | PascalCase                 | `Bestellung`, `Tisch`, `Position`                                                               |
-| Go-Felder (Domäne)        | Deutsch  | PascalCase                 | `GesamtPreisCents`, `SaldoCents`                                                                |
-| TypeScript-Typen (Domäne) | Deutsch  | PascalCase                 | `Bestellung`, `Tisch`, `Zahlung`                                                                |
-| JSON-Keys (Domäne)        | Deutsch  | camelCase                  | `"gesamtPreisCents"`, `"saldoCents"`                                                            |
-| API-Pfade (Domäne)        | Deutsch  | kebab-case                 | `/bestellung-aufnehmen`, `/zahlung-kassieren`                                                   |
-| DB-Tabellen (Domäne)      | Deutsch  | snake_case                 | `tische`, `produkte`, `produkt_varianten`, `tisch_sessions`, `kassensitzungen`, `kassenjournal` |
-| DB-Tabellen (Infra.)      | Englisch | snake_case                 | `users`                                                                                         |
-| DB-Spalten (Domäne)       | Deutsch  | snake_case                 | `kategorie`, `preis_cents`, `produkt_id`                                                        |
-| DB-Spalten (Infrastr.)    | Englisch | snake_case                 | `created_at`, `updated_at`, `status`, `id`                                                      |
-| Frontend-Routen           | Deutsch  | kebab-case                 | `/service/tische`, `/admin/produkte`                                                            |
-| Auth/Infrastruktur-Code   | Englisch | Sprachübliche Konventionen | `User`, `Role`, `Token`, `Config`                                                               |
+JSON-Keys der Domäne sind camelCase (`gesamtPreisCents`), API-Pfade und Frontend-Routen kebab-case (`/zahlung-kassieren`, `/admin/produkte`), DB-Tabellen und -Spalten snake_case (`tisch_sessions`, `preis_cents`).
 
 > **Pfadkonvention:** Dateipfade sind relativ angegeben, `domain/…` und `api/…` liegen unter `backend/`, `src/…` unter `frontend/`, `migrations/…` unter `database/`.
 
-> **Go-Paketnamens-Konvention:** Fachmodule tragen deutsche Namen (`kasse`, `tisch`, `produkt`, `betreiber`, `druckstation`, `steuer`, `tse`). Infrastruktur-Pakete bleiben englisch (`event`, `jwt`, `db`, `config`, `middleware`, `helper`). `user` und `reporting` sind die beiden dokumentierten Ausnahmen. `user` ist im Deutschen mehrdeutig, und das Paket deckt Auth-nahe Infrastruktur ab. `reporting` heißt in `domain/` wie in `api/` durchgängig englisch. Die API-Kontext-Ordner folgen demselben Muster: `kasse`, `fiskal`, `druck`, `stammdaten`, `reporting` (Fach), `auth`, `health`, `helper`, `middleware`, `test` (Infra).
+> **Go-Paketnamens-Konvention:** Fachmodule tragen deutsche Namen (`kasse`, `tisch`, `produkt`, `betreiber`, `druckstation`, `steuer`, `tse`). Infrastruktur-Pakete bleiben englisch (`event`, `jwt`, `db`, `config`, `middleware`, `helper`). `user` und `reporting` sind die beiden dokumentierten Ausnahmen. `user` ist im Deutschen mehrdeutig, und das Paket deckt Auth-nahe Infrastruktur ab. `reporting` heißt in `domain/` wie in `api/` durchgängig englisch. Die Kontext-Ordner in `api/` folgen demselben Muster.
 
-> **Ausnahme Website:** Das Website-Paket (`website/`, `@jotti/website`) ist von diesen Konventionen ausgenommen. Es ist eine eigenständige Codebasis ohne Import aus dem Frontend. Seine Bezeichner sind englisch, auch wo sie Domänenbegriffe abbilden. Benutzer-sichtbare Strings der Website sind deutsch wie überall sonst (Regel 3).
-
-## Vereinswesen & Steuerliche Sphären
-
-- **Gemeinnützigkeit:** Steuerbegünstigter Status eines Vereins (selbstlose, satzungsgemäße Tätigkeit für die Allgemeinheit).
-- **Ideeller Bereich:** Steuerfreier Kernbereich ohne wirtschaftliche Tätigkeit (Spenden, Mitgliedsbeiträge).
-- **Wirtschaftlicher Geschäftsbetrieb (WGB):** In der Regel steuerpflichtiger Bereich, in dem der Verein wie ein Unternehmen agiert. Beispiel: Getränke- und Essensverkauf auf dem Vereinsfest, jottis primärer Einsatzbereich.
-- **Zweckbetrieb:** Steuerbegünstigter wirtschaftlicher Geschäftsbetrieb, der unmittelbar dem gemeinnützigen Zweck dient.
-- **Vermögensverwaltung:** Steuerfreie, passive Einnahmen aus Vereinsvermögen (Zinsen, Mieten).
-- **Kleinunternehmerregelung (§ 19 UStG):** Befreiung von der Umsatzsteuerpflicht bei geringen Umsätzen, beeinflusst die `Steuersatz`-Konfiguration.
+> **Ausnahme Website:** Das Website-Paket (`website/`, `@jotti/website`) ist von diesen Konventionen ausgenommen. Es ist eine eigenständige Codebasis ohne Import aus dem Frontend. Seine Bezeichner sind englisch, auch wo sie Domänenbegriffe abbilden.
 
 ## Akteure & Rollen
 
@@ -61,7 +40,6 @@ Fachliche Akteure ohne Code-Mapping:
 - **Servicekraft / Bedienung:** Freiwillige Helfer, die Bestellungen aufnehmen und kassieren. Systemrolle `service`.
 - **Serviceleitung:** Erfahrene Servicekraft mit erweiterten Rechten für Stornierungen. Systemrolle `serviceleitung`.
 - **Kassenwart / Schatzmeister:** Vorstandsmitglied, verantwortlich für Finanzen, Buchhaltung und Steuererklärungen. Typischerweise Systemrolle `admin`.
-- **Vorstand:** Gesetzliches Vertretungsorgan des Vereins; haftet persönlich für die steuerlichen Pflichten. Typischerweise Systemrolle `admin`.
 
 | Begriff        | Bedeutung                                                                                                                                                                                                                   | Code-Mapping                                                                                                                     |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -125,19 +103,14 @@ Pfand ist beim Verkauf eine eigene Position eines Pfand-Produkts. Es kommt aus d
 | BenutzerKommentar  | Optionaler Freitext der Servicekraft bei der Umbuchung.                                                                                                                                                                                                                                 | Go `BenutzerKommentar` · JSON/TS `benutzerKommentar`                                                                                                                                    |
 | Positionskommentar | Optionaler Freitext der Servicekraft zu einer Position einer Bestellung oder eines Direktverkaufs, gedruckt nur an deren Station. Zu vermeiden: Positionsnotiz, Notiz, Hinweis, Sonderwunsch.                                                                                           | Go `Position.Kommentar` · JSON/TS `kommentar` im Positionsobjekt                                                                                                                        |
 | Bestellkommentar   | Kommentar einer Bestellung, gedruckt auf jedem ihrer Arbeitsbons. Zu vermeiden: Bestellnotiz, Bonkommentar.                                                                                                                                                                             | Go `Bestellung.Kommentar` · JSON/TS `kommentar` auf Event-Ebene                                                                                                                         |
-| Menge              | Anzahl einer Produktvariante innerhalb einer Position.                                                                                                                                                                                                                                  | Go `Menge` · JSON/TS `menge`                                                                                                                                                            |
-| PositionRef        | Referenz auf eine Position (ID + Menge) für Zahlung, Stornierung, Umbuchung.                                                                                                                                                                                                            | Go/TS `PositionRef` · JSON `positionId`, `menge`                                                                                                                                        |
-| HistorieEintrag    | Eintrag der Tisch-Historie, typisiert nach Art.                                                                                                                                                                                                                                         | Go `HistorieEintrag` · Enum `Art`: `bestellung`, `zahlung`, `stornierung`, `umbuchung`                                                                                                  |
 | EigeneUebersicht   | KPI-Read-Model einer Servicekraft: eigene Bestellungen und Zahlungen, die ihr zugeordneten Warenrücknahmen sowie das am Tisch ausgezahlte Pfand.                                                                                                                                        | Go/TS `EigeneUebersicht` · JSON `anzahlBestellungen`, `bestellungenCents`, `anzahlZahlungen`, `zahlungenCents`, `anzahlRuecknahmen`, `ruecknahmenCents`, `pfandCents`, `abzugebenCents` |
 | AktiverTisch       | Kachel der Tischübersicht: Name, Saldo und Anzahl der eigenen offenen Positionen.                                                                                                                                                                                                       | Go/TS `AktiverTisch` · JSON `anzahlEigeneOffen`                                                                                                                                         |
-| PositionInput      | Eingabetyp einer bestellten, verkauften oder zurückgegebenen Variante.                                                                                                                                                                                                                  | Go/TS `PositionInput` · JSON `produktId`, `varianteId`, `menge`                                                                                                                         |
 
 ## Kassensitzung und Kassenbestand
 
 | Begriff                      | Bedeutung                                                                                                                                                                                                                                                                                                   | Code-Mapping                                                                                                                                                           |
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Kassensitzung                | Global nummerierter Betriebstag, der einen Abrechnungszeitraum (typischerweise einen Veranstaltungstag) abgrenzt. Lifecycle und `z_nr`-Regeln → [handbuch.md §3.5](handbuch.md#35-kassensitzung-lifecycle)                                                                                                  | Go `Kassensitzung` · DB `kassensitzungen` · Subject `kassensitzung-{nr}` · Event `kassensitzung-eroeffnet:v1`                                                          |
-| Bezeichnung                  | Freitextlabel einer Kassensitzung (z. B. „Maihock 2026").                                                                                                                                                                                                                                                   | Go `Bezeichnung` · DB `kassensitzungen.bezeichnung` · JSON `bezeichnung`                                                                                               |
 | Abrechnungskreis             | DSFinV-K-Pflichtfeld, identisch mit der Tisch-Session. Der Export-Wert wird aus dem Tischnamen abgeleitet (z. B. `Tisch 42`).                                                                                                                                                                               | DSFinV-K `ABRECHNUNGSKREIS`                                                                                                                                            |
 | Anfangsbestand               | Wechselgeld zu Beginn einer Kassensitzung, gesetzt bei der Eröffnung, kein eigenes Event.                                                                                                                                                                                                                   | JSON `betragCents` in `kassensitzung-eroeffnet:v1`                                                                                                                     |
 | Kassenbestand                | Erwarteter Bargeldbestand (Soll), on-demand per SQL-Aggregation aus dem Kassenjournal berechnet, kein eigenes Read Model. Formel → [handbuch.md §3.9](handbuch.md#39-kassenbestand-read-model)                                                                                                              | JSON `sollBestandCents`, `anfangsbestandCents`, `bareinnahmenCents`, `einlagenCents`, `entnahmenCents`                                                                 |
@@ -160,26 +133,6 @@ Pfand ist beim Verkauf eine eigene Position eines Pfand-Produkts. Es kommt aus d
 | Preis       | Alle Preis- und Betragsfelder sind ganzzahlige Cent-Werte (3,50 € = 350 Cent).                                                                                                                                                                                                                                                           | **Suffix-Konvention `*Cents`**: `PreisCents`, `GesamtPreisCents`, `SaldoCents`, `GesamtZahlungCents`, `GesamtStornierungCents`                                             |
 | Soft-Delete | Logisches Löschen: Status `deleted` statt physischem Entfernen des Datensatzes.                                                                                                                                                                                                                                                          | DB-Enum `EntityStatus` (`'active'`, `'inactive'`, `'deleted'`) · Go `ActiveStatus`, `InactiveStatus`, `DeletedStatus` (in `domain/tisch`, `domain/produkt`, `domain/user`) |
 
-## Reporting (Read Model)
-
-Jeder Typ existiert als Go-Struct (`domain/reporting/`) und als Zod-Schema `<Typ>Schema` in `frontend/src/admin/components/reporting/types.ts`. Einen abgeleiteten TS-Typ exportiert die Datei nur, wo ein Import ihn braucht. Ausnahme: `ProduktStatistikZeile` gibt es nur im Backend. `Breakdowns` steckt in `types.ts` als Inline-Objekt ohne eigenen Typnamen. Aggregations- und Zuordnungsregeln → [handbuch.md §7.2](handbuch.md#72-admin-ansichten-reporting).
-
-| Begriff                | Bedeutung                                                                                                                                                 |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ReportingData          | Vollständiger Reporting-Datensatz einer Kassensitzung: Metadaten + Summary + Breakdowns + UmsatzProSteuersatz + Stornierungen + ProduktStatistik          |
-| Summary                | Aggregierte Kennzahlen einer Kassensitzung (Umsatz, Bestellungen, Stornierungen, Geldtransit, Direktverkauf, Pfandrückgaben, Anzahlen)                    |
-| Breakdowns             | Aufschlüsselung je Servicekraft: `AbrechnungProServicekraft []AbrechnungServicekraft`                                                                     |
-| AbrechnungServicekraft | Bargeld-Abrechnung des Tischservice: `kassiertCents`, `ruecknahmenCents`, `pfandCents`, `abzugebenCents`, `anzahlStornierungen`                           |
-| StornierungDetail      | Einzelne Stornierung im Reporting: Zeitpunkt, `quelle`, Tisch, `akteur`, `betroffene`, Betrag, `kommentar`, Positionen, `barRueckgabe`                    |
-| ServicekraftRef        | Geteilte Servicekraft-Referenz einer Reporting-Zeile: `userId`, `userName` (eingefroren), `name` (live aufgelöster Klarname)                              |
-| StornierungPosition    | Position innerhalb einer StornierungDetail (Produktname, Variantenname, Menge, Einzelpreis)                                                               |
-| ProduktStatistik       | Verkäufe eines Produkts mit Zwischensumme über `Varianten []VarianteStatistik`; Teil von `ReportingData` und `LiveReportingData`, JSON `produktStatistik` |
-| VarianteStatistik      | Verkaufs-Kennzahl einer Variante: `varianteId`, `varianteName`, `ausgegebeneMenge`, `umsatzCents`                                                         |
-| ProduktStatistikZeile  | Flache Repo-Ausgabezeile je Variante (SQL `GetProduktStatistik`), Eingabe der Gruppierung; erscheint nie in einer Response                                |
-| LiveReportingData      | Reporting-Datensatz der offenen Kassensitzung: offene Tische, offene Saldi, Summary, `servicekraefte`, Stornierungen, ProduktStatistik                    |
-| ServicekraftLive       | Abrechnung einer Servicekraft samt offener eigener Arbeit: `offenCents`, `offeneTische`, `erledigt`                                                       |
-| AbgeschlosseneSitzung  | Eintrag der Auswahlliste: `zNr`, `datum`, `bezeichnung`, `umsatzGesamtCents`, `abgeschlossenAm`                                                           |
-
 ## Bondruck & Infrastruktur
 
 | Begriff       | Bedeutung                                                                                                                                                                                                                                                                                  | Code-Mapping                                                                                                                              |
@@ -197,14 +150,7 @@ Jeder Typ existiert als Go-Struct (`domain/reporting/`) und als Zod-Schema `<Typ
 
 ## Fiskalkonformität (Compliance Sub-Domain)
 
-### Gesetzliche Grundlagen
-
-Pflichten und Details je Norm: [compliance.md §2](compliance.md#2-rechtliche-grundlagen).
-
-- **AO (Abgabenordnung):** Zentrales Steuergesetz; § 146a regelt TSE-, Belegausgabe- und Meldepflichten für jeden jotti-Betreiber.
-- **KassenSichV:** Verordnung mit den technischen Detailanforderungen an manipulationssichere Kassen, TSE und Belege.
-- **GoBD:** BMF-Schreiben; steuerrelevante Daten müssen 10 Jahre lückenlos und unveränderbar gespeichert werden.
-- **BSI:** Bundesbehörde, die die technische Richtlinie TR-03153 und die Schutzprofile für die TSE-Zertifizierung definiert.
+Gesetze und Pflichten: [compliance.md §2](compliance.md#2-rechtliche-grundlagen).
 
 ### TSE & Kryptografie
 
@@ -224,7 +170,6 @@ Signierpfad, Worker, Störungsprotokoll und Kassenabschluss-Gate im Zusammenhang
 - **Aufholphase:** Zeitraum, in dem der Worker nach einer behobenen Störung den aufgelaufenen Rückstand abarbeitet. Bis der Rückstands-Zeitraum schließt, tragen die dabei erzeugten Belege den Ausfallvermerk.
 - **Transaktionsnummer (`TSE_TANR`):** Eindeutige, fortlaufende TSE-Nummer pro Kassiervorgang. Dient der Lückenerkennung.
 - **Signaturzähler (`TSE_TA_SIGZ`):** Stetig ansteigender Zähler pro Signaturvorgang. Pflichtfeld auf dem Kassenbeleg.
-- **Prüfwert / Signatur:** Kryptografischer Signaturwert, der den Vorgang absiegelt und auf dem Kassenbeleg abgedruckt wird.
 
 ### Kasse, Steuern, Export
 
@@ -235,6 +180,5 @@ Signierpfad, Worker, Störungsprotokoll und Kassenabschluss-Gate im Zusammenhang
 | Steuersatz                 | Steuerklasse eines Produkts: `regel` (19 %), `ermaessigt` (7 %), `befreit` (0 %), `kombi` (70/30-Aufteilung).                                                                 | Go-Paket `domain/steuer` · DB-Enum `Steuersatz` · DB `produkte.steuersatz` · JSON `steuersatz`                      |
 | Steuerbetrag / Nettobetrag | Pro Steuersatz berechnete Beträge (Brutto, Netto, Steuer), immer in Cent; auf dem Kassenbeleg als Steueraufteilung ausgewiesen. Fachregeln → [steuerrecht.md](steuerrecht.md) | Go `steuer.Aufteilung`                                                                                              |
 | DSFinV-K                   | „Digitale Schnittstelle der Finanzverwaltung für Kassensysteme", standardisiertes CSV-ZIP-Exportformat (Version 2.4) für Betriebsprüfungen.                                   | API `/admin/export/dsfinvk`                                                                                         |
-| TAR-Archiv                 | Gesetzlich vorgeschriebenes Dateiformat für den Export der rohen, kryptografisch gesicherten TSE-Log-Nachrichten.                                                             | —                                                                                                                   |
 | Kassenmeldung / ELSTER     | Meldung jeder jotti-Instanz an das Finanzamt nach § 146a Abs. 4 AO (→ [compliance.md §7](compliance.md#7-elektronische-meldepflicht-elster)).                                 | —                                                                                                                   |
 | ElsterGemeldetAm           | Datum der erfolgten ELSTER-Kassenmeldung oder leer, solange nicht gemeldet. Vom Admin nach der Portal-Meldung gesetzt.                                                        | Go `betreiber.ElsterGemeldetAm` · DB `betreiber.elster_gemeldet_am` (DATE) · JSON `elsterGemeldetAm` (`YYYY-MM-DD`) |

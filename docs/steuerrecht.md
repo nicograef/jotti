@@ -30,21 +30,18 @@ Der Regelsteuersatz gilt für die Abgabe von Getränken vor Ort, denn § 12 Abs.
 
 | Produkt / Sachverhalt                                                                                         | Steuersatz                               | Begründung                                                                                                                                                                                   |
 | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Speisen vor Ort (Restaurations- oder Verpflegungsdienstleistung)                                              | 7 %                                      | § 12 Abs. 2 Nr. 15 UStG                                                                                                                                                                      |
 | Speisen zum Mitnehmen ohne unterstützende Dienstleistungen (reine Lieferung, Abschn. 3.6 Abs. 2 Satz 2 UStAE) | 7 %, Ausnahmen 19 %                      | § 12 Abs. 2 Nr. 1 i. V. m. Anlage 2 UStG; nicht begünstigt: Kaviar, Langusten, Hummer, Austern, Schnecken (Anlage 2 Nr. 3 und 28)                                                            |
-| Standard-Getränke (Kaffee, Softdrinks, Alkohol)                                                               | 19 %                                     | Regelsteuersatz                                                                                                                                                                              |
 | Leitungswasser                                                                                                | vor Ort 19 %, reine Lieferung 7 %        | Vor Ort Getränk (§ 12 Abs. 2 Nr. 15 UStG nimmt Getränke aus); als Lieferung Anlage 2 Nr. 34 UStG (kein Trinkwasser in Fertigpackungen)                                                       |
 | Reine Kuhmilch                                                                                                | vor Ort 19 %, reine Lieferung 7 %        | Vor Ort Getränk (§ 12 Abs. 2 Nr. 15 UStG); als Lieferung Anlage 2 Nr. 4 UStG                                                                                                                 |
 | Milchmixgetränke (z. B. Cappuccino, Latte Macchiato)                                                          | vor Ort 19 %, reine Lieferung 7 % / 19 % | Vor Ort Getränk (§ 12 Abs. 2 Nr. 15 UStG); als Lieferung 7 % nur bei ≥ 75 % Anteil an Milch oder Milcherzeugnissen (Anlage 2 Nr. 35 UStG)                                                    |
 | Vegane Milchalternativen (Hafer, Soja etc.)                                                                   | 19 %                                     | Gelten rechtlich nicht als Milch, nie begünstigt                                                                                                                                             |
 | Smoothies (püriertes Obst)                                                                                    | unklar                                   | Einordnung als Speise oder Getränk ungeklärt; mit dem Steuerberater klären                                                                                                                   |
-| Fruchtsäfte                                                                                                   | 19 %                                     | Gelten als Getränk                                                                                                                                                                           |
 | Verkauf von Speisen und Getränken durch einen Verein                                                          | 7 % / 19 %                               | Steuerpflichtiger wirtschaftlicher Geschäftsbetrieb (§§ 14, 64 AO), kein Zweckbetrieb; bei Sportvereinen nimmt § 67a Abs. 1 Satz 2 AO den Verkauf von Speisen und Getränken ausdrücklich aus |
 | Verein als Kleinunternehmer (§ 19 UStG)                                                                       | 0 % / befreit                            | Vereine mit geringen Umsätzen können von der USt-Pflicht befreit sein                                                                                                                        |
 
 ## 3. Kombinationsangebote, Menüs und Buffets
 
-Manche Angebote rechnen Speisen und Getränke zu einem Pauschalpreis ab (Menü, Buffet inkl. Getränke, Spar-Menü mit Softdrink). Dann muss der Gesamtbetrag zwingend in einen Speisen-Anteil (7 %) und einen Getränke-Anteil (19 %) aufgeteilt werden.
+Ein Pauschalpreis für Speisen und Getränke (Menü, Buffet inkl. Getränke, Spar-Menü mit Softdrink) muss in einen Speisen-Anteil (7 %) und einen Getränke-Anteil (19 %) aufgeteilt werden.
 
 ### 3.1 Zulässige Aufteilungsmethoden
 
@@ -71,8 +68,6 @@ Menü-Pauschalpreis: 15,00 € brutto
 | Speisen (70 %)  | 10,50 € |  9,81 € |     0,69 € | 7 %  |
 | Getränke (30 %) |  4,50 € |  3,78 € |     0,72 € | 19 % |
 | Gesamt          | 15,00 € | 13,59 € |     1,41 € |      |
-
-Formel: Netto = Brutto / (1 + Satz); USt = Brutto − Netto.
 
 ## 4. Belegausweis und Pflichtangaben
 

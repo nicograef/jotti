@@ -25,11 +25,10 @@ Seine HTTP-API (`/register`, `/update`, `/health`) läuft hinter Caddy unter
 
 Reverse-Proxy ist das Caddy-Image aus `reverse-proxy/Dockerfile` im Ziel `rocks`: das
 Self-Hosting-Image plus Website. Es startet direkt mit der statischen
-`reverse-proxy/Caddyfile.rocks` und liefert Website und Demo-App selbst aus.
+`reverse-proxy/Caddyfile.rocks` und liefert Website und Demo-App selbst aus. Das Caddyfile
+steckt im Image; `make rocks-up` übernimmt Änderungen daran.
 
 <!-- Settled: the demo is the author's staging environment, not a hosted offer, so TERMS.md "kein SaaS" stands. -->
-
-Das Caddyfile steckt im Image, und der Build prüft es. `make rocks-up` übernimmt Änderungen daran.
 
 Caddy holt und erneuert die Zertifikate aller vier Hosts selbst per HTTP-01. Sie liegen im
 Volume `caddy-data`.
@@ -46,7 +45,6 @@ Volume `caddy-data`.
 
 2. Die netcup-Firewall erlaubt eingehend 53/UDP und 53/TCP. Die Handbuch-Policy `web-server`
    allein sperrt Port 53 und damit den resolver.
-3. DNS-Hoster unterstützt NS-Records für Subdomain-Delegation (Standard).
 
 ## 3. DNS-Hoster-Einträge (einmalig, manuell)
 

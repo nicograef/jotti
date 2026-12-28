@@ -22,8 +22,7 @@ Non-goals: `docs/produktbeschreibung.md` (product scope) and `docs/anforderungen
 - `backend/sqlc/dbgen/` is generated and never edited; run `make sqlc` after a query change.
 - Adding a dependency or changing the Docker or reverse-proxy configuration needs my approval. A plan that names the change is that approval.
 - No secrets or passwords in the code.
-- In doc sweeps only `docs/leitfaden/` is protected; its cross-page duplicates are intentional.
-- Every Markdown file outside `docs/leitfaden/` gets the delete-by-default bar. Legal texts (LICENSE, TERMS, CLA, SERVICE) are tidied, never deleted.
+- In doc sweeps only `docs/leitfaden/` is protected; its cross-page duplicates are intentional. Every other Markdown file gets the delete-by-default bar. Legal texts (LICENSE, TERMS, CLA, SERVICE) are tidied, never deleted.
 - Within the repo, club data (names, e-mails, messages) lives only in the gitignored `.crm/`. Maintain field feedback with the `crm` skill; `make crm` regenerates `docs/feldfeedback.md` and runs the private-data gate.
 
 ## Freeze discipline

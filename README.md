@@ -5,7 +5,7 @@ Ein kostenloses **Gastronomie-Kassensystem (mPOS)** mit einsehbarem Quellcode (S
 Servicekräfte nehmen auf ihren eigenen Smartphones Bestellungen auf, kassieren und stornieren — alles pro Tisch, alles im Browser. Admins verwalten Produkte, Tische und Benutzer, führen den Kassenbestand und erstellen den Tagesabschluss.
 
 > **Kostenlos. Self-hosted. Auf die KassenSichV ausgelegt.**
-> Keine Softwarekosten, kein Cloud-Abo für jotti selbst. Einmalig braucht ihr einen Bondrucker. Laufend kosten allein die gesetzlich vorgeschriebene Cloud-TSE von fiskaly und optional ein Server. jotti bringt die fiskalischen Bausteine mit: TSE-Anbindung, Belegausgabe nach § 146a AO, ein append-only Kassenjournal (GoBD) und den DSFinV-K-Export (v2.4). Den konformen Betrieb (TSE-Vertrag, Kassenmeldung, Aufbewahrung) verantwortet der Betreiber.
+> Keine Softwarekosten, kein Cloud-Abo für jotti selbst. Einmalig braucht ihr einen Bondrucker. Laufend kosten allein die gesetzlich vorgeschriebene Cloud-TSE von fiskaly und optional ein Server. jotti bringt die fiskalischen Bausteine mit: TSE-Anbindung, Belegausgabe nach § 146a AO, ein append-only Kassenjournal (GoBD) und den DSFinV-K-Export (v2.4). Den konformen Betrieb (TSE-Vertrag, Kassenmeldung, Aufbewahrung) verantwortet der Betreiber. Eine geprüfte Konformität wird nicht zugesichert.
 
 ## Was jotti kann
 
@@ -70,17 +70,11 @@ docker compose -f docker-compose.prod.yml logs backend | grep ADMIN-EINMALPASSWO
 
 Ablauf mit dem Code: [docs/leitfaden/installation.md](docs/leitfaden/installation.md#erster-login).
 
-## Architektur
+## Mehr
 
-Alle Kasse-Operationen (Bestellung, Zahlung, Stornierung, Umbuchung, Direktverkauf, Pfandrückgabe, Kassenführung) werden via **Event Sourcing** im Kassenjournal (append-only) persistiert. Stammdaten nutzen klassisches CRUD.
-
-Bounded Contexts, Aggregate, Invarianten und Design-Entscheidungen: [docs/handbuch.md](docs/handbuch.md).
-
-## Für wen ist jotti?
-
-Zielgruppe, Einsatz und was jotti bewusst nicht ist: [docs/produktbeschreibung.md](docs/produktbeschreibung.md).
-
-> **Compliance-Hinweis:** Eine geprüfte Konformität wird nicht zugesichert. TSE-Pflicht, TSE-Anbieter und Betreiberpflichten: [docs/compliance.md](docs/compliance.md) und der [Leitfaden für Vereine](docs/leitfaden/was-ist-jotti.md).
+- Zielgruppe, Einsatz und was jotti bewusst nicht ist: [docs/produktbeschreibung.md](docs/produktbeschreibung.md)
+- Architektur, Invarianten und Design-Entscheidungen: [docs/handbuch.md](docs/handbuch.md)
+- TSE-Pflicht und Betreiberpflichten: [docs/compliance.md](docs/compliance.md) und der [Leitfaden für Vereine](docs/leitfaden/was-ist-jotti.md)
 
 ## Lizenz & Urheberrecht
 

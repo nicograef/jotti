@@ -3,7 +3,7 @@ title: Compliance-Anforderungen
 description: 'Fiskalische Grundlagen für jotti: KassenSichV, TSE, GoBD, DSFinV-K und ELSTER mit Rechtsnormen sowie Entwickler- und Betreiberpflichten.'
 ---
 
-jotti ist ein elektronisches Aufzeichnungssystem (§ 1 KassenSichV) und unterliegt nach § 146a AO der TSE-Pflicht (→ §2.1). Umgesetzte Funktionen: [anforderungen.md](anforderungen.md); Architektur-Entscheidungen: [handbuch.md §3.13](handbuch.md#313-tse-architektur).
+Umgesetzte Funktionen: [anforderungen.md](anforderungen.md). Architektur: [handbuch.md §3.13](handbuch.md#313-tse-architektur).
 
 ## 2. Rechtliche Grundlagen
 
@@ -11,36 +11,27 @@ jotti ist ein elektronisches Aufzeichnungssystem (§ 1 KassenSichV) und unterlie
 
 § 146a Abs. 1 AO verpflichtet jeden Betreiber eines elektronischen Aufzeichnungssystems zu zwei Dingen. Er erfasst jeden Geschäftsvorfall einzeln, vollständig, richtig, zeitgerecht und geordnet. Er schützt die Aufzeichnungen durch eine zertifizierte TSE. Das gilt unabhängig von Rechtsform, Gemeinnützigkeit, Betriebsdauer oder Gewinnerzielungsabsicht. [1]
 
-Im Direktverkauf (K-24) sind Verkauf und Storno je eigene Geschäftsvorfälle; der Storno korrigiert durch Gegeneintrag (→ §6.6).
-
 ### 2.2 Kassensicherungsverordnung (KassenSichV)
 
-Die KassenSichV konkretisiert § 146a AO. § 1 KassenSichV definiert als Aufzeichnungssysteme „elektronische oder computergestützte Kassensysteme oder Registrierkassen". jotti fällt als browserbasiertes Kassensystem eindeutig darunter.
+Die KassenSichV konkretisiert § 146a AO. § 1 KassenSichV definiert als Aufzeichnungssysteme „elektronische oder computergestützte Kassensysteme oder Registrierkassen". jotti fällt als browserbasiertes Kassensystem darunter und unterliegt damit nach § 146a AO der TSE-Pflicht.
 
-Für mobile Geräte gilt: Kann ein Gerät Zahlungsvorgänge eigenständig und offline erfassen, braucht es eine eigene TSE-Anbindung. Fungiert es nur als Eingabeterminal mit sofortiger Weiterleitung an ein TSE-gesichertes Backend, genügt die Backend-TSE. jotti ordnet die Smartphones der Servicekräfte im BYOD-Modell als reine Eingabegeräte ein. Konsequenzen:
+Für mobile Geräte gilt: Kann ein Gerät Zahlungsvorgänge eigenständig und offline erfassen, braucht es eine eigene TSE-Anbindung. Fungiert es nur als Eingabeterminal mit sofortiger Weiterleitung an ein TSE-gesichertes Backend, genügt die Backend-TSE. jotti ordnet die Smartphones der Servicekräfte im BYOD-Modell als reine Eingabegeräte ein. Sie benötigen deshalb keine eigene TSE.
 
-1. Die Smartphones benötigen keine eigene TSE; TSE-Absicherung, Protokollierung und DSFinV-K-Speicherung erfolgen zentral im Backend.
-2. **Architektonische Eigenschaft:** Jeder Vorgang ist ein synchroner Backend-Request. Das Frontend hat keinen Service Worker, keine optimistischen Updates und keinen Offline-Speicher für Vorgangsdaten. Ohne Verbindung schlägt jede Erfassung fehl. Eine Offline-Erfassung von Barzahlungen ist damit technisch ausgeschlossen. Darauf stützt jotti die Einordnung als Eingabegerät; zur Gegenposition bei der Meldepflicht → §7.5. [2, 11, 15]
+Jeder Vorgang ist ein synchroner Backend-Request. Das Frontend hat keinen Service Worker, keine optimistischen Updates und keinen Offline-Speicher für Vorgangsdaten. Ohne Verbindung schlägt jede Erfassung fehl. Eine Offline-Erfassung von Barzahlungen ist damit technisch ausgeschlossen. Darauf stützt jotti die Einordnung als Eingabegerät; zur Gegenposition bei der Meldepflicht → §7.5. [2, 11, 15]
 
 ### 2.3 GoBD
 
 Die GoBD (BMF-Schreiben 28.11.2019, geändert 11.03.2024 und 14.07.2025) fordern Nachvollziehbarkeit, Vollständigkeit, Richtigkeit, Zeitgerechtigkeit, Ordnung und Unveränderbarkeit. Sie gelten für alle Buchführungs- und Aufzeichnungspflichtigen, einschließlich gemeinnütziger Vereine im wirtschaftlichen Geschäftsbetrieb. [4]
 
-### 2.4 Belegausgabepflicht (§ 146a Abs. 2 AO, § 6 KassenSichV)
+### 2.4 Weitere Pflichten
 
-Pflicht, Form und Befreiung: Abschnitt 5.
-
-### 2.5 DSFinV-K
-
-§ 4 KassenSichV verlangt eine einheitliche digitale Schnittstelle für den Datenexport an die Finanzverwaltung; die DSFinV-K definiert das Format. [5] Verbindliche Version, Dateiaufbau und Felder: Abschnitt 6.
-
-### 2.6 Elektronische Kassenmeldepflicht (§ 146a Abs. 4 AO)
-
-Elektronische Aufzeichnungssysteme sind dem zuständigen Finanzamt zu melden. Fristen, Meldeweg und Daten: Abschnitt 7. [1, 11]
+- Belegausgabe (§ 146a Abs. 2 AO, § 6 KassenSichV): Abschnitt 5
+- Datenexport über die einheitliche digitale Schnittstelle (§ 4 KassenSichV), Format DSFinV-K [5]: Abschnitt 6
+- Mitteilung der Aufzeichnungssysteme an das Finanzamt (§ 146a Abs. 4 AO) [1, 11]: Abschnitt 7
 
 ### 2.7 Sonderfall: Source-Available Self-hosted (Pflichten des Entwicklers)
 
-jotti ist kein SaaS: Der Code ist öffentlich auf GitHub. Die Vereine betreiben das System eigenverantwortlich (Windows-Rechner im Vereinsheim oder eigener Server). Das trennt die Rechtspflichten von Entwickler (Hersteller) und Betreibern (Vereinen).
+jotti ist kein SaaS: Der Code ist öffentlich auf GitHub, die Vereine betreiben das System eigenverantwortlich. Das trennt die Rechtspflichten von Entwickler (Hersteller) und Betreibern (Vereinen).
 
 **Pflichten des Entwicklers:** Kassensoftware, die keine zertifizierte TSE anbinden kann, darf niemand gewerbsmäßig bewerben oder gewerbsmäßig in den Verkehr bringen. Das verbietet § 146a Abs. 1 Satz 5 AO i.V.m. § 379 Abs. 1 Nr. 6 AO. [1, 14] Vorsorglich behandelt jotti auch das kostenlose Bereitstellen des Codes auf GitHub wie ein In-Verkehr-Bringen. Daraus folgt:
 
@@ -49,17 +40,15 @@ jotti ist kein SaaS: Der Code ist öffentlich auf GitHub. Die Vereine betreiben 
 - Der Entwickler hat keine Meldepflicht für fremdbetriebene Installationen, mitteilungspflichtig ist nur, wer das System tatsächlich verwendet.
 - Eine Muster-Verfahrensdokumentation liegt im Repository bereit ([verfahrensdokumentation.md](verfahrensdokumentation.md), F-11). Der Verein passt sie an seine Instanz an und legt sie Betriebsprüfern vor.
 
-**Pflichten der Betreiber:** → Abschnitt 8.
-
 ## 3. TSE-Integration (Technische Sicherheitseinrichtung)
 
 ### 3.1 Hintergrund
 
-Die TSE ist die kryptografische Kernkomponente eines konformen Kassensystems. Sie besteht aus drei Modulen: Sicherheitsmodul (SMAERS-Datenaufbereitung + CSP-Signatur), Speichermedium (lokale Sicherung der signierten Daten) und Einheitliche Digitale Schnittstelle (EDS, Export). [3]
+Drei Module: Sicherheitsmodul (SMAERS-Datenaufbereitung + CSP-Signatur), Speichermedium (lokale Sicherung der signierten Daten) und Einheitliche Digitale Schnittstelle (EDS, Export). [3]
 
 ### 3.2 Protokollierungs-Ablauf (Transaktions-Lebenszyklus)
 
-jotti nutzt das atomare Muster (→ §3.6): Jeder Vorgang wird mit `StartTransaction` eröffnet und sofort mit `FinishTransaction` abgeschlossen. Beide Aufrufe adressieren die Transaktion über die von jotti erzeugte `txID` (UUIDv4). Die optionale `UpdateTransaction` (Zwischenaktualisierung eines offen gehaltenen Vorgangs) nutzt jotti nicht; das `TSEClient`-Interface bildet nur Start und Finish ab.
+jotti nutzt das atomare Muster (→ §3.6): Jeder Vorgang wird mit `StartTransaction` eröffnet und sofort mit `FinishTransaction` abgeschlossen. Beide Aufrufe adressieren die Transaktion über die von jotti erzeugte `txID` (UUIDv4). `UpdateTransaction` fehlt im `TSEClient`-Interface: Laut DSFinV-K Anhang I wird es beim processType Kassenbeleg nicht verwendet.
 
 | Operation           | Wann                                                                                                   | Request                                                                                     | Response                                                                     |
 | ------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
@@ -110,14 +99,14 @@ Die `processType`-Werte sind in der DSFinV-K, Anhang I, festgelegt; der AEAO zu 
 | Hardware-TSE | Physisches Gerät (USB-Stick, microSD-/SD-Karte)    | Swissbit, Epson, Diebold Nixdorf, cryptovision (Eviden) |
 | Cloud-TSE    | TSE als Cloud-Service, Kommunikation via HTTPS-API | fiskaly, Deutsche Fiskal, Swissbit, Diebold Nixdorf     |
 
-jotti bindet die Cloud-TSE von fiskaly an (API-first, BSI-zertifiziert nach TR-03153, unterstützt alle drei processTypes); Warum keine Hardware-TSE: [anforderungen.md, Nicht-Ziele](anforderungen.md#nicht-ziele). Das Backend-Interface `TSEClient` bleibt anbieter-agnostisch (Adapter-Pattern); `Credentials` und die Einrichtung sind auf fiskaly zugeschnitten, ein zweiter Anbieter wäre mehr als ein Adapter-Austausch.
+jotti bindet die Cloud-TSE von fiskaly an (BSI-zertifiziert nach TR-03153). Warum keine Hardware-TSE: [anforderungen.md, Nicht-Ziele](anforderungen.md#nicht-ziele). Das Interface `TSEClient` ist anbieter-agnostisch, aber `Credentials` und die Einrichtung sind auf fiskaly zugeschnitten, ein zweiter Anbieter wäre mehr als ein Adapter-Austausch.
 
 ### 3.6 Das Festzelt-Muster: Atomare TSE-Transaktionen
 
 Im Festzelt-Betrieb laufen an einem Tisch über Stunden Bestellrunden und Teilzahlungen auf. Eine einzige TSE-Transaktion so lange offenzuhalten wäre technisch riskant und ist laut BMF-FAQ nicht erforderlich. Die DSFinV-K dokumentiert in Nr. 2.7 und Anhang H eine Vereinfachungsregelung für langanhaltende Bestellvorgänge („Erleichterungsregelung beim Durchbedienen"). Danach ist jede atomare Aktion eine eigene, sofort geschlossene TSE-Transaktion. [13]
 
-- **Schicht 1 (Bestellabsicherung):** jede Bestellrunde als `StartTransaction(processType="Bestellung-V1")` → sofort `FinishTransaction`; `processData` enthält die Positionen.
-- **Schicht 2 (Zahlungsabsicherung):** jede Teil- oder Vollzahlung als `StartTransaction(processType="Kassenbeleg-V1")` → sofort `FinishTransaction`; `processData` enthält Gesamtbetrag, Steuersätze, Zahlungsart.
+- **Schicht 1 (Bestellabsicherung):** jede Bestellrunde als eigene Transaktion mit `Bestellung-V1`.
+- **Schicht 2 (Zahlungsabsicherung):** jede Teil- oder Vollzahlung als eigene Transaktion mit `Kassenbeleg-V1`.
 - **Verknüpfung:** Alle Transaktionen eines Tisches teilen im DSFinV-K-Export denselben `ABRECHNUNGSKREIS` (→ §6.5).
 
 **Szenario Maihock, Tisch 42:** jeder Vorgang eine eigene, sofort geschlossene Transaktion, alle mit `ABRECHNUNGSKREIS = "Tisch 42"`:
@@ -129,13 +118,13 @@ Im Festzelt-Betrieb laufen an einem Tisch über Stunden Bestellrunden und Teilza
 | 20:00 | Teilzahlung 14,00 € bar (2 Gäste) | `Kassenbeleg-V1` (Nr. 1003) |
 | 21:00 | Restzahlung 18,00 € bar (2 Gäste) | `Kassenbeleg-V1` (Nr. 1004) |
 
-Jeder Zahlungsbeleg trägt zusätzlich den TSE-Startzeitpunkt der ersten Bestellung in Klarschrift (Durchbedienen-Pflicht → §5.3). Der Betriebsprüfer rekonstruiert den vollständigen Tischverlauf über den gemeinsamen `ABRECHNUNGSKREIS` (Vergabe und Verhalten bei mehreren Gästegruppen am selben Tisch → §6.5).
+Jeder Zahlungsbeleg trägt zusätzlich den TSE-Startzeitpunkt der ersten Bestellung in Klarschrift (Durchbedienen-Pflicht → §5.3). Der Betriebsprüfer rekonstruiert den Tischverlauf über den gemeinsamen `ABRECHNUNGSKREIS`.
 
 ### 3.7 Seriennummer-Generierung ohne Kassenhardware
 
 Ohne physische Kassenhardware gibt es kein Typenschild, die gesetzlich geforderte eindeutige Seriennummer (§ 146a AO, § 6 KassenSichV, DSFinV-K) wird softwareseitig erfüllt:
 
-- Beim allerersten Start (Datenbank-Initialisierung) generiert jotti eine UUID als Kassen-Seriennummer. Sie ist herstellerunabhängig und weltweit eindeutig, eine zentrale Registrierung ist nicht nötig. jotti speichert sie dauerhaft und überschreibt sie nie, auch nicht bei Updates oder Neustarts.
+- Beim allerersten Start (Datenbank-Initialisierung) generiert jotti eine UUID als Kassen-Seriennummer. jotti speichert sie dauerhaft und überschreibt sie nie, auch nicht bei Updates oder Neustarts.
 - Die Seriennummer wird im Admin-Bereich unter „Finanzamt & TSE" angezeigt (für ELSTER-Meldung und DSFinV-K-Export).
 - **Disaster Recovery:** Geht die Datenbank ohne Backup verloren, muss die alte Seriennummer beim Finanzamt abgemeldet werden. Die neue Instanz wird dann neu angemeldet. Datenbank-Backups sichern die Seriennummern-Kontinuität.
 
@@ -158,22 +147,17 @@ Konformitätsbedingungen dieses Pfades:
 
 Einordnung zur Protokollierungspflicht (AEAO zu § 146a, Nr. 2.2.2): Die Norm verlangt einen frühen Start der Protokollierung. Sie beginnt in der TSE „unmittelbar mit Beginn eines aufzuzeichnenden Vorgangs". jotti startet die TSE-Transaktion nicht im Kassier-Request. Der Signatur-Worker startet sie wenige Sekunden später (Start und Finish unmittelbar nacheinander, §3.2).
 
-Diese Entkopplung ist eine bewusste Architekturentscheidung:
+Gründe für diese Entkopplung:
 
 - Der Vorgang selbst ist ab dem Commit unveränderlich erfasst (Kassenjournal und Signaturauftrag in einer Datenbanktransaktion).
 - Das Buchen hängt nicht an der Verfügbarkeit der Cloud-TSE.
-- Jede Verzögerung ist nachweisbar statt verdeckt:
-  - Störungszeiträume im Störungsprotokoll
-  - verspätete Signaturen mit Nachsigniert-Vermerk auf dem Beleg
-  - unsignierte Vorgänge mit `TSE_TA_FEHLER`-Zeile im Export
+- Jede Verzögerung ist nachweisbar statt verdeckt (Störungsprotokoll, Nachsigniert-Vermerk, `TSE_TA_FEHLER`-Zeile).
 
 Die typische Latenz liegt im Sekundenbereich (Ziel: p95 unter fünf Sekunden). Die gemessenen Werte stehen in [handbuch.md §3.13](handbuch.md#313-tse-architektur).
 
 ## 4. GoBD-Konformität
 
 ### 4.1 Umsetzung der GoBD-Grundsätze
-
-Die Event-Sourcing-Architektur erfüllt die GoBD-Grundsätze:
 
 | GoBD-Grundsatz             | Umsetzung in jotti                                                                                                                                                            |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -224,7 +208,7 @@ Gemäß § 146a Abs. 2 AO und § 6 KassenSichV muss für jeden Kassiervorgang in
 > - Sie setzt eine nachgewiesene sachliche Härte für den einzelnen Verein voraus. Die Kosten der Belegausgabe allein sind keine (AEAO zu § 146a, Nr. 2.5.9). [15]
 > - Verlangt ein Gast einen Beleg, ist er auszuhändigen.
 >
-> Ohne bewilligte Befreiung muss der Verein für jeden Kassiervorgang einen Beleg erstellen und ihn dem Gast anbieten. Erst mit bewilligter Befreiung genügt der Druck auf Verlangen. jotti druckt den Kassenbeleg auf Anforderung (→ [anforderungen.md F-03](anforderungen.md)). Ohne bewilligte Befreiung fordert die Servicekraft ihn deshalb für jeden Kassiervorgang an und bietet ihn an (AEAO Nr. 2.5.8). Erstellbar ist er jederzeit.
+> Ohne bewilligte Befreiung muss der Verein für jeden Kassiervorgang einen Beleg erstellen und ihn dem Gast anbieten. Erst mit bewilligter Befreiung genügt der Druck auf Verlangen. jotti druckt den Kassenbeleg auf Anforderung (→ [anforderungen.md F-03](anforderungen.md)). Ohne bewilligte Befreiung fordert die Servicekraft ihn deshalb für jeden Kassiervorgang an und bietet ihn an (AEAO Nr. 2.5.8). Die Belegdaten liegen im Kassenjournal (Event samt TSE-Signatur) und im DSFinV-K-Export; der Beleg ist daraus jederzeit reproduzierbar.
 
 > **Arbeitsbon ≠ Kassenbeleg:** Der automatische Arbeitsbon (Küche/Theke, ohne Preise) ist rein operativ, kein Beleg i. S. v. § 146a AO, keine TSE-Transaktion. Nur der Kassenbeleg (auf Anforderung pro Kassiervorgang) ist der fiskalische Beleg mit den Pflichtangaben aus §5.2. Details: [handbuch.md §4.5](handbuch.md#45-bondruck-arbeitsbon-und-kassenbeleg-k-12).
 
@@ -246,8 +230,6 @@ Gemäß § 146a Abs. 2 AO und § 6 KassenSichV muss für jeden Kassiervorgang in
 - Seriennummer des Aufzeichnungssystems (Kassen-ID) und der TSE
 - TSE-Transaktionsnummer, Signaturzähler, Prüfwert der Vorgangsbeendigung (Signatur aus Finish)
 - Die Angaben müssen im Klartext lesbar, aus einem QR-Code auslesbar oder in einer E-Rechnung enthalten sein (§ 6 Satz 2 KassenSichV). Der QR-Code folgt der DSFinV-K, Anhang I (AEAO zu § 146a, Nr. 2.4.1).
-
-**Beleg-Archivierung:** Die fiskalischen Daten liegen im Kassenjournal (Event samt TSE-Signatur) und im DSFinV-K-Export; der Beleg ist daraus jederzeit reproduzierbar.
 
 ### 5.3 Besondere Anforderung beim Festzelt-Muster (Durchbedienen)
 
@@ -297,15 +279,13 @@ TSE-Daten:
 
 ### 5.4 Umsetzung der Belegausgabe im BYOD-Setup
 
-Die Servicekräfte nutzen private Smartphones ohne mobile Bondrucker. Die Belegausgabe läuft über einen zentralen Bondrucker an der Theke:
+Private Smartphones haben keinen Bondrucker. Die Belegausgabe läuft über einen zentralen Bondrucker:
 
-- Die Servicekraft kassiert auf dem Smartphone.
 - Im Regelfall sendet das Backend den Druckbefehl erst nach erfolgreichem TSE-Abschluss (`FinishTransaction`). Erst dann stehen die Prüfwerte fest.
 - Ist die Signatur noch ausstehend, wird der Druck zurückgestellt.
 - In einem dokumentierten TSE-Ausfall wird der Beleg mit Ausfallvermerk statt TSE-Daten gedruckt. Die Belegausgabepflicht bleibt vom Ausfall unberührt (AEAO zu § 146a, Nr. 1.14.2 f. → §3.8).
-- Die Servicekraft bietet dem Gast den Bon an.
 
-Lehnt der Gast ab, ist die Pflicht dennoch erfüllt. § 146a Abs. 2 AO verlangt das „Ausstellen und Zur-Verfügung-Stellen", nicht die Annahme.
+Lehnt der Gast den Beleg ab, ist die Pflicht dennoch erfüllt. § 146a Abs. 2 AO verlangt das „Ausstellen und Zur-Verfügung-Stellen", nicht die Annahme.
 
 ## 6. DSFinV-K Export-Schnittstelle
 
@@ -456,7 +436,7 @@ Die Finanzverwaltung stellt die Übermittlung über zwei Wege bereit (BMF-Schrei
 
 **Gewählter Ansatz für jotti** (Self-hosted, ehrenamtliche Betreiber): die manuelle Meldung über das ELSTER-Webportal (F-05). Der Admin-Bereich stellt dazu alle meldepflichtigen Daten strukturiert bereit; der Vorstand überträgt sie einmalig ins Portal.
 
-**Nicht-Ziel:** Eine programmatische Übermittlung (ERiC-C-Library oder fiskaly-Submission-API) ist bewusst nicht vorgesehen. Die Meldung fällt pro Instanz nur einmal an (Inbetriebnahme, Außerbetriebnahme). Der Automatisierungsaufwand steht in keinem Verhältnis zu diesem einmaligen Vorgang (→ [anforderungen.md, Nicht-Ziele](anforderungen.md#nicht-ziele)).
+**Nicht-Ziel:** Eine programmatische Übermittlung (ERiC-C-Library oder fiskaly-Submission-API) ist bewusst nicht vorgesehen. Die Meldung fällt pro Instanz nur einmal an (Inbetriebnahme, Außerbetriebnahme). Der Automatisierungsaufwand steht in keinem Verhältnis dazu.
 
 ### 7.3 Meldepflichtige Daten (Payload)
 
@@ -469,21 +449,17 @@ Die Finanzverwaltung stellt die Übermittlung über zwei Wege bereit (BMF-Schrei
 - Anschaffungs- bzw. Inbetriebnahmedatum
 - Betriebsstättenadresse
 
-### 7.4 Meldestatus
-
-Der Meldestatus ist manuell setzbar („Noch offen" / „Gemeldet am TT.MM.JJJJ") und in den Stammdaten persistiert.
-
 ### 7.5 BYOD-Smartphones: Meldepflicht
 
-Nach jottis Einordnung meldet der Verein nur seine jotti-Instanz, nicht die Smartphones der Helfer. AEAO zu § 146a Nr. 2.6 nimmt verbundene Systeme ohne Kassenfunktion von der Mitteilung aus. jotti ordnet die Smartphones als reine Eingabegeräte ein (→ §2.2). Dagegen spricht AEAO Nr. 1.2: Kassenfunktion hat ein System, das der Erfassung barer Zahlungsvorgänge dienen kann. Die Servicekräfte kassieren auf den Smartphones. AEAO Nr. 1.16.2.4 verlangt bei Verbundsystemen mit einer TSE die Mitteilung jedes einzelnen Geräts. Der Verein klärt die Meldung der Smartphones mit Finanzamt oder Steuerberater. Eine fehlerhafte Mitteilung ist unverzüglich zu korrigieren (AEAO Nr. 1.16.3.1). [15] Die vollständige Pflichtenverteilung Entwickler/Betreiber: → Abschnitt 8.
+Nach jottis Einordnung meldet der Verein nur seine jotti-Instanz, nicht die Smartphones der Helfer. AEAO zu § 146a Nr. 2.6 nimmt verbundene Systeme ohne Kassenfunktion von der Mitteilung aus. jotti ordnet die Smartphones als reine Eingabegeräte ein (→ §2.2). Dagegen spricht AEAO Nr. 1.2: Kassenfunktion hat ein System, das der Erfassung barer Zahlungsvorgänge dienen kann. Die Servicekräfte kassieren auf den Smartphones. AEAO Nr. 1.16.2.4 verlangt bei Verbundsystemen mit einer TSE die Mitteilung jedes einzelnen Geräts. Der Verein klärt die Meldung der Smartphones mit Finanzamt oder Steuerberater. Eine fehlerhafte Mitteilung ist unverzüglich zu korrigieren (AEAO Nr. 1.16.3.1). [15]
 
 ## 8. Betreiberpflichten
 
-Die Vereine tragen als Betreiber die volle operative und rechtliche Verantwortung für ihre jotti-Instanz. Anleitungen für die Betreiber:
+Die Vereine tragen als Betreiber die volle operative und rechtliche Verantwortung für ihre jotti-Instanz. Anleitungen:
 
-- [Leitfaden](leitfaden/was-ist-jotti.md): laienverständliche Anleitung
-- [TSE einrichten](leitfaden/tse-einrichten.md): die TSE-Einrichtung Schritt für Schritt (fiskaly-Konto, Wizard, PUK/PIN-Verwahrung, TEST→LIVE)
-- [Leitfaden, Checkliste](leitfaden/checkliste.md): die abhakbare Praxisliste
+- [Leitfaden](leitfaden/was-ist-jotti.md)
+- [TSE einrichten](leitfaden/tse-einrichten.md)
+- [Leitfaden, Checkliste](leitfaden/checkliste.md)
 
 **Pflichtenverteilung Entwickler / Betreiber:**
 
@@ -506,8 +482,6 @@ Zwei Betreiberpflichten, die sich aus jottis Bauweise ergeben:
 - **Kassensturz und Z-Bon:** Beim Kassensturz den gezählten Ist-Bestand in einem Zählprotokoll festhalten. Nach jedem Veranstaltungstag einen Z-Bon erstellen (ein X-Bon/Zwischenbericht ersetzt ihn rechtlich nicht). Differenzen ehrlich buchen. Eine Kasse, die „immer auf den Cent genau stimmt", gilt der Finanzverwaltung als manipulationsverdächtig (IDEA-Prüfung). Z-Bons und Zählprotokolle fallen unter die 10-Jahres-Aufbewahrung.
 
 ## 9. Quellenverzeichnis
-
-Verweise im Text (z. B. [1]) beziehen sich auf die Nummern dieser Liste.
 
 | #   | Quelle                                                                                                                                                  | URL                                                                                                                                                                   |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

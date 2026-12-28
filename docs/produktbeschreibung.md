@@ -1,13 +1,10 @@
----
-title: Produktbeschreibung
-description: 'Abgrenzung von jotti: bewusst ausgeschlossene Funktionen, Architekturprinzip und Einsatzprofil.'
----
+# Produktbeschreibung
 
-jotti ist ein kostenloses Gastronomie-Kassensystem mit einsehbarem Quellcode (Source-Available) für Vereinsfeste, Weihnachtsmärkte, Konzerte und andere Non-Profit-Veranstaltungen. Servicekräfte nehmen Bestellungen direkt auf ihrem Smartphone auf, kassieren und stornieren, alles pro Tisch, alles im Browser.
+jotti ist ein kostenloses Gastronomie-Kassensystem für Vereinsfeste, Weihnachtsmärkte, Konzerte und andere Non-Profit-Veranstaltungen. Funktionen: [README](../README.md#was-jotti-kann). Abgelehnte Einzelwünsche mit Begründung: [Nicht-Ziele](anforderungen.md#nicht-ziele).
 
 ## Was jotti bewusst nicht ist
 
-jotti ist kein Allzweck-Kassensystem. Folgende Features sind bewusst nicht enthalten:
+Jedes zusätzliche Feature kostet ein ehrenamtliches Team Einarbeitungszeit und das Projekt Wartung. Bewusst nicht enthalten:
 
 - Kartenzahlung/Zahlungsgateway
 - Reservierungssystem
@@ -15,15 +12,7 @@ jotti ist kein Allzweck-Kassensystem. Folgende Features sind bewusst nicht entha
 - Lieferservice-Integration
 - Multi-Standort-Verwaltung
 - Kundenverwaltung/CRM
-- Selbstbedienungs-Kiosk (Gäste bestellen/zahlen selbst)
-
-Der personalbediente Direktverkauf an der Theke ist hingegen enthalten.
-
-Diese bewusste Reduktion ist ein Feature, kein Mangel. Jedes zusätzliche Feature erhöht Komplexität, Wartungsaufwand und Einarbeitungszeit. Nichts davon braucht ein ehrenamtliches Team bei einem Vereinsfest.
-
-## Fiskalkonformität
-
-**Architekturprinzip:** Die Smartphones der Servicekräfte sind reine Eingabegeräte. TSE-Anbindung, Protokollierung und DSFinV-K-Persistenz laufen zentral im Backend. Jeder Vorgang ist ein synchroner Backend-Request ohne Offline-Erfassung. Einordnung, Betreiberpflichten und rechtliche Grundlagen: [compliance.md § 2.2](compliance.md#22-kassensicherungsverordnung-kassensichv).
+- Selbstbedienungs-Kiosk (Gäste bestellen/zahlen selbst); den personalbedienten Direktverkauf an der Theke gibt es
 
 ## Einsatzprofil
 
@@ -33,4 +22,4 @@ jotti ist nicht geeignet für:
 - Kommerzielle Gastro-Betriebe
 - Professionelles Gastro-Personal
 - Großveranstaltungen mit 100+ Tischen
-- Veranstaltungsorte ohne WLAN
+- Veranstaltungsorte ohne WLAN: Jeder Vorgang geht sofort ans Backend, offline erfasst jotti nichts ([Grund](compliance.md#22-kassensicherungsverordnung-kassensichv))
