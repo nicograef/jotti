@@ -522,6 +522,15 @@ save_to() {
   console_close
 }
 
+# wait_for_file FILE WHAT — returns at once when FILE appears. It starts no process: what follows must
+# come before a restore ends, which can be 0.7 s after Postgres starts.
+wait_for_file() {
+  local deadline=$((SECONDS + TIMEOUT))
+  until [[ -e "$1" ]]; do
+    ((SECONDS < deadline)) || fail "$2 within ${TIMEOUT}s."
+  done
+}
+
 # kill_service PID — kills the service; its Postgres must survive as an orphan. Windows may not restart
 # the service, as after its third crash; it would do so five seconds after the kill.
 kill_service() {
@@ -533,7 +542,7 @@ kill_service() {
 # crash_restore EXE FILE FOLDER [console] — starts a restore of FILE, a Windows path, and kills the
 # service, with "console" the console too, once Postgres runs on FOLDER of the data folder.
 crash_restore() {
-  local data started deadline pid=''
+  local data started pid=''
   data="$(data_dir)"
   console_open "$1"
   console_expect "$MENU"
@@ -552,11 +561,7 @@ crash_restore() {
     done
     pid="$(service_pid)"
   fi
-  # The restore can be complete 0.7 s after Postgres starts on pgdata, so this loop starts no process.
-  deadline=$((SECONDS + TIMEOUT))
-  until [[ -e "$data/$3/postmaster.pid" ]]; do
-    ((SECONDS < deadline)) || fail "Postgres did not start on $3 within ${TIMEOUT}s."
-  done
+  wait_for_file "$data/$3/postmaster.pid" "Postgres did not start on $3"
   [[ -n "$pid" ]] || pid="$(service_pid)"
   if [[ "${4:-}" == console ]]; then
     # First, or it would see the service end and go back on its own. The service may share the image name.
@@ -907,7 +912,7 @@ killed_at_dump() {
 }
 
 mode_uebernahme() {
-  local exe="$1" stub="$2" folder="$3" data bin hosts serial started before proxy pg_ctl
+  local exe="$1" stub="$2" folder="$3" data bin hosts serial started before proxy pg_ctl pid
   [[ -s "$folder/daten.dump" && -s "$folder/kennzahlen.json" ]] || fatal "$folder holds no data of uebernahme-quelle.sh."
   data="$(data_dir)"
   bin="$(cygpath -F 38)/Docker/Docker/resources/bin"
@@ -969,14 +974,12 @@ mode_uebernahme() {
   pg_ctl="$(cygpath -F 38)/jotti/$(file_version "$exe")/postgres/bin/pg_ctl"
   cp "$stub" "$pg_ctl.stub"
   offered "$exe" j
-  started="$(now_s)"
-  until [[ -e "$data/pgdata-einspielen/postmaster.pid" ]]; do
-    ! expired "$started" "$TIMEOUT" || fail "The takeover did not restore within ${TIMEOUT}s."
-    sleep 0.1
-  done
+  wait_for_file "$data/pgdata-einspielen/PG_VERSION" "The takeover did not create its database"
+  pid="$(service_pid)"
+  wait_for_file "$data/pgdata-einspielen/postmaster.pid" "The takeover did not restore"
   mv "$pg_ctl.exe" "$pg_ctl.echt"
   mv "$pg_ctl.stub" "$pg_ctl.exe"
-  kill_service "$(service_pid)"
+  kill_service "$pid"
   console_expect 'Enter schliesst dieses Fenster'
   [[ "$(sort "$UEBERNAHME_QUELLE/laeuft" | xargs)" == "$RUNNING" ]] || fail "Postgres did not stop, and the Docker installation stays down."
   grep -q 'laesst sich nicht aufraeumen' "$WORK/console.log" || fail "The console does not say that the takeover is still to be cleaned up."
