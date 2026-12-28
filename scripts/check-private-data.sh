@@ -39,7 +39,7 @@ fi
 
 failed=0
 
-# With pipefail the substitution reports git grep's code: 1 means no match.
+# git grep exits 1 when nothing matches.
 set +e
 hits="$(git grep -n -I -F -i -w -f "$terms_file" | cut -d: -f1,2)"
 rc=$?

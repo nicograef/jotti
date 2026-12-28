@@ -11,22 +11,16 @@
 #   <unix_ts>\t<step>\t<status: ok|fail>\t<duration_seconds>\t<detail>
 # The first failed step aborts the run.
 #
-# install and release need a FRESH host: prod-init only issues a one-time admin
-# password on first bootstrap, so a rerun fails at parse-admin-otp. ops runs on an
-# installed host and logs in with ADMIN_PASSWORD, so run install with it set too;
-# its sale gives prod-backup-verify a non-empty kassenjournal to find. That sale
-# is a real journal entry, so ops and release belong on a test host only. Every
-# mode also checks the reverse proxy's security headers and login rate limit.
-# Host provisioning and the TLS acceptance stay manual
-# (docs/leitfaden/self-hosting.md). No mode runs prod-restore.sh,
-# `docker compose down -v`, or deletes a volume.
+# install and release need a FRESH host: prod-init issues the one-time admin password only on the
+# first bootstrap. ops logs in with ADMIN_PASSWORD, so run install with it set too. ops and release
+# book a real sale into the kassenjournal, so they belong on a test host only. Host provisioning and
+# the TLS acceptance stay manual (docs/leitfaden/self-hosting.md). No mode restores a dump or
+# deletes a volume.
 set -euo pipefail
 
 COMPOSE_FILE="${COMPOSE_FILE:-docker-compose.prod.yml}"
 
-# Private (0700, mktemp default) scratch dir for step logs, HTTP bodies and
-# the admin JWT — these can contain the admin OTP, password or a valid token,
-# so a world-readable fixed /tmp path is avoided. Removed on exit.
+# mktemp gives mode 0700: the files can hold the admin OTP, a password or a valid token.
 SMOKE_TMP="$(mktemp -d "${TMPDIR:-/tmp}/ops-smoke.XXXXXX")"
 trap 'rm -rf "$SMOKE_TMP"' EXIT
 
@@ -44,7 +38,7 @@ log_line() {
   fi
 }
 
-# run_step STEP CMD... — times CMD, logs ok or fail, and aborts on failure.
+# run_step STEP CMD... — times CMD, logs ok or fail, and aborts the run on failure.
 run_step() {
   local step="$1"
   shift
@@ -64,7 +58,6 @@ run_step() {
   exit 1
 }
 
-# fail_step STEP DETAIL — logs a fail line for an inline check and aborts.
 fail_step() {
   local step="$1" detail="${2:-}"
   log_line "$step" fail 0 "$detail"
@@ -85,8 +78,8 @@ http_post_status() {
     -X POST -H 'Content-Type: application/json' ${3:+-H "$3"} -d "$data" "$url" 2>"$SMOKE_TMP/curl.log" || echo 000
 }
 
-# post_expect_200 STEP URL DATA [AUTH_HEADER] — POSTs DATA, sets STEP_DURATION
-# and aborts the run with the redacted body unless the status is 200.
+# post_expect_200 STEP URL DATA [AUTH_HEADER] — sets STEP_DURATION; aborts the run with the redacted
+# body unless the status is 200.
 post_expect_200() {
   local step="$1" start status
   start="$(date +%s)"
@@ -97,16 +90,14 @@ post_expect_200() {
   fi
 }
 
-# json_field FIELD — extracts a top-level field from $SMOKE_TMP/body.json
-# without a jq dependency; every value read here is a simple scalar.
+# json_field FIELD — prints a top-level scalar of $SMOKE_TMP/body.json without needing jq.
 json_field() {
   local field="$1"
   grep -oE "\"${field}\"[[:space:]]*:[[:space:]]*\"?[^,}\"]*\"?" "$SMOKE_TMP/body.json" \
     | head -n1 | sed -E "s/\"${field}\"[[:space:]]*:[[:space:]]*//; s/^\"//; s/\"\$//"
 }
 
-# redacted_body — dumps $SMOKE_TMP/body.json with any "token" field masked, so a
-# JWT never lands in stderr or a CI log.
+# redacted_body — prints $SMOKE_TMP/body.json with "token" masked: no JWT may land in a CI log.
 redacted_body() {
   sed -E 's/("token"[[:space:]]*:[[:space:]]*)"[^"]*"/\1"[redacted]"/' "$SMOKE_TMP/body.json" 2>/dev/null
 }
@@ -139,15 +130,9 @@ ADMIN_PASSWORD="${ADMIN_PASSWORD:-Sm0ke-Test-$(date +%s)!}"
 info "Mode: $MODE"
 info "Base URL: $BASE_URL"
 
-# step_install — prod-init already waits for backend health and HTTPS, so this
-# step only adds the OTP parse, set-password and login roundtrip.
 step_install() {
-  # Recorded before prod-init runs so the OTP grep below only sees this run's
-  # log lines: on a non-fresh host bootstrap skips re-issuing a one-time
-  # password, and an unscoped grep would pick up a stale, consumed code.
-  # Trailing Z matters: `docker compose logs --since` reads a zone-less
-  # timestamp as the CLIENT's local time, so on a host ahead of UTC the filter
-  # would point into the future and drop the line prod-init just emitted.
+  # Limits the OTP grep to this run: a host that is not fresh still logs an old, consumed code.
+  # The trailing Z matters: `docker compose logs --since` reads a zone-less time as local time.
   local since
   since="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
@@ -170,7 +155,6 @@ step_install() {
   step_login
 }
 
-# step_login — logs in as admin and sets ADMIN_TOKEN.
 step_login() {
   post_expect_200 "login" "$BASE_URL/api/auth/login" \
     "$(printf '{"username":"admin","password":"%s"}' "$ADMIN_PASSWORD")"
@@ -187,19 +171,15 @@ step_ops() {
   run_step "prod-update" "$SCRIPT_DIR/prod-update.sh"
 }
 
-# step_sale TOKEN — one Direktverkauf via the (POST-only) API; sets VERKAUF_ID.
-# Needs an open Kassensitzung and one active product variant, both created here
-# unless a Kassensitzung is already open.
+# step_sale TOKEN — books one Direktverkauf and sets VERKAUF_ID. Creates a product variant, and a
+# Kassensitzung unless one is open.
 step_sale() {
   local token="$1"
   local auth_header="Authorization: Bearer $token"
   local start end duration status
 
-  # Betreiber-Stammdaten setzen (Voraussetzung für kassensitzung-eroeffnen):
-  # auf einem frischen Host ist die betreiber-Tabelle leer, und ohne konfigurierten
-  # Betreiber liefert kassensitzung-eroeffnen 400 betreiber_nicht_konfiguriert.
-  # Nur die Pflichtfelder (vereinsname, strasse, plz, ort); steuernummer/ustId
-  # bleiben optional.
+  # Ohne Betreiber-Stammdaten liefert kassensitzung-eroeffnen 400 betreiber_nicht_konfiguriert.
+  # Gesetzt sind nur die Pflichtfelder.
   post_expect_200 "update-betreiber" "$BASE_URL/api/admin/update-betreiber" \
     '{"vereinsname":"Ops-Smoke-Verein","strasse":"Teststraße 1","plz":"12345","ort":"Teststadt"}' "$auth_header"
   ok_step "update-betreiber" "$STEP_DURATION"
@@ -242,17 +222,14 @@ step_receipt_export() {
   local auth_header="Authorization: Bearer $token"
   local start end duration status
 
-  # Kassenbeleg-Druckstation anlegen (Voraussetzung für beleg-drucken):
-  # 192.0.2.1 ist eine TEST-NET-1-Adresse (RFC 5737), also nie ein echter
-  # Drucker — der Handler legt bei nicht-leerer druckerIp trotzdem einen
-  # Druckauftrag in der DB an, ohne den Drucker tatsächlich zu erreichen.
+  # 192.0.2.1 ist eine TEST-NET-1-Adresse (RFC 5737), nie ein echter Drucker. Der Druckauftrag
+  # entsteht in der DB auch ohne erreichbaren Drucker.
   post_expect_200 "update-druckstationen" "$BASE_URL/api/admin/update-druckstationen" \
     '{"kategorie":"kassenbeleg","druckerIp":"192.0.2.1"}' "$auth_header"
   ok_step "update-druckstationen" "$STEP_DURATION"
 
-  # beleg-drucken meldet "ausstehend" (200, kein Druckauftrag), solange der
-  # asynchrone Signatur-Worker die TSE-Signatur nicht quittiert hat. Nur
-  # "eingereiht" beweist einen angelegten Druckauftrag, daher darauf pollen.
+  # "ausstehend" (200, kein Druckauftrag) kommt, solange der asynchrone Worker die TSE-Signatur
+  # nicht quittiert hat. Nur "eingereiht" beweist einen Druckauftrag.
   local beleg_status="" attempt
   start="$(date +%s)"
   for attempt in $(seq 1 20); do
@@ -273,7 +250,6 @@ step_receipt_export() {
   fi
   ok_step "beleg-drucken" "$duration" "attempts=$attempt"
 
-  # The export needs an explicit Kassensitzung number: the one step_sale sold in.
   post_expect_200 "get-aktive-kassensitzung" "$BASE_URL/api/admin/get-aktive-kassensitzung" '{}' "$auth_header"
   local kassensitzung_nr
   kassensitzung_nr="$(json_field zNr)"
@@ -348,13 +324,10 @@ case "$MODE" in
     step_login_rate_limit
     ;;
   release)
-    # Pinning JOTTI_VERSION mutates the versioned .env; restore the previous
-    # value on exit (success or failure) so the smoke run has no lasting
-    # side effect on the host's configuration.
+    # The pin changes the .env of the host, so the previous value comes back on exit.
     PREVIOUS_JOTTI_VERSION="$(read_env JOTTI_VERSION)"
     restore_jotti_version() {
-      # Always rewrite the line, even when the previous value was empty: if
-      # there was no JOTTI_VERSION line, the pinning sed matched nothing either.
+      # An empty previous value is written back too; without a JOTTI_VERSION line both sed calls match nothing.
       sed -i.bak "s/^JOTTI_VERSION=.*/JOTTI_VERSION=$PREVIOUS_JOTTI_VERSION/" .env && rm -f .env.bak
       rm -rf "$SMOKE_TMP"
     }

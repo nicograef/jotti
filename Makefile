@@ -97,10 +97,10 @@ fuzz: ## Fuzz-Targets länger laufen lassen (je Target 90s; kein CI-Dauerlauf)
 # Linting
 
 # goimports is a tool of backend/go.mod; go.work makes it the one pin for every Go module.
-# $(goimports-check) fails when goimports would rewrite a file below the current directory,
-# or fails itself. golangci-lint skips files of another GOOS (*_windows.go), so it stays.
+# $(goimports-check) fails when goimports would rewrite a file below the current directory, or fails
+# itself. golangci-lint skips files of another GOOS (*_windows.go), so it stays.
 goimports-check = ( out=$$(go tool goimports -l .) && { [ -z "$$out" ] || { echo "Go files are not properly formatted:"; echo "$$out"; exit 1; }; } )
-# $(go-module-check) is the gate of one Go module, run in its directory; CI runs it through the check-* targets.
+# $(go-module-check) is the gate of one Go module, run in its directory.
 go-module-check = go mod verify && go mod tidy -diff && golangci-lint run && $(goimports-check) && go vet ./... && go test -count=1 -race -shuffle=on ./... && go build -o /dev/null ./...
 
 lint-backend: ## Backend Linting mit golangci-lint (inkl. Integrationstest-Dateien)
@@ -134,8 +134,7 @@ fmt: fmt-backend fmt-frontend fmt-repo ## Backend, Frontend und Repo-Prettier fo
 
 # Build
 
-# Version-String für die Windows-Exes (per ldflags einkompiliert). Der
-# Release-Workflow ruft die Targets mit VERSION=<tag> auf.
+# Der Release-Workflow setzt VERSION=<tag>; die Windows-Exes tragen den Wert per ldflags.
 VERSION ?= dev
 
 build-relay: ## Print-Relay-Binary kompilieren
@@ -324,9 +323,9 @@ crm: ## Privates Vereinsregister in .crm/ prüfen, docs/feldfeedback.md daraus e
 	bash scripts/check-private-data.sh
 
 # govulncheck is a tool of backend/go.mod; the vuln-scan jobs of ci.yml run these targets.
-# GOWORK=off scans each module at its own go.mod versions, as its Docker image builds it:
-# the workspace would raise them to the highest any module requires. GOTOOLCHAIN pins the
-# stdlib to the go directive; a newer local Go would hide its advisories. The tool is resolved first: with GOOS=windows Go would build it for Windows.
+# GOWORK=off scans each module at its own go.mod versions, as its Docker image builds it; the workspace
+# would raise them. GOTOOLCHAIN pins the stdlib to the go directive: a newer local Go would hide its
+# advisories. The tool is resolved first: with GOOS=windows Go would build it for Windows.
 GOVULNENV := GOWORK=off GOTOOLCHAIN=go$(shell awk '$$1 == "go" { print $$2; exit }' backend/go.mod)
 GO_MODULES := backend resolver reverse-proxy windows/relay windows/einzeldatei
 AUDIT_PROJECTS := frontend website
@@ -386,9 +385,8 @@ check-website: ## Website prüfen (Lint, knip, Vitest, astro check, Build)
 E2E_SCREENSHOT_PORT ?= 8080
 
 website-screenshots: ## App-Bilder nach website/src/assets/screenshots/ und docs/leitfaden/bilder/, Vorschaubild nach website/public/ (e2e-Stack)
-	@# e2e/website/screenshots.mjs nimmt die Motive der Startseite hell und dunkel auf, die
-	@# des Leitfadens nur hell, danach das Vorschaubild og.png. Ohne E2E_BASE_URL gegen einen
-	@# eigenen docker-compose.e2e.yml-Stack (JOTTI_ENABLE_TEST_API=1), der danach abgeräumt wird.
+	@# Die Motive der Startseite entstehen hell und dunkel, die des Leitfadens nur hell. Ohne
+	@# E2E_BASE_URL läuft ein eigener e2e-Stack und wird danach abgeräumt.
 	cd e2e && pnpm install --frozen-lockfile && pnpm exec playwright install chromium
 	@if [ -n "$$E2E_BASE_URL" ]; then \
 	  echo "Nutze laufenden Stack: $$E2E_BASE_URL"; \
@@ -400,7 +398,6 @@ website-screenshots: ## App-Bilder nach website/src/assets/screenshots/ und docs
 
 # Hilfe
 
-# Column the help text wraps at.
 HELP_WIDTH ?= 96
 
 help: ## Alle Targets nach Klasse anzeigen (HELP_WIDTH=<n> verschiebt den Umbruch)

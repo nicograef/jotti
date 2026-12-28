@@ -16,20 +16,18 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/lib.sh
 . "$SCRIPT_DIR/lib.sh"
 
-# apt_install PACKAGE — install a package on Debian/Ubuntu. Returns non-zero when
-# apt-get is unavailable or the install fails (caller decides fatal vs. skip).
+# apt_install PACKAGE — returns non-zero without apt-get or when the install fails.
 apt_install() {
   command -v apt-get &>/dev/null || return 1
   $SUDO apt-get update -qq && $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y "$1"
 }
 
-# has_systemd — true when systemd is PID 1 (sd_booted); false in a plain container.
+# A plain container has no systemd to reload sshd with.
 has_systemd() {
   [[ -d /run/systemd/system ]]
 }
 
-# Every privileged command is prefixed with $SUDO so the script works both as
-# root (SUDO empty) and as a sudo-capable user.
+# Empty for root, so the script also runs without sudo installed.
 SUDO=""
 if [[ "$(id -u)" -ne 0 ]]; then
   if command -v sudo &>/dev/null; then
@@ -39,9 +37,8 @@ if [[ "$(id -u)" -ne 0 ]]; then
   fi
 fi
 
-# Detect the SSH port from the active session first (most reliable), then from
-# sshd's effective configuration, falling back to 22. Allowing this port BEFORE
-# enabling the default-deny firewall is what prevents locking yourself out.
+# The active session is the most reliable source, then sshd's effective configuration, then 22. This
+# port must be allowed BEFORE the default-deny firewall starts, or the operator is locked out.
 detect_ssh_port() {
   local port=""
   if [[ -n "${SSH_CONNECTION:-}" ]]; then
@@ -98,9 +95,8 @@ if ! command -v ufw &>/dev/null; then
   apt_install ufw || fatal "Could not install ufw automatically. Install it, then re-run: sudo apt-get install -y ufw"
 fi
 
-# `ufw limit` and `ufw allow` update a rule that already exists, so re-running
-# is a no-op. `limit` denies an address's 6th connection within 30 s. The
-# default-deny policy only takes effect on `enable`, which happens last.
+# ufw updates a rule that already exists, so a rerun is a no-op. `limit` denies an address's 6th
+# connection within 30 s. The default-deny policy takes effect only on `enable`, so that comes last.
 $SUDO ufw limit "$SSH_PORT/tcp" comment 'SSH'
 $SUDO ufw allow 80/tcp comment 'jotti HTTP'
 $SUDO ufw allow 443/tcp comment 'jotti HTTPS'

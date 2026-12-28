@@ -36,17 +36,15 @@ BACKUP_KEEP="${BASH_REMATCH[1]}${BASH_REMATCH[2]}"
 
 BACKUP_PING_URL="${BACKUP_PING_URL:-$(read_env BACKUP_PING_URL)}"
 
-# A dump holds every cash-register record in clear text, so it stays readable by
-# its owner alone. umask covers everything created from here on (directory, dump,
-# .partial); chmod pulls an already existing, too permissive directory in line.
+# A dump holds every cash-register record in clear text, so only its owner may read it. chmod covers
+# a directory that already exists, umask everything created from here on.
 umask 077
 require_readable "$BACKUP_DIR"
 mkdir -p "$BACKUP_DIR"
 chmod 700 "$BACKUP_DIR" || fatal "Cannot set mode 700 on $BACKUP_DIR (owner or filesystem?)."
 
-# The postgres role lives in the container's own POSTGRES_USER env, so the dump
-# never drifts from whatever .env configured. Local socket connections inside
-# the container are trust-authenticated, so no password is needed.
+# The role comes from the container's own POSTGRES_USER, so it never drifts from .env. The local
+# socket inside the container needs no password.
 TIMESTAMP="$(date +%Y%m%d-%H%M%S)"
 OUTFILE="$BACKUP_DIR/jotti-$TIMESTAMP.sql.gz"
 TMPFILE="$OUTFILE.partial"
@@ -61,17 +59,14 @@ if ! docker compose -f "$COMPOSE_FILE" exec -T postgres \
   fatal "pg_dump failed. Is the stack running? Start it with: make prod-up"
 fi
 
-# A truncated pipe or a broken gzip stream must never masquerade as a backup.
-# Verify the compressed dump before promoting the .partial file; on failure the
-# EXIT trap discards it, so no .sql.gz is ever left behind.
+# On failure the EXIT trap discards the .partial file, so no corrupt .sql.gz is left behind.
 if ! gzip -t "$TMPFILE"; then
   fatal "Integrity check failed (gzip -t): the dump is corrupt and was discarded."
 fi
 mv "$TMPFILE" "$OUTFILE"
 chmod 600 "$OUTFILE"
 
-# The success message must not cover a world-readable dump: a target filesystem
-# without Unix modes (exFAT, a CIFS mount with fmask) ignores chmod silently.
+# A file system without Unix modes (exFAT, a CIFS mount with fmask) ignores chmod silently.
 OUTFILE_MODE="$(stat -c '%a' "$OUTFILE")"
 if [[ "$OUTFILE_MODE" != "600" ]]; then
   fatal "Backup file mode is $OUTFILE_MODE, expected 600: $OUTFILE"
@@ -80,10 +75,8 @@ own_like_project "$BACKUP_DIR" "$BACKUP_DIR"/jotti-*.sql.gz
 
 info "Backup created: $OUTFILE ($(du -h "$OUTFILE" | cut -f1))"
 
-# Timestamped names sort lexicographically == chronologically, so the oldest
-# beyond BACKUP_KEEP are the leading entries. A non-positive keep deletes
-# nothing — a misconfiguration must never wipe all backups. The rollback point of
-# an unfinished update stays, however long that update is left unfinished.
+# The names sort chronologically. A keep of 0 or less deletes nothing, so a misconfiguration never
+# wipes all backups. The rollback point of an unfinished update stays.
 if (( BACKUP_KEEP <= 0 )); then
   warn "BACKUP_KEEP=$BACKUP_KEEP (<=0): keeping all backups, no rotation."
 else
@@ -99,9 +92,7 @@ else
   fi
 fi
 
-# Only after a fully successful, integrity-checked dump: ping an optional
-# monitor so it can alarm when the ping ever stops arriving. A failed ping is a
-# warning, never a script error — the backup itself already succeeded.
+# The monitor raises the alarm when the ping stops, so it follows only a checked dump.
 if [[ -n "$BACKUP_PING_URL" ]]; then
   if curl -fsS --connect-timeout 5 --max-time 10 "$BACKUP_PING_URL" >/dev/null 2>&1; then
     info "Success ping sent to BACKUP_PING_URL."

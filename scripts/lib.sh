@@ -4,8 +4,7 @@
 # Usage:
 #   . "$SCRIPT_DIR/lib.sh"
 #
-# Every log helper writes to stderr, so a caller's stdout stays free for a
-# machine-readable return value (see ops-smoke.sh's TSV protocol).
+# Every log helper writes to stderr: a caller prints machine-readable values on stdout.
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -17,9 +16,8 @@ warn()  { printf "${YELLOW}[WARN]${NC}  %s\n" "$1" >&2; }
 error() { printf "${RED}[ERROR]${NC} %s\n" "$1" >&2; }
 fatal() { error "$1"; exit 1; }
 
-# read_env KEY [FILE] — reads a value from .env (or FILE) without executing the file
-# (passwords may contain shell-special characters). Trims whitespace including a CRLF's \r,
-# then one pair of surrounding quotes, as a .env edited on Windows may carry both.
+# read_env KEY [FILE] — reads a value from .env (or FILE) without executing the file, because passwords
+# may hold shell characters. A .env edited on Windows may carry CRLF and quotes; both are stripped.
 read_env() {
   local key="$1" value
   value="$({ grep -E "^${key}=" "${2:-.env}" 2>/dev/null || true; } | tail -n1 | cut -d= -f2- | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
@@ -49,9 +47,8 @@ schwaerze() {
   return "$ersetzt"
 }
 
-# parse_semver "v1.2.3" — echoes "1 2 3"; returns 1 for a non-semver value
-# ("latest", "dev"), a pre-release or build suffix is trimmed first. Mirrors
-# core.parseSemver (windows/einzeldatei/internal/core/update.go).
+# parse_semver "v1.2.3" — echoes "1 2 3"; returns 1 for a non-semver value ("latest", "dev"). A
+# pre-release or build suffix is dropped. Mirrors core.parseSemver (windows/einzeldatei/internal/core/update.go).
 parse_semver() {
   local s="${1#v}"
   s="${s%%[-+]*}"
@@ -66,10 +63,8 @@ is_older() {
   [[ "$a" != "$b" && "$(printf '%s\n' "${a// /.}" "${b// /.}" | sort -V | head -n1)" == "${a// /.}" ]]
 }
 
-# require_pinned_version ACTION — prints JOTTI_VERSION from .env; fatals unless it
-# is a pinned release tag. Compose references the tag as a bare ${JOTTI_VERSION}
-# with no default: "latest" would pull a moving image and an empty value aborts
-# the stack, so this turns both into an early, actionable error.
+# require_pinned_version ACTION — prints JOTTI_VERSION from .env; fatals unless it is a pinned release
+# tag. "latest" would pull a moving image, and an empty value aborts the stack without a useful hint.
 require_pinned_version() {
   local action="$1" version
   version="$(read_env JOTTI_VERSION)"
@@ -81,10 +76,8 @@ require_pinned_version() {
   printf '%s\n' "$version"
 }
 
-# require_docker_stack COMPOSE_FILE [--no-compose-cli] — fatals unless docker,
-# COMPOSE_FILE and .env are there. --no-compose-cli drops the `docker compose`
-# (v2) requirement for prod-backup-verify.sh, which drives a throwaway container
-# with docker run/exec only.
+# require_docker_stack COMPOSE_FILE [--no-compose-cli] — fatals unless docker, COMPOSE_FILE and .env are
+# there. --no-compose-cli drops the `docker compose` (v2) requirement for callers of plain docker.
 require_docker_stack() {
   local compose_file="$1"
   local need_compose_cli=1
@@ -104,8 +97,7 @@ require_docker_stack() {
   fi
 }
 
-# require_dns_tool — fatals unless host or dig is installed; without one the DNS
-# preflight would misreport a missing tool as a DNS failure.
+# require_dns_tool — without host or dig the preflight would report the missing tool as a DNS failure.
 require_dns_tool() {
   if ! command -v host &>/dev/null && ! command -v dig &>/dev/null; then
     fatal "Neither 'host' nor 'dig' found. Install one (e.g. dnsutils / bind-tools) for the DNS preflight."
@@ -123,10 +115,8 @@ resolve_a() {
   fi
 }
 
-# require_rocks_stack — fatals unless this host runs the jotti.rocks stack: .env
-# sets VPS_PUBLIC_IP and the container jotti-acme-dns exists. A self-hosted
-# server shares project name and volume jotti_postgres-data with the rocks stack,
-# so a rocks reset there would delete the production cash journal.
+# require_rocks_stack — fatals unless this host runs the jotti.rocks stack. A self-hosted server shares
+# the volume jotti_postgres-data with it, so a rocks reset there would delete the production cash journal.
 require_rocks_stack() {
   if ! grep -qE '^VPS_PUBLIC_IP=.+' .env 2>/dev/null; then
     fatal "VPS_PUBLIC_IP missing or empty in .env: this is not the jotti.rocks server. See docs/jotti-rocks-infra.md."
@@ -136,8 +126,7 @@ require_rocks_stack() {
   fi
 }
 
-# wait_for_healthy CONTAINER — polls the Docker healthcheck for up to 60 s;
-# returns 1 if the container is not healthy by then.
+# wait_for_healthy CONTAINER — returns 1 unless the Docker healthcheck passes within 60 s.
 wait_for_healthy() {
   local container="$1" status
   for _ in $(seq 1 30); do
@@ -162,15 +151,13 @@ start_stack() {
   return 1
 }
 
-# wait_https_ok URL TRIES — true once URL answers 2xx, after at most TRIES
-# attempts 3 s apart.
+# wait_https_ok URL TRIES — true once URL answers 2xx; the attempts are 3 s apart.
 wait_https_ok() {
   curl -fs -o /dev/null --max-time 5 --retry "$(($2 - 1))" --retry-delay 3 --retry-all-errors "$1"
 }
 
-# admin_otp_from_logs COMPOSE_FILE [SINCE] — prints the newest admin one-time
-# login code from the backend logs (since SINCE when given), or nothing. The
-# marker sits inside the msg field of a JSON log line, so the substring is matched.
+# admin_otp_from_logs COMPOSE_FILE [SINCE] — prints the newest admin one-time login code from the backend
+# logs, or nothing. The marker sits inside the msg field of a JSON log line.
 admin_otp_from_logs() {
   docker compose -f "$1" logs ${2:+--since "$2"} backend 2>/dev/null |
     grep -a "ADMIN-EINMALPASSWORT" |
@@ -276,9 +263,8 @@ take_predump() {
   PREDUMP="$FRESH_DUMP"
 }
 
-# select_dump BACKUP_DIR [TARGET] — sets SELECTED (TARGET as a path or a name in
-# BACKUP_DIR, otherwise the newest dump there) and DUMPS_FOUND (every dump in
-# BACKUP_DIR, oldest first) for callers that also list the backups.
+# select_dump BACKUP_DIR [TARGET] — sets SELECTED (TARGET as a path or a name in BACKUP_DIR, otherwise the
+# newest dump) and DUMPS_FOUND (every dump in BACKUP_DIR, oldest first).
 select_dump() {
   local dir="$1"
   local target="${2:-}"
@@ -328,10 +314,8 @@ require_complete_dump() {
   fi
 }
 
-# wait_for_postgres_tcp CONTAINER USER — polls pg_isready over TCP inside
-# CONTAINER for up to 60 s; returns 1 if Postgres is not ready by then. The
-# image's temporary init server listens on the socket only, so a socket probe
-# would report ready mid-initialisation; TCP answers once the real server is up.
+# wait_for_postgres_tcp CONTAINER USER — returns 1 unless Postgres answers over TCP within 60 s. The
+# image's temporary init server listens on the socket only, so a socket probe would report ready too early.
 wait_for_postgres_tcp() {
   local container="$1" user="$2"
   for _ in $(seq 1 30); do
@@ -341,9 +325,8 @@ wait_for_postgres_tcp() {
   return 1
 }
 
-# start_throwaway_postgres CONTAINER PORT — replaces CONTAINER with a fresh
-# Postgres (user, password and database admin/admin/jotti) on 127.0.0.1:PORT,
-# waits for it and applies every migration. The caller's EXIT trap removes it.
+# start_throwaway_postgres CONTAINER PORT — replaces CONTAINER with a fresh, migrated Postgres (user,
+# password and database admin/admin/jotti) on 127.0.0.1:PORT. The caller's EXIT trap removes it.
 POSTGRES_IMAGE="postgres:17.12"
 start_throwaway_postgres() {
   local container="$1" port="$2" image="$POSTGRES_IMAGE"

@@ -1,7 +1,5 @@
-# scripts/check-ui-labels.sh allowlist — one "…" citation per line that is
-# not UI text or that the UI composes at runtime (text exactly as it reads
-# after line-wrap joining), then the reason and real source after "#". An entry that matches no citation any more turns
-# the gate red and is to be deleted.
+# scripts/check-ui-labels.sh allowlist — one „…" citation per line that is not UI text or that the UI composes at
+# runtime, exactly as it reads after line-wrap joining, then the reason and source after "#".
 
 Trotzdem ausführen  # Windows-SmartScreen-Dialog, außerhalb von jotti
 Weitere Informationen  # Windows-SmartScreen-Dialog, außerhalb von jotti

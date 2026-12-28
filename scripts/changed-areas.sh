@@ -8,9 +8,7 @@
 #   scripts/changed-areas.sh --list        # every area; make check-all
 #
 # What it does:
-#   1. Reads the path map: one line per area, `name pattern...`. Patterns are bash globs
-#      where * crosses /. A path selects every area it matches; `shared` selects every area;
-#      `none` selects nothing when no real area matches; an unmatched path selects every area.
+#   1. Reads the path map; scripts/areas documents its format.
 #   2. Lists the changed paths with --no-renames, so a rename counts its old and new path.
 #   3. Falls back to the merge-base with origin/<default> when the base is zero or unreachable.
 #      That merge-base being HEAD, or a missing remote, selects every area.
@@ -56,7 +54,6 @@ all_areas() {
 
 cd "$ROOT"
 
-# matches <area> <path>: the path matches one of the area's patterns.
 matches() {
   local glob
   # Unquoted on purpose: each pattern is one word, and set -f keeps it from expanding.

@@ -16,8 +16,7 @@ on:
         description: Version in jotti.exe, etwa v1.0.0. Leer baut v0.0.0-<sha>. Veröffentlicht wird nichts.
         type: string
 
-# Least-privilege default; the release job requests the write scopes it
-# actually needs (below) at job level.
+# Least privilege: the release job requests its write scopes at job level.
 permissions:
   contents: read
 
@@ -185,10 +184,8 @@ jobs:
             echo "publish=false" >> "$GITHUB_OUTPUT"
           fi
 
-      # Release-Notes aus den Conventional Commits seit dem letzten Tag. Läuft in
-      # beiden Pfaden; beim Dispatch nur als Vorschau in der Job-Summary. Der
-      # Dry-Run steht auf keinem Tag: --latest zeigte dort den letzten Release,
-      # --unreleased zeigt die Commits, die der nächste Tag veröffentlicht.
+      # Der Dry-Run steht auf keinem Tag: --latest zeigte dort den letzten Release, --unreleased zeigt
+      # die Commits, die der nächste Tag veröffentlicht.
       - name: Changelog generieren
         id: changelog
         uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
@@ -206,8 +203,7 @@ jobs:
             cat "$CHANGELOG_FILE"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # --load, damit der Smoke-Test die Images ohne Registry-Push nutzen kann;
-      # gepusht wird erst nach bestandenem Smoke-Test.
+      # Der Smoke-Test nutzt die Images ohne Registry; gepusht wird erst danach.
       - name: Images bauen (--load)
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -218,17 +214,13 @@ jobs:
             [migrate]=./database
             [reverse-proxy]=.
           )
-          # migrate backt die Migrationen ins Image (COPY), der Context ist
-          # deshalb ./database und das Dockerfile liegt eine Ebene tiefer.
-          # reverse-proxy baut die App mit ins Image, sein Context ist das
-          # Repository.
+          # Zu migrate gehören die Migrationen aus ./database, zu reverse-proxy die App; daher liegen
+          # beide Dockerfiles tiefer als ihr Context.
           declare -A dockerfile=(
             [migrate]=./database/migrate/Dockerfile
             [reverse-proxy]=./reverse-proxy/Dockerfile
           )
-          # Backend und App brennen die Version zur Bauzeit ein (ldflags bzw.
-          # Vite-define im reverse-proxy-Image); migrate kennt kein
-          # VERSION-Build-Arg.
+          # Backend und App brennen die Version zur Bauzeit ein; migrate kennt kein VERSION-Build-Arg.
           declare -A buildarg=(
             [backend]="VERSION=$VERSION"
             [reverse-proxy]="VERSION=$VERSION"

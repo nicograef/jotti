@@ -5,11 +5,9 @@
 #   make check-repo   # or: ./scripts/check-timezone.sh
 #   Exceptions: scripts/check-timezone.allow ("path fragment  # reason").
 #
-# The containers run in UTC: a .Format() that does not pass through .In(zone)
-# shifts receipts, work slips, file names and reports by up to two hours, late in
-# the evening by a day. The check is line-based: a zone on an earlier .Format() of
-# the same line does not shield a later one, but a call chain spanning two lines
-# passes unnoticed. Pure comment lines are skipped.
+# The containers run in UTC: a .Format() without .In(zone) shifts receipts, work slips, file names
+# and reports by up to two hours, late in the evening by a day. The check is line-based, so a call
+# chain that spans two lines passes unnoticed.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -25,8 +23,7 @@ ALLOWLIST="scripts/check-timezone.allow"
 
 load_allowlist "$ALLOWLIST" fragment
 
-# `:(glob)` makes `/**/` mean "zero or more directories". Without the magic
-# git matches `**` like a plain `*`, which needs at least one directory.
+# With `:(glob)`, `/**/` also matches zero directories.
 mapfile -t files < <(git ls-files \
   ':(glob)backend/api/druck/**/*.go' \
   ':(glob)backend/api/fiskal/**/*.go' \
@@ -34,8 +31,7 @@ mapfile -t files < <(git ls-files \
 
 violations=0
 for file in "${files[@]}"; do
-  # awk rather than grep: the decision needs the position of every .In( relative
-  # to every .Format( on the line. A line is reported at its first unzoned call.
+  # A zone on an earlier .Format() of the line does not shield a later one.
   hits="$(awk '
     /^[[:space:]]*\/\// { next }
     {

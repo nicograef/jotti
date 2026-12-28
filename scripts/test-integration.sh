@@ -42,8 +42,7 @@ trap cleanup EXIT
 
 start_throwaway_postgres "$TEST_PG_CONTAINER" "$TEST_PG_PORT"
 
-# -p 1: every package shares this one database, so parallel packages would
-# pollute each other's data.
+# Every package shares this one database, so parallel ones would pollute each other.
 info "Running integration tests ..."
 cd "$PROJECT_ROOT/backend"
 read -r -a test_pkgs <<<"$TEST_PKG"

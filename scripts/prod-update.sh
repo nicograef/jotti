@@ -75,7 +75,7 @@ fi
 save_deploy_state "$TARGET_VERSION" "" ""
 info "Backend and reverse proxy healthy."
 
-# The target and the previous release stay: the previous one is the rollback path.
+# The previous release is the rollback path.
 if [[ -n "$DEPLOYED" ]]; then
   info "Removing jotti images other than $TARGET_VERSION and $DEPLOYED ..."
   while read -r image; do

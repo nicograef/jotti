@@ -126,8 +126,7 @@ jobs:
       - name: Check the modules
         run: make check-resolver check-proxy check-windows
 
-      # docker-compose.rocks.yml builds this image on its host; no other job
-      # builds it.
+      # docker-compose.rocks.yml builds this image on its host; no other job builds it.
       - name: Build the resolver image
         run: docker build resolver
 
@@ -177,7 +176,6 @@ jobs:
       - name: Check the module
         run: make check-einzeldatei
 
-  # Cross-compiles jotti.exe with its embedded assets; einzeldatei-windows runs it.
   einzeldatei-build:
     needs: changes
     if: ${{ needs.changes.outputs.einzeldatei == 'true' }}
@@ -255,9 +253,8 @@ jobs:
           path: uebernahme
           retention-days: 1
 
-  # Runs jotti.exe on a Windows host: Postgres, migrations, backend and Caddy in one process.
-  # Measures size and start times under Defender and fails over a threshold; the measurement
-  # is uploaded either way.
+  # Measures size and start times under Defender and fails over a threshold; the measurement is
+  # uploaded either way.
   einzeldatei-windows:
     needs: [changes, einzeldatei-build, uebernahme-quelle]
     if: ${{ needs.changes.outputs.einzeldatei == 'true' }}
@@ -542,7 +539,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      # The full history lets check-attribution.sh read every pushed commit.
+      # check-attribution.sh reads every pushed commit.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -640,7 +637,6 @@ jobs:
           go-version-file: backend/go.mod
           cache-dependency-path: '**/go.sum'
 
-      # Fails only on vulnerabilities reachable from a module's code.
       - name: govulncheck
         run: make check-govulncheck
 
@@ -722,7 +718,7 @@ jobs:
           echo "Previous release: $PREVIOUS_VERSION"
           echo "PREVIOUS_VERSION=$PREVIOUS_VERSION" >> "$GITHUB_ENV"
 
-      # Helpers for the steps below. The reverse proxy stays down: it needs a public domain.
+      # The reverse proxy stays down: it needs a public domain.
       - name: Write the .env and the helpers
         run: |
           make init
@@ -817,9 +813,8 @@ jobs:
       - name: Harden the runner and check it
         run: ./scripts/test-prod-harden.sh
 
-  # End-to-end tests (Playwright) against the REAL stack: the prod images are
-  # built from the checkout via docker-compose.e2e.yml (HTTP-only, fixed test
-  # secrets, JOTTI_ENABLE_TEST_API=1).
+  # Playwright against the real stack: docker-compose.e2e.yml builds the prod images from the checkout,
+  # HTTP-only, with fixed test secrets and JOTTI_ENABLE_TEST_API=1.
   e2e:
     needs: changes
     if: ${{ needs.changes.outputs.e2e == 'true' }}
@@ -848,8 +843,7 @@ jobs:
         working-directory: ./e2e
         run: pnpm exec playwright install --with-deps chromium
 
-      # e2e-stack.sh builds and starts the stack, dumps its logs when the suite
-      # fails and removes it with its volumes.
+      # e2e-stack.sh dumps the logs of the stack when the suite fails.
       - name: Run E2E suite
         env:
           E2E_STACK_PROJECT: jotti-e2e-ci

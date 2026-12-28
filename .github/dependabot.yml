@@ -55,12 +55,9 @@ updates:
       - dependency-name: 'typescript'
         update-types: ['version-update:semver-major']
 
-  # scripts/check-pins.sh requires one version per image across Dockerfiles and
-  # compose files, so both ecosystems share one multi-ecosystem PR. Postgres is
-  # ignored in both: its pins are bumped by hand across every place check-pins.sh
-  # reads (compose files, workflows, scripts, windows/). The pins also cover the Postgres
-  # embedded in jotti.exe. Neither Linux nor Windows has a major upgrade path, so
-  # Postgres stays on 17.
+  # scripts/check-pins.sh requires one version per image across Dockerfiles and compose files, so both
+  # ecosystems share one multi-ecosystem PR. Postgres is ignored in both: its pins, the one embedded in
+  # jotti.exe included, are bumped by hand. Without a major upgrade path it stays on 17.
   - package-ecosystem: 'docker'
     directories:
       - '/backend'

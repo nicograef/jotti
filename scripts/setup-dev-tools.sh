@@ -47,10 +47,8 @@ fi
 GO_BIN_PATH="$(go env GOPATH)/bin"
 export PATH="$GO_BIN_PATH:$PATH"
 
-# Version of the module an installed Go tool was built from, read from its
-# build info (`go version -m`) rather than a tool flag: a `go install`ed
-# migrate reports "dev". Prints nothing when the command is missing or was
-# built from another module.
+# Prints the version of module $2 that the tool was built from, or nothing. Read from the build info,
+# because a `go install`ed migrate reports "dev".
 installed_mod_version() {
   local bin buildinfo
   bin="$(command -v "$1")" || return 0
@@ -81,27 +79,23 @@ ensure_go_tool() {
   GOBIN="$GO_BIN_PATH" go install "$@" "$package@$version"
 }
 
-# CI's golangci-lint steps read GOLANGCI_LINT_VERSION from this line, so a green CI
-# and a green `make verify` run one golangci-lint.
+# CI reads GOLANGCI_LINT_VERSION from this line.
 GOLANGCI_LINT_VERSION="v2.16.0"
 ensure_go_tool golangci-lint github.com/golangci/golangci-lint/v2 \
   github.com/golangci/golangci-lint/v2/cmd/golangci-lint "$GOLANGCI_LINT_VERSION"
 
-# Matches MIGRATE_VERSION in database/migrate/Dockerfile, which CI runs. The
-# postgres build tag adds the one database driver jotti needs; the file source
-# behind `-path` is always built in.
+# Matches MIGRATE_VERSION in database/migrate/Dockerfile. The postgres build tag adds the one driver
+# jotti needs; the file source behind `-path` is always built in.
 MIGRATE_VERSION="v4.20.1"
 ensure_go_tool migrate github.com/golang-migrate/migrate/v4 \
   github.com/golang-migrate/migrate/v4/cmd/migrate "$MIGRATE_VERSION" -tags postgres
 
-# CI's workflow lint reads ACTIONLINT_VERSION from this line.
+# CI reads ACTIONLINT_VERSION from this line.
 ACTIONLINT_VERSION="v1.7.12"
 ensure_go_tool actionlint github.com/rhysd/actionlint \
   github.com/rhysd/actionlint/cmd/actionlint "$ACTIONLINT_VERSION"
 
-# CI runs the shellcheck of the GitHub runner image, which is not pinned either,
-# so the distribution package is close enough; apt covers Debian, Ubuntu and
-# the devcontainer, other systems get the hint.
+# Not pinned, as in CI, which runs the shellcheck of the runner image.
 info "Ensuring shellcheck is available..."
 if ! command -v shellcheck >/dev/null 2>&1 && command -v apt-get >/dev/null 2>&1; then
   sudo_cmd=()
@@ -116,8 +110,7 @@ if ! command -v shellcheck >/dev/null 2>&1 && command -v apt-get >/dev/null 2>&1
 fi
 ensure_cmd shellcheck "Install shellcheck with your package manager (apt-get install shellcheck, brew install shellcheck)."
 
-# npm, not Corepack: Node 25+ no longer ships Corepack. The version is the
-# packageManager pin that scripts/check-pins.sh keeps equal across packages.
+# Node 25+ no longer ships Corepack. scripts/check-pins.sh keeps the pin equal across packages.
 PNPM_VERSION="$(sed -n 's/.*"packageManager": *"pnpm@\([^+"]*\).*/\1/p' "$PROJECT_ROOT/frontend/package.json")"
 [[ -n "$PNPM_VERSION" ]] || fatal "No pnpm packageManager pin in frontend/package.json."
 info "Ensuring pnpm ($PNPM_VERSION) is available..."

@@ -1,7 +1,6 @@
 version: '2'
 
-# One pass covers every file: unit tests are untagged, integration tests carry
-# the integration tag.
+# Unit tests are untagged, so one pass covers every file.
 run:
   build-tags:
     - integration

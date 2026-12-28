@@ -19,7 +19,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/lib.sh
 . "$SCRIPT_DIR/lib.sh"
 
-# Minimum length for secrets; mirrors backend/config.MinSecretLength.
+# Mirrors backend/config.MinSecretLength.
 MIN_SECRET_LENGTH=16
 
 # validate_secret KEY — mirrors backend/config.ValidateSecrets, so a weak or
@@ -77,8 +77,7 @@ if [[ -z "$DOMAIN_IP" ]]; then
 fi
 info "DNS resolution for $DOMAIN: OK ($DOMAIN_IP)"
 
-# Best-effort: detecting the own public IP needs an outbound call, so a mismatch
-# warns instead of aborting.
+# The own public IP needs an outbound call, so a mismatch warns instead of aborting.
 SERVER_IP="$(curl -fsS --max-time 5 https://api.ipify.org 2>/dev/null || true)"
 if [[ -n "$SERVER_IP" && "$SERVER_IP" != "$DOMAIN_IP" ]]; then
   warn "$DOMAIN resolves to $DOMAIN_IP but this server appears to be $SERVER_IP."
@@ -134,7 +133,6 @@ echo "    make prod-up     — Restart the stack"
 echo "    make prod-down   — Stop all services"
 echo "    make prod-logs   — Follow logs"
 echo ""
-# Admin one-time login code from the backend logs.
 otp_code="$(admin_otp_from_logs "$COMPOSE_FILE")"
 if [[ -n "$otp_code" ]]; then
   info "First-time setup — admin one-time login code (user 'admin'): $otp_code"

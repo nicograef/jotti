@@ -4,19 +4,15 @@
 # Usage:
 #   make check-repo   # or: ./scripts/check-pins.sh
 #
-# Two stacks on different versions of one image behave differently while
-# claiming to be the same deployment. Read are `image:` lines in
-# docker-compose*.yml and .github/workflows/*.yml, `FROM` lines in every
-# Dockerfile, and literal references to those image names in scripts/*.sh and
-# windows/**/*.go. The golang image and every go directive (go.mod, go.work)
-# share one Go minor, POSTGRES_WINDOWS_VERSION in scripts/einzeldatei-assets.sh
-# equals the postgres image tag, the single file's go.mod names the containers'
-# versions of Caddy, its plugins and golang-migrate, and frontend, website and e2e name one
-# packageManager. The migrate CLI and corepack carry one version in both places that install them.
-# jotti's own images (ghcr.io/nicograef/jotti-*) are exempt: their tag follows the
-# release on purpose. The tag is compared up to the first "-", so
-# caddy:2.11.4-builder and caddy:2.11.4 are one version; a digest pin counts as
-# its own version.
+# Two stacks on different versions of one image behave differently while claiming to be the same
+# deployment. Compared are:
+#   - `image:` lines of Compose files and workflows, `FROM` lines, and the same image names in
+#     scripts/*.sh and windows/**/*.go
+#   - the Go minor of the golang image and of every go directive
+#   - POSTGRES_WINDOWS_VERSION, and Caddy, its plugins and golang-migrate in the single file's go.mod
+#   - packageManager of frontend, website and e2e, and the migrate CLI and corepack where installed
+# jotti's own images are exempt: their tag follows the release. Tags are compared up to the first
+# "-", so caddy:2.11.4-builder equals caddy:2.11.4; a digest pin counts as its own version.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -28,12 +24,11 @@ cd "$PROJECT_ROOT"
 
 OWN_IMAGE_PREFIX="ghcr.io/nicograef/jotti-"
 
-# `:(glob)` makes `**/` mean "zero or more directories", so a Dockerfile in the
-# repository root is matched as well.
+# With `:(glob)`, `**/` also matches the repository root.
 mapfile -t compose_files < <(git ls-files ':(glob)docker-compose*.yml')
 mapfile -t dockerfiles < <(git ls-files ':(glob)**/Dockerfile*')
 mapfile -t workflow_files < <(git ls-files ':(glob).github/workflows/*.yml')
-# This script names example images in its comments, so it does not scan itself.
+# This script names example images itself.
 mapfile -t literal_files < <(
   git ls-files ':(glob)scripts/*.sh' ':(glob)windows/**/*.go' | grep -vxF 'scripts/check-pins.sh'
 )
@@ -58,8 +53,7 @@ collect_pins() {
         ref = $2
         if (ref ~ /^--/) ref = $3
         gsub(/["'"'"']/, "", ref)
-        # Not a pinned third-party image: the empty base image, a ref built from
-        # a variable, or an earlier build stage of this same file.
+        # No third-party pin: scratch, a ref built from a variable, an earlier stage of this file.
         skip = (ref == "" || tolower(ref) == "scratch" || ref ~ /\$/ || tolower(ref) in stages)
         for (i = 3; i < NF; i++) {
           if (toupper($i) == "AS") stages[tolower($(i + 1))] = 1
@@ -70,9 +64,8 @@ collect_pins() {
   done
 }
 
-# image_tag prints the tag of a reference without its digest, or nothing. Only
-# the last path segment can carry the tag, so the port of a registry host
-# (`registry:5000/image`) is not mistaken for one.
+# image_tag prints the tag of a reference without its digest, or nothing. Only the last path segment
+# can carry it: `registry:5000/image` has a port, no tag.
 image_tag() {
   local base="${1%%@*}" segment
   segment="${base##*/}"
@@ -81,18 +74,14 @@ image_tag() {
   esac
 }
 
-# image_name prints a reference without its digest and tag.
 image_name() {
   local base="${1%%@*}" tag
   tag="$(image_tag "$1")"
   printf '%s\n' "${base%:"$tag"}"
 }
 
-# collect_literal_pins prints the same lines for references in literal_files to
-# an image name that collect_pins found ($1: those names as one ERE
-# alternation). A match is the name, not preceded by a character that could
-# extend it or by the "@" of a URL host (postgres://...@postgres:5432), plus a
-# tag that starts with a digit, optionally after "v".
+# collect_literal_pins prints the same lines for literal_files, limited to the image names in $1, one
+# ERE alternation. The "@" exclusion keeps out URL hosts such as postgres://...@postgres:5432.
 collect_literal_pins() {
   local file
   [[ -n "$1" ]] || return 0
@@ -128,8 +117,7 @@ while IFS=$'\t' read -r ref loc; do
     "$OWN_IMAGE_PREFIX"*) continue ;;
   esac
 
-  # A digest pin carries its version after the "@"; what precedes it may still
-  # carry a tag.
+  # What precedes the "@" of a digest pin may still carry a tag.
   digest=""
   case "$ref" in
     *@*) digest="${ref#*@}" ;;
@@ -159,8 +147,7 @@ done < <(
   collect_literal_pins "$names_re"
 )
 
-# Sorted, so the report is the same on every run. The guard matters: printf
-# without arguments would emit one empty line and turn it into an empty name.
+# printf without arguments would emit one empty line and turn it into an empty name.
 names=()
 if [[ "${#version_count[@]}" -gt 0 ]]; then
   mapfile -t names < <(printf '%s\n' "${!version_count[@]}" | sort)
@@ -184,8 +171,7 @@ go_minor() {
   printf '%s.%s\n' "$major" "${rest%%.*}"
 }
 
-# The golang image tag names the Go minor; the go directive of every go.mod and
-# of go.work names the patch. All of them share one minor.
+# The image tag names the Go minor, a go directive the patch.
 check_go_minor() {
   local line ref tag file version want="" where="" mismatches=0 seen=()
   for line in "${pins[@]+"${pins[@]}"}"; do
@@ -253,7 +239,7 @@ check_postgres_windows() {
 
 check_postgres_windows
 
-# The single file links Caddy, its plugins and golang-migrate as libraries; the containers run the same versions.
+# The single file links as libraries what the containers run as programs.
 # check_library LABEL MODULE WANT WHERE — compares MODULE in the single file's go.mod with WANT.
 check_library() {
   local label="$1" module="$2" want="$3" where="$4" gomod="windows/einzeldatei/go.mod" have
@@ -272,7 +258,6 @@ check_library() {
 }
 
 PROXY_DOCKERFILE="reverse-proxy/Dockerfile"
-# xcaddy_plugin MODULE prints the version the proxy image builds MODULE with.
 xcaddy_plugin() {
   sed -n "s|^ *--with ${1}@\([^ ]*\).*|\1|p" "$PROXY_DOCKERFILE"
 }

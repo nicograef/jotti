@@ -1,9 +1,8 @@
 name: TSE live
 
-# Signs against fiskaly TEST with a TSS of its own (`make test-tse-live`), then sets one up in the
-# browser (`make test-tse-wizard`). Weekly, because fiskaly can
-# change without a commit here, and before every release through release.yml. Never on push or for
-# contributed branches: those must not reach the secrets of the environment fiskaly-test.
+# Weekly, because fiskaly can change without a commit here, and before every release through
+# release.yml. Never on push or for contributed branches: those must not reach the secrets of the
+# environment fiskaly-test.
 on:
   schedule:
     - cron: '0 4 * * 1' # Weekly, Monday 04:00 UTC

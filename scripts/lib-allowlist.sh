@@ -4,10 +4,9 @@
 # Usage:
 #   . "$SCRIPT_DIR/lib-allowlist.sh"
 
-# load_allowlist FILE KIND — reads a gate's allowlist into ALLOW_KEYS,
-# ALLOW_NEEDLES and ALLOW_HITS, skipping blank and comment lines. KIND is
-# fragment ("path fragment  # reason", the fragment one word) or quote (the
-# text before "#", spaces allowed).
+# load_allowlist FILE KIND — reads a gate's allowlist into ALLOW_KEYS, ALLOW_NEEDLES and ALLOW_HITS.
+# KIND is fragment ("path fragment  # reason", the fragment one word) or quote (the text before "#",
+# spaces allowed).
 load_allowlist() {
   local entry key needle reason entries=()
   ALLOWLIST_FILE="$1"
@@ -25,8 +24,7 @@ load_allowlist() {
         if [[ -z "$needle" || "${needle:0:1}" == "#" ]]; then
           fatal "$ALLOWLIST_FILE: entry without a fragment: $entry"
         fi
-        # Without this the field split would cut a fragment at its first space
-        # and exempt more lines than the entry names.
+        # The field split would cut a fragment at its first space and exempt more than the entry names.
         [[ "${reason:0:1}" == "#" ]] || fatal "$ALLOWLIST_FILE: fragment with a space, or reason missing: $entry"
         ;;
       quote)

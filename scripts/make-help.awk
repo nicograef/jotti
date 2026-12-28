@@ -2,10 +2,8 @@
 #
 #     <name>:<anything>## <description>
 #
-# The CLASS_* lists arrive as the awk variables `developer` and `production`. A target in
-# neither prints under UNCLASSIFIED rather than vanishing, so a missing classification shows
-# in the interface itself. `width` is the wrap column: a description wraps under the name
-# column instead of being truncated, because its trailing qualifier is what a reader needs.
+# The CLASS_* lists arrive as the awk variables `developer` and `production`; a target in neither
+# prints under UNCLASSIFIED. `width` is the wrap column of the descriptions.
 
 function assign(list, group,    parts, i, n) {
     n = split(list, parts, " ")

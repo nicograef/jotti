@@ -26,8 +26,7 @@ jobs:
       - name: Run fuzz targets
         run: make fuzz
 
-      # Failing fuzz targets write minimized crashers under testdata/fuzz/;
-      # upload them so the failure is reproducible locally via `go test`.
+      # A failing target writes its minimized crasher under testdata/fuzz/; `go test` reproduces it.
       - name: Upload fuzz crashers on failure
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

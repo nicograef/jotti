@@ -22,17 +22,12 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$PROJECT_ROOT"
 
-# No docker-compose CLI needed here: this script drives a throwaway
-# container via `docker run`/`docker exec`, never `docker compose`.
 require_docker_stack "$COMPOSE_FILE" --no-compose-cli
 
-# The throwaway postgres uses the same role the dump was created with, so its
-# ownership statements (ALTER ... OWNER TO) resolve.
+# The role the dump was created with, so its ALTER ... OWNER TO statements resolve.
 PG_USER="${POSTGRES_USER:-$(read_env POSTGRES_USER)}"
 [[ -n "$PG_USER" ]] || PG_USER="admin"
 
-# Pin the throwaway container to the exact postgres version of the stack so the
-# verify never drifts from what actually holds the data.
 PG_IMAGE="$(grep -oE 'postgres:[0-9][0-9.]*' "$COMPOSE_FILE" | head -n1)"
 [[ -n "$PG_IMAGE" ]] || fatal "Could not read the postgres version from $COMPOSE_FILE."
 
@@ -40,9 +35,7 @@ resolve_backup_dir
 select_dump "$BACKUP_DIR" "${1:-}"
 require_complete_dump
 
-# --rm plus no --network and no -p: the container shares no network with the
-# stack and publishes no port. -fv on removal takes its anonymous data volume
-# with it, so `docker volume ls` stays unchanged.
+# No --network and no -p keep the container away from the stack; -fv also removes its data volume.
 CONTAINER="jotti-backup-verify-$$"
 cleanup() { docker rm -fv "$CONTAINER" &>/dev/null || true; }
 trap cleanup EXIT
@@ -54,7 +47,6 @@ docker run --rm -d --name "$CONTAINER" \
   -e POSTGRES_DB=jotti \
   "$PG_IMAGE" >/dev/null
 
-# Restore uses the socket (trust-authenticated) once the real server is up.
 wait_for_postgres_tcp "$CONTAINER" "$PG_USER" || fatal "Throwaway postgres did not become ready in time."
 
 info "Restoring $SELECTED into the throwaway database ..."
