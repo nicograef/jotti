@@ -9,7 +9,7 @@ import (
 )
 
 // parseEnvFile liest eine .env im Key=Value-Format; CR (CRLF von Notepad),
-// optionale Anfuehrungszeichen und ein fuehrendes UTF-8-BOM werden toleriert.
+// optionale Anführungszeichen und ein führendes UTF-8-BOM werden toleriert.
 func parseEnvFile(data []byte) map[string]string {
 	data = bytes.TrimPrefix(data, []byte("\xef\xbb\xbf"))
 	values := make(map[string]string)
@@ -33,7 +33,7 @@ func parseEnvFile(data []byte) map[string]string {
 }
 
 // loadEnvFile liest die erste .env aus envSearchDirs; fehlt sie, kommt eine leere
-// Map zurueck — der Datei-Fallback ist optional.
+// Map zurück — der Datei-Fallback ist optional.
 func loadEnvFile() map[string]string {
 	exeDir := ""
 	if exe, err := os.Executable(); err == nil {
@@ -48,8 +48,8 @@ func loadEnvFile() map[string]string {
 	return map[string]string{}
 }
 
-// envSearchDirs liefert die .env-Suchverzeichnisse in Prioritaetsreihenfolge: Programm-,
-// dann Arbeitsverzeichnis. %PROGRAMDATA%\jotti gehoert jotti.exe, die selbst druckt.
+// envSearchDirs liefert die .env-Suchverzeichnisse in Prioritätsreihenfolge: Programm-,
+// dann Arbeitsverzeichnis. %PROGRAMDATA%\jotti gehört jotti.exe, die selbst druckt.
 func envSearchDirs(exeDir, wd string) []string {
 	var dirs []string
 	if exeDir != "" {
