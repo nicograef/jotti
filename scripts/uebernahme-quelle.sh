@@ -2,7 +2,6 @@
 # uebernahme-quelle.sh — data of a real Docker installation for the takeover test of jotti.exe
 #
 # Usage:
-#   ./scripts/uebernahme-quelle.sh versionen            # the releases to test, one per line
 #   ./scripts/uebernahme-quelle.sh <version> <folder>   # fills the new folder <folder>
 #
 # Starts the published ZIP of <version> with its own images, seeds it and reads it with the code of
@@ -24,15 +23,7 @@ REPO=nicograef/jotti
 PROJECT=jotti-local
 
 usage() {
-  fatal "Usage: $0 versionen | <version> <folder>"
-}
-
-# versionen prints v0.19.1 and the newest 0.x release: later majors may ship no Docker ZIP.
-versionen() {
-  local newest
-  newest="$(gh release list --repo "$REPO" --limit 100 --json tagName --jq '.[].tagName' | grep '^v0\.' | sort -V | tail -n1)"
-  [[ -n "$newest" ]] || fatal "GitHub lists no 0.x release."
-  printf '%s\n' v0.19.1 "$newest" | sort -uV
+  fatal "Usage: $0 <version> <folder>"
 }
 
 compose() {
@@ -94,13 +85,5 @@ quelle() {
   info "$folder holds the data of $version."
 }
 
-case "${1:-}" in
-  versionen)
-    [[ $# -eq 1 ]] || usage
-    versionen
-    ;;
-  *)
-    [[ $# -eq 2 ]] || usage
-    quelle "$1" "$(realpath -m "$2")"
-    ;;
-esac
+[[ $# -eq 2 ]] || usage
+quelle "$1" "$(realpath -m "$2")"

@@ -243,8 +243,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          versions="$(bash scripts/uebernahme-quelle.sh versionen)"
-          for version in $versions; do
+          # v0.20.0 is the last release with the Docker ZIP.
+          for version in v0.19.1 v0.20.0; do
             bash scripts/uebernahme-quelle.sh "$version" "uebernahme/$version"
           done
 
