@@ -1,7 +1,6 @@
 # Backlog
 
-Offene Produktentscheidungen und Folgekandidaten. Die Reihenfolge bis v1.0.0 steht in der
-[Roadmap](plans/plan-release-v1.0.0.md).
+Offene Produktentscheidungen und Folgekandidaten.
 
 ## Produktentscheidungen
 
@@ -30,7 +29,7 @@ Offene Produktentscheidungen und Folgekandidaten. Die Reihenfolge bis v1.0.0 ste
       `enable_ipv6` braucht Docker 27 auf den Servern. Angehen, sobald ein Verein Fehler 429 meldet.
 - [ ] Externer Prüfer für den DSFinV-K-Export: freiwillig, wartet auf den Schlüssel von AmadeusVerify.
       Kein Release hängt daran. [Plan](plans/plan-externer-pruefer.md).
-- [ ] Lasttest nach v1.0.0: Die FAQ legt jotti auf Teams bis 30 Helfer aus, der Self-Hosting-Leitfaden
+- [ ] Lasttest: Die FAQ legt jotti auf Teams bis 30 Helfer aus, der Self-Hosting-Leitfaden
       nennt einen kleinen VPS. Keine Messung stützt beides, das Repo hat keinen Lasttest. Ein Verein
       fragt nach der Grenze unter hoher Last. Einmal messen: 30 Servicekräfte buchen und kassieren
       parallel gegen den Prod-Stack mit fiskaly-Testumgebung. Das Ergebnis als Grenze in FAQ und
@@ -41,7 +40,12 @@ Offene Produktentscheidungen und Folgekandidaten. Die Reihenfolge bis v1.0.0 ste
 - [ ] Visual-C++-Laufzeit ohne Internet: `jotti.exe` lädt sie beim ersten Start von Microsoft. Zwei Wege machen
       das überflüssig. Erstens Postgres selbst mit MinGW-w64 bauen: Das braucht weder die Dateien noch
       eine Lizenz von Microsoft (ungeprüft). Zweitens die drei DLLs mitliefern: Das verlangt eine
-      Visual-Studio-Lizenz und einen Zusatz in den Nutzungsbedingungen. Nach v1.0.0 entscheiden.
+      Visual-Studio-Lizenz und einen Zusatz in den Nutzungsbedingungen.
+- [ ] Code-Signatur für `jotti.exe`: Ohne sie zeigt Windows „Unbekannter Herausgeber". Smart App Control
+      sperrt die Datei auf manchen Windows-11-Rechnern ganz. Der Leitfaden erklärt beides. Ein Zertifikat
+      oder der Microsoft Store löst es. Offen: Kosten und Weg.
+- [ ] Bezahlen auf dem iPhone: Ungeprüft ist, ob die Bildschirmtastatur den Knopf zum Kassieren verdeckt.
+      Einmal auf einem echten iPhone ansehen.
 - [ ] Eigener Testserver bei netcup: Der Server-Test läuft in einer VM auf dem Entwicklungsrechner. Er
       prüft weder öffentliches DNS noch das echte Let's Encrypt. Ein kleiner Server ließe
       sich vor jedem Lauf per REST-API neu aufsetzen (`POST /api/v1/servers/{serverId}/image`). Der

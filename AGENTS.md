@@ -63,4 +63,6 @@ make up                           # dev stack via docker compose, frontend on ht
 - `make verify`: `check-all` plus integration tests on their own Postgres, port 5432; with the dev stack up, set `TEST_PG_PORT`.
 - `make test-e2e`: the Playwright suite against `E2E_BASE_URL` or its own `docker-compose.e2e.yml` stack; CI runs it as job `e2e`. `make verify` does not run it.
 - `make test-tse-live`: the live suite against fiskaly TEST. Each run creates its own TSS and disables it afterwards; the account allows five active ones.
+- Before a release: a `release.yml` dry run with `-f version=vX.Y.Z` on the release commit, then `make windows-vm-test` with its `jotti.exe`. After it: roll out jotti.rocks, then `make server-vm-test`.
+- jotti.rocks describes the released version. Roll it out only right after a release tag, or while the guide still matches the latest release.
 - Each Go module keeps its own `check-<module>` target and never `check-%`. In CI it runs in `go-modules-ci` or in its own job. Every Compose file sets `name:`.

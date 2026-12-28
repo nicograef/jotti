@@ -33,6 +33,7 @@ Wünsche, Fehlerberichte und Fragen aus den Mails und GitHub-Issues der Vereine,
 | Bondrucker hängt still, Relay meldet nichts                |       1 | [Handbuch §4.5](handbuch.md#45-bondruck-arbeitsbon-und-kassenbeleg-k-12), ab v0.20.0                                           |
 | Direktverkauf ohne Tisch                                   |       1 | K-24                                                                                                                           |
 | Einzelbon pro Stück                                        |       1 | K-25 (Bonmodus am Abholbon)                                                                                                    |
+| Installation ohne Docker oder gehosteter Betrieb           |       1 | `jotti.exe` ab v1.0.0: [Leitfaden](leitfaden/installation.md)                                                                  |
 | Kategorie-Auswahl über der Produktliste                    |       1 | Kategorie-Pills                                                                                                                |
 | Lange Produktnamen am Handy umbrechen                      |       1 | Q-01                                                                                                                           |
 | Letzter Admin hat sein Passwort vergessen                  |       1 | Leitfaden „Fehlersuche"                                                                                                        |
@@ -60,7 +61,6 @@ Wünsche, Fehlerberichte und Fragen aus den Mails und GitHub-Issues der Vereine,
 
 | Wunsch oder Fehler                                   | Vereine | Stand                                                                                    |
 | ---------------------------------------------------- | ------: | ---------------------------------------------------------------------------------------- |
-| Installation ohne Docker oder gehosteter Betrieb     |       1 | [PRD](prds/prd-windows-einzeldatei.md), [Plan](plans/plan-windows-einzeldatei.md)        |
 | Rabatte und Gutschriften                             |       1 | [backlog.md](backlog.md)                                                                 |
 | Umlaute auf Epson-Bondruckern unlesbar               |       1 | PC437 umgesetzt, Druckprobe offen; [#144](https://github.com/nicograef/jotti/issues/144) |
 | WLAN mit mehreren Access Points verliert die Adresse |       1 | [backlog.md](backlog.md)                                                                 |
