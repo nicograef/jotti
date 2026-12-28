@@ -28,8 +28,8 @@ export PATH="$FIXTURE_DIR/bin:$PATH" STUB="$FIXTURE_DIR/stub"
 mkdir "$STUB"
 
 # STUB_PULL and STUB_UP make that call fail, STUB_PROXY is the proxy's health after the next `up`
-# (none: an image without a healthcheck). $STUB/{version,backend,proxy} describe the running stack.
-export STUB_PULL="" STUB_UP="" STUB_PROXY="healthy"
+# (none: an image without a healthcheck). STUB_DIG makes dig fail as without a reachable resolver. $STUB/{version,backend,proxy} describe the running stack.
+export STUB_PULL="" STUB_UP="" STUB_PROXY="healthy" STUB_DIG=""
 cat >"$FIXTURE_DIR/bin/docker" <<'STUB'
 #!/usr/bin/env bash
 echo "$*" >>"$STUB/docker.log"
@@ -57,7 +57,11 @@ case "$*" in
 esac
 STUB
 printf '#!/usr/bin/env bash\nexit 7\n' >"$FIXTURE_DIR/bin/curl"
-printf '#!/usr/bin/env bash\necho 192.0.2.1\n' >"$FIXTURE_DIR/bin/dig"
+cat >"$FIXTURE_DIR/bin/dig" <<'STUB'
+#!/usr/bin/env bash
+[[ -z "$STUB_DIG" ]] || { echo ';; no servers could be reached'; exit 9; }
+printf '%s\n' proxy.example.org. 192.0.2.1
+STUB
 printf '#!/usr/bin/env bash\n' >"$FIXTURE_DIR/bin/sleep"
 # Every dump gets its own second: 20260101-000001, 20260101-000002, ...
 cat >"$FIXTURE_DIR/bin/date" <<'STUB'
@@ -161,6 +165,12 @@ STUB_PROXY=starting run v1.1.0 prod-init.sh
 fails
 state $'deployed=\nattempted=v1.1.0\npredump=./backups/jotti-20260101-000001.sql.gz'
 says "$PROXY_LOGS"
+
+server "prod-init without a reachable DNS resolver" "" ""
+STUB_DIG=fails run v1.1.0 prod-init.sh
+fails
+says "DNS resolution failed for jotti.example.org"
+no_start
 
 server "a proxy image without a healthcheck serves" v1.0.0 $'deployed=v0.9.0\nattempted=v2.0.0\npredump='
 echo none >"$STUB/proxy"

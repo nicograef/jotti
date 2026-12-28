@@ -92,6 +92,7 @@ Erste stabile Version von jotti, dem kostenlosen Kassensystem für Vereinsfeste.
 - Server-Stack: Ein Update, ein Start oder ein Wiederherstellen meldet nur noch Erfolg, wenn auch der Reverse-Proxy läuft. Bisher galt ein Update als geglückt, obwohl kein Handy jotti erreichte, und der Rückweg war vergessen.
 - Server-Stack: `make prod-backup-verify` erkennt ein abgeschnittenes Backup. Bisher hieß es „wiederherstellbar“, und erst `make prod-restore` lehnte es ab.
 - Server-Stack: `BACKUP_KEEP=08` behält acht Backups. Bisher räumte eine Zahl mit führender Null keine alten Backups weg oder zu viele.
+- Server-Stack: Scheitert bei `make prod-init` die DNS-Abfrage der Domain, sagt das Skript das. Bisher brach es ohne Meldung ab.
 - `make prod-harden` sperrt die root-Anmeldung per SSH. Vorher einen sudo-Benutzer mit SSH-Schlüssel anlegen.
 - Fehlt das WLAN beim Start, zeigt die Status-Seite die Adresse von selbst, sobald es da ist. Bisher war dafür ein Neuladen nötig.
 

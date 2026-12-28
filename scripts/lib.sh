@@ -112,12 +112,14 @@ require_dns_tool() {
   fi
 }
 
-# resolve_a NAME — prints the last A record of NAME, or nothing.
+# resolve_a NAME — prints an A record of NAME, or nothing. A failed lookup is no error
+# here: under pipefail its exit code would end the caller before its own message.
 resolve_a() {
   if command -v dig &>/dev/null; then
-    dig +short A "$1" 2>/dev/null | tail -n1
+    # dig prints CNAMEs and its ';;' error lines to stdout too.
+    { dig +short A "$1" 2>/dev/null || true; } | awk '/^[0-9.]+$/ { ip = $0 } END { print ip }'
   else
-    host -t A "$1" 2>/dev/null | awk '/has address/ { print $NF; exit }'
+    { host -t A "$1" 2>/dev/null || true; } | awk '/has address/ { print $NF; exit }'
   fi
 }
 
