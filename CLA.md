@@ -1,12 +1,12 @@
 # Contributor License Agreement (CLA) — jotti
 
-Version 1.0, 21. März 2026
+Version 1.1, 28. Dezember 2026
 
 ---
 
 ## Präambel
 
-jotti ist das alleinige geistige Eigentum von **Nico Gräf** („Autor"). Die Software steht unter einer **proprietären Source-Available-Lizenz** (siehe `LICENSE`). Um das Dual-Licensing-Modell aufrechtzuerhalten und dem Autor die vollständige Kontrolle über die Lizenzierung aller Codebestandteile zu ermöglichen, müssen alle Beitragenden diesem Contributor License Agreement (CLA) zustimmen.
+jotti ist das geistige Eigentum von **Nico Gräf** („Autor"). Beitragende behalten das Urheberrecht an ihren Beiträgen und räumen dem Autor die Rechte nach Abschnitt 1 ein. Die Software steht unter einer **proprietären Source-Available-Lizenz** (siehe `LICENSE`). Um das Dual-Licensing-Modell aufrechtzuerhalten und dem Autor die vollständige Kontrolle über die Lizenzierung aller Codebestandteile zu ermöglichen, müssen alle Beitragenden diesem Contributor License Agreement (CLA) zustimmen.
 
 ---
 
