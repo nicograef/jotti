@@ -12,16 +12,11 @@ import {
   waehleVariante,
 } from '../support/servicekraft'
 
-// Viewport-Regression für das Drawer-Sticky-Footer-Layout. Bei einer langen
-// Positionsliste (der DrawerBody scrollt) müssen Gesamtsumme, das jeweilige
-// Pflichtfeld und die Primäraktion ohne Scrollen gleichzeitig sichtbar bleiben —
-// sie liegen im nicht-scrollenden DrawerFooter, nur die Positionsliste (Body)
-// scrollt. Gilt für Bestellen, Kassieren, Stornieren und Umbuchen.
+// Bei langer Positionsliste müssen Summe, Pflichtfeld und Primäraktion ohne Scrollen
+// sichtbar bleiben: Nur der DrawerBody scrollt.
 
 test.describe('Drawer-Sticky-Footer bei langer Positionsliste', () => {
-  // „Tisch 1" startet im Demo-Drehbuch ausgeglichen (Saldo 0,00 €) und ohne
-  // unbezahlte Positionen — die Auswahl auf dem Kassieren-Tab enthält damit
-  // genau die hier bestellten Positionen.
+  // „Tisch 1" startet im Demo-Drehbuch ausgeglichen und ohne unbezahlte Positionen.
   test('Bestellung aufnehmen und mit Trinkgeld kassieren — Summe und Aktion sichtbar', async ({
     page,
     request,
@@ -30,8 +25,6 @@ test.describe('Drawer-Sticky-Footer bei langer Positionsliste', () => {
     await anmelden(page, zugangsdaten.service)
     await oeffneTisch(page, 'Tisch 1')
 
-    // Bestell-Drawer: Beleg zeigt alle Positionen, Gesamtsumme und Buttons
-    // bleiben trotz langer Liste im Viewport.
     await page.getByRole('tab', { name: 'Bestellen' }).click()
     for (const [produkt, variante] of LANGE_BESTELLUNG_POSITIONEN) {
       await waehleVariante(page, produkt, variante)
@@ -54,14 +47,10 @@ test.describe('Drawer-Sticky-Footer bei langer Positionsliste', () => {
       page.getByText('Bestellung wurde aufgenommen.').first(),
     ).toBeVisible()
 
-    // Alle Positionen zum Kassieren auswählen und den Zahlungs-Drawer öffnen.
     await page.getByRole('tab', { name: 'Kassieren' }).click()
     await waehleAlleVollAus(page)
     await page.getByRole('button', { name: /Kassieren/ }).click()
 
-    // Trinkgeld und Erhalten eintragen: Die zusätzlichen Rückgeld-/
-    // Trinkgeld-Zeilen samt Hinweistext verlängern den Drawer-Inhalt weiter.
-    // Der freie Zielbetrag steckt hinter „Trinkgeld" und dem Chip „Anderer …".
     const zahlungsDrawer = page.getByRole('dialog')
     await zahlungsDrawer.getByRole('button', { name: 'Trinkgeld' }).click()
     await zahlungsDrawer.getByRole('button', { name: 'Anderer …' }).click()
@@ -75,7 +64,6 @@ test.describe('Drawer-Sticky-Footer bei langer Positionsliste', () => {
       zahlungsDrawer.getByText('Rückgeld', { exact: true }),
     ).toBeVisible()
 
-    // Betrag und Kassieren-Button bleiben auch am Ende der Liste im Bild.
     await zahlungsDrawer
       .getByRole('button', { name: 'Kommentar' })
       .scrollIntoViewIfNeeded()
@@ -88,12 +76,10 @@ test.describe('Drawer-Sticky-Footer bei langer Positionsliste', () => {
     await kassieren.click()
     await expect(page.getByText('Zahlung erfolgreich.').first()).toBeVisible()
 
-    // Tisch ist danach wieder ausgeglichen (Saldo im Tisch-Header).
     await expect(tischSaldo(page)).toHaveText('0,00 €')
   })
 
-  // „Tisch 15" ist im Demo-Drehbuch unbenutzt; Storno ist nur der Serviceleitung
-  // (bzw. Admin) erlaubt (AuthSingleton.canStornieren).
+  // „Tisch 15" ist im Demo-Drehbuch unbenutzt; Stornieren braucht die Serviceleitung.
   test('Stornierung: Summe, Pflicht-Kommentar und Aktion bleiben im Viewport', async ({
     page,
     request,
@@ -103,7 +89,6 @@ test.describe('Drawer-Sticky-Footer bei langer Positionsliste', () => {
     await oeffneTisch(page, 'Tisch 15')
     await nimmLangeBestellungAuf(page)
 
-    // Über die Historie die Bestellung öffnen und den Storno-Drawer starten.
     await page.getByRole('tab', { name: 'Historie' }).click()
     const detail = await oeffneHistorienDetail(page, /Bestellung/)
     await detail.getByRole('button', { name: /Stornieren…/ }).click()
@@ -111,8 +96,7 @@ test.describe('Drawer-Sticky-Footer bei langer Positionsliste', () => {
     const drawer = page.getByRole('dialog')
     await expect(drawer.getByText('Bratwurst Normal')).toBeVisible()
 
-    // Alle Positionen auswählen (jede Zeile einmal „+"): erst dann steht die
-    // Gesamtsumme im Footer; jede Menge ist 1, der Add-Button deaktiviert danach.
+    // Jede Menge ist 1, danach ist der Knopf gesperrt.
     const hinzufuegen = drawer.getByRole('button', { name: /hinzufügen$/ })
     const anzahl = await hinzufuegen.count()
     for (let i = 0; i < anzahl; i++) {
@@ -123,8 +107,6 @@ test.describe('Drawer-Sticky-Footer bei langer Positionsliste', () => {
       .getByPlaceholder('Kommentar (erforderlich)')
       .fill('Falsch bestellt, storniert')
 
-    // Gesamtsumme, Pflicht-Kommentar und Primäraktion liegen zusammen im
-    // sichtbaren Footer — auch bei langer, scrollender Positionsliste.
     await expect(drawer.getByText('Stornierung gesamt')).toBeInViewport()
     await expect(
       drawer.getByPlaceholder('Kommentar (erforderlich)'),
@@ -134,8 +116,7 @@ test.describe('Drawer-Sticky-Footer bei langer Positionsliste', () => {
     ).toBeInViewport()
   })
 
-  // „Tisch 3" (Quelle) und „Tisch 10" (Ziel) sind im Demo-Drehbuch des laufenden
-  // Tages unbenutzt; Umbuchen ist für jede Servicekraft erlaubt.
+  // „Tisch 3" und „Tisch 10" sind im Demo-Drehbuch des laufenden Tages unbenutzt.
   test('Umbuchung: Summe, Ziel-Tisch und Aktion bleiben im Viewport', async ({
     page,
     request,
@@ -145,7 +126,6 @@ test.describe('Drawer-Sticky-Footer bei langer Positionsliste', () => {
     await oeffneTisch(page, 'Tisch 3')
     await nimmLangeBestellungAuf(page)
 
-    // Über die Historie die Bestellung öffnen und den Umbuchungs-Drawer starten.
     await page.getByRole('tab', { name: 'Historie' }).click()
     const detail = await oeffneHistorienDetail(page, /Bestellung/)
     await detail.getByRole('button', { name: /Umbuchen/ }).click()
@@ -153,15 +133,11 @@ test.describe('Drawer-Sticky-Footer bei langer Positionsliste', () => {
     const drawer = page.getByRole('dialog')
     await expect(drawer.getByText('Bratwurst Normal')).toBeVisible()
 
-    // „Alle auswählen" übernimmt die volle umbuchbare Menge — erst dann steht die
-    // Gesamtsumme im Footer.
     await drawer
       .getByRole('button', { name: /Alle \d+ Positionen auswählen/ })
       .click()
     await drawer.getByRole('combobox').selectOption({ label: 'Tisch 10' })
 
-    // Gesamtsumme, Ziel-Tisch-Auswahl (Pflichtfeld) und Primäraktion liegen
-    // zusammen im sichtbaren Footer — auch bei langer, scrollender Liste.
     await expect(drawer.getByText('Umbuchung gesamt')).toBeInViewport()
     await expect(drawer.getByRole('combobox')).toBeInViewport()
     await expect(

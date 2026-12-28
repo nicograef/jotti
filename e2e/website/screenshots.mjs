@@ -1,21 +1,8 @@
-// App-Bilder für Website und Leitfaden, dazu das Vorschaubild für geteilte Links.
+// Bilder für Website und Leitfaden; ohne Argument laufen beide Modi nacheinander.
+//   app  gegen den e2e-Stack: Startseite hell und dunkel, Leitfaden nur hell
+//   og   Vorschaubild geteilter Links aus der gebauten Website
 //
-// Modi (Standard: beide nacheinander):
-//   app  — gegen den e2e-Stack (JOTTI_ENABLE_TEST_API=1): Seed zurücksetzen und
-//          jedes Motiv aufnehmen. Startseite hell und dunkel nach
-//          `website/src/assets/screenshots/`, Leitfaden nur hell nach
-//          `docs/leitfaden/bilder/`.
-//   og   — `make website-build`, `dist/` hinter dem Static-Server aus
-//          `csp-server.mjs` servieren und den Hero (hell) als 1200×630-Bild
-//          aufnehmen. Ziel: `website/public/og.png`.
-//
-// Die App folgt der Systempräferenz (Theme-Default „system"), daher genügt
-// Playwrights `emulateMedia({ colorScheme })` — kein Theme-Schalter-State.
-//
-// E2E_BASE_URL überschreibt den Compose-Default http://localhost:8080.
-// Seed- und Login-Helfer kommen aus der e2e-Suite (`support/*.ts`); Node ≥ 24
-// entfernt deren Typannotationen beim Import selbst (Make-Target
-// `website-screenshots`).
+// Node ab 24 entfernt die Typannotationen der importierten `support/*.ts` selbst.
 
 import { spawnSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
@@ -44,8 +31,7 @@ const OG_OUT = join(repoRoot, 'website', 'public', 'og.png')
 
 const mode = process.argv[2] ?? 'all'
 
-// Wartet auf Fonts, Animationen und Toasts und nimmt den Fokus vom aktiven
-// Element und den Zeiger vom Knopf, damit nichts davon in die Aufnahme gerät.
+// Hält Fokusrahmen, Hover, Toasts und laufende Animationen aus der Aufnahme heraus.
 // Endlosanimationen bleiben.
 async function settle(page) {
   await page.evaluate(() => document.fonts.ready)
@@ -63,7 +49,7 @@ async function settle(page) {
   await page.waitForTimeout(450)
 }
 
-// Rechteck um das Element, ringsum mit Rand, in Koordinaten der ganzen Seite.
+// In Koordinaten der ganzen Seite; `rand` liegt ringsum.
 /**
  * @param {import('@playwright/test').Page} page
  * @param {{ element: import('@playwright/test').Locator, rand: number }} bereich
@@ -86,7 +72,7 @@ async function capture(page, path, bereich) {
   console.log(`  ✓ ${relative(repoRoot, path)}`)
 }
 
-// Gleicher DOM-Zustand, nur `prefers-color-scheme` gekippt.
+// Die App folgt der Systempräferenz (Theme-Default „system").
 async function captureLightDark(page, name, bereich) {
   for (const scheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme: scheme })
@@ -116,7 +102,6 @@ const handy = {
   viewport: { width: 405, height: 860 },
   deviceScaleFactor: 2,
 }
-// Querformat-Tablet (≥ 1024 px): zeigt den Direktverkauf im Split-Screen.
 const tablet = {
   viewport: { width: 1194, height: 834 },
   deviceScaleFactor: 2,
@@ -148,8 +133,7 @@ async function captureTischservice(page) {
   await captureLeitfaden(page, 'modus-wechseln')
   await page.keyboard.press('Escape')
 
-  // Lokaler Warenkorb, noch nicht abgeschickt. Die Bratwurst kommt zuletzt, damit
-  // die Kategorie „Essen" offen ist.
+  // Die Bratwurst kommt zuletzt, damit die Kategorie „Essen" offen ist.
   await oeffneTisch(page, 'Tisch 1')
   await page.getByRole('tab', { name: 'Bestellen' }).click()
   await waehleVariante(page, 'Hugo/Aperol', 'Hugo', 2)
@@ -318,8 +302,7 @@ async function captureOg() {
       colorScheme: 'light',
     })
     const page = await context.newPage()
-    // Reduzierte Bewegung erzwingen, damit der animierte Hero-Crossfade
-    // deterministisch auf seinem festen ersten Frame steht (stabiles OG-Bild).
+    // Reduzierte Bewegung hält den Hero-Crossfade auf seinem ersten Frame.
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto(server.url + '/', { waitUntil: 'networkidle' })
     await settle(page)

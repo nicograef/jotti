@@ -11,14 +11,8 @@ import {
   zeileMit,
 } from '../support/servicekraft'
 
-// Stornierung über die Serviceleitung, beide Arten: die geldneutrale Korrektur
-// (Position noch unbezahlt) und die kassenwirksame Warenrücknahme (Position
-// bereits bezahlt). „Tisch 15" ist im Demo-Drehbuch des laufenden Tages
-// unbenutzt. Storno ist nur Admin/Serviceleitung erlaubt (AuthSingleton.canStornieren).
-// Die Historien-Karte einer Bestellung zeigt nur Art und Betrag („Bestellung
-// +2,50 €"), keine Produktnamen — die beiden Bestellungen bekommen deshalb
-// bewusst unterschiedliche Preise, damit sie über den Betrag eindeutig
-// unterscheidbar bleiben.
+// „Tisch 15" ist im Demo-Drehbuch des laufenden Tages unbenutzt. Die Historie nennt nur
+// Art und Betrag, deshalb haben die beiden Bestellungen verschiedene Preise.
 
 const TISCH = 'Tisch 15'
 
@@ -32,19 +26,13 @@ test.describe('Serviceleitung storniert geldneutral und mit Warenrücknahme', ()
 
     await oeffneTisch(page, TISCH)
 
-    // Pommes Klein (2,50 €) bleibt unbezahlt (geldneutrale Korrektur), Brezel
-    // Normal (2,00 €) wird kassiert (Warenrücknahme).
     await bestellePosition(page, 'Pommes', 'Klein')
     await bestellePosition(page, 'Brezel', 'Normal')
 
     await kassierePosition(page, 'Brezel Normal')
 
-    // Saldo zeigt nur noch die unbezahlten Pommes. Geprüft wird der Header-Saldo:
-    // „2,50 €" und „0,00 €" stünden sonst auch als Preis bzw. Tisch-Saldo
-    // anderswo auf der Seite.
     await expect(tischSaldo(page)).toHaveText('2,50 €')
 
-    // --- Geldneutrale Korrektur: Storno der unbezahlten Pommes-Bestellung ---
     await page.getByRole('tab', { name: 'Historie' }).click()
     let detail = await oeffneHistorienDetail(page, /Bestellung.*\+2,50/)
     await detail.getByRole('button', { name: /Stornieren…/ }).click()
@@ -60,18 +48,11 @@ test.describe('Serviceleitung storniert geldneutral und mit Warenrücknahme', ()
       .fill('Falsch bestellt, storniert')
     await drawer.getByRole('button', { name: 'Stornierung erteilen' }).click()
 
-    // Die Stornierung bestätigt über den Erfolgs-Pop; der Refetch des
-    // Tisch-States folgt beim Schließen des Pops.
     await expect(page.getByText('Stornierung gebucht.')).toBeVisible()
 
-    // Die geldneutrale Korrektur gleicht den Saldo aus — der Tisch ist wieder
-    // bei 0,00 €.
     await expect(tischSaldo(page)).toHaveText('0,00 €')
 
-    // --- Kassenwirksame Warenrücknahme: Storno der bezahlten Brezel-Bestellung ---
-    // Die Bestellung, aus der die kassierte Position stammt, bleibt weiterhin
-    // stornierbar (Warenrücknahme storniert die Bestellposition, nicht die
-    // separate Zahlung).
+    // Warenrücknahme: Sie storniert die Bestellposition, nicht die Zahlung.
     detail = await oeffneHistorienDetail(page, /Bestellung.*\+2,00/)
     await detail.getByRole('button', { name: /Stornieren…/ }).click()
 
@@ -85,9 +66,7 @@ test.describe('Serviceleitung storniert geldneutral und mit Warenrücknahme', ()
 
     await expect(page.getByText('Stornierung gebucht.')).toBeVisible()
 
-    // Die Warenrücknahme lässt den Tisch-Saldo unverändert (die Position war
-    // bereits bezahlt) und erscheint als eigener „Warenrücknahme"-Eintrag mit
-    // dem erstatteten Betrag in der Historie.
+    // Der Saldo bleibt, weil die Position schon bezahlt war.
     await expect(tischSaldo(page)).toHaveText('0,00 €')
     const stornoEintrag = page.getByRole('button', { name: /Warenrücknahme/ })
     await expect(stornoEintrag).toBeVisible()

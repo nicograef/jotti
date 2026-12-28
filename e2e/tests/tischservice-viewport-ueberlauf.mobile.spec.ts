@@ -14,14 +14,9 @@ import {
   erwarteTouchGroessen,
 } from '../support/viewport'
 
-// Viewport-Regression der Servicekraft-Listen. Ihre Grids setzen Spalten erst am
-// Breakpoint (lg/2xl). Ohne Basis-Track `grid-cols-1` sizen die impliziten Tracks
-// am Handy auf max-content, und lange, nicht umbrechende Inhalte sprengen die
-// Seitenbreite. `grid-cols-1` (= `minmax(0,1fr)`) deckelt den Track auf die
-// Containerbreite. Der Test misst je Screen den horizontalen Überlauf bei 390 px und
-// dabei auch die Größe jedes Bedienelements.
+// Ohne `grid-cols-1` (= `minmax(0,1fr)`) wachsen die impliziten Tracks am Handy auf
+// max-content, und nicht umbrechende Inhalte sprengen die Seitenbreite.
 
-// Schmaler Hochkant-Viewport (390 px), enger als der Pixel-7-Default.
 test.use({ viewport: { width: 390, height: 844 } })
 
 async function pruefeBlatt(page: Page, screen: string): Promise<void> {
@@ -44,38 +39,25 @@ test.describe('Servicekraft-Screens bei 390px: kein Überlauf, fingergroße Bedi
     const zugangsdaten = await resetAndSeed(request)
     await anmelden(page, zugangsdaten.serviceleitung)
 
-    // Auf einem Tisch eine lange, gemischte Bestellung aufnehmen — füllt die
-    // Kassieren- und Historien-Listen dieses Tisches mit genug nicht-umbrechendem
-    // Text (teils lange Varianten-Namen), dass ein fehlender Basis-Track überliefe.
+    // Lange, nicht umbrechende Variantennamen füllen Kassieren- und Historien-Liste.
     await oeffneTisch(page, 'Tisch 3')
 
-    // Bestellen-Tab: die Varianten-Liste (VarianteRow) mit teils langen Namen.
-    // Dieser Check ist die 390px-Überlauf-Regression für den Bestellen-Screen
-    // (Akzeptanzkriterium: kein horizontaler Überlauf). Die Zeile kürzt nicht —
-    // der Name bricht um, der Preis steht darunter, der Stepper sitzt in einem
-    // Slot fester Breite; dass beide Namen dabei lesbar bleiben, deckt
-    // variantenname-umbruch.mobile.spec.ts ab. Hier zählt allein die
-    // Seitenbreite.
     await expect(page.getByText('Fr: Schnitzel mit Pommes')).toBeVisible()
     await erwarteKeinenHorizontalenUeberlauf(page, 'Bestellen')
     await erwarteTouchGroessen(page, 'Bestellen')
 
     await nimmLangeBestellungAuf(page)
 
-    // Kassieren-Tab: Positionsliste (Zahlung-Grid) gefüllt.
     await page.getByRole('tab', { name: 'Kassieren' }).click()
     await expect(page.getByText('Bratwurst Normal').first()).toBeVisible()
     await erwarteKeinenHorizontalenUeberlauf(page, 'Kassieren')
     await erwarteTouchGroessen(page, 'Kassieren')
 
-    // Historie-Tab: Historien-Liste (TischHistorie-Grid) gefüllt.
     await page.getByRole('tab', { name: 'Historie' }).click()
     await expect(page.getByRole('button', { name: /Bestellung/ })).toBeVisible()
     await erwarteKeinenHorizontalenUeberlauf(page, 'Historie')
     await erwarteTouchGroessen(page, 'Historie')
 
-    // Tischauswahl: das Kachelraster am schmalen Viewport. Der zuvor bestellte
-    // Tisch steht vorn.
     await page.goto('/service/tische')
     await expect(
       page.getByRole('button', { name: /^Tisch 3, .*von dir$/ }),
@@ -91,8 +73,7 @@ test.describe('Servicekraft-Screens bei 390px: kein Überlauf, fingergroße Bedi
     const zugangsdaten = await resetAndSeed(request)
     await anmelden(page, zugangsdaten.serviceleitung)
 
-    // Einen Direktverkauf mit mehreren Positionen tätigen — die
-    // Positions-Zusammenfassung der Historien-Zeile wird dadurch lang.
+    // Mehrere Positionen machen die Zusammenfassung der Historien-Zeile lang.
     await page.goto('/service/direktverkauf')
     await expect(page.getByRole('tab', { name: 'Verkaufen' })).toBeVisible()
     await erwarteTouchGroessen(page, 'Direktverkauf')
@@ -106,7 +87,6 @@ test.describe('Servicekraft-Screens bei 390px: kein Überlauf, fingergroße Bedi
       .click()
     await expect(page.getByText('Verkauf abgeschlossen.')).toBeVisible()
 
-    // Direktverkauf-Historie: die Verkaufs-Liste (VorgangHistorie-Grid).
     await page.getByRole('tab', { name: 'Historie' }).click()
     await expect(
       page.getByRole('button', { name: /Verkauf.*8,00/ }),

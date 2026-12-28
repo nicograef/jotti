@@ -64,7 +64,6 @@ test.describe('Zwei Handys bedienen denselben Tisch', () => {
     await oeffneTisch(service, TISCH)
     await bestellePosition(service, 'Bratwurst', 'Normal')
 
-    // Das zweite Handy wählt die fremde Position und lässt den Drawer offen.
     await oeffneTisch(serviceleitung, TISCH)
     await serviceleitung.getByRole('tab', { name: 'Kassieren' }).click()
     await zeileMit(serviceleitung, POSITION, 'Produkt hinzufügen')

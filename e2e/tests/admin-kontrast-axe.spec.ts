@@ -5,24 +5,12 @@ import { anmelden } from '../support/anmelden'
 import { erwarteKeineAxeVerstoesse, setzeTheme } from '../support/axe'
 import { resetAndSeed } from '../support/seed'
 
-// WCAG-AA-Kontrast-Gate für die Recovery- und Compliance-Screens.
-// axe-core prüft das Kriterium 1.4.3 (Kontrast, AA) über den gerenderten DOM;
-// wir fahren gezielt nur die Regel `color-contrast`, weil dieser Test nur den
-// Kontrast abdeckt (übrige a11y-Regeln gehören nicht hierher).
-// Beide Themes werden geprüft: die Recovery-Screens werden bei Außeneinsatz
-// (BYOD) auch im Dark Mode bedient.
-//
-// axe' `color-contrast` deckt WCAG 1.4.3 (Text 4,5:1) ab, nicht 1.4.11 (UI-Ränder
-// 3:1). Die 3:1-Ränder der Outline-Buttons und Drucker-IP-Felder sind daher über
-// die Token-Werte (`--input`/`--border`) abgesichert, nicht über dieses Gate.
+// `color-contrast` deckt WCAG 1.4.3 (Text 4,5:1) ab, nicht 1.4.11 (UI-Ränder 3:1).
+// Die Ränder sichern die Token `--input` und `--border` in frontend/src/index.css.
 
 const REGELN = ['color-contrast']
 
-// Die ersten drei Screens tragen die Grün-Aktionen, Outline-Buttons, Drucker-IP-Felder
-// und WarnKarten, deren Kontrast dieser Test prüft. ladeText ist der
-// Ladeplatzhalter, den die jeweilige Seite zeigt, während ihre Abfrage noch
-// läuft (siehe pruefeKontrast) — verschwindet er, ist der destruktive Inhalt
-// gemountet.
+// ladeText ist der Ladeplatzhalter der Seite, siehe pruefeKontrast.
 const screens: { url: string; sichtbar: RegExp; ladeText?: string }[] = [
   {
     url: '/admin/druckstationen',
@@ -41,10 +29,6 @@ const screens: { url: string; sichtbar: RegExp; ladeText?: string }[] = [
   { url: '/admin/tische', sichtbar: /^aus$/ },
 ]
 
-// Die vier per Seed erreichbaren Lösch-Bestätigungen tragen den soliden
-// destructive-solid-Button (weiße bzw. dunkelrote Schrift auf der destruktiven
-// Fläche). Jede Funktion navigiert zur passenden Admin-Seite und öffnet den
-// AlertDialog; die Kontrastmessung läuft anschließend auf den Dialog-Inhalt.
 const loeschDialoge: {
   name: string
   oeffne: (page: Page) => Promise<void>
@@ -67,8 +51,6 @@ const loeschDialoge: {
     oeffne: async (page) => {
       await page.goto('/admin/produkte')
       await page.getByRole('heading', { name: 'Produkte & Preise' }).waitFor()
-      // Ersten Varianten-Chip öffnen (Bearbeiten-Dialog), dann darin den
-      // Lösch-Einstieg tippen, der die Bestätigung einblendet.
       const varianteChip = page
         .getByRole('button', { name: /^Variante „.+" bearbeiten$/ })
         .first()
@@ -82,9 +64,7 @@ const loeschDialoge: {
     oeffne: async (page) => {
       await page.goto('/admin/tische')
       await page.getByRole('heading', { name: 'Tische' }).waitFor()
-      // Ein frisch angelegter Tisch trägt keinen Saldo — nur dann bietet der
-      // Bearbeiten-Dialog den aktiven Lösch-Einstieg (statt der gesperrten
-      // Variante bei offenem Saldo).
+      // Ein frisch angelegter Tisch trägt keinen Saldo; ein offener sperrt das Löschen.
       const neuerTisch = page.getByRole('button', { name: 'Neuer Tisch' })
       await neuerTisch.waitFor()
       await neuerTisch.click()
@@ -107,10 +87,8 @@ const loeschDialoge: {
     oeffne: async (page) => {
       await page.goto('/admin/benutzer')
       await page.getByRole('heading', { name: 'Helfer & Zugänge' }).waitFor()
-      // Das eigene Konto bietet kein Löschen — die „···"-Menüs durchgehen, bis
-      // eines den Lösch-Eintrag zeigt (ein fremder Helfer). Auf das erste
-      // Menü warten, bevor gezählt wird — sonst läuft count() gegen die noch
-      // leere Liste, während die Helferabfrage noch lädt.
+      // Das eigene Konto bietet kein Löschen, deshalb jedes Menü probieren. Ohne das Warten
+      // liefe count() gegen die noch leere Liste.
       const menues = page.getByRole('button', { name: 'Weitere Aktionen' })
       await menues.first().waitFor()
       const anzahl = await menues.count()
@@ -138,9 +116,7 @@ async function pruefeKontrast(
   await setzeTheme(page, theme)
   await page.goto(url)
   await page.getByText(sichtbar).first().waitFor()
-  // Die geprüften destructive-Inhalte (WarnKarten, Fehlertexte) hängen an
-  // asynchronen Queries; der synchron gerenderte Header allein garantiert ihr
-  // Mounten nicht. Bis der Ladeplatzhalter verschwindet, misst axe zu früh.
+  // WarnKarten und Fehlertexte hängen an Queries; der Header allein belegt sie nicht.
   if (ladeText !== undefined) {
     await page.getByText(ladeText).waitFor({ state: 'hidden' })
   }
@@ -148,11 +124,7 @@ async function pruefeKontrast(
   await erwarteKeineAxeVerstoesse(page, `${theme} ${url}`, { regeln: REGELN })
 }
 
-// pruefeDialogKontrast setzt das Theme, öffnet über oeffne den Lösch-Dialog und
-// misst den Kontrast ausschließlich auf dem AlertDialog-Inhalt (Titel,
-// Beschreibung, Abbrechen und der solide destructive-solid-Button). Die
-// Einschränkung auf den Dialog isoliert die geprüfte Bestätigung vom übrigen
-// Seiten- bzw. Bearbeiten-Dialog-Inhalt.
+// Misst nur den Dialog, damit die Seite dahinter nicht mitzählt.
 async function pruefeDialogKontrast(
   page: Page,
   theme: 'light' | 'dark',

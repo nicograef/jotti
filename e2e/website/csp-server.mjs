@@ -1,7 +1,5 @@
-// Dependency-free static file server for `website/dist`. Serves the artefact
-// with the EXACT production Content-Security-Policy of the jotti.rocks site in
-// `reverse-proxy/Caddyfile.rocks`, parsed from that file at runtime so it can
-// never silently drift from production.
+// Serves `website/dist` with the production CSP of the jotti.rocks site, parsed from
+// `reverse-proxy/Caddyfile.rocks` at runtime so it cannot drift.
 
 import { createServer } from 'node:http'
 import { readFile, stat } from 'node:fs/promises'
@@ -30,8 +28,7 @@ const CONTENT_TYPES = {
   '.map': 'application/json; charset=utf-8',
 }
 
-// The jotti.rocks site is the only CSP header carrying the Pagefind
-// `'wasm-unsafe-eval'` exception — that is what identifies it in the file.
+// Only the jotti.rocks site carries `'wasm-unsafe-eval'` (for Pagefind), so it identifies the header.
 async function readProductionCsp() {
   const conf = await readFile(rocksCaddyfile, 'utf8')
   const matches = [
@@ -46,7 +43,6 @@ async function readProductionCsp() {
   return csp
 }
 
-// Resolves with { url, close() }.
 export async function startStaticServer(distDir) {
   const root = resolve(distDir)
   const cspHeader = await readProductionCsp()
@@ -62,7 +58,6 @@ export async function startStaticServer(distDir) {
         return
       }
       let info = await stat(filePath).catch(() => null)
-      // Astro emits pretty-URL directories; serve `<path>/index.html`.
       if (info?.isDirectory()) {
         filePath = join(filePath, 'index.html')
         info = await stat(filePath).catch(() => null)

@@ -5,18 +5,9 @@ import { anmelden } from '../support/anmelden'
 import { resetAndSeed } from '../support/seed'
 import { erwarteKeinenHorizontalenUeberlauf } from '../support/viewport'
 
-// Layout-Regression der Finanzamt-Einrichtung. Zwischen 1024 und 1440 px darf
-// nichts abgeschnitten werden: weder „Als erledigt markieren" noch die
-// ELSTER-Seriennummer. Die drei Einrichtungsschritte stehen erst ab xl
-// nebeneinander, darunter gestapelt. Die Seriennummer bricht in ihrem Feld um.
-//
-// Der Seed lässt Schritt 3 (ELSTER-Kassenmeldung) offen: elsterGemeldetAm ist
-// null, die Kassenidentität existiert. Die WarnKarte mit Aktion und
-// Seriennummer wird daher gerendert.
+// Der Seed lässt die ELSTER-Kassenmeldung offen, deshalb steht die WarnKarte mit Aktion
+// und Seriennummer da. Die drei Schritte stehen erst ab xl nebeneinander.
 
-// erwarteVollstaendigImViewport prüft, dass der rechte Rand eines Elements die
-// Viewport-Breite nicht überschreitet — das Element ist also nicht rechts
-// abgeschnitten und damit klickbar.
 async function erwarteVollstaendigImViewport(
   element: Locator,
   viewportBreite: number,
@@ -49,9 +40,6 @@ test.describe('Finanzamt-Einrichtung bleibt bei jeder Breite bedienbar', () => {
     )
     const seriennummer = page.locator('code')
 
-    // Bei 1440px (3 Spalten aktiv) und 1024px (gestapelt) müssen Aktion und
-    // Seriennummer vollständig innerhalb des Viewports liegen und das Feld darf
-    // nicht über seine eigene Breite hinauslaufen (umbrechen statt kürzen).
     for (const width of [1440, 1024]) {
       await page.setViewportSize({ width, height: 900 })
 
@@ -77,8 +65,6 @@ test.describe('Finanzamt-Einrichtung bleibt bei jeder Breite bedienbar', () => {
       )
     }
 
-    // Die Aktion ist tatsächlich klickbar: bei 1024px anklicken markiert die
-    // Meldung als erledigt und quittiert mit einem Toast.
     await markieren.click()
     await expect(
       page.getByText('Kassenmeldung als erledigt markiert.'),

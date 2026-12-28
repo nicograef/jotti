@@ -17,14 +17,11 @@ import {
   zeileMit,
 } from '../support/servicekraft'
 
-// Der Weg eines Vereins von der leeren Installation bis zum Export. Den
-// Einrichtungslink von der Status-Seite liefert der Aufrufer in
-// E2E_EINRICHTUNGSLINK; benutzt wird nur sein Fragment, weil die Adresse darin die
-// des Kassenrechners im eigenen Netz ist.
+// Den Einrichtungslink der Status-Seite liefert der Aufrufer in E2E_EINRICHTUNGSLINK.
+// Benutzt wird nur sein Fragment: Die Adresse darin gilt im Netz des Kassenrechners.
 
 const starteProgramm = promisify(execFile)
 
-// Beschriftungen, die kein Helfer aus ../support kennt.
 const TEXT = {
   passwortFestlegen: 'Passwort festlegen',
   bearbeiten: 'Bearbeiten',
@@ -55,9 +52,8 @@ const TEXT = {
 
 const KASSENTAG = 'Prüfstand Tag 1'
 
-// Playwright nennt in seiner Fehlermeldung den Wert, den es eintragen sollte, und
-// fotografiert danach die Seite. Schritte mit Code oder Passwort schwärzen deshalb die
-// Meldung und hinterlassen eine leere Seite.
+// Playwright nennt im Fehler den einzutragenden Wert und fotografiert die Seite.
+// Schritte mit Code oder Passwort schwärzen deshalb die Meldung und leeren die Seite.
 async function vertraulich<T>(
   page: Page,
   geheimnisse: string[],
@@ -219,7 +215,6 @@ test('Verein richtet jotti ein, kassiert, schließt ab und exportiert', async ({
   await kontext.close()
 
   await test.step('Kasse abschließen', async () => {
-    // 100,00 € Wechselgeld und zwei Bratwürste zu 3,50 €.
     expect(await leseSollBestandCents(page)).toBe(10700)
     await page.getByLabel(TEXT.istBestand).fill('107,00')
     await page

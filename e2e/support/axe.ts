@@ -2,8 +2,7 @@ import { AxeBuilder } from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { expect } from '@playwright/test'
 
-// Setzt das Farbschema im localStorage-Schlüssel des ThemeProviders
-// (frontend/src/components/theme-provider.tsx). Es gilt ab der nächsten
+// Schreibt den localStorage-Schlüssel des ThemeProviders. Es gilt ab der nächsten
 // Navigation, weil erst der Neustart der App den Wert liest.
 export async function setzeTheme(
   page: Page,
@@ -14,17 +13,14 @@ export async function setzeTheme(
   }, theme)
 }
 
-// Lässt axe genau die genannten Regeln laufen, etwa ['color-contrast'].
 // bereich: CSS-Selektor, der die Prüfung auf einen Ausschnitt begrenzt.
 export async function erwarteKeineAxeVerstoesse(
   page: Page,
   screen: string,
   { regeln, bereich }: { regeln: string[]; bereich?: string },
 ): Promise<void> {
-  // Ein laufender Übergang, etwa beim Wechsel ins dunkle Design, zeigt
-  // Zwischenfarben. Geerbte Farben laufen in Ketten: Endet der Übergang außen,
-  // beginnt der nächste innen. Endlose Animationen wie der Spinner zählen nicht,
-  // und eine angehaltene würde nie fertig.
+  // Ein laufender Übergang zeigt Zwischenfarben, und nach dem äußeren beginnt der nächste
+  // innen. Endlose Animationen wie der Spinner und angehaltene würden nie fertig.
   await page.evaluate(async () => {
     for (let ruhigeBilder = 0; ruhigeBilder < 2; ruhigeBilder++) {
       const offen = document

@@ -1,10 +1,8 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect } from '@playwright/test'
 
-// Misst scrollWidth des Scroll-Wurzelelements gegen innerWidth. scrollWidth
-// kommt roh (kein "?? 0"): fehlt document.scrollingElement, ginge eine
-// stillschweigende 0 als "kein Überlauf" durch — die Vorbedingung
-// toBeGreaterThan(0) deckt das auf.
+// Kein `?? 0` für scrollWidth: Fehlt document.scrollingElement, ginge die 0 als „kein
+// Überlauf" durch.
 export async function erwarteKeinenHorizontalenUeberlauf(
   page: Page,
   screen: string,
@@ -25,10 +23,8 @@ export async function erwarteKeinenHorizontalenUeberlauf(
   await erwarteKeinenAbgeschnittenenBehaelter(page, screen)
 }
 
-// Kein Behälter im Hauptbereich darf breiter werden als sein Platz: overflow-hidden
-// schneidet den Inhalt sonst ab, ohne dass die Seite selbst überläuft.
-// Nicht sichtbar für die Prüfung: links oder senkrecht Abgeschnittenes und alles,
-// was direkt in einem Behälter mit overflow-y: auto übersteht.
+// overflow-hidden schneidet Inhalt ab, ohne dass die Seite überläuft. Nicht erfasst: links
+// oder senkrecht Abgeschnittenes und Überstand direkt in einem overflow-y-auto-Behälter.
 async function erwarteKeinenAbgeschnittenenBehaelter(
   page: Page,
   screen: string,
@@ -45,8 +41,8 @@ async function erwarteKeinenAbgeschnittenenBehaelter(
             ),
         ),
       )
-    // scrollWidth zählt auch unsichtbare Tippflächen (::after) mit. Der Range
-    // misst nur, was wirklich im Behälter steht, aber keinen Pseudo-Text.
+    // scrollWidth zählt auch unsichtbare Tippflächen (::after) mit. Der Range misst nur
+    // echten Inhalt, aber keinen Pseudo-Text.
     // oxlint-disable-next-line unicorn/consistent-function-scoping -- evaluate() serialises this callback into the page, so it cannot reach module scope
     const inhaltRagtHinaus = (el: HTMLElement) => {
       const inhalt = document.createRange()
@@ -93,12 +89,8 @@ async function erwarteKeinenAbgeschnittenenBehaelter(
   ).toEqual([])
 }
 
-// Prüft an der scrollenden Auswahl-Spalte (ab lg) zwei Symptome: kein
-// horizontaler Überlauf (scrollWidth ≤ clientWidth) und bündiges Kleben der
-// Kategorieleiste (Offset ≈ 0, nicht ≈ 56). Gemessen wird die Spalte, nicht
-// document.scrollingElement: sie ist overflow-y-auto, ⇒ overflow-x rechnet zu
-// auto, eine zu breite Leiste träte also als Scrollbalken der Spalte auf.
-// Startpunkt ist ein Kategorie-Chip statt eines Test-Hooks.
+// Gemessen wird die Spalte, nicht document.scrollingElement: Mit overflow-y-auto rechnet
+// overflow-x zu auto, eine zu breite Leiste träte also als ihr Scrollbalken auf.
 export async function erwarteBuendigeKategorieleisteImSplit(
   kategorieChip: Locator,
   screen: string,
@@ -136,7 +128,6 @@ export async function erwarteBuendigeKategorieleisteImSplit(
     )
   }
 
-  // Soft, damit sich die beiden Symptome im Fehlerfall nicht maskieren.
   expect
     .soft(
       messung.scrollWidth,
@@ -144,7 +135,6 @@ export async function erwarteBuendigeKategorieleisteImSplit(
     )
     .toBeLessThanOrEqual(messung.clientWidth)
 
-  // Hart: ohne vertikalen Scroll wäre die Klebe-Prüfung bedeutungslos.
   expect(
     messung.scrollTop,
     `${screen}: Vorbedingung — die Auswahl-Spalte muss vertikal scrollen (scrollTop > 0), sonst ist die Klebe-Prüfung nicht aussagekräftig`,
@@ -158,9 +148,8 @@ export async function erwarteBuendigeKategorieleisteImSplit(
     .toBeLessThanOrEqual(2)
 }
 
-// Ungekürzt heißt scrollWidth ≤ clientWidth des Namensknotens: eine CSS-Kürzung
-// (overflow hidden + nowrap) ließe scrollWidth wachsen, während textContent den
-// vollen Namen trägt — der Text allein beweist die Lesbarkeit nicht.
+// Eine CSS-Kürzung lässt scrollWidth wachsen, während textContent den vollen Namen
+// trägt: Der Text allein beweist die Lesbarkeit nicht.
 export async function erwarteVollstaendigLesbarenNamen(
   nameKnoten: Locator,
   erwarteterName: string,
@@ -181,9 +170,7 @@ export async function erwarteVollstaendigLesbarenNamen(
   ).toBeLessThanOrEqual(messung.clientWidth)
 }
 
-// Die beiden Größen, die der erste Tap auf eine Variantenzeile nicht verändern
-// darf: Oberkante der Folgezeile und Breite des Namensknotens. Dokumentbezogen
-// (scrollY eingerechnet), damit Scrollen zwischen zwei Messungen nicht
+// Dokumentbezogen (scrollY eingerechnet), damit Scrollen zwischen zwei Messungen nicht
 // verfälscht.
 export async function zeilenGeometrie(
   folgeZeile: Locator,
@@ -200,9 +187,8 @@ export async function zeilenGeometrie(
 
 const TOUCH_MINDESTMASS_PX = 44
 
-// Misst jedes sichtbare Bedienelement, auch gesperrte. Hinter einem offenen Blatt
-// zählt nichts: Radix setzt dort aria-hidden. Laufende Animationen skalieren die
-// Maße, deshalb wartet die Messung sie ab.
+// Hinter einem offenen Blatt zählt nichts: Radix setzt dort aria-hidden. Laufende
+// Animationen skalieren die Maße, deshalb wartet die Messung sie ab.
 export async function erwarteTouchGroessen(
   page: Page,
   screen: string,

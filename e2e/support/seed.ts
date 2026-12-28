@@ -14,19 +14,17 @@ export interface SeedZugangsdaten {
   service: Zugangsdaten
 }
 
-// Admins landen auf der Auswertung. Servicekräfte und Serviceleitung landen
-// im zuletzt genutzten Arbeitsmodus (frischer Browser: Tischauswahl).
+// Servicekräfte landen im zuletzt genutzten Arbeitsmodus; in einem frischen Browser
+// ist das die Tischauswahl.
 const STARTSEITE_ADMIN = /\/admin\/auswertung$/
 const STARTSEITE_SERVICE = /\/service\/(tische|direktverkauf)$/
 
-// Antwort von POST /api/test/reset-and-seed — keine Zugangsdaten hart kodieren.
 type SeedAntwort = Record<
   keyof SeedZugangsdaten,
   Omit<Zugangsdaten, 'startseite'>
 >
 
-// Nur registriert, wenn der Stack mit JOTTI_ENABLE_TEST_API=1 läuft. Jede Spec
-// ruft das als Erstes auf.
+// Der Endpunkt existiert nur, wenn der Stack mit JOTTI_ENABLE_TEST_API=1 läuft.
 export async function resetAndSeed(
   request: APIRequestContext,
 ): Promise<SeedZugangsdaten> {

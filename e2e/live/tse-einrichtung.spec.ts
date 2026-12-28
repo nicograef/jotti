@@ -18,9 +18,8 @@ import {
   tischSaldo,
 } from '../support/servicekraft'
 
-// Der Weg eines Admins von der geführten Einrichtung bis zum geprüften Export,
-// gegen fiskaly TEST. PUK und PIN dürfen in keiner Fehlermeldung landen: Die
-// Spec vergleicht sie nur als Wahrheitswert.
+// PUK und PIN dürfen in keiner Fehlermeldung landen: Die Spec vergleicht sie nur als
+// Wahrheitswert.
 
 const PROJEKT = fileURLToPath(new URL('../..', import.meta.url))
 const FISKALY_FRIST = 60_000
@@ -29,7 +28,6 @@ const EINRICHTUNG_FRIST = 5 * 60_000
 const SITZUNG = 'Live-Lauf'
 const TISCH = 'Tisch 12'
 
-// Alle Beschriftungen des Assistenten.
 const assistent = (page: Page) => ({
   apiKey: page.getByLabel('API-Key').first(),
   apiSecret: page.getByLabel('API-Secret').first(),

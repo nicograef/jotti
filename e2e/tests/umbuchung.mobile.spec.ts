@@ -10,9 +10,7 @@ import {
   zeileMit,
 } from '../support/servicekraft'
 
-// Umbuchung einer offenen Bestellung von einem Tisch auf einen anderen. Beide
-// Tische ("Tisch 3" und „Tisch 10") sind im Demo-Drehbuch des laufenden Tages
-// unbenutzt. Umbuchen ist geldneutral und für jede Servicekraft erlaubt.
+// „Tisch 3" und „Tisch 10" sind im Demo-Drehbuch des laufenden Tages unbenutzt.
 
 const QUELL_TISCH = 'Tisch 3'
 const ZIEL_TISCH = 'Tisch 10'
@@ -28,8 +26,7 @@ test.describe('Servicekraft bucht eine Bestellung auf einen anderen Tisch um', (
     await oeffneTisch(page, QUELL_TISCH)
     await bestellePosition(page, 'Wasser', 'Still 0,5l') // 2,00 €
 
-    // Der Saldo im Tisch-Header, nicht irgendein Text: „2,00 €" steht auch als
-    // Preis an Wasser, Brezel und Kaffee in der Produktliste.
+    // „2,00 €" steht auch als Preis in der Produktliste, deshalb der Header-Saldo.
     await expect(tischSaldo(page)).toHaveText('2,00 €')
 
     await page.getByRole('tab', { name: 'Historie' }).click()
@@ -47,40 +44,28 @@ test.describe('Servicekraft bucht eine Bestellung auf einen anderen Tisch um', (
     const ausfuehren = drawer.getByRole('button', {
       name: 'Umbuchung ausführen',
     })
-    // Der Drawer startet mit leerer Auswahl (wie Kassieren/Storno): ohne
-    // ausgewählte Position und ohne Ziel-Tisch bleibt die Umbuchung gesperrt.
     await expect(ausfuehren).toBeDisabled()
 
-    // „Alle auswählen" übernimmt die volle umbuchbare Menge aller Positionen.
-    // Der Button beschriftet den Numerus korrekt: „1 Position" bzw. „N Positionen".
     await drawer
       .getByRole('button', { name: /Position(?:en)? auswählen/ })
       .click()
 
-    // Optionales Benutzerkommentar erfassen (ergänzt den Richtungs-Autotext).
     await drawer
       .getByPlaceholder('Kommentar (optional)')
       .fill('Gast gewechselt')
 
-    // Auch mit gewählten Positionen bleibt gesperrt, bis der Ziel-Tisch steht.
     await expect(ausfuehren).toBeDisabled()
     await drawer.getByRole('combobox').selectOption({ label: ZIEL_TISCH })
     await expect(ausfuehren).toBeEnabled()
     await ausfuehren.click()
-    // Die Umbuchung bestätigt über den Erfolgs-Pop mit dem Ziel-Tischnamen;
-    // der Refetch folgt beim Schließen des Pops.
     await expect(page.getByText(`Auf ${ZIEL_TISCH} umgebucht.`)).toBeVisible()
 
-    // Der Quelltisch ist danach ausgeglichen …
     await expect(tischSaldo(page)).toHaveText('0,00 €')
 
-    // … und der Zieltisch zeigt den übernommenen Saldo.
     await oeffneTisch(page, ZIEL_TISCH)
     await expect(tischSaldo(page)).toHaveText('2,00 €')
 
-    // Der Umbuchungs-Zugang trägt das Benutzerkommentar (Autotext bleibt Titel).
-    // Der Autotext lautet "Umbuchung von <Tischname>" — mit dem Seed-Namen
-    // "Tisch 3" ergibt das "Umbuchung von Tisch 3", ohne Doppelung des Worts "Tisch".
+    // Der Autotext bleibt Titel und doppelt das Wort „Tisch" nicht.
     await page.getByRole('tab', { name: 'Historie' }).click()
     const zugangDetail = await oeffneHistorienDetail(
       page,

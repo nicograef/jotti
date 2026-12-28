@@ -5,11 +5,8 @@ import { leseSollBestandCents } from '../support/kasse'
 import { resetAndSeed } from '../support/seed'
 import { abmelden, waehleVariante, zeileMit } from '../support/servicekraft'
 
-// Pfand am Handy-Viewport: eine Servicekraft verkauft im Direktverkauf nur
-// einen Aperol Spritz (5,50 €); dessen verknüpftes Pfand Glas (2,00 €) legt
-// der Warenkorb selbst dazu (Auto-Pfand). Danach nimmt sie das Glas über
-// „Pfand zurück" an. Der Admin liest den Soll-Bestand davor und danach; die
-// Differenz ist Verkauf samt Pfand minus ausgezahltes Pfand.
+// Der Warenkorb legt das verknüpfte Pfand Glas (2,00 €) zum Aperol Spritz (5,50 €) selbst
+// dazu.
 
 const VERKAUF_CENTS = 750
 const PFAND_CENTS = 200
@@ -29,8 +26,6 @@ test.describe('Servicekraft verkauft mit Pfand und nimmt das Glas zurück', () =
     await page.goto('/service/direktverkauf')
     await expect(page.getByRole('tab', { name: 'Verkaufen' })).toBeVisible()
 
-    // Nur das Getränk wählen: 7,50 € statt 5,50 € beweist, dass das Pfand
-    // automatisch mitkommt.
     await waehleVariante(page, 'Hugo/Aperol', 'Aperol Spritz')
     await page.getByRole('button', { name: /Kassieren.*7,50/ }).click()
     const kassierenDrawer = page.getByRole('dialog')
@@ -39,7 +34,6 @@ test.describe('Servicekraft verkauft mit Pfand und nimmt das Glas zurück', () =
       .click()
     await expect(page.getByText('Verkauf abgeschlossen.')).toBeVisible()
 
-    // Ohne Auswahl bleibt nur der Zweitknopf für die Pfandrückgabe.
     await expect(page.getByRole('button', { name: /Kassieren/ })).toBeDisabled()
     await page.getByRole('button', { name: /Pfand zurück/ }).click()
     const pfandDrawer = page.getByRole('dialog')

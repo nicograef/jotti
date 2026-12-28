@@ -47,7 +47,6 @@ function istSpalte(page: Page): boolean {
   return groesse.width >= 1024
 }
 
-// Das Blatt am Handy, die Abschluss-Spalte ab 1024 px.
 async function oeffneZahlung(page: Page): Promise<Locator> {
   if (istSpalte(page)) {
     return page.getByRole('complementary')
@@ -67,7 +66,6 @@ async function schliesseZahlung(page: Page, blatt: Locator): Promise<void> {
   await expect(blatt).toHaveCount(0)
 }
 
-// Der große Betrag im Kopf steht neben seiner Beschriftung.
 function betrag(blatt: Locator, beschriftung: string): Locator {
   return blatt
     .getByText(beschriftung, { exact: true })

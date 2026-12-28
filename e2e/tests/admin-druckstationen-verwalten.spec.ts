@@ -5,11 +5,6 @@ import { anmelden } from '../support/anmelden'
 import { resetAndSeed } from '../support/seed'
 import { oeffneTisch, waehleVariante } from '../support/servicekraft'
 
-// Deckt den Verwaltungspfad für die Bondrucker ab: die Drucker-IP einer
-// Station ändern und einen Zusatzdrucker mit Produkt einrichten. Name und IP
-// werden on-blur gespeichert (kein Speichern-Button). Eine Bestellung über die
-// Oberfläche muss danach als Druckauftrag beim Relay ankommen.
-
 // RELAY_AUTH_TOKEN aus docker-compose.e2e.yml.
 const RELAY_TOKEN = 'e2e-relay-token-do-not-use-in-production'
 
@@ -33,8 +28,7 @@ async function offeneDruckauftraege(
   return ((await response.json()) as { auftraege: Druckauftrag[] }).auftraege
 }
 
-// Meldet alle offenen Aufträge (Seed-Historie, Testbon) als gedruckt, damit
-// danach nur die Aufträge der Bestellung offen sind. Der Poll liefert höchstens
+// Danach sind nur die Aufträge der Bestellung offen. Der Poll liefert höchstens
 // 200 Aufträge je Abruf, daher die Schleife.
 async function quittiereOffeneDruckauftraege(
   request: APIRequestContext,
@@ -64,7 +58,6 @@ test.describe('Admin verwaltet Druckstationen', () => {
       page.getByRole('heading', { name: 'Bondrucker' }),
     ).toBeVisible()
 
-    // Die Essen-Station ist per Seed-Drehbuch mit 192.168.8.51 konfiguriert.
     const essenCard = page
       .locator('div')
       .filter({ hasText: 'Bons für die Essensausgabe' })
@@ -73,7 +66,7 @@ test.describe('Admin verwaltet Druckstationen', () => {
     const ipInput = essenCard.getByLabel('Drucker-IP')
     await expect(ipInput).toHaveValue('192.168.8.51')
 
-    // Neue IP eintragen und das Feld verlassen — das speichert on-blur.
+    // Das Verlassen des Felds speichert; einen Speichern-Button gibt es nicht.
     await ipInput.fill('192.168.8.99')
     await ipInput.blur()
 
@@ -81,7 +74,6 @@ test.describe('Admin verwaltet Druckstationen', () => {
       page.getByText(/Drucker-IP für .Essen. gespeichert\./),
     ).toBeVisible()
 
-    // Nach dem Neuladen kommt der Wert vom Backend, nicht aus dem Eingabefeld.
     await page.reload()
     await expect(
       page.getByRole('heading', { name: 'Bondrucker' }),
@@ -104,7 +96,7 @@ test.describe('Admin verwaltet Druckstationen', () => {
       page.getByText('Drucker „Kaffee & Kuchen“ angelegt.'),
     ).toBeVisible()
 
-    // Die Karte ist das innerste div mit Titelzusatz und IP-Feld.
+    // Die Karte ist das innerste div mit beidem.
     const karte = page
       .locator('div')
       .filter({ hasText: '— Zusätzlicher Drucker' })
@@ -135,20 +127,16 @@ test.describe('Admin verwaltet Druckstationen', () => {
       page.getByText('Testbon an „Kaffee & Kuchen“ gesendet.'),
     ).toBeVisible()
 
-    // Nach dem Neuladen kommt die Zuordnung vom Backend.
     await page.reload()
     await expect(
       page.getByRole('heading', { name: 'Bondrucker' }),
     ).toBeVisible()
     await expect(karte.getByText('Kuchen', { exact: true })).toBeVisible()
 
-    // Eine Kuchen-Bestellung über die Oberfläche erzeugt genau einen Bon am
-    // Zusatzdrucker, mit Produkt und Bestellkommentar. „Tisch 13" ist im
-    // Demo-Drehbuch des laufenden Tages unbenutzt.
+    // „Tisch 13" ist im Demo-Drehbuch des laufenden Tages unbenutzt.
     await quittiereOffeneDruckauftraege(request)
     await oeffneTisch(page, 'Tisch 13')
     await waehleVariante(page, 'Kuchen', 'Stück')
-    // Ab lg steht der Abschluss als feste Spalte neben der Produktliste.
     await page.getByPlaceholder('Kommentar (optional)').fill('ohne Sahne')
     await page.getByRole('button', { name: 'Bestellung aufnehmen' }).click()
     await expect(

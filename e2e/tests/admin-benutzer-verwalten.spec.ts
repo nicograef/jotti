@@ -3,11 +3,6 @@ import { expect, test } from '@playwright/test'
 import { anmelden } from '../support/anmelden'
 import { resetAndSeed } from '../support/seed'
 
-// Deckt das Onboarding eines Helfers ab: der Admin legt ihn an (Anzeige des
-// Einmalpasswort-Codes), der Helfer setzt mit dem Code sein Passwort und
-// ist damit angemeldet, ohne weiteres Zutun des Admins. Als Servicekraft bleibt ihm
-// der Admin-Bereich verschlossen.
-
 const PETRA_PASSWORT = 'petra-passwort-42'
 
 test.describe('Admin verwaltet Helfer', () => {
@@ -32,7 +27,6 @@ test.describe('Admin verwaltet Helfer', () => {
       page.getByText('Neuer Helfer "Petra Neumann" wurde erstellt.'),
     ).toBeVisible()
 
-    // Der Einmalpasswort-Dialog zeigt Benutzername und Code an.
     const createdDialog = page.getByRole('dialog').filter({
       hasText: 'Helfer wurde angelegt!',
     })
@@ -48,15 +42,14 @@ test.describe('Admin verwaltet Helfer', () => {
     )
     await createdDialog.getByRole('button', { name: 'Okay' }).click()
 
-    // Am Desktop meldet die Sidebar ab (das Benutzermenü gibt es nur mobil).
+    // Das Benutzermenü gibt es nur mobil.
     await page.getByRole('button', { name: 'Abmelden' }).click()
     await expect(page).toHaveURL(/\/login$/)
 
-    // Petra setzt mit dem Einmalpasswort ihr eigenes Passwort …
     await page.getByRole('link', { name: 'Neues Passwort festlegen' }).click()
     await expect(page).toHaveURL(/\/set-password$/)
-    // Die URL wechselt vor dem Seiteninhalt, und auch die Anmeldeseite hat ein
-    // Feld „Benutzername": Erst der Button belegt die neue Seite.
+    // Auch die Anmeldeseite hat ein Feld „Benutzername", und die URL wechselt vor dem
+    // Seiteninhalt: Erst der Button belegt die neue Seite.
     await expect(
       page.getByRole('button', { name: 'Passwort festlegen' }),
     ).toBeVisible()
@@ -65,11 +58,8 @@ test.describe('Admin verwaltet Helfer', () => {
     await page.getByLabel('Einmalpasswort (6 Ziffern)').fill(code)
     await page.getByRole('button', { name: 'Passwort festlegen' }).click()
 
-    // … und ist damit als Servicekraft angemeldet.
     await expect(page).toHaveURL(/\/service\/tische$/)
 
-    // Der Admin-Bereich bleibt ihr verschlossen: AdminGuard leitet zurück in
-    // den Service.
     await page.goto('/admin/kasse')
     await expect(page).toHaveURL(/\/service\/tische$/)
   })

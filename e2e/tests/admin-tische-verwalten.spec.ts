@@ -3,10 +3,6 @@ import { expect, test } from '@playwright/test'
 import { anmelden } from '../support/anmelden'
 import { resetAndSeed } from '../support/seed'
 
-// Deckt den Verwaltungspfad für Tische ab: einen Tisch und eine Reihe anlegen,
-// den Namen ändern. Die Tische erscheinen als präfixgruppierte Kacheln; ein Klick auf die Kachel
-// öffnet den Bearbeiten-Dialog (Umbenennen, Löschen).
-
 test.describe('Admin verwaltet Tische', () => {
   test('Tisch anlegen und Namen ändern', async ({ page, request }) => {
     const zugangsdaten = await resetAndSeed(request)
@@ -23,12 +19,10 @@ test.describe('Admin verwaltet Tische', () => {
       page.getByText('Tisch "Tisch 99" wurde angelegt.'),
     ).toBeVisible()
 
-    // Die Kachel öffnet per Klick den Bearbeiten-Dialog.
     const tischKachel = page.getByRole('button', { name: /Tisch 99/ })
     await expect(tischKachel).toBeVisible()
     await tischKachel.getByText('Tisch 99').click()
 
-    // Namen ändern.
     const editDialog = page.getByRole('dialog')
     await editDialog.getByLabel('Name').fill('Zelt B3')
     await editDialog.getByRole('button', { name: 'Speichern' }).click()

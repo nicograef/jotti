@@ -1,12 +1,8 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect } from '@playwright/test'
 
-// Zugängliche Selektoren statt Test-IDs; Ausnahme sind vollePositionsZeilen und
-// tischSaldo, die keine zugängliche Alternative tragen (data-slot).
-
-// Innerste Zeile (div) mit dem Text und einem Button dieses Namens; scope ist
-// die Seite oder ein Drawer. Der „has"-Filter wird bewusst von der Seite aus
-// gebaut: vom selben scope verkettet, matcht Playwright ihn nicht zuverlässig.
+// Innerste Zeile mit dem Text und einem Button dieses Namens. Der „has"-Filter geht von
+// der Seite aus: vom selben scope verkettet, matcht Playwright ihn nicht zuverlässig.
 export function zeileMit(
   scope: Page | Locator,
   text: string,
@@ -20,9 +16,7 @@ export function zeileMit(
     .last()
 }
 
-// Tippt die Historien-Zeile mit diesem Text an (z. B. „Bestellung … +2,50 €").
-// Die ganze Zeile ist ein Button und öffnet den Detail-Drawer mit
-// Umbuchen/Stornieren/Drucken; der Text muss sie eindeutig treffen (Betrag).
+// Der Text muss die Zeile eindeutig treffen, etwa über den Betrag.
 export async function oeffneHistorienDetail(
   page: Page,
   text: string | RegExp,
@@ -39,18 +33,17 @@ export async function oeffneTisch(page: Page, tisch: string): Promise<void> {
   await expect(page.getByRole('tab', { name: 'Bestellen' })).toBeVisible()
 }
 
-// Auf der schon geladenen Tischauswahl, ohne die Seite neu zu laden.
 // Der Kachelname endet nach dem Tischnamen oder geht mit „, 10,00 € offen" weiter.
 export async function tippeTisch(page: Page, tisch: string): Promise<void> {
   await page.getByRole('button', { name: new RegExp(`^${tisch}(,|$)`) }).click()
 }
 
-// Nur die aktive Kategorie steht im DOM; Essen ist per Default aktiv. Die Chips
-// fehlen, wenn nur eine Kategorie belegt ist — daher jeder Wechsel tolerant.
+// Nur die aktive Kategorie steht im DOM. Die Chips fehlen, wenn nur eine Kategorie
+// belegt ist; daher ist jeder Wechsel tolerant.
 const KATEGORIE_CHIPS = ['Essen', 'Getränke', 'Sonstiges']
 
-// Variantennamen („Normal", „Klein") kommen in mehreren Produkten vor und stehen
-// gleichzeitig im DOM — erst die Gruppe macht eine Zeile eindeutig.
+// Variantennamen wie „Normal" kommen in mehreren Produkten vor; erst die Gruppe macht
+// eine Zeile eindeutig.
 export function produktGruppe(page: Page, produkt: string): Locator {
   return page
     .locator('div')
@@ -59,7 +52,6 @@ export function produktGruppe(page: Page, produkt: string): Locator {
     .last()
 }
 
-// Fügt die Variante zur Auswahl hinzu, ohne die Bestellung abzuschicken.
 export async function waehleVariante(
   page: Page,
   produkt: string,
@@ -71,13 +63,10 @@ export async function waehleVariante(
     variante,
     'Variante hinzufügen',
   )
-  // Bis die Produkte geladen sind, steht nur ProduktListeSkeleton im DOM; die
-  // nicht wartenden isVisible-Prüfungen unten liefen sonst ins Leere.
+  // Die nicht wartenden isVisible-Prüfungen unten liefen vor dem Laden ins Leere.
   await expect(
     page.getByRole('button', { name: 'Variante hinzufügen' }).first(),
   ).toBeVisible()
-  // Der Produktname verrät die Kategorie nicht — reihum jeden Chip probieren,
-  // bis die Zeile im DOM erscheint.
   if (!(await variantenZeile.isVisible())) {
     for (const label of KATEGORIE_CHIPS) {
       const chip = page.getByRole('button', { name: label, exact: true })
@@ -96,7 +85,6 @@ export async function waehleVariante(
   }
 }
 
-// Setzt einen offenen Tisch voraus; bestätigt die Bestellung im Drawer.
 export async function bestellePosition(
   page: Page,
   produkt: string,
@@ -111,22 +99,19 @@ export async function bestellePosition(
   await bestaetigeBestellung(page)
 }
 
-// Bestätigt die Bestellung im offenen Prüf-Drawer.
 async function bestaetigeBestellung(page: Page): Promise<void> {
   await page
     .getByRole('dialog')
     .getByRole('button', { name: 'Bestellung aufnehmen' })
     .click()
-  // .first(): Sonner kann bei mehreren Bestellungen kurzzeitig zwei Toasts mit
-  // demselben Text im DOM halten (neuer Toast, alter noch beim Ausblenden).
+  // Sonner hält bei mehreren Bestellungen kurzzeitig zwei gleiche Toasts im DOM.
   await expect(
     page.getByText('Bestellung wurde aufgenommen.').first(),
   ).toBeVisible()
 }
 
-// Neun Varianten → neun Positionen, Summe 52,00 €. Die Namen sind über alle
-// Produkte hinweg eindeutig; die langen darunter („Fr: Schnitzel mit Pommes")
-// liefern den nicht-umbrechenden Text für Footer- und Überlauf-Regressionen.
+// Summe 52,00 €. Die langen Namen liefern den Text für Footer- und
+// Überlauf-Regressionen.
 export const LANGE_BESTELLUNG_POSITIONEN: [
   produkt: string,
   variante: string,
@@ -155,7 +140,6 @@ export async function nimmLangeBestellungAuf(page: Page): Promise<void> {
   await bestaetigeBestellung(page)
 }
 
-// Kassiert eine Einheit der Position.
 export async function kassierePosition(
   page: Page,
   positionName: string,
@@ -167,8 +151,6 @@ export async function kassierePosition(
   await bestaetigeZahlung(page)
 }
 
-// Öffnet über die Kassieren-Leiste den Zahlungs-Drawer und bestätigt die Zahlung
-// der aktuellen Auswahl.
 async function bestaetigeZahlung(page: Page): Promise<void> {
   await page.getByRole('button', { name: /Kassieren/ }).click()
   await bucheImBlatt(page)
@@ -182,12 +164,10 @@ async function bucheImBlatt(page: Page): Promise<void> {
   await expect(page.getByText('Zahlung erfolgreich.').first()).toBeVisible()
 }
 
-// Namen aller Tische mit offenem Betrag, gelesen aus den Kacheln.
 async function offeneTischNamen(page: Page): Promise<string[]> {
   await page.goto('/service/tische')
   const kacheln = page.getByRole('main').getByRole('button')
-  // Die Kacheln stehen nach dem Fetch auf einmal im DOM. Ohne dieses Warten
-  // liefert evaluateAll() [] und kein Tisch würde abgerechnet.
+  // Ohne dieses Warten liefert evaluateAll() [] und kein Tisch würde abgerechnet.
   await expect(kacheln.first()).toBeVisible()
   const labels = await kacheln.evaluateAll((elemente) =>
     elemente.map((element) => element.getAttribute('aria-label') ?? ''),
@@ -198,8 +178,7 @@ async function offeneTischNamen(page: Page): Promise<string[]> {
   })
 }
 
-// Der Button-Filter grenzt die Zeilen von der umschließenden ItemGroup ab, die
-// ebenfalls alle Buttons enthält.
+// Der Button-Filter grenzt die Zeilen von der umschließenden ItemGroup ab.
 function vollePositionsZeilen(page: Page): Locator {
   return page.locator('[data-slot="item"]').filter({
     has: page.getByRole('button', { name: 'Produkt hinzufügen' }),
@@ -214,9 +193,8 @@ async function leseAuswahlZaehler(
   return { text, treffer }
 }
 
-// Klickt jede Zeile voll aus („N von N ausgewählt"), auch fremde. Die Obergrenze
-// verhindert eine Endlosschleife; die harte Nachbedingung verhindert, dass 50
-// erfolglose Klicks stillschweigend durchgehen.
+// Auch fremde Zeilen. Die Obergrenze verhindert eine Endlosschleife, die Nachbedingung
+// ein stilles Durchgehen erfolgloser Klicks.
 export async function waehleAlleVollAus(page: Page): Promise<void> {
   const zeilen = vollePositionsZeilen(page)
   const anzahlZeilen = await zeilen.count()
@@ -240,13 +218,12 @@ export async function waehleAlleVollAus(page: Page): Promise<void> {
   }
 }
 
-// Saldo im Tisch-Header (siehe TischPage).
 export function tischSaldo(page: Page): Locator {
   return page.locator('[data-slot="tisch-saldo"]')
 }
 
-// Kassiert jeden Tisch mit offenem Saldo leer — nötig, bevor der Kassenabschluss
-// zulässig ist. „Alles kassieren" nimmt auch die Positionen anderer Helfer mit.
+// Der Kassenabschluss verlangt ausgeglichene Tische. „Alles kassieren" nimmt auch die
+// Positionen anderer Helfer mit.
 export async function settleAlleOffenenTische(page: Page): Promise<void> {
   const namen = await offeneTischNamen(page)
   for (const tisch of namen) {
