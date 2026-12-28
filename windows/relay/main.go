@@ -21,8 +21,7 @@ const nurServerHinweis = "HINWEIS: Dieses Programm ist nur fuer Vereine mit eige
 func main() {
 	config, err := transport.LoadConfig(envWithFileFallback(loadEnvFile()))
 	if err != nil {
-		// Beim Doppelklick schließt das Konsolenfenster beim Exit sofort — die
-		// Konfigurationsmeldung wäre unlesbar. Deshalb auf Enter warten.
+		// Beim Doppelklick schließt das Konsolenfenster beim Exit sofort; die Meldung bleibt so bis Enter lesbar.
 		fmt.Printf("jotti Print-Relay %s\n\n", version)
 		fmt.Printf("Konfigurationsfehler: %v\n", err)
 		fmt.Println("Bitte RELAY_BACKEND_URL und RELAY_AUTH_TOKEN in der .env-Datei neben jotti-relay.exe setzen.")

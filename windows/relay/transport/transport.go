@@ -37,8 +37,7 @@ const defaultBackendURL = "https://localhost/api"
 const defaultPollSeconds = 2
 const defaultDruckerPort = "9100"
 
-// druckFunc stellt einen einzelnen Auftrag zu; injizierbar, damit die Zyklus-Logik
-// ohne echte Drucker testbar ist.
+// druckFunc stellt einen Auftrag zu; Tests setzen eine ohne Drucker ein.
 type druckFunc func(ctx context.Context, a DruckAuftrag) error
 
 type fehlversuch struct {
@@ -177,9 +176,8 @@ func druckeUndMelde(ctx context.Context, client *http.Client, cfg Config, auftra
 	}
 }
 
-// verarbeiteZyklus gruppiert die Aufträge eines Polls nach Ziel-IP; die Gruppen
-// laufen parallel (ein toter Drucker blockiert keinen anderen), das Ergebnis ist
-// nach ID sortiert.
+// verarbeiteZyklus druckt die Gruppen je Ziel-IP parallel, damit ein toter Drucker keinen anderen blockiert; das
+// Ergebnis ist nach ID sortiert.
 func verarbeiteZyklus(ctx context.Context, auftraege []DruckAuftrag, druck druckFunc) zyklusErgebnis {
 	var (
 		mu       sync.Mutex
@@ -210,10 +208,9 @@ func verarbeiteZyklus(ctx context.Context, auftraege []DruckAuftrag, druck druck
 	return ergebnis
 }
 
-// verarbeiteGruppe stellt die Aufträge einer Ziel-IP in ID-Reihenfolge zu — genau
-// ein Versuch pro Auftrag. Beim ersten Fehler bricht die Gruppe ab: die übrigen
-// bleiben offen und werden im nächsten Zyklus erneut versucht. Endet ctx, stoppt die
-// Gruppe nach dem laufenden Bon; ein begonnener Bon wird nie abgebrochen.
+// verarbeiteGruppe stellt die Aufträge einer Ziel-IP in ID-Reihenfolge zu, mit einem Versuch je Auftrag; nach dem
+// ersten Fehler bleiben die übrigen bis zum nächsten Zyklus offen. Endet ctx, stoppt sie nach dem laufenden Bon;
+// ein begonnener Bon wird nie abgebrochen.
 func verarbeiteGruppe(ctx context.Context, gruppe []DruckAuftrag, druck druckFunc) ([]int, *fehlversuch) {
 	var gedruckteIDs []int
 	for i, a := range gruppe {
@@ -228,8 +225,7 @@ func verarbeiteGruppe(ctx context.Context, gruppe []DruckAuftrag, druck druckFun
 	return gedruckteIDs, nil
 }
 
-// gruppiereNachIP gruppiert nach Ziel-IP; innerhalb einer Gruppe bleibt die
-// Eingabe-Reihenfolge (älteste ID zuerst) erhalten.
+// gruppiereNachIP erhält in jeder Gruppe die Reihenfolge der Eingabe, älteste ID zuerst.
 func gruppiereNachIP(auftraege []DruckAuftrag) map[string][]DruckAuftrag {
 	gruppen := make(map[string][]DruckAuftrag)
 	for _, a := range auftraege {
@@ -258,9 +254,8 @@ func poll(ctx context.Context, client *http.Client, config Config) ([]DruckAuftr
 	return result.Auftraege, nil
 }
 
-// meldeErgebnis meldet Erfolge und Fehlversuche eines Zyklus in einem Request. Die
-// Fehlversuchs-Logik liegt im Backend (zählt hoch, markiert nach
-// druckauftrag_repo.MaxDruckversuche Versuchen als fehlgeschlagen).
+// meldeErgebnis meldet einen Zyklus in einem Request. Das Backend zählt die Fehlversuche und markiert einen Auftrag
+// nach druckauftrag_repo.MaxDruckversuche als fehlgeschlagen.
 func meldeErgebnis(ctx context.Context, client *http.Client, ergebnis zyklusErgebnis, config Config) error {
 	gedruckteIDs := ergebnis.gedruckteIDs
 	if gedruckteIDs == nil {
@@ -297,9 +292,8 @@ func postJSON(ctx context.Context, client *http.Client, url string, body any) (*
 	return client.Do(req)
 }
 
-// pruefeRelayStatus übersetzt den HTTP-Status in einen Fehler. Einen falschen Token
-// meldet das Backend als 400 mit {"code":"unauthorized"} — die häufigste
-// Fehlkonfiguration vor Ort, daher ein eigener Hinweis.
+// pruefeRelayStatus gibt dem falschen Token einen eigenen Hinweis, weil er die häufigste Fehlkonfiguration vor Ort ist.
+// Das Backend meldet ihn als 400 mit {"code":"unauthorized"}.
 func pruefeRelayStatus(resp *http.Response) error {
 	if resp.StatusCode == http.StatusOK {
 		return nil

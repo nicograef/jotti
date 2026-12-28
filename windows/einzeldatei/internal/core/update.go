@@ -9,9 +9,7 @@ import (
 	"strings"
 )
 
-// ParseLatestRelease zieht den tag_name aus der GitHub-Releases-Antwort. Ein leerer
-// oder fehlender tag_name gilt als Fehler, damit der Aufrufer nicht auf einen leeren
-// Versions-String hin "neue Version" meldet.
+// ParseLatestRelease verlangt einen nicht leeren tag_name, damit der Aufrufer keine neue Version ohne Namen meldet.
 func ParseLatestRelease(data []byte) (string, error) {
 	var release struct {
 		TagName string `json:"tag_name"`
@@ -25,9 +23,8 @@ func ParseLatestRelease(data []byte) (string, error) {
 	return release.TagName, nil
 }
 
-// IsNewerVersion meldet, ob latest höher als current ist (vMAJOR.MINOR.PATCH, "v"
-// optional). Eine Vorabversion ist älter als ihr Release, ein +-Suffix zählt nicht. Ist eine Seite kein Semver — etwa der Dev-Build
-// "dev" —, wird bewusst nichts gemeldet.
+// IsNewerVersion vergleicht vMAJOR.MINOR.PATCH, "v" optional; eine Vorabversion ist älter als ihr Release, ein
+// +-Suffix zählt nicht. Ist eine Seite kein Semver, etwa der Dev-Build "dev", meldet es bewusst nichts.
 func IsNewerVersion(current, latest string) bool {
 	c, okc := parseSemver(current)
 	l, okl := parseSemver(latest)
@@ -73,9 +70,8 @@ func comparePrerelease(a, b string) int {
 	})
 }
 
-// IsDowngrade meldet, ob exeVersion streng älter als dataVersion ist. Ohne Semver
-// auf einer Seite ("dev", "latest", leer beim Erststart) greift die Sperre nicht —
-// die Reihenfolge ist dann unbekannt. is_older aus scripts/lib.sh kennt keine Vorabversionen.
+// IsDowngrade meldet, ob exeVersion streng älter als dataVersion ist; ohne Semver auf einer Seite ("dev", "latest",
+// leer beim Erststart) greift die Sperre nicht. is_older aus scripts/lib.sh kennt keine Vorabversionen.
 func IsDowngrade(exeVersion, dataVersion string) bool {
 	return IsNewerVersion(exeVersion, dataVersion)
 }

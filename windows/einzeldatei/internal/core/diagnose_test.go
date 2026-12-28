@@ -46,8 +46,7 @@ func TestPortBelegtDiagnoseUnknownProcessName(t *testing.T) {
 	}
 }
 
-// Neben einer Datenbank darf keine Meldung zum Umbenennen raten: Der nächste Start fände keine
-// Buchungen mehr und richtete eine leere Kasse ein.
+// Neben einer Datenbank darf keine Meldung zum Umbenennen raten.
 func TestZustandsverzeichnisDiagnosen(t *testing.T) {
 	const dir = `C:\ProgramData\jotti`
 	for _, tc := range []struct {

@@ -12,15 +12,12 @@ import (
 
 const (
 	latestReleaseAPI = "https://api.github.com/repos/nicograef/jotti/releases/latest"
-	// updateCheckTimeout hält den Online-Check kurz, damit ein Start auch offline
-	// nicht spürbar verzögert wird.
+	// updateCheckTimeout hält den Start auch offline schnell.
 	updateCheckTimeout = 3 * time.Second
 )
 
-// NotifyIfUpdateAvailable weist nach einem gesunden Start auf eine neuere Version
-// hin. Jeder Fehler wird still verschluckt — der Check darf den Start nie stören.
-// Bewusst nur melden, nie automatisch aktualisieren (kein Auto-Update einer
-// laufenden Kasse). hinweis liefert den Text, "" ohne neuere Version.
+// NotifyIfUpdateAvailable meldet eine neuere Version nur: Eine laufende Kasse aktualisiert sich nie selbst. Fehler
+// verschluckt es, weil der Check den Start nie stören darf; hinweis liefert "" ohne neuere Version.
 func NotifyIfUpdateAvailable(ctx context.Context, version string, hinweis func(current, latest string) string) {
 	latest, err := fetchLatestRelease(ctx, version)
 	if err != nil {
@@ -32,8 +29,7 @@ func NotifyIfUpdateAvailable(ctx context.Context, version string, hinweis func(c
 	}
 }
 
-// fetchLatestRelease holt den tag_name des neuesten Releases. Der User-Agent ist
-// Pflicht — GitHub lehnt Requests ohne ab.
+// fetchLatestRelease sendet einen User-Agent, weil GitHub Requests ohne ihn ablehnt.
 func fetchLatestRelease(ctx context.Context, version string) (string, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, latestReleaseAPI, nil)
 	if err != nil {

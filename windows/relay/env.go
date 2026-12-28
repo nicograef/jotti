@@ -32,8 +32,7 @@ func parseEnvFile(data []byte) map[string]string {
 	return values
 }
 
-// loadEnvFile liest die erste .env aus envSearchDirs; fehlt sie, kommt eine leere
-// Map zurück — der Datei-Fallback ist optional.
+// loadEnvFile liest die erste .env aus envSearchDirs; sie ist optional, ohne sie bleibt die Map leer.
 func loadEnvFile() map[string]string {
 	exeDir := ""
 	if exe, err := os.Executable(); err == nil {

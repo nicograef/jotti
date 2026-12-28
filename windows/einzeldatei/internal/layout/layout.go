@@ -25,23 +25,22 @@ type Paths struct {
 	ProgramRoot  string // %ProgramFiles%\jotti, ein Ordner je Version
 	Program      string // %ProgramFiles%\jotti\<version>
 	Exe          string // <Program>\jotti.exe, das Binary des Dienstes
-	PostgresBin  string // <Program>\postgres\bin
-	App          string // <Program>\app
+	PostgresBin  string
+	App          string
 	Laufzeit     string // <Program>\laufzeit, nur während der Installation der Visual-C++-Laufzeit
 	Data         string // core.StateDir(): %PROGRAMDATA%\jotti
 	Zugang       string // <Data>\zugang, privat: Dateien direkt in Data öffnet jotti-start.exe dem angemeldeten Benutzer
 	Env          string // <Zugang>\zugangsdaten.env; <Data>\.env gehört der Docker-Installation
-	LastVersion  string // <Data>\last-version
-	PGData       string // <Data>\pgdata
+	LastVersion  string
+	PGData       string
 	InstallState string // <Data>\install.json, Zugangsdaten der grünen Adresse
-	Caddy        string // <Data>\caddy
-	Logs         string // <Data>\logs
+	Caddy        string
+	Logs         string
 	Backups      string // <Data>\backups, Dumps mit Passwort-Hashes
 	Auftraege    string // <Data>\auftraege, Aufträge der Konsole an den Dienst
 }
 
-// NewPaths leitet alle Pfade aus %ProgramFiles%, dem Datenverzeichnis und der Version ab.
-// data kommt aus core.StateDir(), damit Docker-Installation und Einzeldatei dasselbe Verzeichnis prüfen.
+// NewPaths bekommt data aus core.StateDir(), damit Docker-Installation und Einzeldatei dasselbe Verzeichnis prüfen.
 func NewPaths(programFiles, data, version string) Paths {
 	root := filepath.Join(programFiles, "jotti")
 	program := filepath.Join(root, version)
@@ -127,8 +126,8 @@ func RemoveOldVersions(root string, keep ...string) error {
 // extractedMarker liegt im Programmordner, sobald Extract ihn vollständig befüllt hat.
 const extractedMarker = ".entpackt"
 
-// Extract entpackt postgres.zip nach <dst>\postgres und kopiert app/ und lizenzen/ nach <dst>.
-// Ein vollständig entpackter Ordner trägt die Marker-Datei; ein zweiter Aufruf ändert dann nichts.
+// Extract entpackt postgres.zip nach <dst>\postgres und kopiert app/ und lizenzen/ nach <dst>; einen vollständig
+// entpackten Ordner lässt es unverändert.
 func Extract(src fs.FS, dst string) error {
 	if Complete(src, dst) {
 		return nil

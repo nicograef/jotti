@@ -12,11 +12,9 @@ import (
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/layout"
 )
 
-// AdoptData entscheidet, ob ein vorgefundenes Datenverzeichnis zu jotti gehört. Der Beweis ist
-// der Besitzer von pgdata: Diesen Ordner legt nur der Dienst selbst an, und kein Benutzer ohne
-// Administratorrechte kann ihn dem Dienstkonto zuschreiben. Fehlt pgdata, gibt es noch keine
-// Daten; dann benennt AdoptData names um, statt fremde Secrets zu übernehmen, und liefert die
-// neuen Namen. dir muss schon gesperrt sein.
+// AdoptData erkennt ein Datenverzeichnis von jotti am Besitzer von pgdata: Nur der Dienst legt es an, und ohne
+// Administratorrechte kann es niemand dem Dienstkonto zuschreiben. Fehlt pgdata, benennt es names um, statt fremde
+// Secrets zu übernehmen, und liefert die neuen Namen; dir muss schon gesperrt sein.
 func AdoptData(ctx context.Context, dir, pgdata, dienstSID string, names []string) (aside []string, err error) {
 	switch _, err := os.Lstat(pgdata); {
 	case err == nil:
@@ -68,10 +66,9 @@ func setAside(ctx context.Context, from string) (string, error) {
 	return to, nil
 }
 
-// PrepareBackupDir ist PreparePrivateDir für den Backup-Ordner. Gehört ein vorgefundener einem anderen
-// Konto, benennt es ihn um und liefert den neuen Pfad: Die Anleitung der Docker-Installation legt ihn
-// als der angemeldete Benutzer an. Eine Verknüpfung weist es ab.
-// Zurückbenennen muss ihn nach einer abgebrochenen Übernahme niemand: jotti-start.exe und die Anleitung
+// PrepareBackupDir ist PreparePrivateDir für den Backup-Ordner, benennt aber den eines anderen Kontos um und liefert
+// den neuen Pfad: Die Anleitung der Docker-Installation legt ihn als der angemeldete Benutzer an. Eine Verknüpfung
+// weist es ab. Zurückbenennen muss ihn nach einer abgebrochenen Übernahme niemand: jotti-start.exe und die Anleitung
 // schreiben in den neuen Ordner, und jotti-restore.cmd liest nur aus dem Docker-Volume.
 func PrepareBackupDir(ctx context.Context, dir, dienstSID string) (aside string, err error) {
 	foreign, err := foreignOwner(dir, dienstSID)

@@ -15,10 +15,8 @@ type FirewallRule struct {
 	Program string
 }
 
-// EnsureFirewallRule legt die Regel immer neu an: Eine gleichnamige kann für eine andere Version
-// gelten, abgeschaltet sein oder sperren.
-// Ein Fehlschlag ist kein Abbruchgrund — nur eine Warnung mit manuellem Hinweis. Meldet, ob
-// die Regel danach besteht.
+// EnsureFirewallRule legt die Regel immer neu an: Eine gleichnamige kann für eine andere Version gelten,
+// abgeschaltet sein oder sperren. Ein Fehlschlag gibt nur eine Warnung aus; das Ergebnis meldet, ob die Regel besteht.
 func EnsureFirewallRule(ctx context.Context, rule FirewallRule) bool {
 	RemoveFirewallRule(ctx, rule.Name)
 	if err := exec.CommandContext(ctx, "netsh", addFirewallRuleArgs(rule)...).Run(); err != nil {

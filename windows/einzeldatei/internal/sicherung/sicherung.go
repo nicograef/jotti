@@ -127,7 +127,6 @@ type Auftrag struct {
 // LiesUpdate liefert nil, wenn kein Update offen ist.
 func LiesUpdate(p layout.Paths) (*Update, error) { return LiesZettel[Update](p, updateDatei) }
 
-// SchreibeUpdate ersetzt den Merkzettel des Updates.
 func SchreibeUpdate(ctx context.Context, p layout.Paths, u Update) error {
 	return SchreibeZettel(ctx, p, updateDatei, u)
 }
@@ -135,7 +134,6 @@ func SchreibeUpdate(ctx context.Context, p layout.Paths, u Update) error {
 // LiesAuftrag liefert nil, wenn nichts einzuspielen ist.
 func LiesAuftrag(p layout.Paths) (*Auftrag, error) { return LiesZettel[Auftrag](p, auftragDatei) }
 
-// SchreibeAuftrag ersetzt den Auftrag.
 func SchreibeAuftrag(ctx context.Context, p layout.Paths, a Auftrag) error {
 	return SchreibeZettel(ctx, p, auftragDatei, a)
 }
@@ -169,7 +167,6 @@ func BeendeBeginn(p layout.Paths, auftrag *Auftrag) (abgebrochen bool, err error
 	return auftrag == nil, LoescheBeginn(p)
 }
 
-// LoescheUpdate entfernt den Merkzettel des Updates.
 func LoescheUpdate(p layout.Paths) error { return LoescheZettel(p, updateDatei) }
 
 // LoescheAuftrag entfernt den Auftrag und die Kopie einer fremden Datei, die für ihn angelegt wurde.

@@ -33,11 +33,9 @@ var (
 	procGetSystemDirectoryW       = syscall.NewLazyDLL("kernel32.dll").NewProc("GetSystemDirectoryW")
 )
 
-// PrepareStateDir legt %PROGRAMDATA%\jotti an und sperrt es für andere lokale
-// Benutzer: die geerbte ProgramData-ACL gäbe jedem Benutzer Lesezugriff auf
-// install.json und die .env der Docker-Installation. Ein vorgefundener Ordner wird nur mit unbedenklichem Besitzer übernommen.
-// programm ist die Datei, die eine Fehlermeldung zum erneuten Start nennt. dienstSID ist das
-// Dienstkonto der Einzeldatei; leer gilt der angemeldete Benutzer.
+// PrepareStateDir sperrt %PROGRAMDATA%\jotti für andere lokale Benutzer: Die geerbte ACL gäbe jedem Lesezugriff auf
+// install.json und die .env der Docker-Installation. programm ist die Datei, die eine Fehlermeldung zum erneuten
+// Start nennt; dienstSID ist das Dienstkonto, leer gilt der angemeldete Benutzer.
 func PrepareStateDir(dir, programm, dienstSID string) error {
 	account, owners := dienstSID, []string{dienstSID}
 	if dienstSID == "" {
@@ -67,11 +65,9 @@ func hatDatenbank(dir string) bool {
 	return !errors.Is(err, os.ErrNotExist)
 }
 
-// PreparePrivateDir legt einen Unterordner des Zustandsverzeichnisses mit eigener,
-// nicht erbender DACL an (core.PrivateDirSDDL). Ein vorgefundener Ordner muss SYSTEM,
-// den Administratoren oder dem Dienstkonto dienstSID gehören, leer dem Prozessbenutzer:
-// Hat der angemeldete Benutzer ihn angelegt, könnte er darin Konfiguration für den
-// Postmaster hinterlegt haben.
+// PreparePrivateDir legt einen Unterordner mit core.PrivateDirSDDL an; ein vorgefundener muss SYSTEM, den
+// Administratoren oder dienstSID gehören, leer dem Prozessbenutzer. Hat der angemeldete Benutzer ihn angelegt, könnte
+// er darin Konfiguration für den Postmaster hinterlegt haben.
 func PreparePrivateDir(dir, dienstSID string) error {
 	account := dienstSID
 	if account == "" {
@@ -132,8 +128,7 @@ func foreignOwner(dir, dienstSID string) (bool, error) {
 	return err == nil && !core.StateDirOwnerAllowed(owner, []string{dienstSID}), err
 }
 
-// foreignDirError meldet einen vorgefundenen Ordner, der nicht übernommen wird:
-// owner ist der unzulässige Besitzer, leer bei einer Verknüpfung oder Datei.
+// foreignDirError nennt den unzulässigen Besitzer owner; leer steht für eine Verknüpfung oder Datei.
 type foreignDirError struct {
 	owner string
 }
@@ -157,8 +152,7 @@ func prepareProtectedDir(dir, sddl string, owners []string) error {
 	info, err := os.Lstat(dir)
 	switch {
 	case errors.Is(err, os.ErrNotExist):
-		// Mit der DACL anlegen statt nachträglich setzen: kein Zeitfenster, in dem ein
-		// anderer Benutzer eine Datei hineinlegen könnte.
+		// Mit der DACL anlegen, nicht nachträglich setzen: Sonst könnte ein anderer Benutzer vorher eine Datei hineinlegen.
 		if err := createDirWithSD(dir, sd); err != nil {
 			return fmt.Errorf("anlegen: %w", err)
 		}

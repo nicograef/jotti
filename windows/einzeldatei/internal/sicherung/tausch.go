@@ -47,9 +47,8 @@ func Tausche(ctx context.Context, p layout.Paths, a *Auftrag, neu string) error 
 // ErrOhneVorige heißt: Vor dem Einspielen gab es keine Datenbank, zu der ein Weg zurückführt.
 var ErrOhneVorige = errors.New("vor dem Einspielen gab es keine Datenbank")
 
-// Zurueckholen macht einen Auftrag rückgängig und löscht ihn: pgdata ist danach wieder die
-// abgelöste Datenbank. Der Dienst muss stehen. Nach einem Abbruch an jeder Stelle führt sowohl ein
-// zweiter Aufruf als auch ein neues Einspielen zu einem sauberen Stand.
+// Zurueckholen macht pgdata wieder zur abgelösten Datenbank und löscht den Auftrag; der Dienst muss stehen. Nach einem
+// Abbruch an jeder Stelle führt ein zweiter Aufruf ebenso zu einem sauberen Stand wie ein neues Einspielen.
 func Zurueckholen(ctx context.Context, p layout.Paths, a Auftrag) error {
 	if a.Getauscht(p) {
 		if a.Verworfen == "" {

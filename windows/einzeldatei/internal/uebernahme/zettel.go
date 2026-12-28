@@ -32,7 +32,6 @@ type Zettel struct {
 // LiesZettel liefert nil, wenn keine Übernahme offen ist.
 func LiesZettel(p layout.Paths) (*Zettel, error) { return sicherung.LiesZettel[Zettel](p, zettelDatei) }
 
-// Schreibe ersetzt den Merkzettel.
 func (z Zettel) Schreibe(ctx context.Context, p layout.Paths) error {
 	return sicherung.SchreibeZettel(ctx, p, zettelDatei, z)
 }

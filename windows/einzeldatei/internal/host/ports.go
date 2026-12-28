@@ -8,11 +8,9 @@ import (
 	"github.com/nicograef/jotti/windows/einzeldatei/internal/core"
 )
 
-// CheckPorts prüft, ob die Adressen (host:port, leerer Host = alle Schnittstellen) frei
-// sind, und liefert für die erste belegte die Diagnose; leerer String = alle frei.
-// Ein Listen auf allen Schnittstellen löste die Firewall-Rückfrage von Windows aus, eines nur
-// auf 127.0.0.1 übersähe ein Programm, das den Port auf allen hält: Deshalb zählt die Tabelle
-// der lauschenden Ports.
+// CheckPorts liefert die Diagnose der ersten belegten Adresse (host:port, leerer Host = alle Schnittstellen), leer = alle
+// frei. Es liest die Tabelle der lauschenden Ports: Ein Listen auf allen Schnittstellen löste die Firewall-Rückfrage
+// von Windows aus, eines nur auf 127.0.0.1 übersähe ein Programm, das den Port auf allen hält.
 func CheckPorts(ctx context.Context, addrs []string) string {
 	for _, addr := range addrs {
 		host, service, _ := net.SplitHostPort(addr)
