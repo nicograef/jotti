@@ -1,7 +1,5 @@
-// Command jotti-reverse-proxy is the Caddy container entrypoint for three modes the environment
-// selects: PROXY_HTTP_ONLY (E2E, plain HTTP on :80) before JOTTI_DOMAIN (public, one Let's
-// Encrypt site), otherwise LAN mode (install state, LAN IP, wildcard plus fallback site, status
-// page). The jotti.rocks stack runs Caddy on Caddyfile.rocks directly, without this program.
+// Command jotti-reverse-proxy is the Caddy container entrypoint. PROXY_HTTP_ONLY (E2E, plain HTTP on :80)
+// wins over JOTTI_DOMAIN (public, one Let's Encrypt site); with neither set it runs LAN mode.
 package main
 
 import (
@@ -29,22 +27,19 @@ const (
 )
 
 type config struct {
-	domain      string // JOTTI_DOMAIN gesetzt ⇒ Public-Mode statt LAN-Mode
-	httpOnly    bool   // PROXY_HTTP_ONLY gesetzt ⇒ Klartext-HTTP-Mode (nur E2E)
-	email       string // LETSENCRYPT_EMAIL (Public-Mode)
-	wwwRedirect bool   // JOTTI_WWW_REDIRECT (Public-Mode)
+	domain      string
+	httpOnly    bool
+	email       string
+	wwwRedirect bool
 	lanIPEnv    string
 	acmeDNSURL  string
 	leStaging   bool
-	acmeCA      string // PROXY_ACME_CA (Public-Mode, nur Tests): leer ⇒ Let's Encrypt
-	acmeCARoot  string // PROXY_ACME_CA_ROOT
+	acmeCA      string // nur Tests; leer ⇒ Let's Encrypt
+	acmeCARoot  string
 }
 
-// loadConfig legt den Modus fest. dirExists prüft, ob das State-Verzeichnis
-// gemountet ist (nur die LAN-Stacks mounten proxy-state:/state); fehlt es und ist
-// JOTTI_DOMAIN leer, bleibt kein gültiger Modus übrig — sonst fiele der
-// Public-Stack still in den LAN-Modus und stellte für jede SNI ein Zertifikat der
-// internen CA aus, während der Healthcheck grün bleibt.
+// loadConfig verlangt für den LAN-Modus das gemountete State-Verzeichnis: Sonst fiele der Public-Stack ohne
+// JOTTI_DOMAIN still in ihn und stellte bei grünem Healthcheck für jede SNI ein internes Zertifikat aus.
 func loadConfig(getenv func(string) string, dirExists func(string) bool) (config, error) {
 	cfg := config{
 		domain:      strings.TrimSpace(getenv("JOTTI_DOMAIN")),
@@ -92,8 +87,6 @@ func main() {
 	runLANMode(ctx, cfg)
 }
 
-// runPublicMode rendert und startet Caddy für den öffentlichen Self-Hoster-Stack:
-// eine Site für JOTTI_DOMAIN mit automatischem Let's-Encrypt-Zertifikat.
 func runPublicMode(ctx context.Context, cfg config) {
 	if cfg.email == "" {
 		log.Fatalf("Public-Mode (JOTTI_DOMAIN=%s): LETSENCRYPT_EMAIL muss gesetzt sein", cfg.domain)
@@ -120,8 +113,6 @@ func runPublicMode(ctx context.Context, cfg config) {
 	exitOnError(startCaddy(ctx, caddyfile))
 }
 
-// runHTTPOnlyMode rendert und startet Caddy für die E2E-Testumgebung: Klartext-HTTP
-// auf :80, ohne TLS, ACME oder Status-Seite.
 func runHTTPOnlyMode(ctx context.Context) {
 	log.Printf("HTTP-Only-Mode aktiv (nur E2E) | Zugangsadresse: http://<host>")
 
@@ -129,8 +120,8 @@ func runHTTPOnlyMode(ctx context.Context) {
 	exitOnError(startCaddy(ctx, caddyfile))
 }
 
-// runLANMode betreibt den LAN-Modus der Compose-Stacks. Die LAN-IP kommt aus LAN_IP: Im
-// Bridge-Netz zeigt die Default-Route nur auf die Docker-Bridge, die kein Smartphone erreicht.
+// runLANMode nimmt die LAN-IP aus LAN_IP: Im Bridge-Netz zeigt die Default-Route nur auf die
+// Docker-Bridge, die kein Smartphone erreicht.
 func runLANMode(ctx context.Context, cfg config) {
 	if ip, err := netip.ParseAddr(cfg.lanIPEnv); err != nil || !ip.Is4() {
 		log.Printf("LAN_IP fehlt oder ist keine IPv4 — eine Zugangsadresse entsteht erst bei einem Neustart mit gesetztem LAN_IP")
@@ -146,8 +137,7 @@ func runLANMode(ctx context.Context, cfg config) {
 	}, startCaddy))
 }
 
-// caddyfileMode: nur für den Eigentümer lesbar — die LAN-Caddyfile trägt die
-// acme-dns-Zugangsdaten im Klartext.
+// Die LAN-Caddyfile trägt die acme-dns-Zugangsdaten im Klartext.
 const caddyfileMode = 0o600
 
 // writeCaddyfile chmodded explizit: os.WriteFile setzt den Modus nur beim Anlegen,
@@ -159,7 +149,6 @@ func writeCaddyfile(path, caddyfile string) error {
 	return os.Chmod(path, caddyfileMode)
 }
 
-// startCaddy schreibt die Caddyfile und betreibt Caddy damit bis zu dessen Ende.
 func startCaddy(ctx context.Context, caddyfile string) error {
 	if err := writeCaddyfile(caddyfilePath, caddyfile); err != nil {
 		return fmt.Errorf("Caddyfile schreiben: %w", err) //nolint:staticcheck // Caddyfile ist ein Eigenname
@@ -167,7 +156,6 @@ func startCaddy(ctx context.Context, caddyfile string) error {
 	return runCaddy(ctx, caddyBin, caddyfilePath)
 }
 
-// exitOnError beendet den Container mit Caddys Exit-Code, sonst mit einer Meldung.
 func exitOnError(err error) {
 	if err == nil {
 		return
@@ -178,8 +166,6 @@ func exitOnError(err error) {
 	log.Fatalf("Caddy konnte nicht gestartet werden: %v", err)
 }
 
-// runCaddy startet Caddy als Kindprozess und reicht Terminationssignale durch;
-// Caddy ist der lang laufende Vordergrundprozess des Containers.
 func runCaddy(ctx context.Context, bin, configPath string) error {
 	cmd := exec.CommandContext(ctx, bin, "run", "--config", configPath, "--adapter", "caddyfile")
 	cmd.Stdout = os.Stdout

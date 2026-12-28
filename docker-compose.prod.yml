@@ -1,13 +1,8 @@
 name: jotti
 
-# Self-hosted production stack for a single public domain: pinned GHCR images
-# (nothing is built on the server), TLS terminated by Caddy in public mode —
-# JOTTI_DOMAIN + LETSENCRYPT_EMAIL in .env, certificate obtained and renewed
-# automatically (HTTP-01/TLS-ALPN). ${JOTTI_VERSION} is required and
-# has no default. See docs/leitfaden/self-hosting.md; the jotti.rocks demo uses
-# docker-compose.rocks.yml instead.
+# Self-hosted production stack for a single public domain; setup: docs/leitfaden/self-hosting.md.
 
-# Log rotation that needs no daemon configuration, so it applies on any host.
+# json-file rotates only when told to; set here, it needs no daemon configuration on the host.
 x-logging: &default-logging
   driver: json-file
   options:
@@ -59,8 +54,6 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     networks:
       - db-network
-    # No migrations bind mount: the migrations are baked into the jotti-migrate
-    # image (COPY), so the pinned stack is self-contained.
     depends_on:
       postgres:
         condition: service_healthy
@@ -110,17 +103,12 @@ services:
       - /etc/caddy
       - /tmp
     environment:
-      # JOTTI_DOMAIN switches the image into public mode: one site for this
-      # domain with an automatic Let's Encrypt certificate. Required, with no
-      # default: an empty value leaves the image no mode at all, because it
+      # Required, with no default: an empty value leaves the image no mode at all, because it
       # refuses LAN mode without the state directory this stack never mounts.
       JOTTI_DOMAIN: ${JOTTI_DOMAIN:?JOTTI_DOMAIN ist im Public-Stack Pflicht}
       LETSENCRYPT_EMAIL: ${LETSENCRYPT_EMAIL:-}
-      # Optional: redirect www.<domain> to <domain> (needs www DNS to point here).
       JOTTI_WWW_REDIRECT: ${JOTTI_WWW_REDIRECT:-}
-      # Set to 1 to issue via the Let's Encrypt staging CA while testing.
       PROXY_LE_STAGING: ${PROXY_LE_STAGING:-}
-      # Test values of scripts/server-vm.sh: another ACME CA and its root. Empty means Let's Encrypt.
       PROXY_ACME_CA: ${PROXY_ACME_CA:-}
       PROXY_ACME_CA_ROOT: ${PROXY_ACME_CA_ROOT:-}
     ports:
@@ -149,5 +137,5 @@ networks:
 
 volumes:
   postgres-data:
-  # Caddy's data dir holds the Let's Encrypt certificates and ACME account.
+  # Holds the Let's Encrypt certificates and ACME account.
   caddy-data:

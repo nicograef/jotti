@@ -11,13 +11,9 @@ RUN apk add --no-cache curl \
     && rm /tmp/migrate.tar.gz \
     && apk del curl
 
-# Unprivilegierter Benutzer: migrate liest nur /migrations und spricht die
-# Datenbank an, schreibt also nichts ins Dateisystem.
 RUN addgroup -S jotti && adduser -S -G jotti jotti
 
-# Migrationen ins Image backen, damit der Stack selbst-enthalten ist (kein
-# Bind-Mount vom Host noetig). Der Build-Context ist deshalb ./database statt
-# ./database/migrate — siehe die compose-Dateien und .github/workflows/release.yml.
+# Im Image, damit der prod-Stack ohne Bind-Mount auskommt; der Build-Context ist deshalb ./database.
 COPY migrations /migrations
 
 USER jotti

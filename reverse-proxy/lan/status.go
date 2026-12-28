@@ -3,40 +3,36 @@ package lan
 type certState int
 
 const (
-	certNone    certState = iota // noch kein vertrauenswürdiges Zertifikat
-	certValid                    // gültige, öffentlich vertrauenswürdige Kette (LE)
-	certExpired                  // Zertifikat vorhanden, aber abgelaufen
+	certNone  certState = iota
+	certValid           // öffentlich vertrauenswürdige Kette
+	certExpired
 )
 
 type notice int
 
 const (
-	noticeGreen    notice = iota // grüne Adresse ist aktiv — alles gut
-	noticeIssuing                // Zertifikat wird (noch) ausgestellt → Fallback
-	noticeRenewing               // Zertifikat abgelaufen, wird erneuert → Fallback
-	noticeRebind                 // Router-Rebind-Schutz blockiert den Namen → Anleitung
-	noticeNoGreen                // keine grüne Adresse möglich (kein State / keine LAN-IP)
+	noticeGreen notice = iota
+	noticeIssuing
+	noticeRenewing
+	noticeRebind
+	noticeNoGreen // kein State oder keine LAN-IP
 )
 
 type statusInputs struct {
 	cert        certState
 	rebindOK    bool
-	greenURL    string // "" ⇒ keine vertrauenswürdige Adresse möglich (kein State/keine IP)
+	greenURL    string // "" ⇒ kein State oder keine LAN-IP
 	fallbackURL string // "" ⇒ keine LAN-IP bekannt
 }
 
 type statusView struct {
-	primaryURL string // prominent angezeigte Adresse
-	refresh    bool   // Seite aktualisiert sich selbst (bis „grün")
-	notice     notice // noticeGreen ⇔ grüne Adresse erreichbar & vertrauenswürdig
+	primaryURL string
+	refresh    bool
+	notice     notice
 }
 
-// decideStatus bildet die beobachteten Eingaben auf die Anzeige ab. Die Reihenfolge
-// ist bewusst: ohne grünen Namen gibt es nur den Fallback, und ein blockierender
-// Rebind-Schutz macht die grüne Adresse auch mit gültigem Zertifikat unerreichbar —
-// er hat darum Vorrang vor der Zertifikatslage. Fehlt der State, aktualisiert sich
-// die Seite nicht selbst: Er entsteht nur beim Start (Run). Fehlt die LAN-IP, schon:
-// Sie kommt mit dem WLAN.
+// decideStatus prüft Rebind zuerst: Blockiert der Router, ist die grüne Adresse trotz Zertifikat unerreichbar.
+// Ohne State kein Refresh, denn er entsteht nur beim Start (Run); eine fehlende LAN-IP kommt mit dem WLAN.
 func decideStatus(in statusInputs) statusView {
 	switch {
 	case in.greenURL == "":

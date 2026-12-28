@@ -1,9 +1,7 @@
 name: jotti-e2e
 
-# Selbstständiger E2E-Stack: dieselben Dockerfiles wie der prod-Stack, aber ohne
-# .env — alle Secrets fest und inline (nur Testwerte). Parallele Läufe brauchen je
-# einen eigenen E2E_HTTP_PORT (Default 8080) und Projektnamen; scripts/e2e-stack.sh
-# setzt beide.
+# E2E-Stack ohne .env, alle Secrets sind feste Testwerte. Parallele Läufe brauchen je einen eigenen
+# E2E_HTTP_PORT und Projektnamen; scripts/e2e-stack.sh setzt beide.
 
 x-logging: &default-logging
   driver: json-file
@@ -59,7 +57,7 @@ services:
       POSTGRES_DBNAME: jotti
       JWT_SECRET: e2e-jwt-secret-do-not-use-in-production
       RELAY_AUTH_TOKEN: e2e-relay-token-do-not-use-in-production
-      # Schaltet den HTTP-Test-Reset-Endpoint (POST /test/reset-and-seed) frei.
+      # Schaltet POST /test/reset-and-seed frei.
       JOTTI_ENABLE_TEST_API: '1'
     networks:
       - app-network
@@ -88,8 +86,6 @@ services:
       - /etc/caddy
       - /tmp
     environment:
-      # Klartext-HTTP-Mode: eine :80-Site ohne TLS/ACME, gleiches API-Routing
-      # und dieselbe CSP wie die anderen Modi (nur für die Testumgebung).
       PROXY_HTTP_ONLY: '1'
     ports:
       - '127.0.0.1:${E2E_HTTP_PORT:-8080}:80'

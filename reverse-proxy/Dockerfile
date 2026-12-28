@@ -1,12 +1,5 @@
-# Custom image for the LAN stack (docker-compose.local.yml) and the
-# self-hosted production stack (docker-compose.prod.yml). Bundles Caddy — built with
-# the acme-dns DNS provider (DNS-01 wildcard certificates) and caddy-ratelimit (the
-# public /api/ rate limit) — plus jotti-reverse-proxy as the entrypoint, which
-# renders the Caddyfile and runs Caddy as a child, plus the app's static build,
-# which Caddy serves itself.
-# The jotti.rocks stack (docker-compose.rocks.yml) builds the `rocks` target, which
-# adds the website and the static Caddyfile.rocks, and runs the bundled Caddy directly.
-# The build context is the repository root; Dockerfile.dockerignore limits it.
+# Caddy with acme-dns (DNS-01 wildcard certificates) and caddy-ratelimit (public /api/ limit), the app
+# build and jotti-reverse-proxy as entrypoint. The `rocks` target adds the website and Caddyfile.rocks.
 
 # Node 26 ships no corepack; the pinned one installs the pnpm packageManager names
 # and checks its sha512.
@@ -29,7 +22,6 @@ ENV GOTOOLCHAIN=auto
 WORKDIR /src
 COPY reverse-proxy/go.mod reverse-proxy/go.sum ./
 RUN go mod download
-# Dockerfile.dockerignore lets only the Go sources through, packages included, without tests.
 COPY reverse-proxy/ ./
 RUN go build -o /go/bin/jotti-reverse-proxy .
 
@@ -44,8 +36,7 @@ RUN npm install -g "corepack@${COREPACK_VERSION}" && corepack enable \
 
 COPY frontend/ ./
 
-# Das VERSION-Argument wird im RUN konsumiert, damit ein Versionswechsel die
-# Build-Schicht invalidiert und nicht das alte Bundle im neuen Image landet.
+# VERSION steht im RUN, damit ein Versionswechsel die Build-Schicht invalidiert.
 ARG VERSION=dev
 RUN VERSION="${VERSION}" pnpm build
 

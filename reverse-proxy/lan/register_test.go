@@ -13,7 +13,6 @@ func TestRegisterWithACMEDNS(t *testing.T) {
 			return
 		}
 		w.WriteHeader(http.StatusCreated)
-		// acme-dns liefert zusätzlich fulldomain/allowfrom — werden ignoriert.
 		_, _ = w.Write([]byte(`{"username":"u1","password":"p1","fulldomain":"sub1.auth.jotti.rocks","subdomain":"sub1","allowfrom":[]}`))
 	}))
 	defer srv.Close()

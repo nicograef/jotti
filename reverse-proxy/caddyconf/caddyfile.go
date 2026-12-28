@@ -7,7 +7,6 @@ import (
 	"strings"
 )
 
-// Container values: the backend service in Compose and the app build in the proxy image.
 const (
 	ContainerUpstream = "backend:3000"
 	ContainerAppRoot  = "/srv/app"
@@ -24,22 +23,15 @@ const (
 	hstsPublic = "max-age=63072000; includeSubDomains; preload"
 )
 
-// leStagingCA: Entwicklung und Tests nutzen die LE-Staging-Umgebung
-// (PROXY_LE_STAGING), um die Rate-Limits der echten Zone zu schonen.
+// leStagingCA schont in Entwicklung und Tests die Rate-Limits der echten Zone.
 const leStagingCA = "https://acme-staging-v02.api.letsencrypt.org/directory"
 
-// challengeResolvers sind die Resolver für Caddys DNS-01-Propagation-Prüfung —
-// bewusst öffentliche statt des LAN-Resolvers. Viele Heimrouter (empirisch Telekom
-// Speedport → Telekom-Upstream) negativ-cachen die kurzlebigen acme-dns-TXT-Records
-// (`<install-id>.auth.jotti.rocks`, TTL 1) aggressiv und liefern danach NXDOMAIN;
-// die Prüfung liefe sonst über genau diesen Resolver in einen Timeout, obwohl Let's
-// Encrypt den Record über eigene Resolver sieht.
+// challengeResolvers umgehen bei Caddys DNS-01-Prüfung den LAN-Resolver: Viele Heimrouter (empirisch Telekom
+// Speedport) cachen das NXDOMAIN der kurzlebigen acme-dns-TXT-Records, und die Prüfung liefe in einen Timeout.
 const challengeResolvers = "1.1.1.1 8.8.8.8"
 
-// appHandler serves the app's static build from root, the last handler of every generated
-// site and, with ContainerAppRoot, verbatim of the demo site in Caddyfile.rocks;
-// TestRocksCaddyfileServesSameApp keeps both copies equal. Response headers are set only for
-// files that exist, so a 404 carries none.
+// appHandler is verbatim also in the demo site of Caddyfile.rocks; TestRocksCaddyfileServesSameApp keeps both
+// equal. Response headers are set only for files that exist, so a 404 carries none.
 func appHandler(root string) string {
 	return fmt.Sprintf(appHandlerTemplate, caddyPath(root))
 }
@@ -85,23 +77,20 @@ const appHandlerTemplate = `	# App: statischer Vite-Build aus dem Image
 		}
 	}`
 
-// LANInput beschreibt den lokalen Stack. Username, Password und Subdomain sind die
-// acme-dns-Zugangsdaten der Wildcard-Site und zählen nur mit HasState.
+// LANInput: Username, Password und Subdomain sind die acme-dns-Zugangsdaten und zählen nur mit HasState.
 type LANInput struct {
-	HasState    bool   // false ⇒ nur die Fallback-Site rendern
-	Username    string // acme-dns-Benutzer
-	Password    string // acme-dns-Passwort
-	Subdomain   string // acme-dns-Subdomain, zugleich die Install-ID
-	Zone        string // z. B. "lokal.jotti.rocks"
-	ACMEDNSURL  string // acme-dns-API, z. B. "https://auth.jotti.rocks"
-	LEStaging   bool   // true ⇒ Zertifikate über die LE-Staging-CA holen
-	Upstream    string // host:port des Backends, im Container ContainerUpstream
-	AppRoot     string // Verzeichnis des App-Builds, im Container ContainerAppRoot
+	HasState    bool
+	Username    string
+	Password    string
+	Subdomain   string // zugleich die Install-ID
+	Zone        string
+	ACMEDNSURL  string
+	LEStaging   bool
+	Upstream    string // host:port des Backends
+	AppRoot     string
 	StorageRoot string // Caddys Speicherort für Zertifikate und CA; leer ⇒ Caddys Vorgabe
 }
 
-// RenderLAN erzeugt den Caddyfile des lokalen Stacks: die Wildcard-Site (nur
-// mit acme-dns-Credentials) und immer die Fallback-Site mit Caddys interner CA.
 func RenderLAN(in LANInput) string {
 	wildcard := ""
 	if in.HasState {
@@ -143,7 +132,6 @@ http:// {
 `, storage, proxySnippet(hstsLAN, false, in.Upstream, in.AppRoot), wildcard)
 }
 
-// proxySnippet renders the shared `(jotti_proxy)` snippet, so headers and CSP match in every mode.
 // The rate limit models 10 r/s with burst 20: caddy-ratelimit has a sliding window without a
 // separate burst, so the peak served at once is `events 30` per `window 1s`.
 func proxySnippet(hsts string, rateLimited bool, upstream, appRoot string) string {
@@ -179,19 +167,15 @@ func proxySnippet(hsts string, rateLimited bool, upstream, appRoot string) strin
 }`, hsts, contentSecurityPolicy, rateLimit, upstream, appHandler(appRoot))
 }
 
-// PublicInput beschreibt den Self-Hoster-prod-Stack.
 type PublicInput struct {
-	Domain      string // öffentliche Domain, z. B. "jotti.meinverein.de"
-	Email       string // Kontakt-E-Mail für den ACME-Account
-	WWWRedirect bool   // true ⇒ www.<domain> dauerhaft auf <domain> umleiten
-	LEStaging   bool   // true ⇒ Zertifikate über die LE-Staging-CA holen (Tests)
+	Domain      string
+	Email       string
+	WWWRedirect bool
+	LEStaging   bool
 	ACMECA      string // Verzeichnis-URL einer eigenen ACME-CA, vor LEStaging; leer ⇒ Let's Encrypt (Tests)
 	ACMECARoot  string // PEM-Datei, der Caddy beim Aufruf von ACMECA vertraut; zählt nur mit ACMECA
 }
 
-// RenderPublic erzeugt den Caddyfile des Self-Hoster-prod-Stacks: dasselbe
-// `(jotti_proxy)`-Snippet wie der LAN-Mode, aber stärkeres HSTS und das
-// /api/-Rate-Limit.
 func RenderPublic(in PublicInput) string {
 	acmeCA := ""
 	switch {
@@ -224,10 +208,7 @@ func RenderPublic(in PublicInput) string {
 `, in.Email, acmeCA, proxySnippet(hstsPublic, true, ContainerUpstream, ContainerAppRoot), in.Domain, www)
 }
 
-// RenderHTTPOnly bedient ausschließlich Klartext-HTTP auf :80 — nur für
-// die E2E-Testumgebung (docker-compose.e2e.yml, PROXY_HTTP_ONLY=1), wo der Stack
-// lokal bleibt. Das /api/-Rate-Limit bleibt aus, damit Test-Suiten nicht gedrosselt
-// werden.
+// RenderHTTPOnly rendert für die E2E-Testumgebung, ohne /api/-Rate-Limit, das die Test-Suiten drosseln würde.
 func RenderHTTPOnly() string {
 	return fmt.Sprintf(`# Generiert vom jotti-reverse-proxy beim Start — nicht von Hand bearbeiten.
 {
@@ -244,8 +225,7 @@ http:// {
 `, proxySnippet(hstsLAN, false, ContainerUpstream, ContainerAppRoot))
 }
 
-// wildcardSite rendert `*.<install-id>.<zone>` mit DNS-01-Challenge über acme-dns;
-// bis Caddy ausgestellt hat (oder offline) trägt die Fallback-Site.
+// Bis Caddy das Wildcard-Zertifikat hat (oder offline), trägt die Fallback-Site.
 func wildcardSite(in LANInput) string {
 	caBlock := ""
 	if in.LEStaging {

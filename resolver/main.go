@@ -23,13 +23,11 @@ const (
 	listenAddr = ":53"
 )
 
-// forwardTimeout begrenzt die Weiterleitung an acme-dns; die Instanz läuft
-// Docker-intern auf demselben Host, längere Wartezeiten helfen nicht.
 const forwardTimeout = 5 * time.Second
 
 type resolverConfig struct {
 	zones       zoneConfig
-	forwardAddr string // acme-dns (Docker-intern), host:port
+	forwardAddr string // acme-dns, host:port
 }
 
 func loadConfigFromEnv(getenv func(string) string) (resolverConfig, error) {

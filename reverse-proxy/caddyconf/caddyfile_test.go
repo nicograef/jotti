@@ -217,8 +217,7 @@ func TestRenderHTTPOnlyCaddyfile(t *testing.T) {
 	}
 }
 
-// TestRenderLAN_WindowsWerte renders the values of the Windows single file: loopback upstream,
-// backslash paths with a space and an own storage root. Mapped back, the output equals the container's.
+// Mapped back, the Windows output must equal the container's.
 func TestRenderLAN_WindowsWerte(t *testing.T) {
 	container := withState()
 	container.HasState = false
@@ -250,8 +249,6 @@ func TestRenderLAN_WindowsWerte(t *testing.T) {
 	}
 }
 
-// TestRocksCaddyfileCarriesSameCSP keeps the two CSP copies equal: contentSecurityPolicy
-// and the demo site in Caddyfile.rocks.
 func TestRocksCaddyfileCarriesSameCSP(t *testing.T) {
 	conf, err := os.ReadFile("../Caddyfile.rocks")
 	if err != nil {
@@ -262,8 +259,6 @@ func TestRocksCaddyfileCarriesSameCSP(t *testing.T) {
 	}
 }
 
-// TestRocksCaddyfileServesSameApp keeps the demo site in Caddyfile.rocks on the same
-// app handler as every generated site.
 func TestRocksCaddyfileServesSameApp(t *testing.T) {
 	conf, err := os.ReadFile("../Caddyfile.rocks")
 	if err != nil {

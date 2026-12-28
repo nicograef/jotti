@@ -1,13 +1,10 @@
-# Caddyfile for the jotti.rocks project deployment (docker-compose.rocks.yml):
-# landing page, demo app and the acme-dns API. Self-hosters get a Caddyfile
-# rendered by jotti-reverse-proxy (caddyconf/caddyfile.go) instead.
+# jotti.rocks project deployment only. Self-hosters get a Caddyfile rendered by caddyconf/caddyfile.go.
 {
 	admin off
 	email graef.nico@gmail.com
 }
 
-# Access log without request headers; the client IP keeps its first 24 (IPv4)
-# or 32 (IPv6) bits. website/src/pages/datenschutz.astro describes exactly this.
+# website/src/pages/datenschutz.astro describes exactly this filter.
 (access_log) {
 	log {
 		format filter {
@@ -28,8 +25,8 @@
 	}
 }
 
-# Port 80 for any host, so requests to unknown hosts or the bare IP (the
-# healthcheck, scanners) are logged through the same filter.
+# An explicit port-80 site, so requests to unknown hosts or the bare IP (healthcheck, scanners)
+# are logged through the same filter.
 http:// {
 	import access_log
 	redir https://{host}{uri} 308
@@ -46,13 +43,12 @@ jotti.rocks {
 	# 'wasm-unsafe-eval' lets Pagefind (the docs search) run its WebAssembly index.
 	header Content-Security-Policy "default-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; upgrade-insecure-requests"
 
-	# Redirects retired landing-page URLs into the docs Leitfaden.
+	# Retired landing-page URLs.
 	redir /leitfaden-fuer-vereine https://jotti.rocks/docs/leitfaden/was-ist-jotti/ permanent
 	redir /leitfaden-fuer-vereine/ https://jotti.rocks/docs/leitfaden/was-ist-jotti/ permanent
 	redir /jotti-selbst-betreiben https://jotti.rocks/docs/leitfaden/was-ist-jotti/ permanent
 	redir /jotti-selbst-betreiben/ https://jotti.rocks/docs/leitfaden/was-ist-jotti/ permanent
 
-	# Website: statischer Astro-Build aus dem Image (Landing und Docs im Verzeichnisformat)
 	root * /srv/website
 	encode zstd gzip
 
@@ -69,7 +65,6 @@ jotti.rocks {
 
 	file_server
 
-	# Gebrandete 404-Seite für unbekannte URLs (Astro erzeugt 404.html).
 	handle_errors 404 {
 		rewrite * /404.html
 		file_server
@@ -83,7 +78,7 @@ demo.jotti.rocks {
 	# TestRocksCaddyfileCarriesSameCSP.
 	header Content-Security-Policy "default-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self' blob:; media-src 'self'; frame-src 'none'; object-src 'none'; upgrade-insecure-requests"
 
-	# 30 events per second equals the self-hosted stack's limit (10 r/s, burst 20).
+	# Same limit as proxySnippet in caddyconf/caddyfile.go.
 	handle_path /api/* {
 		rate_limit {
 			zone api {

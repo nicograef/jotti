@@ -21,7 +21,6 @@ const (
 	localURL = "https://localhost"
 )
 
-// statusConfig bündelt die Startwerte; lanIP liefert die aktuelle LAN-IP.
 type statusConfig struct {
 	zone      string
 	state     InstallState
@@ -32,18 +31,15 @@ type statusConfig struct {
 	anmeldeCode func() (code string, gesperrt bool)
 }
 
-// statusServer serviert die lokale Status-Seite. LAN-IP, Zertifikat und Rebind werden
-// pro Aufruf frisch geprüft, damit die Seite ohne Neustart die neue Adresse zeigt und von
-// „Fallback" auf „grün" wechselt. probeCert und checkRebind sind Felder, damit Tests sie
-// ohne echtes Netz ersetzen können.
+// statusServer prüft LAN-IP, Zertifikat und Rebind pro Aufruf, damit die Seite ohne Neustart die neue Adresse
+// zeigt und auf „grün" wechselt.
 type statusServer struct {
 	cfg         statusConfig
 	probeCert   func(ctx context.Context, hostname string) certState
 	checkRebind func(ctx context.Context, hostname string, lanIP netip.Addr) bool
 }
 
-// adressen sind die Zugangsadressen einer LAN-IP; ohne LAN-IP sind alle Felder leer,
-// ohne State fehlt der grüne Name.
+// adressen ist ohne LAN-IP leer; ohne State fehlen hostname und greenURL.
 type adressen struct {
 	lanIP       netip.Addr
 	hostname    string
@@ -139,8 +135,8 @@ type pageData struct {
 	LEStaging   bool
 	RebindGuide string
 
-	CodeImLog     bool   // Container: Der Code steht im Backend-Log
-	AnmeldeCode   string // leer ⇒ kein Code
+	CodeImLog     bool // der Code steht im Backend-Log
+	AnmeldeCode   string
 	EinrichtenURL string
 	CodeGesperrt  bool
 }
@@ -206,8 +202,6 @@ func noticeText(n notice) (headline, body string) {
 	}
 }
 
-// qrDataURI liefert eine data:-URI zum Einbetten in <img>; ein Kodierfehler ⇒ leere
-// URI, die Seite zeigt dann keinen Code.
 func qrDataURI(text string) template.URL {
 	code, err := qr.Encode(text, qr.M)
 	if err != nil {

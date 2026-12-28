@@ -1,6 +1,5 @@
 name: jotti-dev
 
-# Log rotation that needs no daemon configuration, so it applies on any host.
 x-logging: &default-logging
   driver: json-file
   options:
@@ -71,8 +70,7 @@ services:
       POSTGRES_DBNAME: jotti
       JWT_SECRET: ${JWT_SECRET}
       RELAY_AUTH_TOKEN: ${RELAY_AUTH_TOKEN}
-      # Dev/demo only: unlocks the CLI subcommand `jotti seed` (`make seed`), not the HTTP endpoint.
-      # Never set in prod or release.
+      # Dev and demo only, never in prod: unlocks the CLI subcommand `jotti seed`.
       JOTTI_ALLOW_SEED: '1'
     command: sh -c "go mod download && go run ./main.go"
     volumes:

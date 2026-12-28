@@ -1,13 +1,9 @@
-# Local / LAN deployment — reachable from phones in the same WLAN under the
-# trusted hostname <lan-ip>.<install-id>.lokal.jotti.rocks (real Let's Encrypt
-# certificate); the host's local IP stays a fallback on Caddy's internal CA
-# (browser warning on first access). `make local-up` builds it from source;
+# LAN deployment for phones in the same WLAN. `make local-up` builds it from source;
 # release.yml smoke-tests the release images in it.
 # SECURITY: never expose this stack to the public internet (no port forwarding).
 
 name: jotti-local
 
-# Log rotation that needs no daemon configuration, so it applies on any host.
 x-logging: &default-logging
   driver: json-file
   options:
@@ -106,19 +102,16 @@ services:
       - /etc/caddy
       - /tmp
     environment:
-      # Host LAN IP, detected on the host and passed in by `make local-up`
-      # (a bridged container can only see its docker-bridge IP, which phones
-      # cannot reach). Empty ⇒ only the fallback site is announced.
+      # Detected on the host by `make local-up`: a bridged container only sees its docker-bridge IP.
+      # Empty: the status page names no address.
       LAN_IP: ${LAN_IP:-}
       ACMEDNS_BASE_URL: ${ACMEDNS_BASE_URL:-https://auth.jotti.rocks}
-      # Set to 1 in development to issue via the Let's Encrypt staging CA.
       PROXY_LE_STAGING: ${PROXY_LE_STAGING:-}
     ports:
       - '80:80'
       - '443:443'
       - '443:443/udp'
-      # Status page: bound to host loopback only — visible on the till PC, never
-      # on the WLAN.
+      # Status page: host loopback only, never on the WLAN.
       - '127.0.0.1:8484:8484'
     volumes:
       - caddy-data:/data

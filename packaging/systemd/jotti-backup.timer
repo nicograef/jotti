@@ -1,5 +1,4 @@
-# jotti — schedule for the daily database backup. Install steps:
-# jotti-backup.service.
+# Install steps: jotti-backup.service.
 
 [Unit]
 Description=Run jotti database backup daily

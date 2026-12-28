@@ -17,31 +17,27 @@ import (
 // lanZone muss zur Zone des jotti-Resolvers passen, darum ist sie nicht konfigurierbar.
 const lanZone = "lokal.jotti.rocks"
 
-// DefaultACMEDNSURL ist die acme-dns-API des Projekts.
 const DefaultACMEDNSURL = "https://auth.jotti.rocks"
 
-// registerTimeout begrenzt den einmaligen Registrierungs-Request bei acme-dns.
 const registerTimeout = 30 * time.Second
 
 // Options sind die Werte, in denen sich Container und Einzeldatei unterscheiden.
 type Options struct {
-	StatePath  string // Datei des Install-State
-	StatusAddr string // Listen-Adresse der Status-Seite
-	// LANIP ist Pflicht und liefert die aktuelle LAN-IP, leer wenn unbekannt. Die Status-Seite fragt bei jedem Aufruf.
+	StatePath  string
+	StatusAddr string
+	// LANIP ist Pflicht und liefert die aktuelle LAN-IP, leer wenn unbekannt; gefragt wird bei jedem Seitenaufruf.
 	LANIP       func(ctx context.Context) string
 	ACMEDNSURL  string
 	LEStaging   bool
 	Upstream    string // host:port des Backends
-	AppRoot     string // Verzeichnis des App-Builds
+	AppRoot     string
 	StorageRoot string // Caddys Speicherort; leer ⇒ Caddys Vorgabe
-	// AnmeldeCode liefert den Anmelde-Code des Admins, solange er kein Passwort hat. gesperrt heißt:
-	// Der Admin hat kein Passwort, und einen gültigen Code gibt nur noch das Menü von jotti.exe aus.
-	// nil ⇒ der Code steht wie im Container im Backend-Log.
+	// AnmeldeCode liefert den Code, solange der Admin kein Passwort hat; gesperrt heißt, einen gültigen gibt nur
+	// noch das Menü von jotti.exe aus. nil ⇒ der Code steht wie im Container im Backend-Log.
 	AnmeldeCode func() (code string, gesperrt bool)
 }
 
-// Run lädt oder erzeugt den Install-State, startet die Status-Seite und übergibt die Caddyfile
-// an startCaddy. Es kehrt mit startCaddy zurück und beendet dann auch die Status-Seite.
+// Run blockiert, bis startCaddy zurückkehrt, und beendet dann auch die Status-Seite.
 func Run(ctx context.Context, opts Options, startCaddy func(ctx context.Context, caddyfile string) error) error {
 	state, err := ensureState(stateDeps{
 		path:      opts.StatePath,

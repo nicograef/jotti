@@ -93,8 +93,7 @@ func TestWriteCaddyfileIsOwnerOnly(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Stat: %v", err)
 			}
-			// Bewusst der Literalwert statt caddyfileMode: ein Vergleich der
-			// Konstante mit sich selbst würde jede Änderung durchlassen.
+			// Literal statt caddyfileMode: Der Vergleich mit der Konstante ließe jede Änderung durch.
 			if got := info.Mode().Perm(); got != 0o600 {
 				t.Errorf("Modus = %04o, want 0600", got)
 			}

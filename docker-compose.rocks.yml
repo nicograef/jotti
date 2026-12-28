@@ -1,13 +1,8 @@
 name: jotti
 
-# Standalone stack for the jotti.rocks project deployment: app (postgres,
-# backend, reverse-proxy), the Astro website on jotti.rocks, the demo app on
-# demo.jotti.rocks, plus the DNS infrastructure for trusted local TLS (resolver +
-# acme-dns); see docs/jotti-rocks-infra.md. NOT used by self-hosters — they use
-# docker-compose.prod.yml alone. Requires VPS_PUBLIC_IP in .env (public IPv4 of
-# this server) and Docker Compose >= 2.23.1 (inline configs with interpolation).
+# Stack of the jotti.rocks project deployment, not for self-hosters; runbook: docs/jotti-rocks-infra.md.
+# Needs Docker Compose >= 2.23.1 (inline configs with interpolation).
 
-# Log rotation that needs no daemon configuration, so it applies on any host.
 x-logging: &default-logging
   driver: json-file
   options:
@@ -85,8 +80,7 @@ services:
       POSTGRES_DBNAME: jotti
       JWT_SECRET: ${JWT_SECRET}
       RELAY_AUTH_TOKEN: ${RELAY_AUTH_TOKEN}
-      # Demo/Staging: schaltet nur das CLI-Subkommando `jotti seed` frei (genutzt von
-      # reset-and-seed.sh), nicht den HTTP-Endpoint. In Prod/Release nie gesetzt.
+      # Nur Demo und Dev, nie in Prod: schaltet das CLI-Subkommando `jotti seed` frei.
       JOTTI_ALLOW_SEED: '1'
     networks:
       - app-network
@@ -102,9 +96,6 @@ services:
           memory: 384M
           cpus: '1.5'
 
-  # The self-hosted image plus the website build and the static Caddyfile.rocks
-  # (target rocks). Caddy serves the website and the demo
-  # app itself and obtains and renews the certificates (HTTP-01).
   reverse-proxy:
     build:
       context: .
@@ -142,9 +133,6 @@ services:
           memory: 128M
           cpus: '0.5'
 
-  # Authoritative DNS for lokal.jotti.rocks — computes A records and
-  # _acme-challenge CNAMEs from the queried name, forwards auth.jotti.rocks
-  # queries to acme-dns. The only process bound to public port 53.
   resolver:
     build:
       context: ./resolver
@@ -169,7 +157,6 @@ services:
     depends_on:
       acme-dns:
         condition: service_healthy
-    # A computed A record proves the resolver answers.
     healthcheck:
       test:
         [
@@ -186,10 +173,7 @@ services:
           memory: 64M
           cpus: '0.25'
 
-  # acme-dns serves the auth.jotti.rocks zone (DNS-01 challenge TXT records).
-  # DNS (:53) and HTTP API (:80) are Docker-internal only: DNS is reached via
-  # the resolver's conditional forwarding, the API via the reverse
-  # proxy (https://auth.jotti.rocks).
+  # Docker-internal only: the resolver forwards its DNS queries, the reverse proxy its HTTP API.
   acme-dns:
     image: joohoi/acme-dns:v2.0.2
     container_name: jotti-acme-dns
@@ -259,7 +243,6 @@ networks:
 
 volumes:
   postgres-data:
-  # Caddy's data dir holds the Let's Encrypt certificates and ACME account.
   caddy-data:
   caddy-config:
   acme-dns-data:

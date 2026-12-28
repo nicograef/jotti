@@ -8,15 +8,12 @@ import (
 	"regexp"
 )
 
-// subdomainPattern begrenzt die acme-dns-Subdomain auf ein einzelnes DNS-Label. Sie
-// landet ungequotet in der Site-Adresse `*.<subdomain>.<zone>` (wildcardSite) — ein
-// Leerzeichen oder eine geschweifte Klammer wäre dort eine zusätzliche
-// Caddy-Direktive, und ein Site-Adress-Token lässt sich nicht quoten.
+// subdomainPattern erlaubt nur ein DNS-Label: Die Subdomain steht in der Site-Adresse, die sich nicht quoten
+// lässt. Ein Leerzeichen oder eine geschweifte Klammer ergäbe dort eine zusätzliche Caddy-Direktive.
 var subdomainPattern = regexp.MustCompile(`^[a-z0-9-]{1,63}$`)
 
-// InstallState ist der persistente Zustand einer Installation: die acme-dns-
-// Credentials. Die Subdomain ist zugleich die Install-ID im Hostnamen und in der
-// Challenge-Delegation. Keine personenbezogenen Daten.
+// InstallState hält die acme-dns-Credentials, keine personenbezogenen Daten. Die Subdomain ist zugleich die
+// Install-ID im Hostnamen und in der Challenge-Delegation.
 type InstallState struct {
 	Username  string `json:"username"`
 	Password  string `json:"password"`
@@ -33,8 +30,6 @@ func (s InstallState) validate() error {
 	return nil
 }
 
-// stateDeps bündelt die injizierbaren Abhängigkeiten von ensureState (Tests ohne
-// Dateisystem und ohne acme-dns).
 type stateDeps struct {
 	path      string
 	readFile  func(string) ([]byte, error)
@@ -42,10 +37,8 @@ type stateDeps struct {
 	register  func() (InstallState, error)
 }
 
-// ensureState lädt den Installations-State oder registriert genau einmal bei
-// acme-dns. Ein gültiger State wird nie überschrieben (Idempotenz über Neustarts);
-// ein beschädigter ist ein Fehler statt eines stillen Überschreibens — sonst gingen
-// gültige Credentials und das daran hängende Zertifikat verloren.
+// ensureState registriert genau einmal bei acme-dns. Ein beschädigter State ist ein Fehler und wird nicht
+// überschrieben: Sonst gingen gültige Credentials und das daran hängende Zertifikat verloren.
 func ensureState(deps stateDeps) (InstallState, error) {
 	data, err := deps.readFile(deps.path)
 	switch {

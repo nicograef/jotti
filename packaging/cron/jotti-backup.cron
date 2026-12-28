@@ -1,12 +1,7 @@
-# jotti — daily database backup via cron (alternative to the systemd timer).
-#
-# Install (idempotent — copies into the system cron.d drop-in directory):
+# Daily database backup via cron, the alternative to the systemd timer.
 #   sudo cp packaging/cron/jotti-backup.cron /etc/cron.d/jotti-backup
 #
-# Adjust the cd path below to your jotti checkout. The script reads .env there and
-# writes dumps to BACKUP_DIR (default ./backups); setting BACKUP_DIR/BACKUP_KEEP
-# inline is optional. Keep the trailing newline — cron.d files require it.
-#
-# Reminder: copy the dumps off this server regularly (10-year retention).
+# Adjust the cd path to your jotti checkout. Keep the trailing newline: cron.d files require it.
+# Copy the dumps off this server regularly (10-year retention).
 
 30 3 * * * root cd /opt/jotti && ./scripts/prod-backup.sh >> /var/log/jotti-backup.log 2>&1

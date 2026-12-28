@@ -1,14 +1,11 @@
-# jotti — daily database backup (oneshot, triggered by jotti-backup.timer).
-#
-# Install (idempotent — copy, reload, enable):
+# Daily database backup, triggered by jotti-backup.timer. Install:
 #   sudo cp packaging/systemd/jotti-backup.service /etc/systemd/system/
 #   sudo cp packaging/systemd/jotti-backup.timer   /etc/systemd/system/
 #   sudo systemctl daemon-reload
 #   sudo systemctl enable --now jotti-backup.timer
 #
-# Adjust WorkingDirectory and the ExecStart path to your jotti checkout. The script
-# reads .env there and writes dumps to BACKUP_DIR (default ./backups); the
-# Environment= lines below only override that.
+# Adjust WorkingDirectory and the ExecStart path to your jotti checkout.
+# Copy the dumps off this server regularly (10-year retention).
 
 [Unit]
 Description=jotti database backup (pg_dump, rotated)
@@ -19,5 +16,6 @@ After=docker.service
 Type=oneshot
 WorkingDirectory=/opt/jotti
 ExecStart=/opt/jotti/scripts/prod-backup.sh
+# Optional, both override .env:
 # Environment=BACKUP_DIR=/var/backups/jotti
 # Environment=BACKUP_KEEP=14

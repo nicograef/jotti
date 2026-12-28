@@ -7,10 +7,8 @@ import (
 	"github.com/miekg/dns"
 )
 
-// TTLs in Sekunden. Das Mapping Name → IP ist unveränderlich (die IP steckt
-// im Namen selbst), daher dürfen A-Antworten lange gecacht werden — Geräte,
-// die den Namen einmal aufgelöst haben, überstehen so einen Internet-Ausfall
-// während des Fests. Negative Antworten bleiben kurz.
+// TTLs in Sekunden. Die IP steckt im Namen, das Mapping ist also unveränderlich: Dank der langen
+// A-TTL überstehen Geräte, die den Namen schon aufgelöst haben, einen Internet-Ausfall beim Fest.
 const (
 	ttlA        = 86400
 	ttlDefault  = 3600
@@ -19,23 +17,23 @@ const (
 
 // zoneConfig: alle Namen sind kanonisch (kleingeschrieben, mit Punkt am Ende).
 type zoneConfig struct {
-	zone     string     // autoritative Zone, z. B. "lokal.jotti.rocks."
-	authZone string     // acme-dns-Zone, z. B. "auth.jotti.rocks." (wird weitergeleitet)
-	nsName   string     // Name des eigenen Nameservers, z. B. "dns.jotti.rocks."
-	nsIP     netip.Addr // öffentliche IPv4 des Nameservers (VPS)
+	zone     string
+	authZone string // acme-dns-Zone, wird weitergeleitet
+	nsName   string
+	nsIP     netip.Addr // öffentliche IPv4 des VPS
 }
 
 type answerKind int
 
 const (
-	kindRefused  answerKind = iota // Name außerhalb der eigenen Zonen
-	kindForward                    // auth-Zone → Anfrage an acme-dns weiterleiten
-	kindA                          // A-Record mit answer.ip
-	kindCNAME                      // CNAME auf answer.cname
-	kindSOA                        // SOA der Zone
-	kindNS                         // NS der Zone
-	kindNoData                     // Name existiert, hat aber keinen Record des gefragten Typs
-	kindNXDomain                   // Name existiert nicht
+	kindRefused answerKind = iota // Name außerhalb der eigenen Zonen
+	kindForward
+	kindA
+	kindCNAME
+	kindSOA
+	kindNS
+	kindNoData // Name existiert, hat aber keinen Record des gefragten Typs
+	kindNXDomain
 )
 
 type answer struct {
@@ -45,20 +43,16 @@ type answer struct {
 	ttl   uint32     // gesetzt für kindA und kindCNAME
 }
 
-// resolve entscheidet rein rechnerisch, wie eine DNS-Frage zu beantworten ist.
-// Namensschema: `<lan-ip-mit-bindestrichen>.<install-id>.<zone>`; die Install-ID ist
-// die bei acme-dns registrierte Subdomain, deshalb ist auch der Challenge-CNAME
-// `_acme-challenge.<install-id>.<zone>` → `<install-id>.<auth-zone>` berechenbar.
+// resolve beantwortet `<lan-ip-mit-bindestrichen>.<install-id>.<zone>` rein rechnerisch. Die Install-ID ist
+// die bei acme-dns registrierte Subdomain, deshalb ist auch der Challenge-CNAME berechenbar.
 func resolve(cfg zoneConfig, qname string, qtype uint16) answer {
 	name := dns.CanonicalName(qname)
 
-	// Eigener Nameserver: A auf die VPS-IP (Diagnose; der reguläre A-Record
-	// liegt beim DNS-Hoster der Elternzone).
+	// Nur zur Diagnose: Der reguläre A-Record liegt beim DNS-Hoster der Elternzone.
 	if name == cfg.nsName && qtype == dns.TypeA {
 		return answer{kind: kindA, ip: cfg.nsIP, ttl: ttlDefault}
 	}
 
-	// Die auth-Zone gehört acme-dns; der Resolver leitet nur weiter.
 	if name == cfg.authZone || strings.HasSuffix(name, "."+cfg.authZone) {
 		return answer{kind: kindForward}
 	}
@@ -71,12 +65,8 @@ func resolve(cfg zoneConfig, qname string, qtype uint16) answer {
 	}
 
 	labels := strings.Split(strings.TrimSuffix(name, "."+cfg.zone), ".")
-	// Eine einzelne Label-Ebene (z. B. `<install-id>.<zone>`) ist ein Empty
-	// Non-Terminal: der Name selbst trägt keinen Record, hat aber berechenbare
-	// Kinder (`<lan-ip>.<install-id>`, `_acme-challenge.<install-id>`). Dafür ist
-	// NODATA korrekt, nicht NXDOMAIN — sonst dürfte ein Resolver mit
-	// QNAME-Minimisation (RFC 7816/9156) das NXDOMAIN cachen und die Auflösung
-	// der Kindnamen verweigern (RFC 8020).
+	// `<install-id>.<zone>` ist ein Empty Non-Terminal: NODATA statt NXDOMAIN, sonst dürfte ein Resolver mit
+	// QNAME-Minimisation (RFC 7816/9156) die Auflösung der Kindnamen verweigern (RFC 8020).
 	if len(labels) == 1 {
 		return answer{kind: kindNoData}
 	}
@@ -113,11 +103,8 @@ func apexAnswer(qtype uint16) answer {
 // cgnat ist der Shared Address Space (RFC 6598), den manche Router im LAN vergeben.
 var cgnat = netip.MustParsePrefix("100.64.0.0/10")
 
-// parseDashedIPv4 liest eine IPv4 aus einem Label wie "192-168-1-50". Nur LAN-Adressen
-// (privat, CGNAT, link-local, loopback) sind gültig: Eine öffentliche IP hinter einem
-// Wildcard-Zertifikat unter jotti.rocks wäre ein Phishing-Host mit gültigem TLS.
-// netip.ParseAddr lehnt nicht-kanonische Labels (führende Nullen, falsche Oktett-Anzahl)
-// ab; dashedIPv4 im reverse-proxy erzeugt nur kanonische Namen.
+// parseDashedIPv4 nimmt nur LAN-Adressen an: Eine öffentliche IP hinter einem Wildcard-Zertifikat unter
+// jotti.rocks wäre ein Phishing-Host mit gültigem TLS. Nicht-kanonische Labels lehnt netip.ParseAddr ab.
 func parseDashedIPv4(label string) (netip.Addr, bool) {
 	ip, err := netip.ParseAddr(strings.ReplaceAll(label, "-", "."))
 	if err != nil || !ip.Is4() {
@@ -159,15 +146,13 @@ func buildResponse(cfg zoneConfig, req *dns.Msg, ans answer) *dns.Msg {
 	case kindForward:
 		fallthrough
 	default:
-		// kindForward behandelt der Server vor buildResponse; jeder andere
-		// unbehandelte Fall ist ein Programmierfehler.
+		// ServeDNS leitet kindForward vor buildResponse weiter.
 		panic("buildResponse: unbehandelter answerKind")
 	}
 	return msg
 }
 
-// soaRecord: die Serial ist konstant — die Zone ist rein rechnerisch und kennt
-// keine Zonentransfers.
+// soaRecord: Die Serial ist konstant, weil die Zone keine Zonentransfers kennt.
 func soaRecord(cfg zoneConfig, ttl uint32) *dns.SOA {
 	return &dns.SOA{
 		Hdr:     dns.RR_Header{Name: cfg.zone, Rrtype: dns.TypeSOA, Class: dns.ClassINET, Ttl: ttl},
