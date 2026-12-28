@@ -50,6 +50,8 @@ jotti ist eine einzige Datei. Sie bringt alles mit und richtet sich selbst ein.
 7. **Auf „jotti einrichten" klicken.** Weiter geht es unter
    [Erster Login](#erster-login).
 
+   ![Klickt auf der Status-Seite auf „jotti einrichten". Die grüne Adresse darunter ist für die Handys.](bilder/status-seite.png)
+
 Das schwarze Fenster dürft ihr danach schließen, jotti läuft weiter. Legt `jotti.exe`
 an einen Ort, an dem ihr sie wiederfindet, zum Beispiel auf den Desktop.
 

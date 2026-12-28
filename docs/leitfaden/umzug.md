@@ -58,6 +58,8 @@ einen anderen, nehmt ihr [Weg B](#weg-b-ein-neuer-laptop).
 
    Tippt `j` und drückt Enter.
 
+   ![Tippt im schwarzen Fenster ein j und drückt Enter.](bilder/umzug-4.png)
+
 6. **Das Paket von Microsoft bestätigen.** Dieser Schritt kommt nur, wenn auf dem
    Rechner ein Programmpaket von Microsoft fehlt:
 
@@ -67,6 +69,8 @@ einen anderen, nehmt ihr [Weg B](#weg-b-ein-neuer-laptop).
 
    Drückt Enter. jotti holt das Paket bei Microsoft und installiert es.
 
+   ![Drückt Enter, wenn das Fenster nach dem Paket von Microsoft fragt.](bilder/umzug-5.png)
+
 7. **Warten.** Der Umzug dauert einige Minuten. Lasst das Fenster offen, bis dort
    steht:
 
@@ -74,9 +78,11 @@ einen anderen, nehmt ihr [Weg B](#weg-b-ein-neuer-laptop).
    Eure Daten sind uebernommen.
    ```
 
+   ![Wartet, bis das Fenster meldet, dass eure Daten übernommen sind.](bilder/umzug-6.png)
+
    Außerdem öffnet sich im Browser die Status-Seite.
 
-   ![Die Status-Seite meldet, dass das Zertifikat noch ausgestellt wird. Wartet einige Minuten oder öffnet solange die angezeigte Adresse.](bilder/umzug-7.png)
+   ![Scannt auf der Status-Seite den QR-Code oder öffnet am Handy die grüne Adresse darunter.](bilder/umzug-7.png)
 
 8. **Am Handy anmelden.** Öffnet jotti auf einem Handy wie gewohnt. Im Vereins-WLAN
    bleibt die Adresse dieselbe. Seid ihr in einem anderen WLAN, scannt den QR-Code auf
