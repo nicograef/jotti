@@ -1,4 +1,4 @@
-import { Building2, Download, FileText } from 'lucide-react'
+import { BuildingComplex, Download, FileText } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink } from 'react-router'
 
@@ -22,7 +22,7 @@ function ExportBlock({ kassensitzungNr }: { kassensitzungNr: number }) {
 
   return (
     <div className="flex flex-col gap-4 rounded-xl border bg-sidebar p-4 sm:flex-row sm:items-center print:hidden">
-      <Building2 className="size-5 shrink-0 text-primary" aria-hidden />
+      <BuildingComplex className="size-5 shrink-0 text-primary" aria-hidden />
       <div className="flex-1">
         <p className="text-sm font-semibold">Für Steuerberater & Finanzamt</p>
         <p className="mt-0.5 text-sm text-muted-foreground">
