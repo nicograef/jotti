@@ -281,10 +281,12 @@ check-frontend: ## Frontend komplett prüfen (Typen, Lint, knip, Test, Build)
 check-e2e: ## E2E-Suite prüfen (Typen, Lint, knip, ohne Stack)
 	cd e2e && pnpm install --frozen-lockfile && pnpm typecheck && pnpm lint && pnpm knip
 
-check-scripts: ## Skripte prüfen (shellcheck, Tests von scripts/crm und scripts/lib.sh)
+check-scripts: ## Skripte prüfen (shellcheck, Tests von scripts/crm, scripts/lib.sh, TSS-Abbau und prod-Skripten)
 	shellcheck -x scripts/*.sh
 	python3 -m unittest -q scripts/crm/test_crm.py
 	bash scripts/test-lib.sh
+	bash scripts/test-tse-abbau.sh
+	bash scripts/test-prod-stack.sh
 
 check-ci: ## GitHub-Workflows mit actionlint prüfen (wie CI)
 	actionlint
