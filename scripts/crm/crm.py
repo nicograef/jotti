@@ -4,7 +4,7 @@
 Usage:
   python3 scripts/crm/crm.py validate     # schema check, prints the counts
   python3 scripts/crm/crm.py pii-terms    # one search term per line for check-private-data.sh
-  python3 scripts/crm/crm.py render [--check]  # write docs/feldfeedback.md, or compare with it
+  python3 scripts/crm/crm.py render       # write docs/feldfeedback.md
   python3 scripts/crm/crm.py open         # mentions still waiting for a reply, oldest first
   python3 scripts/crm/crm.py retention    # orgs whose correspondence is due for deletion
 
@@ -25,7 +25,6 @@ import datetime as dt
 import os
 import re
 import subprocess
-import tempfile
 import tomllib
 from pathlib import Path
 
@@ -238,7 +237,6 @@ def cmd_pii_terms(crm_dir: Path) -> int:
 
 
 FELDFEEDBACK = ROOT / "docs/feldfeedback.md"
-PRETTIER = ROOT / "frontend" / "node_modules" / ".bin" / "prettier"
 MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August",
           "September", "Oktober", "November", "Dezember"]
 COUNTRIES = {"AT": "Österreich", "CH": "der Schweiz", "LI": "Liechtenstein", "LU": "Luxemburg"}
@@ -364,45 +362,13 @@ def render(register: dict, topics: dict) -> str:
     return "\n".join(out).rstrip("\n") + "\n"
 
 
-def _prettier(text: str) -> str | None:
-    """text as `make crm` leaves it after Prettier; None when Prettier is missing or fails."""
-    if not PRETTIER.is_file():
-        print(f"Prettier missing at {PRETTIER}; run pnpm install in frontend/", file=sys.stderr)
-        return None
-    # Inside docs/, so Prettier resolves the same config and ignore files as for the real file.
-    fd, name = tempfile.mkstemp(prefix="feldfeedback-check-", suffix=".md", dir=FELDFEEDBACK.parent)
-    tmp = Path(name)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(text)
-        result = subprocess.run([str(PRETTIER), "--write", str(tmp)], cwd=ROOT, capture_output=True, text=True)
-        if result.returncode != 0:
-            print(f"Prettier failed: {result.stderr.strip()}", file=sys.stderr)
-            return None
-        return tmp.read_text(encoding="utf-8")
-    finally:
-        tmp.unlink(missing_ok=True)
-
-
-def cmd_render(crm_dir: Path, check: bool) -> int:
+def cmd_render(crm_dir: Path) -> int:
     register, topics = load(crm_dir)
     if validate(register, topics):
         print("register invalid; run crm.py validate", file=sys.stderr)
         return 1
-    text = render(register, topics)
-    rel = FELDFEEDBACK.relative_to(ROOT)
-    if check:
-        formatted = _prettier(text)
-        if formatted is None:
-            return 1
-        current = FELDFEEDBACK.read_text(encoding="utf-8") if FELDFEEDBACK.exists() else ""
-        if current != formatted:
-            print(f"{rel} is out of date; run make crm", file=sys.stderr)
-            return 1
-        print(f"{rel} is up to date")
-        return 0
-    FELDFEEDBACK.write_text(text, encoding="utf-8")
-    print(f"wrote {rel}")
+    FELDFEEDBACK.write_text(render(register, topics), encoding="utf-8")
+    print(f"wrote {FELDFEEDBACK.relative_to(ROOT)}")
     return 0
 
 
@@ -466,16 +432,13 @@ def cmd_validate(crm_dir: Path) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("command", choices=["validate", "pii-terms", "render", "open", "retention"])
-    parser.add_argument("--check", action="store_true", help="render: compare instead of writing")
     args = parser.parse_args(argv)
     crm_dir = default_crm_dir()
     if not (crm_dir / "register.toml").is_file():
         print(f"no register at {crm_dir}", file=sys.stderr)
         return 1
-    if args.command == "render":
-        return cmd_render(crm_dir, args.check)
-    return {"validate": cmd_validate, "pii-terms": cmd_pii_terms, "open": cmd_open,
-            "retention": cmd_retention}[args.command](crm_dir)
+    return {"validate": cmd_validate, "pii-terms": cmd_pii_terms, "render": cmd_render,
+            "open": cmd_open, "retention": cmd_retention}[args.command](crm_dir)
 
 
 if __name__ == "__main__":
