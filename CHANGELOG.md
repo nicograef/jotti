@@ -6,49 +6,74 @@ Die technischen Release-Notes je Version werden automatisch aus den Commits erze
 
 ## [1.0.0]
 
-Erste stabile Version von jotti, dem kostenlosen Kassensystem für Vereinsfeste.
+Erste stabile Version von jotti, dem kostenlosen Kassensystem für Vereinsfeste. Unter Windows ist jotti eine einzige Datei: `jotti.exe`. Wer jotti schon mit Docker nutzt, liest zuerst „Umzug von 0.x“.
+
+### Umzug von 0.x
+
+- Windows: Ladet `jotti.exe` und doppelklickt sie. Sie übernimmt Produkte, Tische, Helfer, Passwörter, die TSE-Einrichtung und alle Verkäufe aus Docker. Die Adresse für die Handys bleibt dieselbe. Schritt für Schritt: [Umzug von Docker zu jotti.exe](https://jotti.rocks/docs/leitfaden/umzug/).
+- Die Übernahme kopiert eure Daten und vergleicht sie mit dem Original. Scheitert etwas, läuft die Kasse in Docker weiter wie vorher.
+- `jotti.exe` druckt die Bons selbst. Startet `jotti-relay.exe` auf dem Kassenrechner nicht mehr, sonst druckt jeder Bon doppelt.
+- v0.20.0 bleibt die letzte Version mit Docker unter Windows. Korrekturen gibt es nur für `jotti.exe`.
+- Eigener Server: Holt vor `make prod-update` einmal die Projektdateien der neuen Version. Der Reverse-Proxy liefert die App jetzt selbst aus, das Image `jotti-frontend` gibt es nicht mehr.
+- Eigener Server: `JOTTI_DOMAIN` ist Pflicht. `make prod-harden` sperrt die root-Anmeldung per SSH; legt vorher einen sudo-Benutzer mit SSH-Schlüssel an.
+
+Diese Fehler aus 0.20.0 sind behoben:
+
+- Riss beim Kassenabschluss die Verbindung ab, konnte die Kasse gesperrt bleiben. Jetzt bucht ihr danach weiter.
+- Ein Tippfehler in Milliardenhöhe beim Zählen oder bei einer Einlage konnte den Kassenabschluss dauerhaft sperren. Beträge sind jetzt auf 999.999,99 € begrenzt.
+- Ein Tisch mit offenem Saldo ließ sich während des Kassenabschlusses löschen und sperrte danach jeden Abschluss.
+- Die eigene Übersicht zeigte während des Kassenabschlusses Nullen statt des Betrags, den ihr abgeben müsst.
+- War der Status der TSE nicht abrufbar, stand dort „nicht eingerichtet“ oder „signiert normal“. Beim Eröffnen fehlte die Warnung.
+- Luden Produkte, Tische oder Helfer nicht, behauptete der Admin-Bereich, es gebe keine.
+- Im Admin-Bereich verschwanden Eingaben, wenn das Nachladen in einem Funkloch scheiterte. Ein angetipptes Druckerfeld konnte die Änderung eines anderen Geräts überschreiben.
+- Die Anmeldung lud bei schlechtem WLAN endlos.
+- Eigener Server: Ein Update galt als geglückt, obwohl kein Handy jotti erreichte. `make prod-backup-verify` hielt ein abgeschnittenes Backup für brauchbar.
+- Eigener Server: `BACKUP_KEEP` mit führender Null räumte zu viele oder keine Backups weg. `make prod-harden` nahm auch einen auskommentierten SSH-Schlüssel an.
+
+### Windows
+
+- Eine Datei ohne Docker Desktop: `jotti.exe` herunterladen, doppelklicken, fertig. Sie läuft unter Windows 10 (22H2) und Windows 11 mit 64 Bit.
+- jotti läuft im Hintergrund weiter, auch wenn das Fenster zu ist oder sich der Windows-Benutzer abmeldet.
+- Ein Doppelklick zeigt das Menü: jotti starten oder beenden, Admin-Passwort zurücksetzen, Backup zurückspielen, Daten auf einen USB-Stick sichern, jotti entfernen.
+- Ein Update ist ein Doppelklick auf die neue Datei. jotti sichert vorher die Daten. Startet die neue Version nicht, läuft die vorige mit allen Daten wieder.
+- Ein Backup lässt sich auch auf einem neuen Rechner zurückspielen.
+- Fehlt das WLAN beim Start, zeigt die Status-Seite die Adresse von selbst, sobald es da ist.
 
 ### Kassenbetrieb
 
 - Bestellungen pro Tisch aufnehmen, mit Produkten, Varianten, Steuersätzen und Kommentaren.
-- Kommentar je Position: Am Tisch und im Direktverkauf trägt jede Position einen eigenen Kommentar. Er druckt nur auf dem Arbeits- oder Abholbon ihrer Station und steht in der Historie unter seiner Position.
+- Kommentar je Position: Am Tisch und im Direktverkauf trägt jede Position einen eigenen Kommentar. Er druckt auf dem Arbeits- oder Abholbon ihrer Station und steht in der Historie unter seiner Position.
 - Zahlungen kassieren, inklusive Teilzahlungen und Rückgeldberechnung.
 - Bestellungen stornieren mit Pflichtkommentar; vorbehalten für Admin und Serviceleitung.
 - Bestellungen auf einen anderen Tisch umbuchen.
 - Tisch-Übersicht mit offenem Saldo, Positionen und Bestellhistorie.
-- Direktverkauf ohne Tisch: bestellen und kassieren in einem Schritt, mit Historie und Storno.
-- Wer im Direktverkauf oder bei der Pfandrückgabe einen Stornobeleg druckt, liest danach „Stornobeleg“ statt „Kassenbeleg“.
+- Direktverkauf ohne Tisch: bestellen und kassieren in einem Schritt, mit Historie, Storno und Stornobeleg.
 - Pfandrückgabe: Pfandgut bar auszahlen oder beim Kassieren und im Direktverkauf verrechnen. Admins kennzeichnen Pfand-Produkte, die Serviceleitung storniert Rückgaben positionsgenau.
-- Auto-Pfand: Admins verknüpfen eine Variante mit einem Pfand gleichen Steuersatzes. Beim Bestellen kommt das Pfand mit, am Tisch und im Direktverkauf. Abholbons lassen Pfand-Positionen weg.
+- Auto-Pfand: Admins verknüpfen eine Variante mit einem Pfand gleichen Steuersatzes. Beim Bestellen kommt das Pfand mit, am Tisch und im Direktverkauf.
 
 ### Küche
 
 - Automatischer Bon-Druck von Bestell- und Küchenbons an zugeordnete Bondrucker, pro Warenkategorie konfigurierbar.
 - Abholbons beim Direktverkauf in drei Modi: ein Bon pro Position, ein Sammelbon pro Bestellung oder ein Bon je Stück. Mit „Kein Bon“ druckt der Direktverkauf gar nicht.
 - Zusatzdrucker: Admins legen weitere Bondrucker an und ordnen ihnen einzelne Produkte zu. Deren Arbeitsbons drucken dort statt an der Station ihrer Kategorie.
-- Drucker-IP und Druckername speichert jotti nur nach einer Eingabe. Wer ein Feld nur antippt, überschreibt keine Änderung von einem anderen Gerät.
 - Bondrucker drucken Umlaute in der Codepage PC437, auch auf Epson-Druckern; der Testbon zeigt dazu eine Umlautzeile.
-- Arbeitsbons piepen nicht mehr. Steuerzeichen in Namen und Kommentaren erreichen den Drucker nicht.
-- Arbeitsbons an Druckstation und Zusatzdrucker lassen Pfand-Positionen weg, wie schon der Abholbon.
+- Arbeits- und Abholbons lassen Pfand-Positionen weg.
 
 ### Kassenführung
 
 - Fortlaufend nummerierte Kassensitzungen eröffnen und schließen.
-- Beim Eröffnen des Kassentags warnt jotti immer, wenn die TSE in der Test-Umgebung läuft oder ihr Status nicht abrufbar ist.
+- Beim Eröffnen des Kassentags warnt jotti, wenn die TSE in der Test-Umgebung läuft oder ihr Status nicht abrufbar ist.
 - Anfangsbestand (Wechselgeld) zu Veranstaltungsbeginn erfassen.
 - Soll-Kassenbestand jederzeit einsehen, aufgeschlüsselt nach Komponenten.
 - Einlagen und Entnahmen (Geldtransit) buchen.
-- Anfangsbestand, Einlage, Entnahme und gezählter Betrag sind je Eingabe auf 999.999,99 € begrenzt. Bisher konnte ein Tippfehler in Milliardenhöhe den Kassenabschluss dauerhaft sperren.
 - Kassensturz: Ist-Bestand eingeben, Differenz berechnen und die Abweichung automatisch verbuchen; die Differenz wird durchgängig als Ist minus Soll ausgewiesen.
 - Tagesabschluss (Z-Bon) mit fortlaufender, nie zurücksetzbarer Nummer.
-- Ein Tisch mit offenem Saldo lässt sich auch während des Kassenabschlusses nicht löschen oder deaktivieren. Bisher konnte er danach jeden Abschluss sperren.
-- Reißt beim Kassenabschluss die Verbindung ab, könnt ihr danach weiter buchen. Bisher konnte die Kasse gesperrt bleiben, bis jemand den Abschluss wiederholte.
+- Ein Tisch mit offenem Saldo lässt sich weder löschen noch deaktivieren.
 
 ### Abrechnung und Reporting
 
 - Tagesabrechnung über alle Umsätze und Zahlungen, nach Steuersatz aufgeschlüsselt; die offenen Beträge zeigt die Übersicht-Seite live.
-- Abrechnung je Servicekraft.
-- Die eigene Übersicht zeigt auch während des Kassenabschlusses den Betrag, den ihr abgeben müsst. Bisher standen dort Nullen.
+- Abrechnung je Servicekraft; die eigene Übersicht zeigt den Betrag, den ihr abgeben müsst.
 - Produktumsatz-Reporting: meistverkaufte Varianten, Mengen und Umsatz je Produkt.
 - DSFinV-K-Export als ZIP-Archiv (Version 2.4) für die Finanzverwaltung.
 - Pfandrückgaben mindern Soll-Kassenbestand und Umsatz am Steuersatz des Pfand-Produkts. Kassenbericht und Abrechnung je Servicekraft weisen sie aus, der Export führt sie als „PfandRueckzahlung“. Verkaufte Pfand-Positionen führt der Export als „Pfand“.
@@ -56,46 +81,29 @@ Erste stabile Version von jotti, dem kostenlosen Kassensystem für Vereinsfeste.
 ### Verwaltung, Sicherheit und Compliance
 
 - Admin-Bereich für Produkte (mit Varianten und Steuersätzen), Tische, Benutzer und Betreiber-Stammdaten.
-- Laden Produkte, Tische oder Helfer nicht, sagt der Admin-Bereich das. Er behauptet nicht mehr, es gebe keine.
-- Eine Variante bearbeiten geht vom zuletzt geladenen Stand aus.
 - Anzeigereihenfolge der Produkte und Varianten im Admin-Bereich festlegen; die Bestellliste im Service folgt ihr.
 - Rollenmodell mit den Rollen Admin, Serviceleitung und Service.
 - Sicheres Onboarding per Einmalpasswort, Passwort-Hashing mit Argon2id und Anmeldung über JWT.
-- Anmelden bei schlechtem WLAN: Nach 10 Sekunden ohne Antwort meldet jotti das, statt endlos zu laden.
-- Event-Sourcing für eine lückenlose, unveränderliche Bestellhistorie (GoBD-konform durch ein Append-only-Kassenjournal).
-- Anbindung einer BSI-zertifizierten Cloud-TSE von fiskaly, die jeden Vorgang signiert.
-- Eingaben im Admin-Bereich bleiben stehen, wenn das Nachladen in einem Funkloch scheitert.
+- Ein neues oder zurückgesetztes Passwort meldet alle Sitzungen der Person ab.
+- Lückenlose Bestellhistorie: Das Kassenjournal nimmt nur Einträge auf; geändert oder gelöscht wird keiner.
+- Anbindung einer BSI-zertifizierten Cloud-TSE von fiskaly, die jeden fiskalischen Vorgang signiert.
 - Die TSE-Einrichtung bleibt gesperrt, solange eine Kassensitzung aktiv ist.
 - Fehlgeschlagene TSE-Signaturen meldet die Finanzamt-Seite vor dem Signatur-Rückstand.
-- Ein neues oder zurückgesetztes Passwort meldet alle Sitzungen der Person ab.
 - Eine TSE in der fiskaly-TEST-Umgebung zeigt jotti als nicht gesetzeskonform an.
-- Ist der Status der TSE nicht abrufbar, sagt jotti das. Bisher stand dort „nicht eingerichtet“ oder „signiert normal“.
 - Eine defekte oder gelöschte TSE lässt sich im Einrichtungs-Wizard durch eine neue ersetzen.
-- Ein falscher Admin-PIN oder PUK zählt bei fiskaly nur noch als ein Fehlversuch.
-- Gesetzeskonforme Belegausgabe mit TSE-Signatur, QR-Code, Steuersatz und Betreiberadresse.
-- Alle Zeitstempel auf Kassenbelegen und Bons in deutscher Ortszeit.
+- Belegausgabe mit TSE-Signatur, QR-Code, Steuersatz und Betreiberadresse.
+- Alle Zeitstempel auf Kassenbelegen und Bons in deutscher Ortszeit; auch das ELSTER-Meldedatum folgt dem deutschen Kalendertag.
 - Betreiber-Stammdaten in den amtlichen DSFinV-K-Feldlängen, nach Zeichen gezählt: Umlaute zählen einfach.
-- Lässt sich die Seriennummer für die ELSTER-Meldung nicht kopieren, sagt jotti das. Bisher passierte beim Tippen nichts.
-- Das ELSTER-Meldedatum folgt dem deutschen Kalendertag.
-- Der DSFinV-K-Export führt je Signatur die Stammdaten ihrer TSS.
-- Der DSFinV-K-Export weist bei einer Umbuchung die abgehende Position mit negativer Menge aus.
+- Der DSFinV-K-Export führt je Signatur die Stammdaten ihrer TSS. Bei einer Umbuchung weist er die abgehende Position mit negativer Menge aus.
 
-### Betrieb
+### Eigener Server
 
-- Windows: `jotti-restore.cmd` und `jotti-repair.cmd` enden nach der Datenbankarbeit; gestartet wird jotti danach mit `jotti-start.exe`.
-- Server-Stack unter eigener Domain: `JOTTI_DOMAIN` ist Pflicht, ohne die Variable bricht jeder Befehl des Stacks ab.
-- Der Reverse-Proxy liefert die App selbst aus, den eigenen Frontend-Container gibt es nicht mehr. Server-Stack: vor `make prod-update` einmal die Projektdateien der neuen Version holen, denn die alte Compose-Datei verlangt das nicht mehr veröffentlichte Image `jotti-frontend`.
-- Der Weg zurück nach einem Update klappt auch dann, wenn die neue Version die Datenbank erweitert hat. Das Backup spielt immer das Skript der neuen Version ein: unter Windows `jotti-restore.cmd` aus dem neuen Ordner, auf dem Server `./scripts/prod-restore.sh --no-start`.
-- Server-Stack: `make prod-update` sichert die Datenbank auch nach `make prod-down`. `make prod-up` startet keine neuere Version als die zuletzt gelaufene, sondern verweist auf `make prod-update`.
-- Server-Stack: Schlägt ein Update wiederholt fehl, bleibt das Backup von vor dem ersten Versuch der Rückweg.
-- Server-Stack: Backups aus dem automatischen Lauf (cron, systemd) gehören dem Besitzer des Projektordners. Lesen, Einspielen und Kopieren klappen ohne root.
-- Server-Stack: Ein Update, ein Start oder ein Wiederherstellen meldet nur noch Erfolg, wenn auch der Reverse-Proxy läuft. Bisher galt ein Update als geglückt, obwohl kein Handy jotti erreichte, und der Rückweg war vergessen.
-- Server-Stack: `make prod-backup-verify` erkennt ein abgeschnittenes Backup. Bisher hieß es „wiederherstellbar“, und erst `make prod-restore` lehnte es ab.
-- Server-Stack: `BACKUP_KEEP=08` behält acht Backups. Bisher räumte eine Zahl mit führender Null keine alten Backups weg oder zu viele.
-- Server-Stack: Scheitert bei `make prod-init` die DNS-Abfrage der Domain, sagt das Skript das. Bisher brach es ohne Meldung ab.
-- `make prod-harden` sperrt die root-Anmeldung per SSH. Vorher einen sudo-Benutzer mit SSH-Schlüssel anlegen.
-- `make prod-harden` bricht auch ab, wenn der SSH-Schlüssel des sudo-Benutzers nur auskommentiert ist. Bisher konntet ihr euch damit aussperren.
-- Fehlt das WLAN beim Start, zeigt die Status-Seite die Adresse von selbst, sobald es da ist. Bisher war dafür ein Neuladen nötig.
+- Betrieb mit Docker Compose unter eigener Domain, mit Zertifikat von Let's Encrypt.
+- `make prod-update` sichert die Datenbank vor jedem Update, auch nach `make prod-down`. Schlägt ein Update wiederholt fehl, bleibt das Backup von vor dem ersten Versuch der Rückweg.
+- Das Zurückspielen klappt auch dann, wenn die neue Version die Datenbank erweitert hat: `./scripts/prod-restore.sh --no-start` aus der neuen Version.
+- `make prod-up` startet keine neuere Version als die zuletzt gelaufene, sondern verweist auf `make prod-update`.
+- Start, Update und Wiederherstellen melden Erfolg, wenn auch der Reverse-Proxy läuft.
+- Backups aus dem automatischen Lauf (cron, systemd) gehören dem Besitzer des Projektordners. Lesen, Einspielen und Kopieren klappen ohne root.
 
 ## [0.20.0]
 
