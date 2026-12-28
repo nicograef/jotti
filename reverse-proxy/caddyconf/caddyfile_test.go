@@ -268,3 +268,15 @@ func TestRocksCaddyfileServesSameApp(t *testing.T) {
 		t.Errorf("Caddyfile.rocks does not carry appHandler verbatim; want:\n%s", appHandler(ContainerAppRoot))
 	}
 }
+
+func TestRocksCaddyfileCarriesSameRateLimit(t *testing.T) {
+	conf, err := os.ReadFile("../Caddyfile.rocks")
+	if err != nil {
+		t.Fatalf("read Caddyfile.rocks: %v", err)
+	}
+	_, block, _ := strings.Cut(RenderPublic(publicInputFixture()), "\t\trate_limit {\n")
+	block, _, found := strings.Cut(block, "\n\t\t}\n")
+	if !found || !strings.Contains(string(conf), "\thandle_path /api/* {\n\t\trate_limit {\n"+block+"\n\t\t}\n") {
+		t.Errorf("Caddyfile.rocks does not carry the /api/ rate limit verbatim; want:\n%s", block)
+	}
+}
