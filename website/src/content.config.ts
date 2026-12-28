@@ -4,13 +4,12 @@ import { defineCollection } from 'astro:content'
 
 import { docSlug, publishedDocs } from './lib/published-docs'
 
-// Liest direkt aus dem top-level `docs/` — keine Kopie, kein Sync-Skript.
 export const collections = {
   docs: defineCollection({
     loader: glob({
       base: '../docs',
       pattern: [...publishedDocs],
-      // Alle Doku-Routen unter /docs/ ablegen, damit die Landing `/` frei bleibt.
+      // Damit die Landing `/` frei bleibt.
       generateId: ({ entry }) => docSlug(entry),
     }),
     schema: docsSchema(),

@@ -1,10 +1,6 @@
-/* Gemeinsames Token-Set für Landing und Doku. Hell/Dunkel hängen am
-   `data-theme`-Attribut, nicht an prefers-color-scheme. --brand-green* sind
-   theme-unabhängige Festwerte für gefüllte Buttons, damit weißer Text in beiden
-   Modi trägt. */
+/* --brand-green* sind in beiden Modi gleich: Auf den gefüllten Buttons steht weißer Text. */
 
-/* woff2-Dateien: Kopien von @fontsource-variable/inter bzw. space-grotesk,
-   jeweils 5.3.0 (latin, wght, normal). */
+/* Kopien aus @fontsource-variable/inter und space-grotesk, je 5.3.0 (latin, wght, normal). */
 @font-face {
   font-family: 'Inter';
   src: url('/fonts/Inter-Variable.woff2') format('woff2');
@@ -53,10 +49,8 @@
     #8b3fc0
   );
 
-  /* Als kleiner Text unterschreiten Teal, Rot und Grün im Hellen die
-     AA-Schwelle 4,5:1; diese abgedunkelten Varianten erfüllen sie auf Weiß- und
-     Karten-Grund. Die vollen --sp-*-Werte tragen Verlauf, Icons und
-     Flächen (WCAG 1.4.11, 3:1). */
+  /* Als kleiner Text unterschreiten Teal, Rot und Grün im Hellen 4,5:1. Die vollen
+     --sp-*-Werte tragen Verlauf, Icons und Flächen (WCAG 1.4.11, 3:1). */
   --sp-teal-text: #177a6b;
   --sp-red-text: #c03f1c;
   --sp-green-text: #447f2c;
@@ -85,14 +79,13 @@
   --ring: rgba(16, 185, 129, 0.4);
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 18px 40px -14px rgba(0, 0, 0, 0.6);
 
-  /* --- Spektral: Dark-Overrides (nur die abweichenden Töne) --- */
   --sp-red: #e2603f;
   --sp-green: #5fb045;
   --sp-teal: #28b8a3;
   --sp-blue: #4b86dd;
   --sp-violet: #a457dd;
 
-  /* Textvarianten erben im Dunkeln die vollen Töne (dort schon AA-sicher). */
+  /* Im Dunkeln sind schon die vollen Töne AA-sicher. */
   --sp-teal-text: var(--sp-teal);
   --sp-red-text: var(--sp-red);
   --sp-green-text: var(--sp-green);

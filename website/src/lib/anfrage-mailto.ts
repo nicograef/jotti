@@ -9,8 +9,7 @@ export interface AnfrageFelder {
   message: string
 }
 
-// Das erste Label ist der Vorgabewert des Selects (AnfrageFormular.tsx).
-// Die Optionen folgen TERMS.md § 2 (1).
+// Das erste Label ist der Vorgabewert. Die Optionen folgen TERMS.md § 2 (1).
 export const artOptionen = [
   'Eingetragener Verein (e.V.)',
   'Gemeinnützige Stiftung',
@@ -20,13 +19,12 @@ export const artOptionen = [
   'Sonstige eingetragene Organisation ohne Gewinnerzielungsabsicht',
 ] as const
 
-// art hat als Select immer einen Wert, message ist optional — beide werden
-// nicht validiert.
+// art hat immer einen Wert, message ist optional.
 export type AnfrageFehler = Partial<
   Record<'verein' | 'sitz' | 'name' | 'email', string>
 >
 
-// Nur Format (etwas@etwas.tld) — Zustellbarkeit prüft erst das Mailprogramm.
+// Zustellbarkeit prüft erst das Mailprogramm.
 const emailMuster = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function validateAnfrage(felder: AnfrageFelder): AnfrageFehler {
@@ -58,16 +56,15 @@ export function hatFehler(fehler: AnfrageFehler): boolean {
   return Object.keys(fehler).length > 0
 }
 
-// Unencodiert: Quelle für buildMailtoUrl und für die Anzeige zum Kopieren.
+// Unencodiert, auch für die Anzeige zum Kopieren.
 export interface AnfrageMail {
   empfaenger: string
   betreff: string
   text: string
 }
 
-// Vorlage aus TERMS.md: Die Nutzungsvereinbarung kommt allein durch diese
-// Annahme-E-Mail zustande, deshalb der wörtliche Annahmesatz mit Fassungsbezug
-// und der TERMS-URL.
+// Vorlage aus TERMS.md: Die Nutzungsvereinbarung kommt allein durch diese Annahme-E-Mail
+// zustande, deshalb der wörtliche Annahmesatz mit Fassungsbezug und TERMS-URL.
 export function buildAnfrageMail(felder: AnfrageFelder): AnfrageMail {
   const verein = felder.verein.trim()
   const betreff = `Nutzungsvereinbarung jotti — ${verein}`

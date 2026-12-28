@@ -42,8 +42,7 @@ const faqs: FaqItem[] = [
 ]
 
 export default function FaqAccordion() {
-  // Index des offenen Items, -1 = alle geschlossen. Das erste ist offen, damit
-  // die erste Antwort im SSR-HTML auch ohne JavaScript sichtbar ist.
+  // -1 = alle geschlossen. Das erste ist offen, damit es ohne JavaScript lesbar ist.
   const [open, setOpen] = useState(0)
 
   return (

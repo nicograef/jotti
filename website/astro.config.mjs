@@ -34,8 +34,7 @@ export default defineConfig({
     react(),
     starlight({
       title: 'jotti',
-      // Ersetzt Starlights Inline-Theme-Init durch das externe /theme-init.js
-      // (CSP). Siehe src/components/ThemeProvider.astro.
+      // Starlights Inline-Theme-Init verletzt die CSP, siehe src/components/ThemeProvider.astro.
       components: {
         ThemeProvider: './src/components/ThemeProvider.astro',
         SocialIcons: './src/components/DocsLinks.astro',
@@ -43,7 +42,7 @@ export default defineConfig({
       logo: { src: './src/assets/jotti-symbol-klein.png', alt: '' },
       // Ohne den Eintrag verarbeitet Starlight nur Markdown unter src/content/docs.
       markdown: { processedDirs: ['../docs/'] },
-      // Explizit, weil Starlights Default auf ein fehlendes /favicon.svg zeigt.
+      // Starlights Default zeigt auf ein fehlendes /favicon.svg.
       favicon: '/icons/jotti-icon-light-32.png',
       head: [
         {
@@ -55,15 +54,12 @@ export default defineConfig({
           attrs: { name: 'twitter:image', content: `${site}/og.png` },
         },
       ],
-      // Locale `de` als Root statt i18n-Routen: so sind auch die Framework-Texte
-      // (Suche, „Auf dieser Seite") deutsch.
+      // Root-Locale statt i18n-Routen: So sind auch die Framework-Texte deutsch.
       defaultLocale: 'root',
       locales: {
         root: { label: 'Deutsch', lang: 'de' },
       },
       customCss: ['./src/styles/starlight.css'],
-      // Slugs liegen unter /docs/ (docSlug in src/lib/published-docs.ts); / bleibt die
-      // Landing.
       sidebar: docGroups.map((group) => ({
         label: group.label,
         items: group.items.map((item) => ({
@@ -72,14 +68,12 @@ export default defineConfig({
         })),
       })),
     }),
-    // Externalisiert nach dem Build Starlights verbliebene is:inline-Skripte
-    // (Produktiv-CSP `script-src 'self'`).
+    // Die Produktiv-CSP erlaubt nur `script-src 'self'`.
     externalizeInlineScripts(),
   ],
   vite: {
     plugins: [tailwindcss()],
-    // 0 erzwingt externe Skriptdateien, auch für die React-Hydration: die
-    // Produktiv-CSP (`script-src 'self'`) verbietet Inline-Skripte.
+    // Erzwingt externe Skriptdateien, auch für die React-Hydration (CSP).
     build: { assetsInlineLimit: 0 },
   },
 })

@@ -1,7 +1,6 @@
 import { dirname, join } from 'node:path/posix'
 
-// In `docs/` stehen repo-relative Markdown-Links (`[x.md](x.md)`, auch mit
-// `#anker`), damit die Vorschau auf GitHub und im Editor gültig bleibt.
+// Die Links in `docs/` bleiben repo-relativ, damit GitHub und Editor sie auflösen.
 
 export interface RewriteDocLinkOptions {
   /** Link-Ziel wie im Markdown geschrieben, z. B. `steuerrecht.md#anker`, `../TERMS.md`. */
@@ -28,8 +27,7 @@ export function rewriteDocLink({
 
   if (path === '') return target
 
-  // `join` normalisiert `.`/`..`, sodass `../TERMS.md` aus `docs/` zu `TERMS.md`
-  // außerhalb von `docs/` wird.
+  // `../TERMS.md` aus `docs/` wird zu `TERMS.md` im Repo-Wurzelverzeichnis.
   const resolved = join(dirname(join('docs', sourcePath)), path)
 
   if (resolved === 'TERMS.md') return `/nutzungsbedingungen/${anchor}`
@@ -43,6 +41,6 @@ export function rewriteDocLink({
     return `/docs/${slug}/${anchor}`
   }
 
-  // Privates Dokument oder Datei außerhalb `docs/`: auf die GitHub-Quelle zeigen.
+  // Nicht veröffentlicht: auf die GitHub-Quelle zeigen.
   return `${repoBaseUrl}/${resolved}${anchor}`
 }

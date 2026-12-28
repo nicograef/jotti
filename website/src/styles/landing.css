@@ -1,9 +1,6 @@
 @import 'tailwindcss';
 @import './brand.css';
 
-/* Semantische Tokens der Landing, abgebildet auf die Marken-Tokens aus
-   brand.css. Hell/Dunkel folgen dem `data-theme`-Attribut; nur der Grün-Tint
-   braucht unten einen eigenen Dark-Wert. */
 :root {
   --c-background: var(--bg);
   --c-foreground: var(--fg);
@@ -28,13 +25,11 @@
   --radius-2xl: 26px; /* große CTA-Karte */
 }
 
-/* `inline`: die Utilities referenzieren die umschaltbaren Variablen direkt — der
-   Moduswechsel greift ohne Neudefinition der Tokens. */
+/* `inline`: Die Utilities folgen so den umschaltbaren Variablen. */
 @theme inline {
   --font-sans: var(--font-body);
   --font-brand: var(--font-heading);
 
-  /* 860px: Desktop-Nav ab `nav:`, Burger-Menü darunter. */
   --breakpoint-nav: 53.75rem;
 
   --color-background: var(--c-background);
@@ -51,9 +46,7 @@
   --color-brand-solid-hover: var(--brand-green-hover);
 }
 
-/* Bewegungs- und Verlaufs-Bausteine, durchgehend Progressive Enhancement. Keyframes
-   stehen außerhalb der Layer (globaler Namespace); prefers-reduced-motion
-   neutralisiert alle Animationen am Dateiende. */
+/* Keyframes stehen außerhalb der Layer (globaler Namespace). */
 
 @keyframes sheen {
   0% {
@@ -106,8 +99,7 @@
   }
 }
 
-/* Drei gestapelte Bilder, je ein Drittel des Zyklus sichtbar; die Frames sind
-   per animation-delay um ein Drittel versetzt, sodass die Blenden überlappen. */
+/* Drei Bilder, je um ein Drittel des Zyklus versetzt, sodass die Blenden überlappen. */
 @keyframes hero-crossfade {
   0% {
     opacity: 0;
@@ -266,8 +258,7 @@
     animation-delay: 10s;
   }
 
-  /* Kein `display` hier: die Sichtbarkeit der hell/dunkel-Variante steuern die
-     theme-light/theme-dark-Klassen des ThemeImage-Paars. */
+  /* Kein `display` hier: Es überschriebe die theme-light/theme-dark-Umschaltung. */
   .hero-frame img {
     height: 100%;
     width: 100%;
@@ -322,7 +313,7 @@
   }
 }
 
-/* Gerendertes Markdown (TERMS.md) in den Maßen der Rechtsseiten. */
+/* TERMS.md in den Maßen der Rechtsseiten. */
 @layer components {
   .prosa {
     @apply text-[0.9375rem] leading-relaxed;
@@ -369,8 +360,7 @@
   }
 }
 
-/* Ohne `data-theme` (No-JS oder vor dem Init) bleibt die helle Variante
-   sichtbar. */
+/* Ohne `data-theme` (No-JS oder vor dem Init) bleibt die helle Variante sichtbar. */
 @layer components {
   .theme-light {
     display: block;
@@ -397,9 +387,7 @@
     @apply overflow-hidden rounded-[1.75rem] bg-background;
   }
 
-  /* Nur Größe, kein `display`: die Sichtbarkeit steuern die theme-light/
-     theme-dark-Klassen der ThemeImage-Paare (ein `display:block` hier würde
-     deren Umschaltung überschreiben und beide Varianten zeigen). */
+  /* Kein `display` hier: Es überschriebe die theme-light/theme-dark-Umschaltung. */
   .device-phone-screen img {
     @apply h-auto w-full;
   }
@@ -485,7 +473,6 @@
   }
 }
 
-/* Bewegung aus; alle Inhalte bleiben statisch und vollständig sichtbar. */
 @media (prefers-reduced-motion: reduce) {
   .spectral-text,
   .hero-orb,

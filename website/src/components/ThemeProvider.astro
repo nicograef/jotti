@@ -1,10 +1,6 @@
 ---
-/*
-  Override für Starlights ThemeProvider: dessen Inline-Theme-Init blockt die
-  Produktiv-CSP (`script-src 'self'`, kein `unsafe-inline`). Lädt stattdessen
-  /theme-init.js — gleicher Speicher-Key, gleiche Semantik, nur CSP-konform und
-  ohne FOUC.
-*/
+// Starlights Inline-Theme-Init blockt die Produktiv-CSP (`script-src 'self'`).
+// /theme-init.js nutzt denselben Speicher-Key.
 ---
 
 <script is:inline src="/theme-init.js"></script>

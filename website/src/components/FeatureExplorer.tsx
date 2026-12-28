@@ -10,10 +10,8 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
-// Zahlung = Geldbörse, nie ein Kartenterminal: jotti kann keine Kartenzahlung.
-//
-// Reporting-Copy nennt „pro Servicekraft" (R-04), nie eine Abrechnung pro Tisch:
-// R-03 ist ein Nicht-Ziel (docs/anforderungen.md).
+// Nie ein Kartenterminal: jotti kann keine Kartenzahlung. Reporting nennt „pro Servicekraft"
+// (R-04), nie pro Tisch: R-03 ist ein Nicht-Ziel (docs/anforderungen.md).
 
 interface Feature {
   Icon: LucideIcon
@@ -99,7 +97,7 @@ export default function FeatureExplorer() {
     tabRefs.current[next]?.focus()
   }
 
-  // Beide Achsen, da 2×3-Raster; Auswahl folgt dem Fokus.
+  // Beide Achsen, da 2×3-Raster.
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     switch (event.key) {
       case 'ArrowRight':

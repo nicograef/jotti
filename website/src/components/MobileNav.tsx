@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Menu, X } from 'lucide-react'
 
-// Burger-Menü unter 860px (Breakpoint `nav`, siehe landing.css).
-
 interface NavLink {
   href: string
   label: string

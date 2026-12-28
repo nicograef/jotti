@@ -1,13 +1,9 @@
-/* Übersetzt die Marken-Tokens aus brand.css in Starlights
-   CSS-Custom-Properties. Bewusst unlayered: so gewinnt die Datei gegen
-   Starlights @layer starlight.base. Nur die Akzent-Töne, die zwischen Hell und
-   Dunkel die Richtung wechseln (low ↔ high), bekommen einen Dark-Wert; alles
-   andere kippt über die Marken-Tokens. */
+/* Bewusst unlayered: So gewinnt die Datei gegen Starlights @layer starlight.base. */
 
 @import './brand.css';
 
 :root {
-  /* Doku vollständig in Inter, keine Space-Grotesk-Headings. */
+  /* Die Doku nutzt keine Space-Grotesk-Überschriften. */
   --sl-font: var(--font-body);
 
   --sl-color-bg: var(--bg);

@@ -86,8 +86,7 @@ export default function AnfrageFormular() {
   const formRef = useRef<HTMLFormElement>(null)
   const gesendetRef = useRef<HTMLHeadingElement>(null)
 
-  // Die Karte ist kürzer als das Formular: Ohne Sprung läge ihr Text am Handy
-  // oberhalb des sichtbaren Bereichs.
+  // Die Karte ist kürzer als das Formular: Ohne Sprung läge ihr Text am Handy außer Sicht.
   useEffect(() => {
     if (!gesendet) return
     gesendetRef.current?.focus({ preventScroll: true })
@@ -127,8 +126,7 @@ export default function AnfrageFormular() {
       return
     }
     setAnkuendigung('')
-    // JS-Navigation statt eines nativen <form action="mailto:">, das die
-    // Produktiv-CSP (form-action 'self') blockt.
+    // Ein natives <form action="mailto:"> blockt die Produktiv-CSP (form-action 'self').
     window.location.href = buildMailtoUrl(felder)
     setKopieren('idle')
     setGesendet(true)
@@ -137,8 +135,7 @@ export default function AnfrageFormular() {
   if (gesendet) {
     const mail = buildAnfrageMail(felder)
 
-    // navigator.clipboard fehlt in unsicheren Kontexten und alten Browsern
-    // und wirft dann synchron — deshalb try/catch statt .then/.catch.
+    // navigator.clipboard fehlt in unsicheren Kontexten und wirft dann synchron.
     async function kopiereText() {
       try {
         await navigator.clipboard.writeText(mail.text)

@@ -4,8 +4,7 @@ interface MdastNode {
   children?: MdastNode[]
 }
 
-// HTML-Kommentare im Markdown sind interne Notizen und gehören nicht in den
-// öffentlichen Seitenquelltext.
+// HTML-Kommentare in docs/ sind interne Notizen und gehören nicht in die Website.
 export function remarkStripComments() {
   return function strip(node: MdastNode): void {
     if (!node.children) return

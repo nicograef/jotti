@@ -2,15 +2,10 @@
 import Landing from '../layouts/Landing.astro'
 import { betreiberEmail, githubUrl } from '../lib/links'
 
-// Jede Tatsachenaussage hier ist gegen die Implementierung verifiziert und muss
-// mit ihr synchron bleiben: keine Cookies, keine externen Einbindungen, selbst
-// gehostete Fonts; Theme-Wahl in localStorage (public/theme-init.js, Key
-// `starlight-theme`), Sidebar-Zustand der Doku in sessionStorage (Starlight, Key
-// `sl-sidebar-state`); das Anfrage-Formular öffnet nur einen mailto-Entwurf ohne
-// Serverkontakt (src/lib/anfrage-mailto.ts); Server-Logs mit gekürzter IP und
-// größenbegrenzter Rotation (reverse-proxy/Caddyfile.rocks,
-// docker-compose.rocks.yml); Hosting auf einem netcup-VPS in Nürnberg; das
-// interne Verzeichnis ist das gitignorierte .crm/ mit dem Schema aus scripts/crm/crm.py.
+// Jede Tatsachenaussage hier beschreibt die Implementierung und muss mit ihr synchron bleiben:
+// public/theme-init.js, Starlights `sl-sidebar-state` in sessionStorage,
+// src/lib/anfrage-mailto.ts, reverse-proxy/Caddyfile.rocks, docker-compose.rocks.yml und das
+// interne Verzeichnis .crm/ (Schema in scripts/crm/crm.py).
 
 const title = 'Datenschutzerklärung – jotti'
 const description =

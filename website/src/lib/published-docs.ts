@@ -1,6 +1,4 @@
-// Die veröffentlichten Docs in Sidebar-Reihenfolge; Pfade relativ zu `docs/`.
-// astro.config.mjs baut daraus die Sidebar, der Glob-Loader (`content.config.ts`)
-// und der Link-Rewriter (`link-rewriter.ts`) lesen `publishedDocs`.
+// In Sidebar-Reihenfolge, Pfade relativ zu `docs/`.
 export interface DocGroup {
   readonly label: string
   readonly items: readonly { readonly path: string; readonly label: string }[]
@@ -78,6 +76,5 @@ export const publishedDocs: readonly string[] = docGroups.flatMap((group) =>
   group.items.map((item) => item.path),
 )
 
-// docSlug bildet einen Pfad auf seinen Slug ab, wie generateId in content.config.ts.
 export const docSlug = (path: string): string =>
   `docs/${path.replace(/\.[^.]+$/, '')}`

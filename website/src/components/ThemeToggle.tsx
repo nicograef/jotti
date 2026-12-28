@@ -1,13 +1,11 @@
 import { useSyncExternalStore } from 'react'
 import { Moon, Sun } from 'lucide-react'
 
-// Schreibt in denselben Speicher wie der Doku-Schalter (localStorage
-// `starlight-theme`) und setzt `data-theme` auf <html> — identisch zu
-// public/theme-init.js, damit Landing und Doku synchron bleiben.
+// Schlüssel und `data-theme` wie der Doku-Schalter und public/theme-init.js.
 
 type Theme = 'light' | 'dark'
 
-// Folgt `data-theme` auf <html>, egal welcher Schalter es setzt.
+// Egal welcher Schalter es setzt.
 function subscribeTheme(onChange: () => void): () => void {
   const observer = new MutationObserver(onChange)
   observer.observe(document.documentElement, {
@@ -24,8 +22,8 @@ function readTheme(): Theme {
 }
 
 export default function ThemeToggle() {
-  // Vor der Hydration ist das Theme unbekannt; `null` rendert einen Platzhalter
-  // gleicher Größe — kein Hydration-Mismatch, kein Layout-Sprung.
+  // Vor der Hydration ist das Theme unbekannt; der gleich große Platzhalter verhindert
+  // Hydration-Mismatch und Layout-Sprung.
   const theme = useSyncExternalStore<Theme | null>(
     subscribeTheme,
     readTheme,
@@ -38,8 +36,7 @@ export default function ThemeToggle() {
     try {
       localStorage.setItem('starlight-theme', next)
     } catch {
-      // localStorage kann blockiert sein (Privatmodus) — Umschaltung wirkt
-      // trotzdem für die aktuelle Sitzung.
+      // localStorage kann blockiert sein (Privatmodus).
     }
   }
 

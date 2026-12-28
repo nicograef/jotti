@@ -1,14 +1,5 @@
-// Astro-Integration: löst nach dem Build alle ausführbaren Inline-Skripte im
-// gebauten HTML in externe Dateien auf. Die Produktiv-CSP
-// (reverse-proxy/Caddyfile.rocks, jotti.rocks-Site) erlaubt nur
-// `script-src 'self'` ohne `'unsafe-inline'`; Starlight liefert für
-// Theme-Picker, Suche und Sidebar-Persistenz `is:inline`-Skripte aus. Die
-// Integration externalisiert sie generisch — Inhalt, Attribute und Reihenfolge
-// bleiben erhalten — statt jede Starlight-Komponente zu überschreiben.
-//
-// Unangetastet bleiben bereits externe Skripte, leere Tags und nicht-ausführbare
-// Skripttypen (`application/json`, `application/ld+json`, `importmap`,
-// `speculationrules`): kein JS, von der CSP ohnehin nicht blockiert.
+// Die Produktiv-CSP (reverse-proxy/Caddyfile.rocks) erlaubt nur `script-src 'self'`, Starlight
+// liefert aber `is:inline`-Skripte. Nicht-ausführbare Typen wie JSON-LD blockt sie nicht.
 
 import type { AstroIntegration } from 'astro'
 import { createHash } from 'node:crypto'
@@ -16,15 +7,12 @@ import { readFile, writeFile, readdir, mkdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 
-// Kommentar ODER Skript-Element. Der Kommentar steht zuerst, damit ein
-// wörtliches `<script>` in einem HTML-Kommentar als Ganzes verschluckt wird.
-// Skript-Körper können laut HTML kein `</script>` enthalten — der nicht-gierige
-// Body ist daher sicher.
+// Der Kommentar steht zuerst, damit ein `<script>` darin mit verschluckt wird. Ein Skript kann
+// laut HTML kein `</script>` enthalten, der nicht-gierige Body ist daher sicher.
 const COMMENT_OR_SCRIPT_RE =
   /<!--[\s\S]*?-->|<script\b([^>]*)>([\s\S]*?)<\/script>/gi
 
-// Nur klassische und Modul-Skripte sind ausführbar und CSP-relevant. Fehlt das
-// type-Attribut oder ist es leer, gilt das Skript als klassisches JS.
+// Fehlt das type-Attribut oder ist es leer, gilt das Skript als klassisches JS.
 const EXECUTABLE_TYPES = new Set([
   'module',
   'text/javascript',
@@ -36,7 +24,7 @@ const EXECUTABLE_TYPES = new Set([
 function isExecutableScript(attrs: string): boolean {
   const match = /\btype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs)
   if (!match) return true
-  // Unbeteiligte Alternativen-Gruppen sind zur Laufzeit undefined.
+  // Unbeteiligte Gruppen sind zur Laufzeit undefined.
   const groups: readonly (string | undefined)[] = match
   const type = (groups[1] ?? groups[2] ?? groups[3] ?? '').trim().toLowerCase()
   return type === '' || EXECUTABLE_TYPES.has(type)
@@ -62,7 +50,7 @@ export function externalizeInlineScripts(): AstroIntegration {
         const assetsDir = join(distDir, '_astro')
         await mkdir(assetsDir, { recursive: true })
 
-        // hash → Skriptinhalt; über alle Seiten dedupliziert.
+        // hash → Skriptinhalt
         const scripts = new Map<string, string>()
         let externalized = 0
 
@@ -71,7 +59,7 @@ export function externalizeInlineScripts(): AstroIntegration {
           const rewritten = html.replace(
             COMMENT_OR_SCRIPT_RE,
             (match, attrs?: string, body?: string) => {
-              // Kommentar-Alternative: unverändert lassen (attrs/body undefined).
+              // Ein HTML-Kommentar bleibt unverändert.
               if (attrs === undefined) return match
               if (/\ssrc\s*=/.test(attrs)) return match
               if (body === undefined || body.trim() === '') return match

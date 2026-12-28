@@ -1,9 +1,7 @@
 ---
 import { Image } from 'astro:assets'
 
-// Beide Varianten tragen denselben Alt-Text; die nicht sichtbare ist
-// display:none (.theme-light/.theme-dark in landing.css) und wird von
-// Screenreadern übersprungen.
+// Die nicht sichtbare Variante ist display:none (landing.css), Screenreader überspringen sie.
 
 interface Props {
   light: ImageMetadata
@@ -15,7 +13,6 @@ interface Props {
   loading?: 'lazy' | 'eager'
 }
 
-// widths and sizes pass through as a rest object, so an absent one stays absent.
 const { light, dark, alt, class: klass, loading = 'lazy', ...groessen } = Astro.props
 ---
 

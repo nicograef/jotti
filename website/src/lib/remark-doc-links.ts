@@ -3,13 +3,11 @@ import { dirname, relative } from 'node:path'
 import { rewriteDocLink } from './link-rewriter'
 import { publishedDocs } from './published-docs'
 
-// mdast-Adapter für `rewriteDocLink`: stellt Quellpfad und Link-Knoten bei.
 // Macht außerdem aus GitHub-Hinweisen (`> [!WARNING]`) Starlights Kästen.
 
 export interface RemarkDocLinksOptions {
   /** Absoluter Pfad zum top-level `docs/`-Verzeichnis. */
   docsDir: string
-  /** Basis-URL für GitHub-`blob`-Links, z. B. `https://github.com/nicograef/jotti/blob/main`. */
   repoBaseUrl: string
 }
 
