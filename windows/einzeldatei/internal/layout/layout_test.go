@@ -60,7 +60,8 @@ func TestRemoveOldVersions(t *testing.T) {
 	}
 }
 
-func TestExtract_RepariertFehlendeDatei(t *testing.T) {
+func programmdateien(t *testing.T) fstest.MapFS {
+	t.Helper()
 	var archive bytes.Buffer
 	w := zip.NewWriter(&archive)
 	f, err := w.Create("bin/postgres.exe")
@@ -73,11 +74,15 @@ func TestExtract_RepariertFehlendeDatei(t *testing.T) {
 	if err := w.Close(); err != nil {
 		t.Fatal(err)
 	}
-	src := fstest.MapFS{
+	return fstest.MapFS{
 		"postgres.zip":          {Data: archive.Bytes()},
 		"app/index.html":        {Data: []byte("<html>")},
 		"lizenzen/postgres.txt": {Data: []byte("Lizenz")},
 	}
+}
+
+func TestExtract_RepariertFehlendeDatei(t *testing.T) {
+	src := programmdateien(t)
 	for _, name := range []string{"postgres/bin/postgres.exe", "app/index.html", "lizenzen/postgres.txt", ".entpackt"} {
 		t.Run(name, func(t *testing.T) {
 			dst := t.TempDir()
@@ -100,6 +105,20 @@ func TestExtract_RepariertFehlendeDatei(t *testing.T) {
 				t.Fatal("nicht repariert")
 			}
 		})
+	}
+}
+
+// Neben den Programmdateien hält der Umzug docker.exe aus einem Benutzerprofil gesperrt, während Extract läuft.
+func TestExtract_LaesstFremdeDateiInRuhe(t *testing.T) {
+	src, dst := programmdateien(t), t.TempDir()
+	if err := os.WriteFile(filepath.Join(dst, "docker.exe"), []byte("docker"), 0o400); err != nil { // nicht zum Schreiben zu öffnen
+		t.Fatal(err)
+	}
+	if err := Extract(src, dst); err != nil {
+		t.Fatal(err)
+	}
+	if !Complete(src, dst) {
+		t.Fatal("nicht vollstaendig entpackt")
 	}
 }
 

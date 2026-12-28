@@ -136,7 +136,8 @@ func Extract(src fs.FS, dst string) error {
 	if err := os.Remove(marker); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
-	for _, dir := range []string{"postgres", "app", "lizenzen"} {
+	ordner := []string{"postgres", "app", "lizenzen"}
+	for _, dir := range ordner {
 		if err := os.RemoveAll(filepath.Join(dst, dir)); err != nil {
 			return err
 		}
@@ -158,9 +159,12 @@ func Extract(src fs.FS, dst string) error {
 			return fmt.Errorf("%s: %w", dir, err)
 		}
 	}
-	// Der Marker steht für fertige Dateien, auch wenn gleich der Strom ausfällt.
-	if err := syncTree(dst); err != nil {
-		return err
+	// Der Marker steht für fertige Dateien, auch wenn gleich der Strom ausfällt. Neben ihnen kann eine
+	// gesperrte docker.exe liegen.
+	for _, dir := range ordner {
+		if err := syncTree(filepath.Join(dst, dir)); err != nil {
+			return err
+		}
 	}
 	return WriteFileSync(marker, nil)
 }
