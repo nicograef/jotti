@@ -38,7 +38,6 @@ function bier(variantenStatus: 'active' | 'inactive') {
   }
 }
 
-// A fresh installation: only the admin exists, nothing is set up.
 function frisch(): FakeBackend {
   return new FakeBackend()
     .respond('admin/get-live-reporting', null)

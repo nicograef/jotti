@@ -49,7 +49,6 @@ function kassensitzung(
   }
 }
 
-// Healthy defaults: open session, TSE configured with 3 queued jobs, printer idle.
 function backend({
   liveData = makeLiveData(),
   sitzung = liveData === null ? null : kassensitzung(),

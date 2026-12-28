@@ -37,8 +37,7 @@ describe('ErfolgsPop', () => {
       />,
     )
 
-    // Die Live-Region bleibt dauerhaft gemountet (nur der Inhalt wird
-    // getoggelt), damit Screenreader spätere Textwechsel zuverlässig ansagen.
+    // Nur eine dauerhaft gemountete Live-Region sagt spätere Texte zuverlässig an.
     expect(screen.getByRole('status')).toBeEmptyDOMElement()
   })
 
@@ -71,8 +70,7 @@ describe('ErfolgsPop', () => {
       />,
     )
 
-    // Die Erfolgsmeldung verschwindet nach 1,4 s von selbst; sie darf einen
-    // erzwungenen Reload nicht aufhalten.
+    // Die Meldung verschwindet nach 1,4 s und darf den erzwungenen Reload nicht aufhalten.
     expect(VorgangsRegisterSingleton.anzahlOffen()).toBe(0)
   })
 })

@@ -105,7 +105,6 @@ describe('KassenberichtePage', () => {
         )
       }),
     ).toBeInTheDocument()
-    // Umsatz erscheint sowohl in der Karte als auch in der Kennzahl-Kachel.
     expect(screen.getAllByText('3.412,00 €').length).toBeGreaterThanOrEqual(1)
 
     expect(
@@ -130,7 +129,6 @@ describe('KassenberichtePage', () => {
     expect(
       await screen.findByText(/läuft — siehe Übersicht/),
     ).toBeInTheDocument()
-    // Die aktive Sitzung ist kein Button (nicht wählbar), sondern ein Link zur Übersicht.
     const links = screen.getAllByRole('link')
     expect(
       links.some((l) => l.getAttribute('href') === '/admin/auswertung'),

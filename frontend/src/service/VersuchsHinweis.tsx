@@ -13,7 +13,7 @@ export function VersuchsHinweis({ text }: { text: string | null }) {
   )
 }
 
-/** Im Blatt: der Fehler des letzten Versuchs, nach einem Neuladen der Hinweis. */
+/** Nach einem Neuladen ist `fehler` verloren, dann steht der Hinweis da. */
 export function VersuchsMeldung({
   fehler,
   hinweis,

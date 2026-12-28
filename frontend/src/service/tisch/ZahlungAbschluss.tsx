@@ -14,13 +14,12 @@ interface ZahlungAbschlussProps {
   pfandProdukte: Produkt[]
   pfandVorgang: PfandVorgang
   tisch: Tisch
-  // Zu kassierende Positionen; `menge` ist die Auswahl-Menge, nicht die volle Position.
+  // `menge` ist die Auswahl-Menge, nicht die volle Position.
   positionenToPay: Position[]
   gesamtCents: number
   // `null`, solange der Stand eine Buchung noch nicht enthält.
   restNachZahlungCents: number | null
-  // Kassieren-Vorgang von TischPage: Kommentar und zahlungId überstehen wie die
-  // Auswahl das Aushängen des Abschlusses.
+  // Liegt auf der Seite, damit er das Aushängen des Abschlusses übersteht.
   vorgang: Vorgang<string>
   zahlungKassiert: () => void
   onAbgewiesen: () => void

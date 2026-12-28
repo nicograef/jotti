@@ -6,7 +6,6 @@ import {
 } from '@/admin/components/tse/TSEBackend'
 import type { BackendError } from '@/lib/Backend'
 
-// Fehlermeldungen der fiskaly-Einrichtung, geteilt von den Wizard-Schritten.
 export const ZUGANGSDATEN_FEHLER = {
   tse_setup_zugangsdaten_ungueltig:
     'API-Key oder API-Secret ist ungültig. Bitte Zugangsdaten prüfen.',
@@ -19,8 +18,7 @@ export const SETUP_FEHLER = {
     'Die TSE kann nicht geändert werden, solange ein Kassentag aktiv ist (offen oder Abschluss unterbrochen). Bitte zuerst den Kassenabschluss durchführen bzw. wiederholen.',
 }
 
-// Behandelt tse_einrichtung_unvollstaendig: PUK und PIN dieser Antwort gibt es
-// nirgends sonst, ein flüchtiger Toast verlöre sie.
+// PUK und PIN dieser Antwort gibt es nirgends sonst; ein Toast verlöre sie.
 export function unvollstaendigAnzeigen(
   onUnvollstaendig: (ergebnis: TSEEinrichtenErgebnis) => void,
 ) {

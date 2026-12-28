@@ -13,7 +13,7 @@ import {
 
 import type { PfandOption } from './pfandVerknuepfung'
 
-// Radix Select verbietet den leeren Wert; „Kein Pfand" braucht einen eigenen.
+// Radix Select verbietet den leeren Wert.
 const KEIN_PFAND = 'kein'
 
 interface PfandForm {

@@ -16,7 +16,6 @@ export function istTSEUnbekannt(tseStatus: TSEStatus | undefined): boolean {
   )
 }
 
-// Eingerichtet und nachweislich nicht in der Test-Umgebung.
 export function istTSEBereit(
   tseStatus: TSEStatus | undefined,
 ): tseStatus is TSEStatus {
@@ -29,7 +28,6 @@ export function istTSEBereit(
 
 export interface TSEAmpel {
   fehler: boolean
-  // Weder Fehler noch Normalzustand ist belegt.
   unbekannt: boolean
   // Unbekannt nur, weil die erste Antwort noch aussteht.
   laedt: boolean

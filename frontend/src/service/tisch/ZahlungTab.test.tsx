@@ -16,8 +16,6 @@ import { ServiceDock } from '../ServiceDock'
 import type { Tisch, UnbezahltePosition } from './Tisch'
 import { ZahlungTab } from './ZahlungTab'
 
-// Der Kassieren-Vorgang liegt in TischPage; dieser Harness stellt ihn
-// inklusive der Deckelung auf die unbezahlte Menge bereit.
 function ZahlungHarness(
   props: Omit<ComponentProps<typeof ZahlungTab>, 'vorgang' | 'pfandVorgang'>,
 ) {
@@ -45,9 +43,7 @@ vi.mock('sonner', () => ({
   },
 }))
 
-// Standardmäßig Handy-Layout (Dock-Button, Restbetrag im Dock-Slot); ein Test
-// unten schaltet auf Desktop, um die Verdrahtung der festen Spalte zu prüfen.
-// Deren container-neutrales Verhalten deckt ZahlungAbschluss.test.tsx ab.
+// Handy-Layout; das Verhalten der festen Spalte deckt ZahlungAbschluss.test.tsx.
 beforeEach(() => {
   setViewportWidth(375)
   signIn({ userId: 1 })
@@ -68,7 +64,6 @@ const tisch: Tisch = { id: 1, name: 'Stammtisch', saldoCents: 900 }
 
 const position = testUnbezahltePosition({ menge: 2 })
 
-// Position einer anderen Servicekraft.
 const fremdePosition: UnbezahltePosition = {
   positionId: '00000000-0000-4000-8000-000000000002',
   varianteId: 2,
@@ -125,7 +120,6 @@ describe('ZahlungTab feste Spalte (ab lg)', () => {
   it('rendert die Abschluss-Spalte mit Restbetrag statt Dock und Drawer', async () => {
     setViewportWidth(1024)
     const user = userEvent.setup()
-    // Kein ServiceDock: die feste Spalte trägt Aktionsbutton und Restbetrag.
     renderWithBackend(
       <ZahlungHarness
         ueberholt={false}
@@ -452,7 +446,6 @@ describe('ZahlungTab „Meine auswählen"', () => {
     renderZahlung([position, fremdePosition])
     await user.click(pluszeichen(vonKollegin()))
 
-    // Genau eine eigene Position → Singular „Meine Position auswählen".
     await user.click(
       screen.getByRole('button', { name: /^Meine Position auswählen · 7,00/ }),
     )
@@ -498,7 +491,6 @@ describe('ZahlungTab Restbetrag', () => {
   })
 
   it('beschriftet den Sammel-Button bei mehreren eigenen Positionen im Plural', () => {
-    // Zweite eigene Position → Plural „Meine 2 Positionen".
     const zweite: UnbezahltePosition = {
       ...position,
       positionId: '00000000-0000-4000-8000-000000000003',

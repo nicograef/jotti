@@ -1,9 +1,7 @@
 import type { PositionRef } from './schemas'
 
-// Idempotenz-Schlüssel der Storno- und Umbuchungsversuche aus einer Historie.
-// Ein Versuch mit demselben Inhalt behält seinen Schlüssel, bis einer gelingt:
-// eine verlorene Antwort bucht so nicht doppelt, auch nach Schließen und
-// Wiederöffnen des Drawers. Anderer Inhalt bekommt einen eigenen Schlüssel.
+// Ein Versuch mit demselben Inhalt behält seinen Schlüssel, bis einer gelingt: So bucht eine
+// verlorene Antwort nicht doppelt, auch nach Wiederöffnen des Drawers.
 const offeneVersuche = new Map<string, string>()
 
 /**

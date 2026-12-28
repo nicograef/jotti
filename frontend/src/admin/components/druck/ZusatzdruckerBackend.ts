@@ -31,7 +31,7 @@ const ZusatzdruckerSchema = z.object({
 })
 export type Zusatzdrucker = z.infer<typeof ZusatzdruckerSchema>
 
-// Alle nicht gelöschten Produkte; zusatzdruckerName ist leer ohne Zuordnung.
+// zusatzdruckerName ist leer ohne Zuordnung.
 const ProduktAuswahlSchema = z.object({
   id: ProduktIdSchema,
   name: z.string(),
@@ -86,7 +86,6 @@ export class ZusatzdruckerBackend {
     await this.backend.post('admin/delete-zusatzdrucker', { id })
   }
 
-  // Ohne Drucker-IP antwortet das Backend mit zusatzdrucker_nicht_konfiguriert.
   public async testbonDrucken(id: number): Promise<void> {
     await this.backend.post('admin/zusatzdrucker-testbon-drucken', { id })
   }

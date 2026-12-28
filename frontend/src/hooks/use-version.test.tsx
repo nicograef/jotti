@@ -11,8 +11,7 @@ vi.mock('sonner', () => ({
   toast: { error: vi.fn<typeof toast.error>() },
 }))
 
-// Der Hook läuft gegen den echten QueryClient der Anwendung — nur so ist
-// belegt, dass sein meta-Flag den globalen Fehler-Toast wirklich unterdrückt.
+// Der echte QueryClient belegt, dass das meta-Flag den Fehler-Toast unterdrückt.
 function renderUseVersion(backend: FakeBackend) {
   return renderHookWithBackend(() => useVersion(), backend)
 }
@@ -45,8 +44,7 @@ describe('useVersion', () => {
     expect(backend.bodies('health')).toHaveLength(3)
   })
 
-  // Im Funkloch schlägt die Abfrage dauerhaft fehl; ein Toast alle 30 Sekunden
-  // wäre eine Verschlechterung, niemand kann darauf reagieren.
+  // Im Funkloch käme sonst alle 30 Sekunden ein Toast, auf den niemand reagieren kann.
   it('erzeugt bei einem Fehlschlag keinen Fehler-Toast', async () => {
     const backend = new FakeBackend().fail('health')
 

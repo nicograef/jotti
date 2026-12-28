@@ -8,8 +8,6 @@ import type { Umbuchung } from './Umbuchung'
 
 interface HistorieStornierungDrawerProps {
   tisch: Tisch
-  // Ursprungsvorgang (Bestellung oder Umbuchungs-Zugang), dessen Positionen storniert
-  // werden; beschriftet den Drawer.
   quelle: Bestellung | Umbuchung
   onClose: () => void
   onStornierungErteilt: () => void

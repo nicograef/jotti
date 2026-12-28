@@ -76,8 +76,7 @@ describe('GeldtransitDialog', () => {
     await user.type(screen.getByLabelText('Kommentar'), 'Wechselgeld')
     expect(VorgangsRegisterSingleton.anzahlOffen()).toBe(1)
 
-    // Beim Schließen bleiben die Werte stehen, das nächste Öffnen verwirft sie
-    // — der Vorgang ist damit erledigt.
+    // Das nächste Öffnen verwirft die Werte; der Vorgang ist damit erledigt.
     rerender(dialog(false))
     expect(VorgangsRegisterSingleton.anzahlOffen()).toBe(0)
   })
@@ -127,8 +126,8 @@ describe('GeldtransitDialog', () => {
     expect(geldtransitIds(fake)[1]).not.toBe(ersterKey)
   })
 
-  // Nach verlorener Antwort hätte das Backend den ersten Versuch schon gebucht:
-  // gleicher Inhalt muss denselben Schlüssel tragen, geänderter einen neuen.
+  // Bei verlorener Antwort kann der erste Versuch gebucht sein: Gleicher Inhalt muss
+  // denselben Schlüssel tragen, geänderter einen neuen.
   it.each([
     ['gleichem Inhalt', '25', 'Wechselgeld', true],
     ['geändertem Betrag', '30', 'Wechselgeld', false],

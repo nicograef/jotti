@@ -11,8 +11,8 @@ interface LadefehlerAlertProps {
   touch?: boolean
 }
 
-// Für eine fehlgeschlagene Query, deren leerer Standardzustand irreführend wäre
-// (z. B. Tisch scheinbar abgerechnet).
+// Für Abfragen, deren leerer Standardzustand irreführend wäre, etwa ein Tisch, der
+// abgerechnet scheint.
 export function LadefehlerAlert({
   titel,
   onErneutVersuchen,

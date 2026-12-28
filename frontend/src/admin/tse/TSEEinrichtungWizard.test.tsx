@@ -121,7 +121,6 @@ async function bisZumBefund(
   await user.type(screen.getByLabelText('API-Key'), 'key')
   await user.type(screen.getByLabelText('API-Secret'), 'secret')
   await user.click(screen.getByRole('button', { name: 'fiskaly-Konto prüfen' }))
-  // Der Befund-Schritt ist erreicht, sobald sein Rückweg dasteht.
   await screen.findByRole('button', { name: 'Andere Zugangsdaten' })
 }
 
@@ -138,7 +137,6 @@ describe('TSEEinrichtungWizard im Vorgangs-Register', () => {
     await user.type(screen.getByLabelText('API-Key'), 'key')
     expect(VorgangsRegisterSingleton.anzahlOffen()).toBe(1)
 
-    // Das zweite Feld ist derselbe Vorgang, kein zweiter.
     await user.type(screen.getByLabelText('API-Secret'), 'secret')
     expect(VorgangsRegisterSingleton.anzahlOffen()).toBe(1)
 
@@ -213,7 +211,6 @@ describe('TSEEinrichtungWizard im Vorgangs-Register', () => {
     await screen.findByText('Verbindung bestätigt')
     expect(VorgangsRegisterSingleton.anzahlOffen()).toBe(mitGeheimnissen)
 
-    // Erst „Fertig" gibt Geheimnisse und Zugangsdaten frei.
     await user.click(screen.getByRole('button', { name: 'Fertig' }))
     expect(VorgangsRegisterSingleton.anzahlOffen()).toBe(0)
   })
@@ -370,7 +367,6 @@ describe('TSEEinrichtungWizard — Sperren der Einrichtung', () => {
     const einrichten = screen.getByRole('button', { name: 'TSE einrichten' })
     expect(einrichten).toBeDisabled()
 
-    // Ein anderes Wort gibt nicht frei.
     await user.type(screen.getByLabelText(/Zur Bestätigung/), 'TEST')
     expect(einrichten).toBeDisabled()
 

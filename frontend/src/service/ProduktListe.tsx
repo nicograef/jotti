@@ -83,7 +83,7 @@ export function ProduktListe(props: ProduktListeComponentProps) {
           </div>
         </div>
       )}
-      {/* Der Container umfasst nur die Produkte, die Kategorieleiste klebt außerhalb. */}
+      {/* Die Kategorieleiste klebt außerhalb dieses Containers. */}
       <div
         className={cn(
           '@container',
@@ -122,8 +122,8 @@ export function ProduktListe(props: ProduktListeComponentProps) {
   )
 }
 
-// Variant names wrap, never truncate: „Schorle weiß, sauer" and „Schorle weiß, süß" would truncate alike.
-// The quantity slot has the full Stepper width (8.25 rem), so the first tap neither rewraps the name nor shifts rows.
+// Variant names wrap: „Schorle weiß, sauer" and „Schorle weiß, süß" would truncate alike. The quantity
+// slot has the full Stepper width (8.25 rem), so the first tap does not shift rows.
 function VarianteRow({
   variante,
   pfandCents,

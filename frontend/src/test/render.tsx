@@ -13,8 +13,7 @@ import { createQueryClient } from '@/lib/queryClient'
 
 import type { FakeBackend } from './FakeBackend'
 
-// Domain backends are module singletons built on BackendSingleton, so the fake
-// takes over its two methods instead of being passed in.
+// Domain backends are module singletons on BackendSingleton, so the fake takes over its methods.
 function installBackend(backend: FakeBackend): void {
   vi.spyOn(BackendSingleton, 'post').mockImplementation(
     (endpoint, body, responseSchema) =>

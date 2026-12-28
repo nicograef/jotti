@@ -37,7 +37,7 @@ export class BackendError extends Error {
 
 export class ResponseBodyError extends Error {}
 
-/** No usable answer: `keine-verbindung` for a failed fetch, `keine-antwort` for the time limit; the latter may be booked. */
+/** `keine-verbindung` for a failed fetch, `keine-antwort` for the time limit; the latter may be booked. */
 export class VerbindungsFehler extends Error {
   public readonly art: 'keine-verbindung' | 'keine-antwort'
 
@@ -66,8 +66,8 @@ export function istVorDerPruefungAbgewiesen(error: unknown): boolean {
 
 const ZEITLIMIT_MS = 10_000
 
-// Admin calls such as the TSE setup and the export may take longer.
 // auth/set-password stays out: a lost answer may have used up the one-time password.
+// So do admin calls such as TSE setup and export, which may take longer.
 function hatZeitlimit(endpoint: string): boolean {
   return (
     endpoint === 'health' ||
@@ -77,7 +77,6 @@ function hatZeitlimit(endpoint: string): boolean {
   )
 }
 
-// TokenGetter abstracts token retrieval so Backend can be unit-tested with a test double.
 interface TokenGetter {
   getToken(): string | null
 }

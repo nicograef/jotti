@@ -175,8 +175,8 @@ export function AdminSidebar() {
 
   const toggleTheme = (event: MouseEvent<HTMLButtonElement>) => {
     setTheme(isDark ? 'light' : 'dark')
-    // Blur after click/tap so the toggle's highlight (bg-sidebar-accent) does not pass for the active-page highlight in dark mode.
-    // Keyboard use (event.detail === 0) keeps focus for orientation.
+    // A toggle that keeps focus after a click looks like the active page in dark mode.
+    // Keyboard use (event.detail === 0) keeps it for orientation.
     if (event.detail !== 0) event.currentTarget.blur()
   }
 

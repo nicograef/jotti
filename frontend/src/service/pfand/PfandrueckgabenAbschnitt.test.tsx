@@ -121,8 +121,6 @@ describe('PfandrueckgabenAbschnitt', () => {
     })
   })
 
-  // Nach einem Fehlversuch schließt die Helferin den Drawer und öffnet ihn aus
-  // der unveränderten Historie neu: dieselbe Auswahl trägt dieselbe stornierungId.
   it('keeps the stornierungId when the drawer is closed and reopened', async () => {
     const user = userEvent.setup()
     const stornieren = vi

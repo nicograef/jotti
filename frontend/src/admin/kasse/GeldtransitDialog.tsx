@@ -39,8 +39,8 @@ export function GeldtransitDialog({
   richtung: GeldtransitRichtung | null
   onSuccess: () => void
 }) {
-  // One geldtransitId per logical Vorgang, assigned by the open effect. The backend drops a repeated key as a
-  // duplicate without comparing the payload, so a retry with changed content gets a fresh key.
+  // The backend drops a repeated key without comparing the payload, so a retry with
+  // changed content gets a fresh one.
   const geldtransitIdRef = useRef('')
   const letzterVersuchRef = useRef<string | null>(null)
 
@@ -58,8 +58,7 @@ export function GeldtransitDialog({
     }
   }, [open, form])
 
-  // Nur im offenen Dialog: die beim Schließen stehengebliebenen Werte verwirft
-  // das nächste Öffnen ohnehin.
+  // Werte eines geschlossenen Dialogs verwirft das nächste Öffnen.
   useOffenerVorgang(open && form.formState.isDirty)
 
   const { loading, run } = useFormActionSubmit({

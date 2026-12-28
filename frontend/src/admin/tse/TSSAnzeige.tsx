@@ -33,7 +33,7 @@ export function UmgebungAnzeige({ umgebung }: { umgebung: Umgebung }) {
   )
 }
 
-// Der rohe Zustand bleibt daneben als Kennung für den Support sichtbar.
+// Der rohe Zustand bleibt daneben sichtbar, für den Support.
 function tssZustandKlartext(state: string): string {
   switch (state) {
     case 'CREATED':

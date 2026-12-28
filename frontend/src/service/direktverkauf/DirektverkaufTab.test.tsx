@@ -17,7 +17,6 @@ import { renderWithBackend, setViewportWidth } from '@/test/render'
 import { ServiceDock } from '../ServiceDock'
 import { DirektverkaufTab } from './DirektverkaufTab'
 
-// Verkauf und Pfand-Vorgang liegen auf der Seite; der Harness übernimmt ihre Rolle.
 function DirektverkaufTabHarness(
   props: Omit<
     ComponentProps<typeof DirektverkaufTab>,
@@ -40,9 +39,7 @@ vi.mock('sonner', () => ({
   },
 }))
 
-// Standardmäßig Handy-Layout (Dock-Aktionsbutton plus Bottom-Sheet); ein Test
-// unten schaltet auf Desktop, um die Verdrahtung der festen Spalte zu prüfen.
-// Das container-neutrale Verhalten der Spalte deckt DirektverkaufAbschluss.test.
+// Handy-Layout; das Verhalten der festen Spalte deckt DirektverkaufAbschluss.test.tsx.
 beforeEach(() => {
   setViewportWidth(375)
 })
@@ -73,8 +70,7 @@ function renderDirektverkauf(
   pfandProdukte: Produkt[] = [],
 ) {
   const fake = backend()
-  // Der Aktionsbutton rendert per Portal in den ServiceDock; deshalb wird der
-  // DirektverkaufTab hier in ein Dock eingebettet (leiste bleibt leer).
+  // Der Aktionsbutton rendert per Portal in den ServiceDock.
   renderWithBackend(
     <ServiceDock leiste={null}>
       <DirektverkaufTabHarness
@@ -184,8 +180,8 @@ describe('DirektverkaufTab', () => {
     ])
   })
 
-  // Ein verrechneter Verkauf, dessen Antwort verloren ging, weicht beim Wiederholen mit anderem
-  // Pfand ab. Mit stehendem Korb und alter verkaufId würde jeder weitere Versuch abgewiesen.
+  // Der verrechnete Verkauf ist schon gebucht. Mit stehendem Korb und alter verkaufId würde
+  // jeder weitere Versuch abgewiesen.
   it('leert nach pfandrueckgabe_abweichend den Korb, der nächste Verkauf trägt eine neue verkaufId', async () => {
     setViewportWidth(1024)
     const user = userEvent.setup()
@@ -249,7 +245,6 @@ describe('DirektverkaufTab', () => {
   it('rendert ab lg die feste Abschluss-Spalte statt Dock und Drawer', async () => {
     setViewportWidth(1024)
     const user = userEvent.setup()
-    // Kein ServiceDock: die feste Spalte trägt den Aktionsbutton selbst.
     renderWithBackend(
       <DirektverkaufTabHarness
         pfandProdukte={[]}
@@ -267,7 +262,6 @@ describe('DirektverkaufTab', () => {
       screen.queryByRole('button', { name: /Kassieren/ }),
     ).not.toBeInTheDocument()
 
-    // Auswahl links aktiviert den Button rechts (gemeinsamer Mengen-State).
     await user.click(
       screen.getByRole('button', { name: 'Variante hinzufügen' }),
     )
@@ -282,7 +276,7 @@ describe('DirektverkaufTab mit Auto-Pfand', () => {
     setViewportWidth(1024)
     const user = userEvent.setup()
     const fake = backend()
-    // Bier (Getränke) verknüpft das Glaspfand (Sonstiges); nur die Getränke-Zeile ist sichtbar.
+    // Nur die Getränke-Zeile ist sichtbar, das Pfand liegt unter Sonstiges.
     const bierMitPfand: Produkt = {
       ...testProdukt,
       id: 2,

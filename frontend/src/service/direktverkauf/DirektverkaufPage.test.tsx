@@ -20,7 +20,6 @@ vi.mock('sonner', () => ({
   },
 }))
 
-// Handy-Pfad: der Fehlerzustand ist in beiden Layouts derselbe.
 beforeEach(() => {
   setViewportWidth(375)
 })
@@ -88,8 +87,7 @@ describe('DirektverkaufPage', () => {
     expect(
       await screen.findByText('Produkte konnten nicht geladen werden'),
     ).toBeInTheDocument()
-    // Der Leer-Default (Verkaufs-Summe 0,00 €) darf bei einem Fehler nicht
-    // erscheinen — das Sortiment wirkt sonst leer und der Verkauf abgerechnet.
+    // Mit dem Leer-Default wirkte das Sortiment leer und der Verkauf abgerechnet.
     expect(screen.queryByText(/0,00 €/)).not.toBeInTheDocument()
   })
 
@@ -178,9 +176,8 @@ describe('DirektverkaufPage', () => {
     ).toBeInTheDocument()
   })
 
-  // Der Verkauf ist gebucht, die Antwort geht verloren. Nach einem Blick in die
-  // Historie müssen Korb, Kommentar und verkaufId stehen, sonst bucht die
-  // Wiederholung doppelt.
+  // Die Antwort des gebuchten Verkaufs geht verloren: Ohne Korb, Kommentar und verkaufId
+  // buchte die Wiederholung doppelt.
   it('behält Korb, Kommentar und verkaufId über einen Blick in die Historie', async () => {
     setViewportWidth(1024)
     const direktverkaufTaetigen = vi
@@ -235,8 +232,7 @@ describe('DirektverkaufPage', () => {
     expect(wiederholung.verkaufId).toBe(erster.verkaufId)
   })
 
-  // Die Rückgabe ist gebucht, die Antwort geht verloren. Nach einem Blick in die
-  // Historie muss die Wiederholung dieselbe rueckgabeId tragen.
+  // Die Antwort der gebuchten Rückgabe geht verloren.
   it('behält Pfand-Auswahl und rueckgabeId über einen Blick in die Historie', async () => {
     setViewportWidth(1024)
     const pfandZurueckgeben = vi

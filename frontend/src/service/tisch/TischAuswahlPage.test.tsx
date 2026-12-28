@@ -238,7 +238,6 @@ describe('TischAuswahlPage im Vorgangs-Register', () => {
 
     await user.type(await screen.findByPlaceholderText(/Tisch suchen/), '2')
 
-    // Ein Suchbegriff filtert nur die Anzeige — es geht nichts verloren.
     expect(VorgangsRegisterSingleton.anzahlOffen()).toBe(0)
   })
 })

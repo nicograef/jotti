@@ -35,7 +35,6 @@ interface UserRowProps {
   onActivate: (userId: number) => Promise<void>
   onDeactivate: (userId: number) => Promise<void>
   onResetPassword: (userId: number) => Promise<void>
-  // Meldet, ob das Löschen gelang.
   onDelete: (userId: number) => Promise<boolean>
 }
 
@@ -48,9 +47,8 @@ function ZellenLabel({ children }: { children: string }) {
   )
 }
 
-// Am eigenen Konto sind Löschen und Status-Switch gesperrt; die Backend-Schutze
-// `cannot_delete_self` und `cannot_deactivate_self` bleiben die zweite
-// Verteidigung.
+// Löschen und Deaktivieren des eigenen Kontos lehnt auch das Backend ab
+// (`cannot_delete_self`, `cannot_deactivate_self`).
 export function UserRow(props: UserRowProps) {
   const [deleteOpen, setDeleteOpen] = useState(false)
   const isActive = props.user.status === EntityStatus.ACTIVE

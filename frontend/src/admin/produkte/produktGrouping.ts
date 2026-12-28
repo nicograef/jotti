@@ -18,8 +18,7 @@ interface ProduktGruppe {
   produkte: Produkt[]
 }
 
-// Leere Kategorien entfallen; die Produktreihenfolge liefert das Backend
-// bereits sortiert.
+// Leere Kategorien entfallen.
 export function groupProdukteByKategorie(produkte: Produkt[]): ProduktGruppe[] {
   return KATEGORIE_ORDER.map((kategorie) => ({
     kategorie,
@@ -28,8 +27,7 @@ export function groupProdukteByKategorie(produkte: Produkt[]): ProduktGruppe[] {
   })).filter((gruppe) => gruppe.produkte.length > 0)
 }
 
-// null, sobald die Gruppe uneinheitlich ist — lieber kein Steuersatz-Zusatz als
-// eine falsche Sammelangabe.
+// null, wenn die Gruppe uneinheitlich ist: lieber kein Zusatz als eine falsche Sammelangabe.
 export function gemeinsamerSteuersatz(produkte: Produkt[]): Steuersatz | null {
   const erster = produkte[0]?.steuersatz
   if (erster === undefined) {
@@ -58,7 +56,6 @@ export function kategorieZusatz(
   return teile.join(' · ')
 }
 
-// Nur nicht gelöschte Varianten zählen (Backend liefert bereits gefiltert).
 export function produktUnterzeile(produkte: Produkt[]): string {
   const anzahlProdukte = produkte.length
   const anzahlVarianten = produkte.reduce(

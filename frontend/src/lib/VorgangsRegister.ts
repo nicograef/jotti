@@ -1,13 +1,12 @@
 /**
- * Counts open Vorgänge (anything whose loss would annoy a helper) and notifies subscribers; the forced reload waits while it is non-zero.
- * Register only via `useOffenerVorgang`: a hand-held pair leaks, and a leaked count blocks the reload (docs/handbuch.md §6.8).
+ * Counts what a helper would lose in a forced reload, which waits while it is non-zero (docs/handbuch.md
+ * §6.8). Register only via `useOffenerVorgang`: a leaked count blocks the reload.
  */
 class VorgangsRegister {
   private offen = 0
   private interessenten = new Set<() => void>()
 
-  // Alle öffentlichen Methoden sind Pfeilfunktionen: `useSyncExternalStore`
-  // nimmt sie ohne `this` entgegen und muss dieselbe Referenz wiedersehen.
+  // Pfeilfunktionen: `useSyncExternalStore` ruft sie ohne `this` und braucht stabile Referenzen.
   public anmelden = (): void => {
     this.offen += 1
     this.benachrichtigen()
@@ -27,7 +26,7 @@ class VorgangsRegister {
     }
   }
 
-  /** Setzt den Zähler zurück — ausschließlich für Tests. */
+  /** Nur für Tests. */
   public zuruecksetzen = (): void => {
     this.offen = 0
     this.benachrichtigen()

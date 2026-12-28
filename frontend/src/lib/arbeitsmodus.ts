@@ -4,7 +4,7 @@ export type Arbeitsmodus = 'tischservice' | 'direktverkauf'
 
 const DEFAULT_ARBEITSMODUS: Arbeitsmodus = 'tischservice'
 
-// Geräte-Präferenz: überlebt Logout/Login und ist pro Gerät (BYOD).
+// Überlebt Logout und Login und gilt pro Gerät (BYOD).
 export function getArbeitsmodus(): Arbeitsmodus {
   const stored = localStorage.getItem(STORAGE_KEY)
   return stored === 'tischservice' || stored === 'direktverkauf'

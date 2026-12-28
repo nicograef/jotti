@@ -23,7 +23,6 @@ vi.mock('sonner', () => ({
   },
 }))
 
-// Serviceleitung so the cancellation path (canStornieren) applies.
 beforeEach(() => {
   signIn({ role: 'serviceleitung' })
 })
@@ -195,7 +194,6 @@ describe('VorgangHistorie', () => {
       [{ positionId, menge: 1 }],
       'Rückgabe',
     )
-    // Die Seite lädt darauf nach und zeigt den Text im Pop.
     expect(onErfolg).toHaveBeenCalledWith('Stornierung gebucht.')
   })
 

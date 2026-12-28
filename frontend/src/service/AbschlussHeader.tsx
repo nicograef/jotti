@@ -5,12 +5,11 @@ import {
 } from '@/components/ui/drawer'
 
 interface AbschlussHeaderProps {
-  // 'sheet' braucht die Radix-Dialog-Primitive DrawerTitle/DrawerDescription für
-  // die A11y des Bottom-Sheets; in 'spalte' gibt es keinen Dialog-Kontext.
+  // DrawerTitle und DrawerDescription brauchen den Dialog-Kontext, den nur 'sheet' hat.
   variant: 'sheet' | 'spalte'
   eyebrow: string
   title: string
-  // Nur im Sheet als sr-only Dialog-Description verwendet.
+  // Nur im Sheet, für Screenreader.
   description: string
 }
 

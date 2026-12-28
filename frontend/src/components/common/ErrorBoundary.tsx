@@ -10,7 +10,7 @@ interface State {
   hasError: boolean
 }
 
-/** Catches render errors in child components. Must be a class — React has no hook equivalent. */
+/** Must be a class: React has no hook equivalent. */
 export class ErrorBoundary extends Component<Props, State> {
   constructor(props: Props) {
     super(props)

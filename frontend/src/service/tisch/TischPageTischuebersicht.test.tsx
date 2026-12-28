@@ -174,7 +174,6 @@ describe('TischPage bietet am Handy nur den aktuellen Stand zum Kassieren an', (
     saldoCents: 350,
     unbezahltePositionen: [eigene],
   }
-  // Ein anderes Handy hat eine zweite Bratwurst bestellt.
   const mitZweiter: TischSession = {
     ...offen,
     saldoCents: 700,
@@ -270,7 +269,6 @@ describe('TischPage bietet am Handy nur den aktuellen Stand zum Kassieren an', (
       screen.queryByRole('button', { name: /^Alles kassieren/ }),
     ).not.toBeInTheDocument()
   })
-  // „Alles kassieren" mit einem Pfand; der Server kennt die Position nicht mehr als offen.
   async function lasseAbweisen() {
     const seite = await oeffneKassieren([testPfandProdukt])
     const { user, fake, getTischState } = seite

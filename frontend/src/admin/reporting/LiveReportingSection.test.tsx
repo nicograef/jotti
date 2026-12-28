@@ -54,14 +54,12 @@ describe('LiveReportingSection — Übersicht', () => {
       />,
     )
 
-    // Hero: kassierter Umsatz mit erklärender Unterzeile.
     expect(screen.getByText('Kassierter Umsatz')).toBeInTheDocument()
     expect(screen.getByText('24,00 €')).toBeInTheDocument()
     expect(
       screen.getByText('bereits bezahlt, Stornos abgezogen'),
     ).toBeInTheDocument()
 
-    // Nebenkarten mit erklärenden Unterzeilen.
     expect(screen.getByText('Noch offen')).toBeInTheDocument()
     expect(screen.getByText('Bestellt gesamt')).toBeInTheDocument()
     expect(screen.getByText('bezahlt + offen zusammen')).toBeInTheDocument()
@@ -110,7 +108,6 @@ describe('LiveReportingSection — Übersicht', () => {
       />,
     )
 
-    // 7,50 € offen auf zwei Tischen, die Tischnamen inline.
     expect(screen.getByText('Anna (Anna A.)')).toBeInTheDocument()
     expect(screen.getByText('7,50 €')).toBeInTheDocument()
     expect(screen.getByText(/Tisch 3, Zelt A2/)).toBeInTheDocument()
@@ -118,7 +115,6 @@ describe('LiveReportingSection — Übersicht', () => {
     expect(screen.getByText('Cleo')).toBeInTheDocument()
     expect(screen.getByText('Alles abgerechnet')).toBeInTheDocument()
 
-    // Abzugeben ist die Hauptzahl; ohne Rücknahme entspricht sie dem Kassierten.
     expect(screen.getByText('15,00 €')).toBeInTheDocument()
     expect(screen.queryByText(/Rücknahmen/)).not.toBeInTheDocument()
   })
@@ -166,7 +162,6 @@ describe('LiveReportingSection — Übersicht', () => {
     ).toBeInTheDocument()
     expect(screen.getByText('1 Storno')).toBeInTheDocument()
 
-    // Cleo ohne Rücknahme: genau eine Kassiert-Zeile im Team, ihre nicht.
     expect(screen.getAllByText(/Rücknahmen/)).toHaveLength(1)
     expect(screen.getByText('9,00 €')).toBeInTheDocument()
   })
@@ -228,7 +223,6 @@ describe('LiveReportingSection — Übersicht', () => {
                 barRueckgabe: true,
                 tischId: 9,
                 tischName: 'Tisch 9',
-                // Die Serviceleitung hat stellvertretend für felix storniert.
                 akteur: { userId: 1, userName: 'lena', name: 'Lena C.' },
                 betroffene: [
                   { userId: 3, userName: 'felix', name: 'Felix W.' },
@@ -258,7 +252,6 @@ describe('LiveReportingSection — Übersicht', () => {
       />,
     )
 
-    // Nebenkarte und Stornierungs-Kopf, beide im Singular.
     expect(screen.getAllByText('1 Stornierung')).toHaveLength(2)
     expect(screen.queryByText('Falsch gebucht')).not.toBeInTheDocument()
 

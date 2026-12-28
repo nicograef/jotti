@@ -13,7 +13,6 @@ import { renderWithBackend } from '@/test/render'
 
 import { AdminSidebar } from './AdminSidebar'
 
-// Storage key of the ThemeProvider; a stored theme wins over the system theme.
 const THEME_STORAGE_KEY = 'vite-ui-theme'
 
 const ruhigeQueue: TSESignaturQueue = {

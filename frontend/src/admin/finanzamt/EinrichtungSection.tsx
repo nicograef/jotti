@@ -27,8 +27,7 @@ import { BetreiberForm } from './BetreiberForm'
 
 const LEITFADEN_URL = 'https://jotti.rocks/docs/leitfaden/finanzamt-anmelden/'
 
-// Den Fehlerzustand eines Schritts rendert stattdessen die WarnKarte, damit die
-// Destructive-Token an einer Stelle wohnen.
+// Den Fehlerzustand eines Schritts rendert stattdessen die WarnKarte.
 function SchrittKarte({
   nummer,
   titel,
@@ -99,8 +98,7 @@ function TSESchritt({
         <span className="text-sm leading-relaxed text-muted-foreground">
           {`Cloud-TSE verbunden (Umgebung ${tseStatus.umgebung}). Signiert jeden Vorgang automatisch.`}
         </span>
-        {/* Einziger Einstieg in den Assistenten: ohne ihn käme man von
-            TEST nicht nach LIVE. */}
+        {/* Einziger Einstieg in den Assistenten, auch von TEST nach LIVE. */}
         <TSEEinrichtenLink />
       </SchrittKarte>
     )
@@ -154,8 +152,7 @@ export function EinrichtungSection() {
     )
   }
 
-  // Expliziter Ladefehler statt der leeren Checkliste — sonst wirkt der Verein
-  // fälschlich unkonfiguriert und der Admin gibt seine Daten erneut ein.
+  // Eine leere Checkliste wirkte unkonfiguriert, und der Admin gäbe seine Daten erneut ein.
   if (betreiberError) {
     return (
       <Card>
@@ -275,8 +272,7 @@ export function EinrichtungSection() {
                   <span className="text-xs">(§ 146a Abs. 4 AO)</span>
                 </span>
                 {kassenidentitaet && (
-                  // Vollbreites Feld statt truncated <code>: die Seriennummer
-                  // muss zum Abtippen in ELSTER vollständig lesbar sein.
+                  // Nicht gekürzt: Die Seriennummer wird in ELSTER abgetippt.
                   <div className="flex flex-col gap-1">
                     <span className="text-xs font-medium text-muted-foreground">
                       Seriennummer des elektronischen Aufzeichnungssystems

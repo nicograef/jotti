@@ -14,7 +14,6 @@ import { ServiceDock } from '../ServiceDock'
 import type { Tisch } from './Tisch'
 import { ZahlungDrawer } from './ZahlungDrawer'
 
-// Kassieren- und Pfand-Vorgang liegen auf der Seite; der Harness übernimmt ihre Rolle.
 function ZahlungDrawerHarness(
   props: Omit<ComponentProps<typeof ZahlungDrawer>, 'pfandVorgang' | 'vorgang'>,
 ) {
@@ -42,11 +41,9 @@ const tisch: Tisch = { id: 1, name: 'Stammtisch', saldoCents: 0 }
 
 const position = testPosition({ menge: 2 })
 
-// Eine Funktion als `antwort` beantwortet die Anfrage selbst (FakeBackend.respond).
 function renderDrawer(antwort: unknown = {}) {
   const zahlungKassiert = vi.fn<() => void>()
-  // Der Aktionsbutton rendert per Portal in den ServiceDock; deshalb wird der
-  // Drawer hier in ein Dock eingebettet (leiste bleibt leer).
+  // Der Aktionsbutton rendert per Portal in den ServiceDock.
   renderWithBackend(
     <ServiceDock leiste={null}>
       <ZahlungDrawerHarness
@@ -111,7 +108,7 @@ describe('ZahlungDrawer', () => {
     const body = dialog.querySelector('[data-slot="drawer-body"]')
     expect(body).not.toBeNull()
 
-    // Einziger Scrollbereich: kein weiteres overflow-y-auto im Drawer.
+    // Der einzige Scrollbereich im Drawer.
     const scrollContainers = dialog.querySelectorAll(
       '[class*="overflow-y-auto"]',
     )

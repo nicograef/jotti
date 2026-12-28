@@ -41,8 +41,7 @@ import { tischBackend } from './hooks'
 import type { Tisch, TischHistorieEintrag } from './Tisch'
 import type { Umbuchung } from './Umbuchung'
 
-// Quelle ist ein Eintrag, der Positionen auf den Tisch bringt — eine Bestellung oder
-// der Zugang einer Umbuchung. Nur diese tragen stornier-/umbuchbare Positionen.
+// Nur diese Einträge tragen stornier- und umbuchbare Positionen.
 type Quelle = Bestellung | Umbuchung
 
 type Betragsfarbe = 'zugang' | 'storno' | 'neutral'
@@ -93,8 +92,7 @@ function zeilenmodell(item: TischHistorieEintrag): Zeilenmodell {
       return {
         icon: ArrowRightLeft,
         iconWrapper: 'bg-muted text-muted-foreground',
-        // Der Autotext („Umbuchung von/auf Tisch X") ist selbst der Titel; das
-        // optionale Benutzerkommentar erscheint in Unterzeile und Detail.
+        // Der Autotext („Umbuchung von/auf Tisch X") ist selbst der Titel.
         title: item.kommentar,
         betrag: `${istZugang ? '+' : '-'}${formatEuro(item.gesamtCents)}`,
         betragFarbe: istZugang ? 'zugang' : 'neutral',
@@ -200,8 +198,6 @@ export function TischHistorie({
   )
 }
 
-// Das Zeilenmodell kommt vom Aufrufer, damit Zeile und Detail denselben Eintrag
-// genau einmal mappen.
 function HistorieDetail({
   detail,
   zeile,
@@ -223,7 +219,6 @@ function HistorieDetail({
     (detail.art === 'bestellung' || detail.art === 'umbuchung') &&
     AuthSingleton.canStornieren &&
     detail.stornierbarePositionen.length > 0
-  // Umbuchen ist geldneutral und für jede Servicekraft erlaubt (Endpunkt /service).
   const canUmbuchen =
     (detail.art === 'bestellung' || detail.art === 'umbuchung') &&
     detail.umbuchbarePositionen.length > 0
@@ -268,8 +263,7 @@ function HistorieDetail({
                 )
               },
             }
-          : // Nur die kassenwirksame Warenrücknahme (Bargeld zurück)
-            // erzeugt einen Stornobeleg; die geldneutrale Korrektur nicht.
+          : // Eine geldneutrale Korrektur erzeugt keinen Stornobeleg.
             detail.art === 'stornierung' && detail.barRueckgabe
             ? {
                 label: 'Stornobeleg drucken',

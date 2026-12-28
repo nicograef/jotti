@@ -24,8 +24,7 @@ describe('Stepper', () => {
 
     const minus = screen.getByRole('button', { name: 'entfernen' })
     expect(minus).toBeDisabled()
-    // Keine „Ghost"-Darstellung (deckend + gestrichelt): sie ließe den
-    // deaktivierten Knopf antippbar wirken.
+    // Gestrichelt und deckend wirkte der deaktivierte Knopf antippbar.
     expect(minus.className).not.toContain('border-dashed')
     expect(minus.className).not.toContain('opacity-100')
 
@@ -67,9 +66,8 @@ describe('Stepper', () => {
       />,
     )
 
-    // Bei Menge 0 sind Minus und Mengenanzeige gar nicht im DOM. Die Breite
-    // reserviert der Aufrufort (ProduktListe, 8,25-rem-Slot); in jsdom ist sie
-    // nicht messbar und wird e2e geprüft.
+    // Die Breite reserviert der Aufrufort (ProduktListe, 8,25 rem); in jsdom ist sie nicht
+    // messbar und wird e2e geprüft.
     expect(screen.queryByRole('button', { name: 'entfernen' })).toBeNull()
     expect(screen.queryByText('0')).toBeNull()
     expect(screen.getByRole('button', { name: 'hinzufügen' })).toBeEnabled()

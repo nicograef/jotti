@@ -1,5 +1,5 @@
-// The app's only bottom sheet, on Radix Dialog without vaul: vaul's scrollTo(0, 0) breaks the installed iOS PWA. Below lg
-// max-h-[85dvh], safe-area padding, DrawerBody as sole scroller, no swipe or handle; changing it needs proof on a real iOS PWA.
+// Radix Dialog instead of vaul, whose scrollTo(0, 0) breaks the installed iOS PWA.
+// Changing it needs proof on a real iOS PWA.
 import * as React from 'react'
 import { Dialog as DrawerPrimitive } from 'radix-ui'
 
@@ -78,12 +78,11 @@ function DrawerContent({
   onPointerDown,
   ...props
 }: React.ComponentProps<typeof DrawerPrimitive.Content> & {
-  // Laufender Submit: Escape und Backdrop-Tap schließen den Drawer nicht,
-  // DrawerBody wird gedimmt und nimmt keine Eingaben an.
+  // Laufender Submit: Der Drawer schließt nicht, DrawerBody nimmt keine Eingaben an.
   pending?: boolean
 }) {
-  // Radix calls dismiss handlers with the closure of their registration, so a directly read `pending` is stale
-  // in the Escape handler (pinned by ZahlungDrawer.test.tsx). The ref always hands over the current value.
+  // Radix keeps the closure of its registration, so a directly read `pending` is stale in the
+  // Escape handler (pinned by ZahlungDrawer.test.tsx).
   const pendingRef = React.useRef(pending)
   React.useEffect(() => {
     pendingRef.current = pending
@@ -116,8 +115,7 @@ function DrawerContent({
           onInteractOutside?.(event)
         }}
         className={cn(
-          // Die lg:-Overrides heben die Bodenverankerung auf, zentrieren und tauschen
-          // die Einfahr-Animation gegen ein Zoom (wie dialog.tsx).
+          // Ab lg zentriert mit Zoom wie dialog.tsx.
           'group/drawer-content fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col rounded-t-xl border-t bg-popover pb-[env(safe-area-inset-bottom,0px)] text-sm text-popover-foreground duration-200 data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-10 data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom-10 lg:inset-x-auto lg:bottom-auto lg:top-1/2 lg:left-1/2 lg:w-full lg:max-w-md lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-xl lg:border-t-0 lg:pb-0 lg:ring-1 lg:ring-foreground/10 lg:duration-100 lg:data-open:slide-in-from-bottom-0 lg:data-open:zoom-in-95 lg:data-closed:slide-out-to-bottom-0 lg:data-closed:zoom-out-95',
           className,
         )}
@@ -142,9 +140,7 @@ function DrawerHeader({ className, ...props }: React.ComponentProps<'div'>) {
   )
 }
 
-// DrawerBody ist der einzige Scrollbereich des Drawers. Header und Footer
-// sind direkte Flex-Kinder von DrawerContent und bleiben dadurch immer
-// sichtbar — auch bei beliebig langem Inhalt.
+// Der einzige Scrollbereich: So bleiben Header und Footer bei jeder Länge sichtbar.
 function DrawerBody({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div

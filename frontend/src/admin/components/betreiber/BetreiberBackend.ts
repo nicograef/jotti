@@ -3,7 +3,6 @@ import { z } from 'zod'
 import type { BackendClient } from '@/lib/Backend'
 import { DateStringSchema } from '@/lib/utils'
 
-// An empty optional field is sent as null.
 const optionalesFeld = (max: number, message: string) =>
   z
     .string()
@@ -12,8 +11,8 @@ const optionalesFeld = (max: number, message: string) =>
     .nullable()
     .transform((wert) => (wert === '' ? null : wert))
 
-// The address fields appear on every Kassenbeleg (§ 6 KassenSichV). Limits and trim mirror the zog schema
-// in domain/betreiber, which holds the legal maximum lengths of the DSFinV-K master data.
+// The address appears on every Kassenbeleg (§ 6 KassenSichV). Limits and trim mirror
+// domain/betreiber, which holds the maximum lengths of the DSFinV-K master data.
 export const BetreiberEingabeSchema = z.object({
   vereinsname: z
     .string()
@@ -40,10 +39,8 @@ export const BetreiberEingabeSchema = z.object({
 })
 export type BetreiberEingabe = z.infer<typeof BetreiberEingabeSchema>
 
-// elsterGemeldetAm is the date of the ELSTER Kassenmeldung (§ 146a Abs. 4 AO), null until reported.
-// istVollstaendig says the stored data pass the backend check that gates opening the Kasse.
-// No length caps: before setup the query returns empty fields, and a stored value may exceed the legal
-// maximum length, which the DSFinV-K export truncates.
+// istVollstaendig is the backend check that gates opening the Kasse. No length caps: fields are
+// empty before setup, and a stored value may exceed the maximum the export truncates to.
 const BetreiberSchema = z.object({
   vereinsname: z.string(),
   strasse: z.string(),

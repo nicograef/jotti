@@ -1,7 +1,4 @@
-/**
- * An object instead of calling `window.location.reload()` in place: jsdom does
- * not let tests replace that method, but `vi.spyOn(Seite, 'neuLaden')` works.
- */
+/** An object, because jsdom does not let tests replace `window.location.reload()`. */
 export const Seite = {
   neuLaden: (): void => {
     window.location.reload()

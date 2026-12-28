@@ -3,8 +3,7 @@ import { z } from 'zod'
 import { createNameSchema } from '@/lib/nameSchema'
 import { Kategorie, Steuersatz } from '@/lib/produktSchemas'
 
-// Die Anzeigereihenfolge selbst liefert das Backend fertig sortiert; das
-// Frontend kennt sie nicht als Wert.
+// Die Anzeigereihenfolge ist kein Wert im Frontend: Das Backend liefert sortiert.
 export const Richtung = {
   HOCH: 'hoch',
   RUNTER: 'runter',
@@ -12,8 +11,8 @@ export const Richtung = {
 export type Richtung = (typeof Richtung)[keyof typeof Richtung]
 export const RichtungSchema = z.enum([Richtung.HOCH, Richtung.RUNTER])
 
-// Input rules mirror the backend's zog limits, so the form names the limit instead of awaiting an anonymous
-// validation_error. Produkt and Variante names share the rule of NameSchema in domain/produkt.
+// Input rules mirror the backend's zog limits, so the form names the limit instead of
+// showing an anonymous validation_error.
 export const NameEingabeSchema = createNameSchema(100)
 export const PreisCentsEingabeSchema = z
   .number()

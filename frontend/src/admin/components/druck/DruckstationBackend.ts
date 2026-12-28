@@ -4,7 +4,6 @@ import type { BackendClient } from '@/lib/Backend'
 import { KategorieSchema as ProduktKategorieSchema } from '@/lib/produktSchemas'
 import { DateStringSchema } from '@/lib/utils'
 
-// Die Produkt-Kategorien plus die beiden Stationen ohne Produkte.
 const KategorieSchema = z.enum([
   ...ProduktKategorieSchema.options,
   'kassenbeleg',
@@ -25,8 +24,7 @@ export const DruckerIpSchema = z
   .ipv4('Ungültige IPv4-Adresse')
   .or(z.literal(''))
 
-// bonmodusOptionen sind die Bonmodi, die das Backend für diese Station annimmt;
-// leer am Kassenbeleg, der keinen Bonmodus trägt.
+// Die Bonmodi, die das Backend für diese Station annimmt; leer am Kassenbeleg.
 const DruckstationConfigSchema = z.object({
   kategorie: KategorieSchema,
   druckerIp: DruckerIpSchema,
@@ -55,7 +53,7 @@ export function validateDruckerIp(druckerIp: string): string | null {
   return error ? (error.issues[0]?.message ?? null) : null
 }
 
-// Anzeigename je Kategorie für Stationsköpfe und Produktverwaltung; nur „Getränk" weicht (Singular) vom Produkt-Label ab.
+// „Getränk" steht hier im Singular, anders als das Produkt-Label.
 export const STATION_KATEGORIE_LABEL: Record<Kategorie, string> = {
   essen: 'Essen',
   getraenk: 'Getränk',
@@ -64,8 +62,7 @@ export const STATION_KATEGORIE_LABEL: Record<Kategorie, string> = {
   abholbon: 'Abholbon',
 }
 
-// „Bon" bleibt dem operativen Arbeitsbon vorbehalten; der Gäste-Beleg ist der
-// „Kassenbeleg", der Prüf-Bon der „Testbon" (siehe docs/language.md).
+// „Bon" ist nur der Arbeitsbon, der Gäste-Beleg heißt „Kassenbeleg" (docs/language.md).
 const BON_ART_SUBSTANTIV: Record<string, { singular: string; plural: string }> =
   {
     arbeitsbon: { singular: 'Bon', plural: 'Bons' },
@@ -76,8 +73,7 @@ const BON_ART_SUBSTANTIV: Record<string, { singular: string; plural: string }> =
 interface FehlBonBeschreibung {
   singular: string
   plural: string
-  // Nur eine reine Arbeitsbon-Menge landet an einer Ausgabestation
-  // (Küche/Theke); nur dann trifft die Küchen-Formulierung zu.
+  // Nur eine reine Arbeitsbon-Menge landet an einer Ausgabestation.
   kuecheBetroffen: boolean
 }
 
@@ -122,8 +118,6 @@ export class DruckstationBackend {
     })
   }
 
-  // Ohne konfigurierten Drucker antwortet das Backend mit dem Fehlercode
-  // druckstation_nicht_konfiguriert.
   public async testbonDrucken(kategorie: Kategorie): Promise<void> {
     await this.backend.post('admin/testbon-drucken', { kategorie })
   }

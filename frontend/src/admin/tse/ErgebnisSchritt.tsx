@@ -37,16 +37,15 @@ export function ErgebnisSchritt({
     },
   })
 
-  // Eine Neu-Anlage liefert PUK und PIN, ein PUK-Reset nur eine neue PIN, eine
-  // reine Übernahme keine — dann entfällt die Verwahr-Bestätigung.
+  // Eine Neu-Anlage liefert PUK und PIN, ein PUK-Reset nur eine PIN, eine reine
+  // Übernahme keine.
   const hatNeuenPuk = ergebnis.puk !== ''
   const hatNeuePin = ergebnis.adminPin !== ''
   const hatNeueGeheimnisse = hatNeuenPuk || hatNeuePin
   const abschlussFreigegeben = !hatNeueGeheimnisse || verwahrt
 
-  // Die neuen Geheimnisse stehen genau einmal auf dem Schirm und sind nirgends
-  // gespeichert — ein Reload macht sie unwiederbringlich. Der Haken „verwahrt"
-  // gibt den Vorgang bewusst nicht frei, bis der Schritt verlassen wird.
+  // Ein Reload macht die Geheimnisse unwiederbringlich. Der Haken „verwahrt" gibt den
+  // Vorgang bewusst nicht frei, bis der Schritt verlassen wird.
   useOffenerVorgang(hatNeueGeheimnisse)
 
   const handleAbschluss = async () => {
@@ -120,8 +119,8 @@ export function ErgebnisSchritt({
   )
 }
 
-// Ein Schritt nach dem Entstehen von PUK oder PIN ist gescheitert. Die
-// Übernahme schließt die Einrichtung ab und braucht ab UNINITIALIZED die PIN.
+// Ein Schritt nach dem Entstehen von PUK oder PIN ist gescheitert. Die Übernahme
+// schließt die Einrichtung ab und braucht ab UNINITIALIZED die PIN.
 export function UnvollstaendigSchritt({
   ergebnis,
   loading,

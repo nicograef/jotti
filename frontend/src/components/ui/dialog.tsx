@@ -61,8 +61,8 @@ function DialogContent({
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
-        // No autofocus on an input on open, so phones don't raise the keyboard unasked. Focus moves to the container
-        // instead (tabIndex -1 via Radix FocusScope), keeping focus trap, Escape and focus return intact.
+        // Focusing the container instead of an input keeps the phone keyboard down and leaves
+        // focus trap, Escape and focus return intact.
         onOpenAutoFocus={(event) => {
           event.preventDefault()
           if (event.currentTarget instanceof HTMLElement) {
@@ -105,8 +105,8 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-// DialogBody is the dialog's only scroll area; header and footer are direct flex children of DialogContent,
-// so footer actions stay reachable with long content or an open keyboard (as DrawerBody in drawer.tsx).
+// The dialog's only scroll area, so footer actions stay reachable with long content or
+// an open keyboard.
 function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div

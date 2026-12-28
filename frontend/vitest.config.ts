@@ -4,8 +4,8 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   plugins: [react()],
-  // Tests run as a fixed release, so the version guard compares for real against
-  // each test's /health fake. Fixed because a set VERSION must not change the test run.
+  // A fixed release, so the version guard compares for real and a set VERSION does not
+  // change the test run.
   define: {
     __CLIENT_VERSION__: JSON.stringify('v1.2.3'),
   },

@@ -14,10 +14,9 @@ interface DirektverkaufAbschlussProps {
   belegPositionen: BelegPosition[]
   positionen: KommentiertePositionInput[]
   gesamtCents: number
-  // Liefert Kommentar und verkaufId; beide überstehen das Aushängen des Abschlusses.
   vorgang: Vorgang<number>
   verkaufAbgeschlossen: () => void
-  // Leert den Korb ohne Erfolgsmeldung, damit der nächste Versuch eine neue verkaufId zieht.
+  // Ohne Erfolgsmeldung; der nächste Versuch zieht eine neue verkaufId.
   verkaufVerworfen: () => void
   pfandAusgezahlt: () => void
   variant: 'sheet' | 'spalte'

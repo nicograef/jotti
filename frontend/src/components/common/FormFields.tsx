@@ -218,7 +218,7 @@ interface EuroFieldProps<TField extends FieldValues> {
   leerIstNull?: boolean
 }
 
-/** Euro amount field: the form value is integer cents, the display a Euro string. */
+/** The form value is integer cents. */
 export function EuroField<TField extends FieldValues>({
   form,
   name,
@@ -271,8 +271,7 @@ function EuroFieldControl({
   )
   const lastEmitted = useRef<number | null>(cents)
 
-  // Reflect external changes (e.g. form.reset after a successful booking) in the
-  // display without overwriting an amount the user is currently typing.
+  // Reflects external changes such as form.reset without overwriting what the user types.
   useEffect(() => {
     if (cents !== lastEmitted.current) {
       setDisplay(centsToDisplay(cents, leerIstNull))
@@ -313,7 +312,6 @@ interface TextFieldProps<TField extends FieldValues> {
   className?: string
 }
 
-/** Labelled text field; a null form value shows as an empty input. */
 export function TextField<TField extends FieldValues>({
   form,
   name,

@@ -9,7 +9,6 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 
-// Welche Kacheln ein Drucker zeigt, sagt `optionen` des Aufrufers.
 const BONMODUS_OPTIONEN: { wert: Bonmodus; titel: string; hinweis: string }[] =
   [
     {
@@ -81,8 +80,8 @@ export function BonmodusOptionen({
   )
 }
 
-// Speichert nur bei Änderung, beim Verlassen des Felds und per Enter (kein
-// Speichern-Button). `onSpeichern` meldet, ob das Speichern gelang.
+// Speichert beim Verlassen des Felds und per Enter, nur bei Änderung.
+// `onSpeichern` meldet, ob es gelang.
 export function DruckerIpFeld({
   id,
   gespeicherteIp,
@@ -96,7 +95,7 @@ export function DruckerIpFeld({
   onSpeichern: (druckerIp: string) => Promise<boolean>
   aktion: ReactNode
 }) {
-  // null = nichts getippt; dann folgt das Feld dem gespeicherten Stand.
+  // null = nichts getippt; das Feld folgt dem gespeicherten Stand.
   const [entwurf, setEntwurf] = useState<string | null>(null)
   const [ipError, setIpError] = useState<string | null>(null)
   const [ipGespeichert, setIpGespeichert] = useState(false)

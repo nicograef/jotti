@@ -20,11 +20,10 @@ interface ZahlungDrawerProps {
   pfandProdukte: Produkt[]
   pfandVorgang: PfandVorgang
   tisch: Tisch
-  // Alle offenen Positionen; ohne Auswahl kassiert der große Knopf genau diese.
+  // Ohne Auswahl kassiert der große Knopf alle offenen Positionen.
   positionen: Position[]
   // Der Stand kann eine Buchung noch nicht enthalten; „Alles kassieren" wartet.
   ueberholt: boolean
-  // Von ZahlungTab einmal abgeleitet, wie für die Spalte.
   positionenToPay: Position[]
   gesamtCents: number
   anzahl: number
@@ -36,8 +35,8 @@ interface ZahlungDrawerProps {
   hinweis: string | null
 }
 
-// „Alles kassieren" ist eine Handlung samt Blatt: Solange kein Versuch offen ist, macht
-// Schließen sie rückgängig. Gemerkt ist das Pfand davor; `null` heißt von Hand gewählt.
+// „Alles kassieren" ist eine Handlung samt Blatt: Schließen macht sie rückgängig, solange kein
+// Versuch offen ist. Gemerkt ist das Pfand davor; `null` heißt von Hand gewählt.
 function useAllesRueckgaengig({
   positionenToPay,
   vorgang,
@@ -64,8 +63,7 @@ function useAllesRueckgaengig({
     setPfandVorAllem(null)
   }
 
-  // Die Zurück-Taste hängt die Seite mit offenem Blatt aus, ein Neuladen beendet sie:
-  // Beides schließt das Blatt nicht.
+  // Zurück-Taste und Neuladen schließen das Blatt nicht.
   const beimVerlassen = useEffectEvent(nimmAllesZurueck)
   useEffect(() => {
     const beiPagehide = ({ persisted }: PageTransitionEvent) => {
@@ -90,8 +88,7 @@ function useAllesRueckgaengig({
   }
 }
 
-// Handy-Container (unter lg): Dock-Aktionsbutton, Restbetrag-Zeile im Dock-Slot,
-// Bottom-Sheet-Drawer. Ab lg trägt die Abschluss-Spalte (siehe ZahlungTab) beides.
+// Ab lg trägt die Abschluss-Spalte beides (ZahlungTab).
 export function ZahlungDrawer(props: ZahlungDrawerProps) {
   const [open, setOpen] = useState(false)
   const noPositionenSelected = props.positionenToPay.length === 0

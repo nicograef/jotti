@@ -65,8 +65,7 @@ export function PasswordForm() {
     },
   })
 
-  // Das Passwort ist gesetzt; scheitert nur die Anmeldung, bleibt der Weg über
-  // die Anmeldeseite.
+  // Scheitert nur die Anmeldung, bleibt der Weg über die Anmeldeseite.
   const startseiteNachAnmeldung = async (data: FormData) => {
     try {
       return await anmelden(data.username, data.password)

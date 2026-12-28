@@ -25,16 +25,15 @@ interface VarianteChipProps {
   onDeleted: () => void
 }
 
-// Die Chevrons zeigen nach links und rechts, weil die Chips horizontal
-// umbrechen — die Pfeilrichtung folgt der sichtbaren Anordnung, nicht der
+// Die Chevrons folgen der sichtbaren Anordnung (links/rechts), nicht der
 // Richtungs-Benennung der API.
 export function VarianteChip(props: VarianteChipProps) {
   const [editOpen, setEditOpen] = useState(false)
   const isActive = props.variante.status === EntityStatus.ACTIVE
   const verschiebbar = !(props.isFirst && props.isLast)
 
-  // `relative z-10` is required: the Switch's invisible hit-area extension (after:-inset-x-3) otherwise
-  // covers the unpositioned siblings, and a tap on the near edge of arrow or name button would toggle the variant.
+  // `relative z-10`: the Switch's invisible hit area (after:-inset-x-3) otherwise covers the
+  // siblings, and a tap on the near edge of arrow or name would toggle the variant.
   const chevronClass =
     'relative z-10 -my-1 shrink-0 cursor-pointer rounded-full'
 

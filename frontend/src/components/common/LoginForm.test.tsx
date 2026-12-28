@@ -11,7 +11,6 @@ import { renderWithBackend } from '@/test/render'
 
 import { LoginForm } from './LoginForm'
 
-// A login that never answers keeps the loading state active during the assertion.
 function haengenderLogin(): FakeBackend {
   return new FakeBackend().respond(
     'auth/login',
@@ -169,9 +168,8 @@ describe('LoginForm', () => {
 })
 
 describe('LoginForm im Vorgangs-Register', () => {
-  // Bewusst gepinnt: Meldete sich das Anmeldeformular, wartete der erzwungene
-  // Reload bis nach der Anmeldung und feuerte genau dort, wo er am meisten
-  // stört; ohne Meldung greift er beim Aufschlagen der Anmeldeseite.
+  // Meldete sich das Formular an, feuerte der erzwungene Reload erst nach der Anmeldung,
+  // wo er am meisten stört. Ohne Meldung greift er beim Aufschlagen der Seite.
   it('meldet weder getippte Zugangsdaten noch den laufenden Login', async () => {
     const user = userEvent.setup()
     renderLogin(haengenderLogin())

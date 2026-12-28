@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-/** Das deaktivierte fieldset sperrt alle Knöpfe der Auswahl auf einmal, solange ein Versuch keinen klaren Ausgang hat. */
+/** Sperrt die Auswahl, solange ein Versuch keinen klaren Ausgang hat. */
 export function AuswahlSperre({
   gesperrt,
   children,

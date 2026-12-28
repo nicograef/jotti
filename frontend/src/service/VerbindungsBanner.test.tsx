@@ -26,7 +26,6 @@ function Abfrage({
   return <p>{data}</p>
 }
 
-// Zwei Abfragen, geladen um 11:55 und 11:58; danach scheitern beide an `fehler`.
 async function renderNachFehlschlag(fehler: Error) {
   const saldo = vi.fn<() => Promise<string>>(() => Promise.resolve('Saldo alt'))
   const historie = vi.fn<() => Promise<string>>(() =>

@@ -28,7 +28,7 @@ export function kassierSperre({
   return { gesperrt: !frei, nurPfand, nichtsZuTun: leer && frei && !nurPfand }
 }
 
-/** Welcher Dock-Knopf das Blatt öffnet: Ein ungeklärter Versuch bleibt immer erreichbar, auch wenn seine Artikel inzwischen fehlen. */
+/** Ein ungeklärter Versuch bleibt immer erreichbar, auch wenn seine Artikel inzwischen fehlen. */
 export function dockKnoepfe({
   leer,
   pfandAngebot,

@@ -5,9 +5,6 @@ import { formatEuro } from '@/lib/utils'
 
 import { calculateGesamtPreis, toMengen } from '../drawerUtils'
 
-/**
- * `'alle'` — every position, `'meine'` — Kassieren (only the caller's own). Both with the correct grammatical number and the selection sum.
- */
 function formatAlleAuswaehlenLabel(
   anzahl: number,
   summeCents: number,
@@ -28,9 +25,8 @@ function formatAlleAuswaehlenLabel(
   return `${auswahl} · ${formatEuro(summeCents)}`
 }
 
-// Wählt die übergebenen Positionen voll aus; sind sie es schon, hebt derselbe
-// Tap ihre Auswahl auf. Die Auswahl anderer Positionen bleibt in beiden
-// Richtungen stehen.
+// Sind die Positionen schon voll ausgewählt, hebt derselbe Tap ihre Auswahl auf. Andere
+// Positionen bleiben unberührt.
 export function AlleAuswaehlenButton({
   positionen,
   steuerung,

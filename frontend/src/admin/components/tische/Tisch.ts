@@ -10,8 +10,7 @@ export const TischSchema = z.object({
   id: TischIdSchema,
   name: TischNameSchema,
   status: EntityStatusSchema,
-  // Offener Saldo in der aktiven Kassensitzung (Cent; 0 ohne Saldo oder
-  // ohne aktive Sitzung). Reine Backend-Projektion.
+  // Offener Saldo in der aktiven Kassensitzung, ohne Sitzung 0.
   saldoCents: z.number().int().min(0),
 })
 export type Tisch = z.infer<typeof TischSchema>

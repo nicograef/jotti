@@ -27,7 +27,6 @@ describe('ZaehlhilfeDialog', () => {
       />,
     )
 
-    // 2×50 € (10000) + 3×2 € (600) + 5×20 ct (100) = 10700 → 107,00 €.
     await user.type(screen.getByLabelText('50 €'), '2')
     await user.type(screen.getByLabelText('2 €'), '3')
     await user.type(screen.getByLabelText('20 ct'), '5')
@@ -75,8 +74,7 @@ describe('ZaehlhilfeDialog', () => {
       />,
     )
 
-    // type="number" zeigt native Spinner-Pfeile; deshalb Text-Feld mit
-    // numerischer Tastatur (wie EuroInput).
+    // type="number" zeigt native Spinner-Pfeile.
     const feld = screen.getByLabelText('50 €')
     expect(feld).toHaveAttribute('type', 'text')
     expect(feld).toHaveAttribute('inputmode', 'numeric')
@@ -99,7 +97,6 @@ describe('ZaehlhilfeDialog im Vorgangs-Register', () => {
     await user.type(screen.getByLabelText('50 €'), '2')
     expect(VorgangsRegisterSingleton.anzahlOffen()).toBe(1)
 
-    // Ein zweiter Nennwert ist dieselbe Zählung, kein zweiter Vorgang.
     await user.type(screen.getByLabelText('2 €'), '3')
     expect(VorgangsRegisterSingleton.anzahlOffen()).toBe(1)
 

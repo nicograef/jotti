@@ -19,7 +19,6 @@ interface BarzahlungFelderProps {
   onAndererAktivChange: (aktiv: boolean) => void
 }
 
-// Geteilt von Tisch-Kassieren und Direktverkauf; der Zustand liegt beim jeweiligen Abschluss.
 // Darunter steht das Pfand: Keine Zeile hier kommt oder geht mit Betrag oder „Erhalten".
 export function BarzahlungFelder({
   gesamtCents,

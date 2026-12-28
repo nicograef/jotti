@@ -50,8 +50,7 @@ export function LiveReportingSection({
   leerzustand?: ReactNode
 }) {
   const [tischeAusgeklappt, setTischeAusgeklappt] = useState(false)
-  // Der Hook muss vor den frühen Returns stehen; vor dem Laden fehlt liveData,
-  // der Zähler startet dann bei 0.
+  // Der Hook muss vor den frühen Returns stehen.
   const heroUmsatz = useCountUp(liveData?.summary.gesamtUmsatzCents ?? 0)
 
   if (loading) {
@@ -62,7 +61,7 @@ export function LiveReportingSection({
     )
   }
 
-  // Ohne geladene Daten wirkte die Kasse sonst fälschlich geschlossen.
+  // Ohne geladene Daten wirkte die Kasse geschlossen.
   if (fehler && liveData === null) {
     return (
       <LadefehlerAlert
@@ -279,8 +278,7 @@ export function LiveReportingSection({
         </div>
       </div>
 
-      {/* Bewusst über der Produktstatistik: Stornos sind das Kontroll-Signal,
-          das zuerst auffallen soll. */}
+      {/* Bewusst über der Produktstatistik: Stornos sind das Kontroll-Signal. */}
       {liveData.stornierungen.length > 0 && (
         <Collapsible>
           <div className="rounded-lg border">

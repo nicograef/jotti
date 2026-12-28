@@ -8,7 +8,6 @@ import { PfandBackend } from './PfandBackend'
 
 export const pfandBackend = new PfandBackend(BackendSingleton)
 
-// Die Seiten invalidieren diesen Schlüssel nach jedem erfolgreichen Vorgang.
 export const PFANDRUECKGABE_HISTORIE_KEY = 'pfandrueckgabe-historie'
 
 export function usePfandrueckgabeHistorie(tischId: number): QueryResult<

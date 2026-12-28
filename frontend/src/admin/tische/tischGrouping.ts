@@ -7,8 +7,7 @@ export interface TischGruppe {
   tische: Tisch[]
 }
 
-// 'Zelt 3' → { praefix: 'Zelt', nummer: 3 }; ohne abschließende Zahl gibt es
-// keinen Präfix (nummer null).
+// 'Zelt 3' → { praefix: 'Zelt', nummer: 3 }; ohne abschließende Zahl ist nummer null.
 function zerlegeNamen(name: string): {
   praefix: string
   nummer: number | null
@@ -21,8 +20,8 @@ function zerlegeNamen(name: string): {
   return { praefix: praefix.trim(), nummer: Number(nummer) }
 }
 
-// Tische without a trailing number, or with an empty prefix like '12', go to the group 'Weitere', always last.
-// Within a group sort by the trailing number; groups keep first-appearance order (the backend sorts by ID).
+// Names without a trailing number or with an empty prefix like '12' go to 'Weitere', always
+// last. Groups keep first-appearance order.
 export function gruppiereTische(tische: Tisch[]): TischGruppe[] {
   const gruppen = new Map<string, Tisch[]>()
 

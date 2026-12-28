@@ -16,7 +16,7 @@ export class ProduktBackend {
     this.backend = backend
   }
 
-  // pfandProdukte ist die Teilmenge mit Pfand-Kennzeichen, gefiltert im Backend.
+  // pfandProdukte ist die Teilmenge mit Pfand-Kennzeichen.
   public async getAktiveProdukte(): Promise<AktiveProdukte> {
     return this.backend.post(
       'service/get-aktive-produkte',

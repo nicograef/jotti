@@ -29,7 +29,6 @@ afterEach(() => {
 
 const tisch: Tisch = { id: 1, name: 'Stammtisch', saldoCents: 0 }
 
-// Der Vorgang liegt auf der Seite; der Harness übernimmt ihre Rolle.
 function BestellungDrawerHarness(
   props: Omit<ComponentProps<typeof BestellungDrawer>, 'vorgang'>,
 ) {
@@ -41,8 +40,7 @@ function BestellungDrawerHarness(
   )
 }
 
-// Der Aktionsbutton rendert per Portal in den ServiceDock; deshalb wird der
-// Drawer hier in ein Dock eingebettet (leiste bleibt leer).
+// Der Aktionsbutton rendert per Portal in den ServiceDock.
 function renderDrawer(mengen: Record<number, number>) {
   const { belegPositionen, inputPositionen } = toBestellungData(
     [testProdukt],
@@ -67,7 +65,7 @@ describe('BestellungDrawer', () => {
     const user = userEvent.setup()
     renderDrawer({})
 
-    // Zusätzlich zum deaktivierten Trigger sichert der onOpenChange-Guard ab.
+    // Neben dem deaktivierten Trigger sichert der onOpenChange-Guard ab.
     const trigger = screen.getByRole('button', {
       name: /Bestellung überprüfen/,
     })
@@ -116,14 +114,12 @@ describe('BestellungDrawer', () => {
     )
     const dialog = await screen.findByRole('dialog')
 
-    // Das optionale Kommentarfeld ist das erste Feld im Drawer.
     const kommentar = screen.getByPlaceholderText(/Kommentar/)
     expect(kommentar).not.toHaveFocus()
     const active = document.activeElement
     expect(active?.tagName).not.toBe('INPUT')
     expect(active?.tagName).not.toBe('TEXTAREA')
-    // Der Fokus liegt aber IM Dialog (auf dem Container), damit Fokus-Falle,
-    // Escape und Fokusrückgabe weiter funktionieren.
+    // Auf dem Container funktionieren Fokus-Falle, Escape und Fokusrückgabe weiter.
     expect(active === dialog || dialog.contains(active)).toBe(true)
   })
 

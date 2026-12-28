@@ -20,14 +20,13 @@ import { renderWithBackend, setViewportWidth } from '@/test/render'
 import type { TischSession, UnbezahltePosition } from './Tisch'
 import { TischPage } from './TischPage'
 
-// Position ids are UUIDs; `nr` keeps them apart.
 function position(nr: number): UnbezahltePosition {
   return testUnbezahltePosition({
     positionId: `00000000-0000-4000-8000-${String(nr).padStart(12, '0')}`,
   })
 }
 
-// `tischId` bildet den :tischId-Param nach — Tischwechsel ohne Remount.
+// Bildet den :tischId-Param nach: Tischwechsel ohne Remount.
 const testState = vi.hoisted(() => ({ tischId: '1' }))
 
 vi.mock('react-router', () => ({
@@ -44,7 +43,6 @@ vi.mock('sonner', () => ({
 const getTischState = vi.fn<() => TischSession>()
 const getTischHistorie = vi.fn<() => unknown[]>()
 
-// Table state, history and products; without `produkte` the range is empty.
 function backend(
   produkte: Produkt[] = [],
   pfandProdukte: Produkt[] = [],
@@ -59,8 +57,7 @@ function backend(
     .respond('serviceleitung/stornierung-erteilen', {})
 }
 
-// Tischzustand mit offenem Saldo. Der Saldo ist bewusst ungleich 0, damit er
-// sich im DOM eindeutig von den 0,00-€-Summen der Bestell-Leiste unterscheidet.
+// Der Saldo ist ungleich 0, damit er sich von den 0,00-€-Summen der Bestell-Leiste abhebt.
 const stammtisch: TischSession = {
   tischId: 1,
   tischName: 'Stammtisch',
@@ -70,11 +67,7 @@ const stammtisch: TischSession = {
 
 beforeEach(() => {
   VorgangsRegisterSingleton.zuruecksetzen()
-  // Handy-Pfad: Kopfbereich und Fehlerzustand sind in beiden Layouts gleich;
-  // der Split selbst ist manuelle Abnahme.
   setViewportWidth(375)
-  // User 1 owns the positions ("Meine auswählen" in Zahlung); Serviceleitung
-  // unlocks the Storno and Umbuchen paths of the history.
   signIn({ userId: 1, role: 'serviceleitung' })
 })
 
@@ -95,7 +88,6 @@ function abbruch(): never {
 }
 
 describe('TischPage', () => {
-  // Schon eine der beiden Abfragen reicht für den Fehlerzustand.
   it.each(['service/get-tisch-state', 'service/get-tisch-historie'])(
     'zeigt bei Fehler von %s einen Fehlerzustand statt der Leer-Defaults',
     async (endpoint) => {
@@ -109,8 +101,7 @@ describe('TischPage', () => {
       expect(
         screen.getByRole('button', { name: 'Erneut versuchen' }),
       ).toBeInTheDocument()
-      // Der Leer-Default (Saldo 0,00 €) darf bei einem Fehler nicht erscheinen —
-      // der Tisch wirkt sonst fälschlich abgerechnet.
+      // Mit dem Leer-Default wirkte der Tisch abgerechnet.
       expect(screen.queryByText('0,00 €')).not.toBeInTheDocument()
     },
   )
@@ -148,8 +139,7 @@ describe('TischPage', () => {
     expect(
       await screen.findByText('Produkte konnten nicht geladen werden'),
     ).toBeInTheDocument()
-    // Die Leer-Defaults des Bestellen-Tabs (Korb-Summe 0,00 €) dürfen bei
-    // einem Fehler nicht erscheinen — das Sortiment wirkt sonst leer.
+    // Mit dem Leer-Default wirkte das Sortiment leer.
     expect(screen.queryByText(/0,00 €/)).not.toBeInTheDocument()
   })
 
@@ -196,13 +186,11 @@ describe('TischPage', () => {
 
     const badge = await screen.findByText('2 unbezahlt')
     expect(screen.queryByText('Alles bezahlt')).not.toBeInTheDocument()
-    // „Unbezahlt" wartet auf die Servicekraft, ist kein Gefahrenzustand: Warn-Amber
-    // statt destructive.
+    // „Unbezahlt" wartet auf die Servicekraft und ist kein Gefahrenzustand.
     expect(badge).toHaveAttribute('data-variant', 'warn')
   })
 
-  // Radix hängt inaktive Tab-Inhalte aus; ohne den nach TischPage gehobenen
-  // State ginge die Auswahl beim Tab-Wechsel verloren.
+  // Radix hängt inaktive Tab-Inhalte aus.
   it('behält den Bestell-Korb über einen Tab-Wechsel hinweg', async () => {
     getTischState.mockReturnValue(stammtisch)
     getTischHistorie.mockReturnValue([])
@@ -249,9 +237,8 @@ describe('TischPage', () => {
     )
   })
 
-  // Der useMengen-`max` deckelt nur beim `add`: schrumpft die unbezahlte Menge
-  // einer ausgewählten Position (Refetch nach einer Stornierung),
-  // muss die gehobene Auswahl sinken; eine verschwundene Position fällt heraus.
+  // Der useMengen-`max` deckelt nur beim `add`: Nach einem Refetch muss die gehobene Auswahl
+  // sinken und eine verschwundene Position herausfallen.
   it('deckelt die Kassieren-Auswahl, wenn ein Refetch kleinere unbezahlte Mengen liefert', async () => {
     const posMehr = { ...position(1), menge: 2 }
     const posWeg = position(2)
@@ -311,7 +298,6 @@ describe('TischPage', () => {
     await screen.findByText('Stornierung gebucht.')
     await user.click(screen.getByRole('status'))
 
-    // p1 ist auf die neue Obergrenze (1) gedeckelt, p2 ist verschwunden.
     await user.click(screen.getByRole('tab', { name: 'Kassieren' }))
     expect(await screen.findByText(/1 von 1 ausgewählt/)).toBeInTheDocument()
     expect(screen.queryByText(/2 von 1 ausgewählt/)).not.toBeInTheDocument()
@@ -337,7 +323,6 @@ describe('TischPage', () => {
       screen.getByRole('button', { name: /Bestellung überprüfen/ }),
     ).toHaveTextContent('3,50')
 
-    // Anderer Tisch: nur der :tischId-Param wechselt.
     testState.tischId = '2'
     rerender(<TischPage />)
 
@@ -356,8 +341,7 @@ describe('TischPage', () => {
     })
   })
 
-  // Der Tisch lädt nach dem Neuladen noch: Ohne offene Mengen darf die
-  // wiederhergestellte Auswahl nicht wegfallen.
+  // Beim Laden fehlen die offenen Mengen; die Auswahl darf dann nicht wegfallen.
   it('stellt die Kassieren-Auswahl nach dem Neuladen wieder her', async () => {
     getTischState.mockReturnValue({
       ...stammtisch,
@@ -379,8 +363,8 @@ describe('TischPage', () => {
     )
   })
 
-  // Zwei von drei sind bezahlt, die Antwort ging verloren. Gedeckelt auf den Rest
-  // buchte der nächste Tipp das dritte Stück, das niemand bezahlt hat.
+  // Zwei von drei sind bezahlt, die Antwort ging verloren. Gedeckelt auf den Rest buchte der
+  // nächste Tipp das dritte Stück, das niemand bezahlt hat.
   it('leert die Kassieren-Auswahl, wenn ein Versuch ohne Antwort gebucht ist', async () => {
     setViewportWidth(1024)
     getTischState.mockReturnValue({
@@ -419,9 +403,8 @@ describe('TischPage', () => {
     expect(screen.queryByText(/wohl gebucht/)).not.toBeInTheDocument()
   })
 
-  // Die Bestellung ist gebucht, die Antwort geht verloren. Nach einem Tab-Wechsel
-  // muss die Wiederholung denselben Inhalt und dieselbe bestellungId tragen, sonst
-  // bucht sie doppelt.
+  // Die Antwort der gebuchten Bestellung geht verloren; mit neuem Schlüssel buchte die
+  // Wiederholung doppelt.
   it('behält Kommentar und bestellungId über einen Tab-Wechsel hinweg', async () => {
     setViewportWidth(1024)
     getTischState.mockReturnValue(stammtisch)
@@ -471,8 +454,8 @@ describe('TischPage', () => {
     expect(wiederholung.bestellungId).toBe(erster.bestellungId)
   })
 
-  // Die Rückgabe ist gebucht, die Antwort geht verloren. Nach einem Tab-Wechsel
-  // muss die Wiederholung dieselbe rueckgabeId tragen, sonst zahlt sie doppelt aus.
+  // Die Antwort der gebuchten Rückgabe geht verloren; mit neuem Schlüssel zahlte die
+  // Wiederholung doppelt aus.
   it('behält Pfand-Auswahl und rueckgabeId über einen Tab-Wechsel hinweg', async () => {
     setViewportWidth(1024)
     getTischState.mockReturnValue(stammtisch)
@@ -530,11 +513,10 @@ describe('TischPage', () => {
       screen.getByRole('button', { name: 'Pfand auszahlen' }),
     ).toBeInTheDocument()
 
-    // Anderer Tisch: nur der :tischId-Param wechselt.
     testState.tischId = '2'
     rerender(<TischPage />)
 
-    // Erst den geladenen Tisch 2 abwarten: während des Ladens fehlt der Button ohnehin.
+    // Während des Ladens fehlt der Button ohnehin.
     await screen.findByRole('heading', { name: 'Stammtisch', level: 1 })
     expect(
       screen.queryByRole('button', { name: 'Pfand auszahlen' }),
@@ -554,7 +536,6 @@ describe('TischPage', () => {
     )
     expect(VorgangsRegisterSingleton.anzahlOffen()).toBe(1)
 
-    // Anderer Tisch: nur der :tischId-Param wechselt.
     testState.tischId = '2'
     rerender(<TischPage />)
     expect(VorgangsRegisterSingleton.anzahlOffen()).toBe(0)

@@ -8,7 +8,6 @@ import type { GebuchtePosition, PositionRef } from './schemas'
 import { StornoDrawer } from './StornoDrawer'
 
 interface VorgangStornoDrawerProps {
-  // Der Titel lautet „<bezeichnung> stornieren“.
   bezeichnung: string
   offenePositionen: GebuchtePosition[]
   stornieren: (positionen: PositionRef[], kommentar: string) => Promise<void>

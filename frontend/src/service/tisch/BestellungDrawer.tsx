@@ -14,7 +14,6 @@ import type { Tisch } from './Tisch'
 
 interface BestellungDrawerProps {
   tisch: Tisch
-  // Von BestellungTab einmal abgeleitet, wie für die Spalte.
   belegPositionen: BelegPosition[]
   positionen: KommentiertePositionInput[]
   gesamtCents: number
@@ -23,11 +22,9 @@ interface BestellungDrawerProps {
   bestellungAufgenommen: () => void
 }
 
-// Handy-Container (unter lg); ab lg rendert Bestellung stattdessen die feste
-// Abschluss-Spalte.
 export function BestellungDrawer(props: BestellungDrawerProps) {
   const [open, setOpen] = useState(false)
-  // Ein ungeklärter Versuch öffnet auch ohne Auswahl: Seine Artikel können inzwischen fehlen.
+  // Die Artikel eines ungeklärten Versuchs können inzwischen fehlen.
   const gesperrt =
     props.positionen.length === 0 && props.vorgang.zustand === 'frei'
 

@@ -116,8 +116,6 @@ export function EditTischDialog(props: EditTischDialogProps) {
 
         <DialogFooter className="mt-4 sm:justify-between">
           {hatSaldo ? (
-            // Löschen ist gesperrt, solange der Tisch einen offenen Saldo
-            // trägt; das Backend erzwingt es zusätzlich.
             <div className="space-y-1">
               <Button className="w-full sm:w-auto" disabled>
                 <Trash2 /> Tisch löschen

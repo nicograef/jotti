@@ -10,8 +10,7 @@ import { formatRelativeTime } from '@/lib/utils'
 import type { Bestellung } from './Bestellung'
 import type { Umbuchung } from './Umbuchung'
 
-// Bei einem Umbuchungs-Zugang ist `kommentar` der Richtungs-Autotext
-// („Umbuchung von Tisch X") und damit der Vorgangstitel.
+// Der `kommentar` eines Umbuchungs-Zugangs ist der Autotext „Umbuchung von Tisch X".
 function quelleTitel(quelle: Bestellung | Umbuchung): string {
   return quelle.art === 'bestellung' ? 'Bestellung' : quelle.kommentar
 }
@@ -20,7 +19,6 @@ function quelleZeitpunkt(quelle: Bestellung | Umbuchung): string {
   return quelle.art === 'bestellung' ? quelle.aufgenommenAm : quelle.umgebuchtAm
 }
 
-// children ist die drawer-spezifische Beschreibung unter dem Kopf.
 export function QuelleDrawerHeader({
   quelle,
   children,

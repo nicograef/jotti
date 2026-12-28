@@ -8,33 +8,28 @@ import { toast } from 'sonner'
 import { BackendError, ResponseBodyError, VerbindungsFehler } from './Backend'
 import { appendReferenz } from './errorMessages'
 
-// Lade- und Fehlerzustand, den ein Query-Hook neben seinen Daten zurückgibt.
-// isLoadingError heißt: noch nie Daten. Ein gescheitertes Nachladen lässt die
-// Seite samt Getipptem stehen; im Service zeigt es das VerbindungsBanner.
+// isLoadingError heißt: noch nie Daten. Ein gescheitertes Nachladen lässt die Seite samt
+// Getipptem stehen; im Service zeigt es das VerbindungsBanner.
 export interface QueryResult<T> {
   isPending: boolean
   isLoadingError: boolean
   refetch: UseQueryResult<T>['refetch']
 }
 
-// Danach ist die Störung dauerhaft genug, um sie der Helferin zu melden.
 const MAX_WIEDERHOLUNGEN = 2
 
 const queryFehlerMeldung =
   'Daten konnten nicht geladen werden. Bitte Verbindung prüfen und erneut versuchen.'
 
-// Als `meta` einer Query gesetzt, unterdrückt dieses Flag den globalen
-// Fehler-Toast: Eine dauerhaft weiterlaufende Hintergrundabfrage würde im
-// Funkloch sonst alle 30 Sekunden melden, ohne dass jemand reagieren kann.
+// Für `meta` einer Hintergrundabfrage: Im Funkloch käme sonst alle 30 Sekunden ein Toast,
+// auf den niemand reagieren kann.
 export const OHNE_FEHLER_TOAST = { ohneFehlerToast: true }
 
 // `meta` der Service-Abfragen: Statt des Toasts zeigt sie das VerbindungsBanner.
 export const SERVICE_ABFRAGE = { ...OHNE_FEHLER_TOAST, serviceAbfrage: true }
 
-// Wiederholt nur, was beim nächsten Versuch anders ausgehen kann: Netzfehler
-// und Serverfehler ab 500. Ein 4xx (Validierung, Berechtigung, Konflikt) und
-// ein ResponseBodyError stehen schon beim ersten Versuch fest. Nach dem
-// Zeitlimit hat die Helferin schon 10 s gewartet, zwei weitere wären zu viel.
+// Ein 4xx und ein ResponseBodyError stehen schon beim ersten Versuch fest. Nach dem Zeitlimit
+// hat die Helferin schon 10 s gewartet, zwei weitere wären zu viel.
 function sollWiederholen(
   bisherigeWiederholungen: number,
   error: unknown,
@@ -58,14 +53,12 @@ function sollWiederholen(
   return true
 }
 
-// Ohne diesen Fehler-Handler verschwinden Query-Fehler stumm und die Seiten
-// zeigen Leer-Defaults (z. B. Saldo 0,00 €). Die feste Toast-ID bündelt
-// mehrere gleichzeitig fehlschlagende Queries zu einem Toast.
+// Ohne diesen Handler zeigten die Seiten stumm Leer-Defaults, etwa Saldo 0,00 €. Die feste
+// Toast-ID bündelt gleichzeitige Fehlschläge.
 export function createQueryClient(): QueryClient {
   return new QueryClient({
-    // Nur für Lese-Queries: Ein wiederholter Schreibvorgang würde doppelt
-    // buchen. Buchungen laufen über useActionSubmit an react-query vorbei;
-    // einzige Mutation ist der DSFinV-K-Export.
+    // Nur für Lese-Queries: Ein wiederholter Schreibvorgang würde doppelt buchen. Buchungen
+    // laufen über useActionSubmit; einzige Mutation ist der DSFinV-K-Export.
     defaultOptions: {
       queries: {
         retry: sollWiederholen,

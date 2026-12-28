@@ -4,8 +4,8 @@ import { z } from 'zod'
 import { useActionSubmit } from '@/hooks/use-action-submit'
 import type { BackendClient } from '@/lib/Backend'
 
-// eingereiht = Druckauftrag angelegt; ausstehend = die TSE-Signatur fehlt noch,
-// es entstand kein Druckauftrag — derselbe Endpunkt wird erneut aufgerufen.
+// ausstehend: Die TSE-Signatur fehlt noch, es entstand kein Druckauftrag, und derselbe
+// Endpunkt wird erneut aufgerufen.
 const BelegStatusSchema = z.enum(['eingereiht', 'ausstehend'])
 export type BelegStatus = z.infer<typeof BelegStatusSchema>
 
@@ -13,7 +13,7 @@ const BelegDruckenResponseSchema = z.object({
   status: BelegStatusSchema,
 })
 
-// Ein Endpunkt für jeden Beleg; der Aufrufer prüft den Body gegen sein Schema.
+// Der Aufrufer prüft den Body gegen sein Schema.
 export async function belegAnfordern(
   backend: BackendClient,
   body: object,
@@ -57,8 +57,7 @@ function meldeBelegStatus(status: BelegStatus, erfolgMeldung: string) {
   }
 }
 
-// Ein Ladezustand für alle Belege einer Ansicht: Während ein Druck läuft, sind
-// auch die übrigen Druck-Buttons gesperrt.
+// Während ein Druck läuft, sind alle Druck-Buttons der Ansicht gesperrt.
 export function useBelegDrucken(): {
   loading: boolean
   drucken: (

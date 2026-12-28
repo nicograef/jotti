@@ -22,8 +22,6 @@ export const KassensitzungEroeffnenSchema = z.object({
   betragCents: BetragCentsSchema,
 })
 
-// Nur die aktive Sitzung liefert den Eröffnungszeitpunkt (RFC-3339); die
-// Sitzungsliste im Reporting gibt ihn nicht mit.
 const AktiveKassensitzungSchema = KassensitzungSchema.extend({
   eroeffnetAm: z.string(),
 })
@@ -66,7 +64,6 @@ export type KassenabschlussErgebnis = z.infer<
   typeof KassenabschlussErgebnisSchema
 >
 
-// 409-Details des Kassenabschluss-Gates: wie viele Signaturen noch ausstehen.
 export const SignaturenAusstehendDetailsSchema = z.object({
   anzahl: z.number().int(),
 })

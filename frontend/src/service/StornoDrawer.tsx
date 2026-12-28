@@ -30,7 +30,6 @@ import { PositionAuswahlListe } from './PositionAuswahlListe'
 import type { PositionRef } from './schemas'
 
 interface StornoDrawerProps {
-  // DrawerHeader mit Titel und Beschreibung des Vorgangs.
   kopf: ReactNode
   positionen: AuswaehlbarePosition[]
   // Der Aufrufer hält den Idempotenz-Schlüssel, damit er den Drawer überdauert.
@@ -39,7 +38,6 @@ interface StornoDrawerProps {
   onStorniert: () => void
 }
 
-// Teil-Storno eines Vorgangs: Positionen wählen, Grund (mind. 3 Zeichen) nennen.
 export function StornoDrawer({
   kopf,
   positionen,
@@ -53,16 +51,14 @@ export function StornoDrawer({
       positionen.find((p) => p.positionId === positionId)?.menge ?? 0,
   )
 
-  // Die Positionsauswahl meldet bereits useMengen; der getippte Grund kommt
-  // hinzu, weil er ein zweites Mal formuliert werden müsste.
+  // Die Positionsauswahl meldet bereits useMengen.
   useOffenerVorgang(kommentar.trim() !== '')
 
   const selectedPositionen = selectPositionen(positionen, mengen)
   const gesamtPreis = calculateGesamtPreis(selectedPositionen)
   const noPositionenSelected = selectedPositionen.length === 0
   const kommentarInvalid = zeichenAnzahl(kommentar.trim()) < 3
-  // Grund am Button nur für die Positionsauswahl: Die Kommentar-Pflicht nennt
-  // bereits das KommentarField dauerhaft, ein zweiter Hinweis wäre redundant.
+  // Die Kommentar-Pflicht nennt bereits das KommentarField.
   const hinweisGrund = noPositionenSelected ? 'Positionen auswählen' : null
 
   const { loading, fehler, run } = useActionSubmit({

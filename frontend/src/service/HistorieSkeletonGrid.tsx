@@ -13,7 +13,6 @@ function HistorieRowSkeleton() {
   )
 }
 
-// Platzhalter einer ladenden Historie im selben Raster wie ihre Zeilen.
 export function HistorieSkeletonGrid() {
   return (
     <div className="my-4 grid grid-cols-1 gap-2 lg:grid-cols-2 2xl:grid-cols-3">

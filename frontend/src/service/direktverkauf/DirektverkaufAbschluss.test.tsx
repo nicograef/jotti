@@ -18,7 +18,6 @@ import type { DirektverkaufTaetigen } from './Direktverkauf'
 import { DirektverkaufAbschluss } from './DirektverkaufAbschluss'
 import { DirektverkaufTab } from './DirektverkaufTab'
 
-// Verkauf und Pfand-Vorgang liegen auf der Seite; der Harness übernimmt ihre Rolle.
 function DirektverkaufAbschlussHarness(
   props: Omit<
     ComponentProps<typeof DirektverkaufAbschluss>,
@@ -50,8 +49,6 @@ const belegPositionen: BelegPosition[] = [
 ]
 const positionen = [{ produktId: 1, varianteId: 1, menge: 2 }]
 
-// Die feste Spalte (variant="spalte") ist container-neutral testbar: kein
-// Drawer, kein Dock.
 function backend(): FakeBackend {
   return new FakeBackend()
     .respond('service/direktverkauf-taetigen', {})
@@ -239,16 +236,13 @@ describe('DirektverkaufAbschluss (Spalte)', () => {
     await user.type(screen.getByLabelText('Erhalten'), '10,00')
     expect(screen.getByLabelText('Erhalten')).toHaveValue('10,00')
 
-    // Auswahl leeren (abgebrochener Vorgang) und neu beginnen: der neue Vorgang
-    // startet mit leeren Eingaben, damit nichts aus dem alten übertragen wird.
     await user.click(screen.getByRole('button', { name: 'toggle' }))
     await user.click(screen.getByRole('button', { name: 'toggle' }))
 
     expect(screen.getByLabelText('Erhalten')).toHaveValue('')
   })
 
-  // Eine verlorene Antwort darf nicht doppelt buchen: Der Retry sendet denselben
-  // Verkauf, und auch die Kommentare sind bis dahin gesperrt.
+  // Eine verlorene Antwort darf nicht doppelt buchen.
   it('sperrt nach einer verlorenen Antwort die Kommentare und wiederholt denselben Verkauf', async () => {
     const user = userEvent.setup()
     const { fake } = renderSpalte(
@@ -279,7 +273,7 @@ describe('DirektverkaufAbschluss (Spalte)', () => {
   })
 })
 
-// Dieselbe Kategorie wie testProdukt: die Produktliste zeigt eine Kategorie zur Zeit.
+// Dieselbe Kategorie wie testProdukt: Die Liste zeigt immer nur eine.
 const pommes: Produkt = {
   ...testProdukt,
   id: 2,
@@ -295,8 +289,7 @@ const pommes: Produkt = {
   ],
 }
 
-// Die Positionskommentare laufen vom Abschluss über den Vorgang zurück in die
-// Positionen, die der Tab baut; der Harness nimmt deshalb den ganzen Tab.
+// Die Positionskommentare baut der Tab in die Positionen ein.
 function TabHarness() {
   return (
     <DirektverkaufTab

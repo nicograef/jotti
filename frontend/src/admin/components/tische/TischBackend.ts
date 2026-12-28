@@ -10,8 +10,7 @@ export const TischAnzahlSchema = z
   .min(1, { error: 'Mindestens 1 Tisch.' })
   .max(50, { error: 'Höchstens 50 Tische auf einmal.' })
 
-// Mit anzahl legt das Backend eine nummerierte Reihe an, ohne sie genau einen
-// Tisch mit diesem Namen.
+// Mit anzahl legt das Backend eine nummerierte Reihe an.
 export const CreateTischSchema = TischSchema.pick({
   name: true,
 }).extend({ anzahl: TischAnzahlSchema.optional() })

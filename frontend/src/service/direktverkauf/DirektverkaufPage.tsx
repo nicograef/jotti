@@ -31,8 +31,8 @@ export function DirektverkaufPage() {
     isLoadingError: historieError,
     refetch: reloadHistorie,
   } = useDirektverkaufHistorie()
-  // Korb, verkaufId und Pfand-Vorgang liegen hier, damit sie einen Blick in die
-  // Historie überstehen; ein Retry nach verlorener Antwort buchte sonst doppelt.
+  // Hier, damit sie einen Blick in die Historie überstehen; ein Retry nach verlorener Antwort
+  // buchte sonst doppelt.
   const verkauf = useVorgang<number>({ art: 'direktverkauf', tischId: 0 })
   const pfandVorgang = useVorgang<number>({ art: 'pfand', tischId: 0 })
 
@@ -57,8 +57,7 @@ export function DirektverkaufPage() {
     </TabsList>
   )
 
-  // Ladefehler je Reiter: eine leere Produktliste sähe wie ein leeres Sortiment
-  // aus, eine leere Historie wie ein Tag ohne Verkäufe.
+  // Leere Listen sähen wie ein leeres Sortiment oder ein Tag ohne Verkäufe aus.
   const verkaufenInhalt = produkteError ? (
     <LadefehlerAlert
       touch
@@ -125,7 +124,6 @@ export function DirektverkaufPage() {
             </TabsContent>
           </ServiceDock>
         ) : (
-          // Höhenbegrenzte Flex-Spalte; der Split füllt via h-full den Rest.
           <div className="flex h-full flex-col">
             <div className="mb-4 max-w-md">{tabTrigger}</div>
             <TabsContent value="verkaufen" className="min-h-0 flex-1">

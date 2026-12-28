@@ -5,17 +5,12 @@ import { DockActionSlot } from './ServiceDock'
 
 interface DockActionButtonProps extends React.ComponentProps<'button'> {
   label: string
-  // Beide fehlen, wo es nichts zu zählen oder zu summieren gibt.
   anzahl?: number | undefined
   summeCents?: number | undefined
   disabled?: boolean
 }
 
-/**
- * `DrawerTrigger asChild` legt Ref und Click-Handler via `...props` auf diesen
- * Button; Radix-Context — und damit der Trigger — bleibt über das Portal in den
- * Dock-Slot hinweg erhalten.
- */
+/** `...props` trägt Ref und Click-Handler des `DrawerTrigger asChild`. */
 export function DockActionButton({
   label,
   anzahl,
@@ -39,8 +34,7 @@ export function DockActionButton({
         ) : (
           <>
             <span className="flex min-w-0 items-center gap-2 text-left">
-              {/* Der key-Wechsel remountet den Span und startet die pop-Animation
-              neu. */}
+              {/* Der key-Wechsel startet die pop-Animation neu. */}
               <span
                 key={anzahl}
                 className="animate-pop rounded-full bg-primary-foreground/20 px-2 py-0.5 text-sm font-semibold tabular-nums [animation-duration:250ms]"

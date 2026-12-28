@@ -16,8 +16,7 @@ import {
 // The test build runs as release v1.2.3 (vitest.config.ts); /health reports `serverVersion`.
 let serverVersion = CLIENT_VERSION
 
-// Waits until the server version has arrived, so every assertion sees the
-// guard's answer to it rather than the state before the first response.
+// Waits until the server version has arrived, so assertions see the guard's answer to it.
 async function renderGuard() {
   const view = renderHookWithBackend(
     () => ({ zustand: useVersionsGuard(), version: useVersion() }),
@@ -29,7 +28,6 @@ async function renderGuard() {
   return view
 }
 
-// The next poll reports the new server version.
 async function meldeServerVersion(
   view: Awaited<ReturnType<typeof renderGuard>>,
   version: string,
@@ -50,8 +48,8 @@ beforeEach(() => {
   neuLaden = vi.spyOn(Seite, 'neuLaden').mockImplementation(() => undefined)
 })
 
-// Ohne `globals: true` registriert Testing Library kein Auto-Cleanup. Ein
-// stehen gebliebener Hook bliebe am Vorgangs-Register abonniert.
+// Ohne `globals: true` räumt Testing Library nicht selbst auf; ein stehen gebliebener
+// Hook bliebe am Vorgangs-Register abonniert.
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
@@ -123,8 +121,7 @@ describe('useVersionsGuard', () => {
     expect(neuLaden).toHaveBeenCalledTimes(1)
   })
 
-  // Zwischen Auslösen und Entladen läuft die Anwendung weiter: Weitere
-  // Abfragen melden dieselbe Abweichung. Ein zweiter Reload darf nicht folgen.
+  // Bis zum Entladen melden weitere Abfragen dieselbe Abweichung.
   it('löst innerhalb eines Seitenlebens genau einen Reload aus', async () => {
     serverVersion = 'v1.2.4'
 
@@ -150,7 +147,6 @@ describe('useVersionsGuard', () => {
 
     expect(neuLaden).not.toHaveBeenCalled()
     expect(result.current.zustand).toBe('gebremst')
-    // Erst die Einigkeit mit dem Server löst den Vermerk ein.
     expect(sessionStorage.getItem(RELOAD_VERMERK_SCHLUESSEL)).toBe('v1.2.4')
   })
 
@@ -164,8 +160,8 @@ describe('useVersionsGuard', () => {
     expect(result.current.zustand).toBe('gebremst')
   })
 
-  // Nach Rollback oder Vorwärts-Korrektur trägt der Client eine andere als die
-  // vermerkte Zielversion. Bliebe der Vermerk liegen, bliebe die Bremse gezogen.
+  // Nach Rollback oder Vorwärts-Korrektur trägt der Client eine andere als die vermerkte
+  // Zielversion. Bliebe der Vermerk liegen, bliebe die Bremse gezogen.
   it('löst den Vermerk auch bei anderer Version ein, sobald Client und Server einig sind', async () => {
     sessionStorage.setItem(RELOAD_VERMERK_SCHLUESSEL, 'v1.2.4')
     serverVersion = CLIENT_VERSION
@@ -176,8 +172,7 @@ describe('useVersionsGuard', () => {
     expect(result.current.zustand).toBe('aus')
     expect(sessionStorage.getItem(RELOAD_VERMERK_SCHLUESSEL)).toBeNull()
 
-    // Ohne Rücknahme des eingefrorenen Flags bliebe es hier bei `gebremst` —
-    // im wochenlang offenen Tab der installierten App für immer.
+    // Ohne Rücknahme des Flags bliebe ein wochenlang offener Tab für immer gebremst.
     await meldeServerVersion(view, 'v1.2.5')
 
     expect(neuLaden).toHaveBeenCalledTimes(1)

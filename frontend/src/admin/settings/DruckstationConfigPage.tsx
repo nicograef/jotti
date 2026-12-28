@@ -63,8 +63,8 @@ function DruckstationCard({
   const { loading: bonmodusSaving, run: runBonmodus } = useActionSubmit({
     actionLabel: 'Bonmodus speichern',
   })
-  // Beide Speicherungen senden die ganze Konfiguration aus `config`; die eine
-  // sperrt die andere, bis der Refetch den neuen Stand geliefert hat.
+  // Beide Speicherungen senden die ganze Konfiguration: Die eine sperrt die andere, bis
+  // der Refetch den neuen Stand geliefert hat.
 
   const speichereIp = (druckerIp: string) =>
     runSave(async () => {
@@ -314,8 +314,7 @@ function AlarmKarte() {
 
   return (
     <WarnKarte title={titel} className="mb-6">
-      {/* Höhenbegrenzt, damit die Stationskonfiguration darunter auch bei
-          vielen Fehl-Bons erreichbar bleibt. */}
+      {/* Höhenbegrenzt, damit die Konfiguration darunter erreichbar bleibt. */}
       <div className="mt-2 flex max-h-80 flex-col gap-2 overflow-y-auto">
         {druckauftraege.map((auftrag) => (
           <FehlgeschlagenerDruckauftragRow

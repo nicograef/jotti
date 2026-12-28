@@ -268,7 +268,6 @@ describe('DruckstationConfigPage — Stationskarten', () => {
     const fake = backend({ druckstationen: [makeStation({})] })
     const { queryClient } = await renderPage(fake)
     const input = screen.getByLabelText('Drucker-IP')
-    // Zurückgetippt ist nicht geändert.
     await user.type(input, '1{Backspace}')
     await user.tab()
 
@@ -399,7 +398,6 @@ describe('DruckstationConfigPage — Stationskarten', () => {
       })
       await renderPage(fake)
 
-      // Beide Karten zeigen die zwei Standard-Kacheln, die Abholbon-Modi nur der Abholbon.
       expect(
         screen.getAllByRole('button', { name: /Pro Position/ }),
       ).toHaveLength(2)
@@ -471,7 +469,6 @@ describe('DruckstationConfigPage — Stationskarten', () => {
 
     await user.click(screen.getByRole('button', { name: 'Drucker zuweisen' }))
 
-    // Nach dem Aufklappen sind die IP-Felder der unkonfigurierten Stationen editierbar.
     expect(screen.getAllByLabelText('Drucker-IP').length).toBe(3)
   })
 })

@@ -25,8 +25,7 @@ import { ErststartListe } from './ErststartListe'
 import { LiveReportingSection } from './LiveReportingSection'
 import { UebersichtStatusZeile } from './UebersichtStatusZeile'
 
-// Solange noch keine Kassensitzung abgeschlossen und keine aktiv ist, führt die
-// Erststart-Liste; nach dem ersten Abschluss kennt der Verein den Weg.
+// Nach dem ersten Abschluss kennt der Verein den Weg.
 function useErststart(): { erststart: boolean; isPending: boolean } {
   const aktive = useAktiveKassensitzung()
   const abgeschlossene = useAbgeschlosseneKassensitzungen()
@@ -127,8 +126,7 @@ export function AdminDashboardPage() {
   const tse = useTSEAmpel()
   const druck = druckStatus(druckauftraege, drucker)
 
-  // Beide Angaben stammen aus eigenen Queries; fehlt eine, entfällt nur ihr
-  // Teil (kein hängendes „seit " ohne Zeit).
+  // Fehlt eine der beiden Abfragen, entfällt nur ihr Teil.
   const kasseTeile = [
     kassensitzung &&
       `Kassentag seit ${formatUhrzeit(kassensitzung.eroeffnetAm)}`,

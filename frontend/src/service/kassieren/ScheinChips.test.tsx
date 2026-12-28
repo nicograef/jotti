@@ -66,7 +66,6 @@ describe('ScheinChips', () => {
 
     await user.click(screen.getByRole('button', { name: 'Trinkgeld' }))
     await user.click(screen.getByRole('button', { name: 'Anderer …' }))
-    // Solange der Zielbetrag unter der Summe liegt, zählt die Summe.
     await user.type(screen.getByLabelText('Zahlbetrag inkl. Trinkgeld'), '6')
     expect(chips().slice(0, 3)).toEqual([
       'Passend',

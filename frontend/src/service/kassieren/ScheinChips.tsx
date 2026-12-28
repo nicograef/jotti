@@ -4,7 +4,7 @@ import { scheinVorschlaege } from '../drawerUtils'
 import { Chip } from './Chip'
 
 interface ScheinChipsProps {
-  // Was der Gast zahlt: der zu kassierende Betrag, mit Trinkgeld der Zielbetrag.
+  // Der zu kassierende Betrag, mit Trinkgeld der Zielbetrag.
   zahlbetragCents: number
   erhaltenEuro: string
   onErhaltenEuroChange: (euro: string) => void

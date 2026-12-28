@@ -22,8 +22,7 @@ import { LaufenderBetriebSection } from './LaufenderBetriebSection'
 
 type StepState = 'done' | 'active' | 'inactive'
 
-// Der Pop-Zustand wird beim Mounten erfasst, damit ein späteres Neurendern die
-// Animation nicht abreißt.
+// Beim Mounten erfasst, damit ein Neurendern die Animation nicht abreißt.
 function ErledigtHaekchen({ animiert }: { animiert: boolean }) {
   const [poppen] = useState(animiert)
   return <Check className={cn('size-4', poppen && 'animate-pop')} />
@@ -112,13 +111,11 @@ export function KassensitzungPage() {
     isLoadingError,
     refetch,
   } = useAktiveKassensitzung()
-  // Eigener Abruf für Schritt 1 (Anfangsbestand); TanStack Query dedupliziert
-  // ihn mit dem Abruf in LaufenderBetriebSection.
   const { kassenbestand } = useKassenbestand(kassensitzung?.zNr ?? null)
   const queryClient = useQueryClient()
 
-  // Detects the switch from closed to open Kasse so only opening animates; a ref, since a render would cut the animation.
-  // Stays null while the first query loads, else the initial state would count as a switch.
+  // Only opening animates; a ref, since a render would cut the animation. Null while the
+  // first query loads, else the initial state would count as opening.
   const istOffen = kassensitzung != null
   const zuletztOffenRef = useRef<boolean | null>(null)
   // oxlint-disable-next-line react/refs -- reads last render's state on purpose, see above
@@ -153,8 +150,7 @@ export function KassensitzungPage() {
     )
   }
 
-  // Expliziter Fehlerzustand statt des Leer-Defaults — sonst wirkt die Kasse bei
-  // Netzabbruch fälschlich geschlossen.
+  // Der Leer-Default sähe nach geschlossener Kasse aus.
   if (isLoadingError) {
     return (
       <>

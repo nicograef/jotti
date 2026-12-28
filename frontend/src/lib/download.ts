@@ -1,5 +1,4 @@
-// Der Export ist authentifiziert und lässt sich daher nicht über ein einfaches
-// <a href> laden; stattdessen ein temporärer, geklickter Download-Link.
+// Ein <a href> auf den Endpunkt trüge keine Anmeldung.
 export function triggerBrowserDownload(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob)
   const anchor = document.createElement('a')

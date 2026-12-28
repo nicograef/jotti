@@ -2,7 +2,7 @@ import { formatEuro } from '@/lib/utils'
 
 import { Stepper } from './Stepper'
 
-// maxMenge ist die Obergrenze der auswählbaren Menge (Anzeige „N Stück“).
+// maxMenge ist die Obergrenze der auswählbaren Menge.
 export interface AuswahlPosition {
   id: string
   name: string
@@ -17,8 +17,7 @@ interface PositionAuswahlListeProps {
   onRemove: (id: string) => void
 }
 
-// Controlled: quantity logic stays in each drawer, and the list lives in DrawerBody, the drawer's only scroll area.
-// Long names wrap instead of truncating: two truncated variants look alike, and picking the wrong position is costly.
+// Long names wrap: two truncated variants look alike, and picking the wrong position is costly.
 export function PositionAuswahlListe({
   positionen,
   mengen,

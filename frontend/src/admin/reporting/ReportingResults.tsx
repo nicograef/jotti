@@ -40,8 +40,7 @@ function BerichtsMeta({
     )
   }
   if (metadaten.kassensturzDifferenzCents !== null) {
-    // Das Event trägt Soll − Ist (`abschlussBestand.differenzCents`); angezeigt
-    // wird die Kassenperspektive Ist − Soll: negativ = Fehlbetrag.
+    // Das Event trägt Soll − Ist (`abschlussBestand.differenzCents`), angezeigt wird Ist − Soll.
     teile.push(
       `Kassensturz-Differenz ${formatEuroMitVorzeichen(-metadaten.kassensturzDifferenzCents)}`,
     )
@@ -72,8 +71,7 @@ function Kennzahl({
   )
 }
 
-// Tabelle für Bildschirm und Ausdruck; am Handy stehen die Werte je Steuersatz
-// untereinander und tragen ihre Beschriftung selbst.
+// Am Handy stehen die Werte je Steuersatz untereinander und tragen ihre Beschriftung selbst.
 const STEUER_SPALTEN =
   'grid grid-cols-[1.6fr_1fr_1fr_1fr] gap-x-3 max-sm:not-print:grid-cols-1'
 

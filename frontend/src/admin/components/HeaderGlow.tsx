@@ -1,5 +1,4 @@
-// Dekorativer Glow hinter dem AdminPageHeader. Der äußere Container clippt den
-// Überhang (overflow-hidden), sonst entsteht ein horizontaler Scrollbalken.
+// Ohne overflow-hidden am äußeren Container entstünde ein horizontaler Scrollbalken.
 export type SpektralFarbe =
   'red' | 'orange' | 'green' | 'teal' | 'blue' | 'violet'
 

@@ -4,9 +4,7 @@ import type { ProduktStatistik } from '@/admin/components/reporting/types'
 import { KATEGORIE_LABEL } from '@/lib/produktSchemas'
 import { formatEuro, formatPositionName } from '@/lib/utils'
 
-// Die Reporting-Antwort trägt die Kategorie als freien String — auch einen, den
-// dieses Frontend nicht kennt. Daher die String-Sicht auf die geteilten Labels
-// und der Rückfall auf den Rohwert.
+// Die Antwort trägt die Kategorie als freien String, auch einen hier unbekannten.
 const labels: Record<string, string> = KATEGORIE_LABEL
 
 function kategorieLabel(kategorie: string): string {
@@ -44,8 +42,7 @@ function StatistikZeile({
   )
 }
 
-// Der Umsatz ist der Bestellwert der ausgegebenen Portionen zu
-// Bestellzeit-Preisen; das Backend liefert die Liste gruppiert und sortiert.
+// Der Umsatz ist der Bestellwert der ausgegebenen Portionen zu Bestellzeit-Preisen.
 export function VerkaufStatistik({
   produktStatistik,
 }: {

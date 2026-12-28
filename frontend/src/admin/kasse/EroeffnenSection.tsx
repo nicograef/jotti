@@ -58,7 +58,6 @@ const TSE_BEREIT: Rueckfrage = {
   text: 'Die TSE ist eingerichtet. Kassentag jetzt eröffnen?',
 }
 
-// null heißt: Die TSE ist eingerichtet und läuft nicht in der Test-Umgebung.
 function tseRueckfrage(
   tseStatus: TSEStatus | undefined,
   laedt: boolean,

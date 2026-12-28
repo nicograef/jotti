@@ -19,9 +19,8 @@ interface StornoAggregatEintrag {
   anzahlStornierungen: number
 }
 
-// Das führende "Betroffen:" ist nötig, damit die Zeile nicht als Aufteilung der
-// darüberstehenden Kopfkennzahl gelesen wird: Eine Korrektur zählt bei jedem
-// Betroffenen, Direktverkauf-Stornos fehlen ganz.
+// „Betroffen:" verhindert, dass die Zeile als Aufteilung der Kopfkennzahl gelesen wird: Eine
+// Korrektur zählt bei jedem Betroffenen, Direktverkauf-Stornos fehlen ganz.
 export function StornoAggregat({
   eintraege,
 }: {

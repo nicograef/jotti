@@ -7,7 +7,7 @@ export interface PfandZiel {
 
 export type PfandSchritt = 'plus' | 'minus'
 
-// Je verknüpfender Variante ihr Pfand; ein Verweis, dessen Ziel nicht in `produkte` steht, fällt weg.
+// Ein Verweis, dessen Ziel nicht in `produkte` steht, fällt weg.
 export function pfandVerknuepfungen(
   produkte: Produkt[],
 ): Map<number, PfandZiel> {
@@ -33,8 +33,8 @@ export function pfandVerknuepfungen(
   return verknuepfungen
 }
 
-// Ein Schritt am Warenkorb: eine verknüpfte Variante zieht ihr Pfand je Stück mit, das Pfand bleibt nie unter null.
-// Minus an einer Variante auf null ändert nichts, auch nicht am Pfand.
+// Eine verknüpfte Variante zieht ihr Pfand je Stück mit, das nie unter null fällt. Minus an einer
+// Variante auf null ändert nichts, auch nicht am Pfand.
 export function mitPfand(
   mengen: Record<number, number>,
   varianteId: number,

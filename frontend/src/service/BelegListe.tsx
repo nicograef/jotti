@@ -6,8 +6,7 @@ import { formatEuro } from '@/lib/utils'
 import { PositionsKommentarFeld } from './KommentarField'
 
 export interface BelegPosition {
-  // Eindeutig je Zeile: zwei Runden derselben Variante ergeben zwei Positionen
-  // mit gleichem Namen und Preis.
+  // Zwei Runden derselben Variante haben gleichen Namen und Preis.
   id: string
   name: string
   einzelpreisCents: number
@@ -22,7 +21,6 @@ export function BelegListe({
 }: {
   positionen: BelegPosition[]
   gesamtPreis?: number
-  // Gesetzt, wenn jede Zeile ihren Positionskommentar bearbeiten lässt.
   kommentarBearbeiten?: ((id: string, text: string) => void) | undefined
 }) {
   return (

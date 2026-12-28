@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { formatEuro } from '@/lib/utils'
 
-/** Zweitknopf im Dock. Ein im Blatt stehen gelassenes Pfand nennt er: Der nächste Gast bekäme es sonst unbemerkt abgezogen. */
+/** Nennt ein im Blatt stehen gelassenes Pfand: Der nächste Gast bekäme es sonst unbemerkt abgezogen. */
 export function PfandZurueckKnopf({
   pfandCents,
   onOeffnen,

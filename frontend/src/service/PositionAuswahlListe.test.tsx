@@ -99,9 +99,8 @@ describe('PositionAuswahlListe', () => {
       />,
     )
 
-    // Zwei Varianten desselben Produkts dürfen in der Storno-/Umbuchungsauswahl
-    // nie gleich aussehen. Die Breite ist in jsdom nicht messbar — geprüft wird
-    // die Umbruch-Regel des Namens-Knotens.
+    // Zwei Varianten dürfen in der Auswahl nie gleich aussehen. Die Breite ist in jsdom nicht
+    // messbar, deshalb prüft der Test die Umbruch-Regel.
     const name = screen.getByText(langerName)
     expect(name.className).toContain('break-words')
     expect(name.className).not.toContain('truncate')

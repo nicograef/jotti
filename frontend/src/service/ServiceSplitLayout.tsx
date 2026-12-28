@@ -1,12 +1,11 @@
-// Two-column Service layout from lg, rendered only there: useIsMobile mounts each Abschluss in drawer or column, never both,
-// so its state and idempotency key exist once.
-// `h-full` takes the height from the page's height-bounded flex container, so header or tab height changes need no calc.
+// useIsMobile mounts each Abschluss in drawer or column, never both, so its state and
+// idempotency key exist once.
 export function ServiceSplitLayout({
   auswahl,
   abschluss,
 }: {
   auswahl: React.ReactNode
-  // Ein <aside> aus der jeweiligen Abschluss-Inhaltskomponente, variant="spalte".
+  // Ein <aside> mit variant="spalte".
   abschluss: React.ReactNode
 }) {
   return (

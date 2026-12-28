@@ -43,8 +43,8 @@ function brauchtManuelleKonfiguration(befund: TSESetupBefund): boolean {
   )
 }
 
-// children ist die manuelle Konfiguration. Sie steht nur da, wenn der Assistent
-// nicht läuft oder selbst auf sie verweist.
+// children ist die manuelle Konfiguration. Sie steht nur da, wenn der Assistent nicht
+// läuft oder selbst auf sie verweist.
 export function TSEEinrichtungWizard({ children }: { children?: ReactNode }) {
   const [apiKey, setApiKey] = useState('')
   const [apiSecret, setApiSecret] = useState('')
@@ -54,8 +54,7 @@ export function TSEEinrichtungWizard({ children }: { children?: ReactNode }) {
     useState<TSEEinrichtenErgebnis | null>(null)
   const [verbindung, setVerbindung] = useState<TSEVerbindungStatus | null>(null)
 
-  // Die Zugangsdaten sind aus dem fiskaly-HUB abgetippt und werden
-  // nirgends gespeichert; ein Reload verlangt den ganzen Weg dorthin erneut.
+  // Aus dem fiskaly-HUB abgetippt und nirgends gespeichert.
   useOffenerVorgang(apiKey.trim() !== '' || apiSecret.trim() !== '')
 
   const { loading, run } = useActionSubmit({
@@ -74,8 +73,8 @@ export function TSEEinrichtungWizard({ children }: { children?: ReactNode }) {
     })
   }
 
-  // Leert die Zugangsdaten mit: blieben sie stehen, meldete der Wizard oben
-  // einen offenen Vorgang, den es nicht gibt.
+  // Blieben die Zugangsdaten stehen, meldete der Wizard einen offenen Vorgang, den es
+  // nicht gibt.
   const zurueckZuZugangsdaten = () => {
     setApiKey('')
     setApiSecret('')
@@ -215,8 +214,7 @@ function BefundSchritt({
   onErneutPruefen: () => void
   onZuruck: () => void
 }) {
-  // Die „eigene" TSS (diese Kasse ist dort schon angemeldet) zuerst, damit der
-  // Admin bei mehreren TSS den naheliegenden Übernahme-Kandidaten oben findet.
+  // Die eigene TSS zuerst: Sie ist der naheliegende Kandidat für die Übernahme.
   const uebernehmbar = befund.vorhandeneTss
     .filter((tss) => tss.uebernehmbar)
     .sort(
@@ -282,8 +280,7 @@ function BefundSchritt({
   )
 }
 
-// Nur in TEST: eine neue, frische Test-TSE trotz vorhandener TSS. Bewusst als
-// untergeordnete Sekundäraktion, damit die Übernahme der Normalweg bleibt.
+// Bewusst untergeordnet, damit die Übernahme der Normalweg bleibt.
 function NeueTseTrotzdemAnlegen({
   apiKey,
   apiSecret,
@@ -341,8 +338,7 @@ function BestaetigungSchritt({
   const [tippBestaetigung, setTippBestaetigung] = useState('')
   const { richteTSEEin } = useTSEEinrichtung()
 
-  // Wer die Tippbestätigung begonnen hat, steht unmittelbar vor einer Anlage,
-  // die in LIVE Kosten verursacht und sich nicht rückgängig machen lässt.
+  // Die Anlage kostet in LIVE Geld und lässt sich nicht rückgängig machen.
   useOffenerVorgang(tippBestaetigung.trim() !== '')
 
   const { loading, run } = useActionSubmit({
@@ -357,8 +353,7 @@ function BestaetigungSchritt({
         'Die Einrichtung ist fehlgeschlagen. jotti prüft die TSE erneut; hat fiskaly sie schon angelegt, bietet jotti sie zur Übernahme an.',
     },
     onCode: unvollstaendigAnzeigen(onUnvollstaendig),
-    // Ein Wiederholversuch träfe die womöglich schon angelegte TSE; erst der
-    // neue Befund bietet sie zur Übernahme an.
+    // Ein Wiederholversuch träfe die womöglich schon angelegte TSE.
     onError: (error) => {
       if (
         error instanceof BackendError &&

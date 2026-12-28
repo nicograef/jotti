@@ -92,7 +92,6 @@ describe('EuroInput', () => {
     await user.type(input, '1,2,3')
     await user.tab()
 
-    // Der zweite Trenner wird beim Tippen sichtbar verworfen: 1,2 dann 3 → 1,23 €.
     expect(input).toHaveValue('1,23')
   })
 
@@ -108,16 +107,14 @@ describe('EuroInput', () => {
   })
 
   it('formatiert während einer Tipp-Pause nicht um (kein Debounce-Reformat)', () => {
-    // Fake-Timer vor der Eingabe, sonst würde ein Debounce-Timer aus onChange
-    // nicht unter der Fake-Uhr geplant und der Test liefe ins Leere. fireEvent
-    // statt userEvent, das unter Fake-Timern hängt.
+    // Fake-Timer vor der Eingabe, sonst liefe ein Debounce-Timer außerhalb der Fake-Uhr.
+    // fireEvent, weil userEvent unter Fake-Timern hängt.
     vi.useFakeTimers()
     render(<Harness />)
     const input = screen.getByPlaceholderText('0,00')
 
     fireEvent.change(input, { target: { value: '1' } })
 
-    // EuroInput formatiert nur beim Blur, kein Timer darf umformatieren.
     act(() => {
       vi.advanceTimersByTime(1500)
     })

@@ -11,9 +11,8 @@ interface TischItemProps {
   onDeactivate: (tischId: number) => Promise<void>
 }
 
-// Ein offener Saldo sperrt den Switch — das Backend erzwingt den Schutz
-// zusätzlich als Single Source of Truth. Die Begründung steht als sichtbare
-// Zeile: auf Touch-Handys gibt es kein Hover für einen Tooltip.
+// Auch das Backend sperrt den Switch bei offenem Saldo. Die Begründung steht als Zeile,
+// weil es auf Touch-Handys keinen Tooltip gibt.
 export function TischItem(props: TischItemProps) {
   const isActive = props.tisch.status === EntityStatus.ACTIVE
   const hatSaldo = props.tisch.saldoCents > 0
@@ -23,8 +22,7 @@ export function TischItem(props: TischItemProps) {
   }
 
   return (
-    // Ein <button> im <button> ist ungültiges HTML, deshalb ein
-    // role="button"-<div> mit Tastaturbedienung.
+    // Ein <button> im <button> ist ungültiges HTML.
     <div
       role="button"
       tabIndex={0}
@@ -44,7 +42,7 @@ export function TischItem(props: TischItemProps) {
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
         <span
           onClick={(e) => {
-            // Switch-Klick darf den Kachel-Klick (Bearbeiten-Dialog) nicht auslösen.
+            // Sonst öffnete der Switch den Bearbeiten-Dialog der Kachel.
             e.stopPropagation()
           }}
         >

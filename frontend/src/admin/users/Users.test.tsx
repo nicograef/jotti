@@ -19,7 +19,6 @@ vi.mock('sonner', () => ({
   },
 }))
 
-// The own account comes from the auth singleton; in the test the userId is 1.
 beforeEach(() => {
   signIn({ userId: 1, role: 'admin' })
 })

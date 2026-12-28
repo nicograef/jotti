@@ -206,7 +206,7 @@ function ZusatzdruckerCard({
   zuordnungEntfernen: (produktId: number) => Promise<void>
 }) {
   const { id, name: gespeicherterName } = zusatzdrucker
-  // null = nichts getippt; dann folgt das Feld dem gespeicherten Stand.
+  // null = nichts getippt; das Feld folgt dem gespeicherten Stand.
   const [nameEntwurf, setNameEntwurf] = useState<string | null>(null)
   const [nameError, setNameError] = useState<string | null>(null)
   const { loading: saving, run: runSave } = useActionSubmit({
@@ -218,8 +218,8 @@ function ZusatzdruckerCard({
   const { loading: deleting, run: runLoeschen } = useActionSubmit({
     actionLabel: 'Drucker löschen',
   })
-  // Jede Speicherung sendet den ganzen Drucker; eine sperrt die anderen, bis
-  // der Refetch den neuen Stand geliefert hat.
+  // Jede Speicherung sendet den ganzen Drucker: Eine sperrt die anderen, bis der Refetch
+  // den neuen Stand geliefert hat.
 
   const speichere = (aenderung: Partial<Zusatzdrucker>, meldung: string) =>
     runSave(async () => {

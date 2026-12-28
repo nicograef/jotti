@@ -5,8 +5,6 @@ import { formatEuro, formatPositionName, formatUhrzeit } from '@/lib/utils'
 
 import { formatServicekraft } from './utils'
 
-// Genannt wird zuerst, wen der Storno betrifft; wer ihn ausgelöst hat, folgt
-// nur als gedämpfter Zusatz, wenn er nicht selbst betroffen ist.
 export function StornoItem({ storno }: { storno: StornierungDetail }) {
   const betroffene = storno.betroffene
     .map((b) => formatServicekraft(b.userName, b.name))

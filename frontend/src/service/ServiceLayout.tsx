@@ -10,8 +10,8 @@ import { VerbindungsBanner } from './VerbindungsBanner'
 export function ServiceLayout() {
   const onTischDetail = useMatch('/service/tische/:tischId')
   const onDirektverkauf = useMatch('/service/direktverkauf')
-  // Seiten mit fester Abschluss-Spalte füllen ab lg genau den Platz unter Kopf
-  // und Bannern; der Knopf in der Spalte bleibt so immer im Bild.
+  // Seiten mit Abschluss-Spalte füllen ab lg genau den Platz unter Kopf und Bannern, damit
+  // der Knopf der Spalte im Bild bleibt.
   const festeHoehe = onTischDetail !== null || onDirektverkauf !== null
   const titel = onDirektverkauf ? 'Direktverkauf' : 'Tische'
 

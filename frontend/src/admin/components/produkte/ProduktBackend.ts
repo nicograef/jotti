@@ -138,7 +138,6 @@ export class ProduktBackend {
     await this.backend.post('admin/deactivate-variante', body)
   }
 
-  // Atomar im Backend: entweder alle aktiven Varianten oder keine.
   public async deaktiviereAlleVarianten(produktId: number): Promise<void> {
     const body = ProduktIdBodySchema.parse({ produktId })
     await this.backend.post('admin/deactivate-varianten', body)

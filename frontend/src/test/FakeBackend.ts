@@ -15,8 +15,8 @@ export interface Call {
 }
 
 /**
- * In-memory BackendClient that answers per endpoint. A response runs through
- * the caller's schema like a real one, so fixtures must match the wire format.
+ * Answers per endpoint. A response runs through the caller's schema like a real one, so fixtures must
+ * match the wire format.
  */
 export class FakeBackend implements BackendClient {
   private readonly handlers = new Map<string, Handler>()
@@ -74,7 +74,7 @@ export class FakeBackend implements BackendClient {
     return data
   }
 
-  // Answers no download; a test spies on download() to supply one.
+  // A test spies on download() to supply an answer.
   public download(endpoint: string, body: unknown): Promise<DownloadResult> {
     this.calls.push({ endpoint, body })
     return Promise.reject(new BackendError(404, 'kein_fake', endpoint))

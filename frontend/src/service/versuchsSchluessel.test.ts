@@ -27,8 +27,8 @@ describe('mitVersuchsSchluessel', () => {
     expect(danach).not.toBe(erster)
   })
 
-  // Vier waren da, der erste Storno kam an, seine Antwort nicht: Auf dem frischen
-  // Stand mit drei ist derselbe Storno ein zweiter.
+  // Der erste Storno kam an, seine Antwort nicht: Auf dem frischen Stand ist derselbe Inhalt
+  // ein zweiter.
   it('gibt demselben Inhalt einen neuen Schlüssel, wenn sich die verfügbare Menge geändert hat', async () => {
     const erster = await versuch(['c', 1], false, 4)
     const zweiter = await versuch(['c', 1], false, 3)

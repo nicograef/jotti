@@ -15,8 +15,6 @@ import { ServiceDock } from '../ServiceDock'
 import { BestellungTab } from './BestellungTab'
 import type { Tisch } from './Tisch'
 
-// Der Bestell-Korb liegt in TischPage; für die isolierten Komponenten-Tests
-// stellt dieser Harness die gehobene Steuerung bereit.
 function BestellungHarness(
   props: Omit<ComponentProps<typeof BestellungTab>, 'vorgang'>,
 ) {
@@ -35,9 +33,7 @@ vi.mock('sonner', () => ({
   },
 }))
 
-// Standardmäßig Handy-Layout (Dock-Aktionsbutton); ein Test unten schaltet auf
-// Desktop, um die Verdrahtung der festen Spalte zu prüfen. Deren
-// container-neutrales Verhalten deckt BestellungAbschluss.test.tsx ab.
+// Handy-Layout; das Verhalten der festen Spalte deckt BestellungAbschluss.test.tsx.
 beforeEach(() => {
   VorgangsRegisterSingleton.zuruecksetzen()
   setViewportWidth(375)
@@ -108,7 +104,6 @@ describe('BestellungTab Aktionsleiste', () => {
   it('rendert ab lg die feste Abschluss-Spalte statt Dock und Drawer', async () => {
     setViewportWidth(1024)
     const user = userEvent.setup()
-    // Kein ServiceDock: die feste Spalte trägt den Aktionsbutton selbst.
     renderWithBackend(
       <BestellungHarness
         tisch={tisch}
@@ -135,9 +130,8 @@ describe('BestellungTab Aktionsleiste', () => {
   })
 })
 
-// Der Layout-Wechsel tauscht über den harten if(!isMobile)-Zweig ganze Teilbäume
-// aus. Der Korb liegt darüber und bleibt derselbe Vorgang — er darf sich im
-// Vorgangs-Register weder ein zweites Mal melden noch stehen bleiben.
+// Der Layout-Wechsel tauscht ganze Teilbäume aus. Der Korb bleibt derselbe Vorgang und darf
+// sich weder ein zweites Mal melden noch stehen bleiben.
 function bestellungUi() {
   return (
     <ServiceDock leiste={null}>
@@ -175,7 +169,7 @@ describe('BestellungTab im Vorgangs-Register', () => {
   })
 })
 
-// Bier (Getränke) verknüpft das Glaspfand (Sonstiges); nur die Getränke-Zeile ist sichtbar.
+// Nur die Getränke-Zeile ist sichtbar, das Pfand liegt unter Sonstiges.
 const bier: Produkt = {
   ...testProdukt,
   id: 2,

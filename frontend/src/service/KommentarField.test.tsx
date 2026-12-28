@@ -11,7 +11,6 @@ afterEach(() => {
   cleanup()
 })
 
-// Spiegelt die Verdrahtung der Storno-Drawer: invalid, solange getrimmt < 3 Zeichen.
 function RequiredHarness() {
   const [kommentar, setKommentar] = useState('')
   return (
@@ -51,8 +50,7 @@ describe('KommentarField', () => {
     expect(screen.getByText(HINWEIS)).not.toHaveClass('text-destructive')
   })
 
-  // Das Backend zählt den Kommentar in Codepoints (max. 100); der Cursor zählt UTF-16-Einheiten.
-  // Gekürzt wird nur die Einfügung, der bestehende Text und der Cursor bleiben.
+  // Das Backend zählt Codepoints, der Cursor UTF-16-Einheiten.
   it.each([
     ['', 0, 'ä'.repeat(101), 'ä'.repeat(100), 100],
     ['', 0, 'a'.repeat(99) + '😀😀', 'a'.repeat(99) + '😀', 101],

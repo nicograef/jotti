@@ -18,7 +18,7 @@ import { DirektverkaufDrawer } from './DirektverkaufDrawer'
 interface DirektverkaufTabProps {
   produkte: Produkt[]
   pfandProdukte: Produkt[]
-  // Von DirektverkaufPage gehoben, damit Korb, verkaufId, Pfand und rueckgabeId einen Blick in die Historie überstehen.
+  // Liegt auf der Seite, damit er einen Blick in die Historie übersteht.
   vorgang: Vorgang<number>
   pfandVorgang: PfandVorgang
   produkteLoading: boolean
@@ -75,7 +75,6 @@ export function DirektverkaufTab({
     </AuswahlSperre>
   )
 
-  // Ab lg feste Abschluss-Spalte: der Abschluss-Inhalt mountet genau einmal.
   if (!isMobile) {
     return (
       <ServiceSplitLayout

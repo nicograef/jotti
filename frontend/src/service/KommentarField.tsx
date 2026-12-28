@@ -7,8 +7,8 @@ import { kuerzeAufZeichen, zeichenAnzahl } from '@/lib/zeichen'
 
 import { KOMMENTAR_MAX_ZEICHEN } from './schemas'
 
-// Kürzt nur den neu eingefügten Teil auf das Zeichen-Budget; der bestehende Text bleibt.
-// cursor ist das Ende der Einfügung in nachher, wie setSelectionRange in UTF-16-Einheiten.
+// Kürzt nur den eingefügten Teil. cursor ist dessen Ende in nachher, wie setSelectionRange
+// in UTF-16-Einheiten.
 function begrenzeEinfuegung(
   vorher: string,
   nachher: string,
@@ -48,7 +48,6 @@ function begrenzeEinfuegung(
   }
 }
 
-// Kappt eine Änderung auf KOMMENTAR_MAX_ZEICHEN und liefert den neuen Text.
 // maxLength zählt UTF-16-Einheiten und kappte Emoji schon bei 50; das Backend zählt Codepoints.
 function kappeAenderung(
   feld: HTMLInputElement | HTMLTextAreaElement,
@@ -69,9 +68,8 @@ function kappeAenderung(
 
 interface KommentarFieldProps {
   onChange: (value: string) => void
-  // Kontrolliert das Feld, wenn gesetzt: die dauerhaft sichtbare Abschluss-Spalte
-  // braucht das, sonst verdeckt ein remountetes leeres Feld einen alten State.
-  // Die kurzlebigen Korrektur-Drawer bleiben unkontrolliert.
+  // Kontrolliert die dauerhaft sichtbare Abschluss-Spalte: Ein remountetes leeres Feld verdeckte
+  // dort einen alten State. Die kurzlebigen Drawer bleiben unkontrolliert.
   value?: string
   required?: boolean
   invalid?: boolean
@@ -139,9 +137,7 @@ export function Kommentar({ value }: { value: string }) {
   )
 }
 
-// Einzeiliges Feld für den Kommentar einer Position, mit der Kappung des
-// KommentarField. Unkontrolliert: der Abschluss speichert den Rohtext, die
-// Belegzeile trägt ihn getrimmt.
+// Unkontrolliert: Der Abschluss speichert den Rohtext, die Belegzeile trägt ihn getrimmt.
 export function PositionsKommentarFeld({
   defaultValue,
   onChange,

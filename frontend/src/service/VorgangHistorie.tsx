@@ -122,10 +122,8 @@ export function VorgangHistorie({
                 {formatRelativeTime(verkauf.getaetigtAm)} · {verkauf.userName}
                 {verkauf.kommentar && ` · „${verkauf.kommentar}“`}
               </span>
-              {/* line-clamp-1 statt truncate: truncate (nowrap) lässt die
-                  Zusammenfassung in die Max-Content-Breite der Seite eingehen —
-                  mobile Browser weiten dann den Layout-Viewport (Zoom-out) und
-                  Tap-Koordinaten in Drawern gehen daneben. */}
+              {/* Mit truncate (nowrap) weitet die Zusammenfassung am Handy den
+                  Layout-Viewport, und Tap-Koordinaten in Drawern gehen daneben. */}
               <span className="line-clamp-1 text-sm text-muted-foreground">
                 {positionenZusammenfassung(verkauf.positionen)}
               </span>

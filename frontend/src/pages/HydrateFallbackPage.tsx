@@ -1,8 +1,7 @@
 import { Wortmarke } from '@/components/common/Wortmarke'
 import { Spinner } from '@/components/ui/spinner'
 
-// Ohne diese Komponente warnt React Router in der Konsole, dass kein
-// HydrateFallback definiert ist.
+// React Router warnt ohne HydrateFallback in der Konsole.
 export function HydrateFallbackPage() {
   return (
     <div className="flex flex-col min-h-screen items-center justify-center gap-4 bg-primary/5">

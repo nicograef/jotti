@@ -19,7 +19,7 @@ interface BestellungTabProps {
   tisch: Tisch
   produkte: Produkt[]
   produkteLoading: boolean
-  // Bestell-Korb (Variante-ID → Menge) samt bestellungId, von TischPage gehoben.
+  // Variante-ID → Menge.
   vorgang: Vorgang<number>
   onErfolg: (nachricht: string) => void
 }
@@ -65,7 +65,6 @@ export function BestellungTab({
     </AuswahlSperre>
   )
 
-  // Ab lg feste Abschluss-Spalte: der Abschluss-Inhalt mountet genau einmal.
   if (!isMobile) {
     return (
       <ServiceSplitLayout

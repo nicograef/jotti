@@ -39,8 +39,6 @@ import type { Umbuchung } from './Umbuchung'
 
 interface HistorieUmbuchungDrawerProps {
   tisch: Tisch
-  // Ursprungsvorgang (Bestellung oder Umbuchungs-Zugang), dessen Positionen umgebucht
-  // werden; beschriftet den Drawer.
   quelle: Bestellung | Umbuchung
   onClose: () => void
   onBestellungUmgebucht: (zielName: string) => void
@@ -68,8 +66,7 @@ export function HistorieUmbuchungDrawer({
     (positionId) => umbuchbareMengen[positionId] ?? 0,
   )
 
-  // Die Positionsauswahl meldet bereits useMengen; der getippte Kommentar
-  // kommt hinzu, weil er ein zweites Mal formuliert werden müsste.
+  // Die Positionsauswahl meldet bereits useMengen.
   useOffenerVorgang(kommentar.trim() !== '')
 
   const zielTische = useMemo(
@@ -85,8 +82,7 @@ export function HistorieUmbuchungDrawer({
   const gesamtPreis = calculateGesamtPreis(selectedPositionen)
   const noPositionenSelected = selectedPositionen.length === 0
   const keinZielTischVerfuegbar = zielTische.length === 0
-  // Grund am Button nur für die behebbaren Bedingungen: fehlt gänzlich ein
-  // Ziel-Tisch, nennt ihn bereits der Select-Platzhalter bzw. der LadefehlerAlert.
+  // Fehlt gänzlich ein Ziel-Tisch, nennen ihn Platzhalter oder LadefehlerAlert.
   const disabledReason = noPositionenSelected
     ? 'Positionen auswählen'
     : keinZielTischVerfuegbar
@@ -112,8 +108,8 @@ export function HistorieUmbuchungDrawer({
     }
 
     await run(async () => {
-      // Der Kommentar gehört nicht zum Schlüssel: wer ihn nach einer verlorenen
-      // Antwort ändert, wiederholt dieselbe Umbuchung.
+      // Ohne den Kommentar: Wer ihn nach einer verlorenen Antwort ändert, wiederholt dieselbe
+      // Umbuchung.
       const positionRefs = toPositionRefs(selectedPositionen)
       await mitVersuchsSchluessel(
         ['umbuchung', tisch.id, zielTischId, positionRefs],
@@ -170,8 +166,7 @@ export function HistorieUmbuchungDrawer({
           )}
           <div className="space-y-1">
             <p className="text-sm font-medium">Ziel-Tisch</p>
-            {/* Expliziter Fehlerzustand statt der leeren Auswahl — sonst läse
-                sich der Ladefehler als „kein Ziel-Tisch vorhanden". */}
+            {/* Eine leere Auswahl läse sich als „kein Ziel-Tisch vorhanden". */}
             {tischeError ? (
               <LadefehlerAlert
                 touch

@@ -131,7 +131,6 @@ describe('HistorieStornierungDrawer beim Senden', () => {
   it('sendet die Stornierung und behält den Idempotenz-Schlüssel nur für denselben Inhalt', async () => {
     const user = userEvent.setup()
     const fake = new FakeBackend().fail('serviceleitung/stornierung-erteilen')
-    // Die Anfrage-Validierung verlangt eine UUID v4.
     const stornierbar = { ...position, positionId: gueltigePositionId }
     renderWithBackend(
       <HistorieStornierungDrawer
@@ -202,7 +201,6 @@ describe('HistorieStornierungDrawer im Vorgangs-Register', () => {
     )
     expect(VorgangsRegisterSingleton.anzahlOffen()).toBe(1)
 
-    // Die Positionsauswahl meldet über useMengen einen zweiten Vorgang.
     await user.click(screen.getByRole('button', { name: /hinzufügen/ }))
     expect(VorgangsRegisterSingleton.anzahlOffen()).toBe(2)
 

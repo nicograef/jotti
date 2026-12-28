@@ -23,7 +23,6 @@ interface BestellungAbschlussProps {
   belegPositionen: BelegPosition[]
   positionen: KommentiertePositionInput[]
   gesamtCents: number
-  // Liefert Kommentar und bestellungId; beide überstehen das Aushängen des Abschlusses.
   vorgang: Vorgang<number>
   bestellungAufgenommen: () => void
   variant: 'sheet' | 'spalte'

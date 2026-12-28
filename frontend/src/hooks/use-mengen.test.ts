@@ -20,7 +20,6 @@ describe('useMengen im Vorgangs-Register', () => {
     })
     expect(VorgangsRegisterSingleton.anzahlOffen()).toBe(1)
 
-    // Eine zweite Menge ist derselbe Vorgang, kein zweiter.
     act(() => {
       result.current.add(2)
     })

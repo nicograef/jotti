@@ -12,7 +12,6 @@ import {
 
 export const kasseBackend = new KasseBackend(BackendSingleton)
 
-// Präfixe für die Invalidierung nach einer Geldtransit-Buchung.
 export const KASSENBESTAND_KEY = 'kassenbestand'
 export const GELDTRANSIT_LISTE_KEY = 'geldtransit-liste'
 

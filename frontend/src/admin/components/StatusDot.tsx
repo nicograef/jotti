@@ -8,8 +8,8 @@ const zustandKlasse: Record<StatusDotZustand, string> = {
   neutral: 'bg-muted-foreground',
 }
 
-// role="img" statt role="status": Der Punkt trägt Bedeutung (roter Punkt =
-// Problem), soll aber nicht als Live-Region bei jedem Refetch vorgelesen werden.
+// Kein role="status": Der Punkt trägt Bedeutung, soll aber nicht bei jedem Refetch
+// vorgelesen werden.
 export function StatusDot({
   zustand,
   label,

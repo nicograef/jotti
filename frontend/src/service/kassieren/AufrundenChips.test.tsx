@@ -9,8 +9,6 @@ afterEach(() => {
   cleanup()
 })
 
-// Kontrollierter Harness: die Chips halten ihren Zielbetrag-/Anderer-State beim
-// Aufrufer, deshalb spiegelt der Test genau dieses Zusammenspiel.
 function Harness({ gesamtCents = 1230 }: { gesamtCents?: number }) {
   const [zielbetragEuro, setZielbetragEuro] = useState('')
   const [andererAktiv, setAndererAktiv] = useState(false)
@@ -51,7 +49,6 @@ describe('AufrundenChips', () => {
     expect(screen.getByTestId('ziel')).toHaveTextContent('13,00')
     expect(vorschlag).toHaveAttribute('aria-pressed', 'true')
 
-    // Erneuter Tap auf den aktiven Chip: zurück zu „genau".
     await user.click(vorschlag)
     expect(screen.getByTestId('ziel')).toHaveTextContent('')
     expect(screen.getByRole('button', { name: /genau/ })).toHaveAttribute(

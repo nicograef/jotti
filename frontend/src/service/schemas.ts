@@ -20,10 +20,8 @@ export const PositionRefSchema = z.object({
 })
 export type PositionRef = z.infer<typeof PositionRefSchema>
 
-// Bestellte, verkaufte oder zurückgegebene Variante (eingabe.PositionInput).
-// max(999) spiegelt kasse.PositionEingabeSchema und hält die Preissumme vom
-// Überlauf fern. Es gilt nur auf dem Eingabeweg: GebuchtePositionSchema bleibt
-// offen, damit bestehende größere Bestellungen weiter angezeigt werden.
+// max(999) spiegelt kasse.PositionEingabeSchema und hält die Preissumme vom Überlauf fern.
+// GebuchtePositionSchema bleibt offen, damit größere Bestellungen im Bestand lesbar sind.
 export const PositionInputSchema = z.object({
   produktId: z.number().int().min(1),
   varianteId: z.number().int().min(1),
@@ -31,8 +29,7 @@ export const PositionInputSchema = z.object({
 })
 export type PositionInput = z.infer<typeof PositionInputSchema>
 
-// Bestellte oder verkaufte Variante mit optionalem Positionskommentar; fehlt er,
-// bleibt der Request gleich dem ohne Kommentar.
+// Fehlt der Kommentar, bleibt der Request gleich dem ohne Kommentar.
 export const KommentiertePositionInputSchema = PositionInputSchema.extend({
   kommentar: KommentarSchema.optional(),
 })
@@ -40,7 +37,6 @@ export type KommentiertePositionInput = z.infer<
   typeof KommentiertePositionInputSchema
 >
 
-// Die im selben Abschluss verrechnete Pfandrückgabe von Zahlung und Verkauf.
 export const PfandVerrechnungSchema = z.object({
   rueckgabeId: z.uuid(),
   positionen: PositionInputSchema.array().min(1),
@@ -65,7 +61,6 @@ const VorgangStornierungSchema = z.object({
   gesamtStornierungCents: z.number().int().min(0),
 })
 
-// Historie eines Vorgangs mit eigenem Stream: Direktverkauf oder Pfandrückgabe.
 export const VorgangHistorieBasisSchema = z.object({
   userName: z.string(),
   getaetigtAm: DateStringSchema,

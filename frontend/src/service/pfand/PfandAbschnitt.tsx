@@ -12,12 +12,11 @@ interface PfandAbschnittProps {
   pfandProdukte: Produkt[]
   steuerung: MengenSteuerung<number>
   summeCents: number
-  // `null` ohne Kauf: Dann ist das Pfand allein der Vorgang und der Abschnitt immer offen.
+  // `null` ohne Kauf: Dann ist der Abschnitt immer offen.
   kaufsummeCents: number | null
   disabled: boolean
 }
 
-// Das deaktivierte fieldset sperrt alle Stepper-Buttons der Liste auf einmal.
 export function PfandAbschnitt(props: PfandAbschnittProps) {
   const [geoeffnet, setGeoeffnet] = useState(false)
   const offen =

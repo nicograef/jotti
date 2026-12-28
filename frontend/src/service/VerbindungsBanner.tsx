@@ -14,8 +14,7 @@ function istServiceAbfrage(query: Query): boolean {
   return query.meta?.serviceAbfrage === true
 }
 
-// Aktive Service-Abfragen, deren letzte Aktualisierung scheiterte, deren Daten
-// aber noch auf dem Bildschirm stehen.
+// Abfragen, deren letzte Aktualisierung scheiterte, deren Daten aber noch dastehen.
 function useVeralteteAbfragen(): {
   stand: number | null
   ohneVerbindung: boolean

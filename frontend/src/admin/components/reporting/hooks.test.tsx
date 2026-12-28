@@ -50,8 +50,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-// The fake answers no download; a held promise keeps the export running until
-// the test settles it.
+// A held promise keeps the export running until the test settles it.
 function haltenderDownload(fake: FakeBackend, archiv: Promise<DownloadResult>) {
   vi.spyOn(fake, 'download').mockReturnValue(archiv)
 }
@@ -117,9 +116,8 @@ describe('useDsfinvkExport im Vorgangs-Register', () => {
   })
 })
 
-// Ohne eigenen Fehlerzustand ist der Toast das einzige Signal: Die Seite sähe
-// sonst aus wie „keine Kassensitzung offen". Die Live-Abfrage läuft im
-// Intervall wie use-version, darf deren Toast-Unterdrückung aber nicht erben.
+// Ohne Toast sähe die Seite aus wie „keine Kassensitzung offen". Die Live-Abfrage läuft
+// im Intervall wie use-version, darf deren Unterdrückung aber nicht erben.
 describe('Reporting-Abfragen bei Ladefehler', () => {
   it.each<[string, () => unknown]>([
     ['admin/get-live-reporting', useLiveReporting],

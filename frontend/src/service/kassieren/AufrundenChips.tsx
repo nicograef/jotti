@@ -7,7 +7,7 @@ import { Chip } from './Chip'
 
 interface AufrundenChipsProps {
   gesamtCents: number
-  // Aktueller Zielbetrag als Euro-String ('' = kein Trinkgeld, „genau").
+  // '' = kein Trinkgeld, „genau".
   zielbetragEuro: string
   onZielbetragEuroChange: (euro: string) => void
   andererAktiv: boolean

@@ -28,8 +28,8 @@ type FormData = z.infer<typeof FormDataSchema>
 
 interface EditUserDialogProps {
   user: User
-  // Beim eigenen Konto bleibt die Rolle gesperrt: eine Herabstufung sperrte den
-  // letzten Admin aus. Das Backend lehnt sie zusätzlich mit cannot_demote_self ab.
+  // Eine Herabstufung sperrte den letzten Admin aus; das Backend lehnt sie mit
+  // cannot_demote_self ab.
   isSelf: boolean
   updated: () => void
   close: () => void

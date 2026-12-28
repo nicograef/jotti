@@ -41,8 +41,8 @@ const FormDataSchema = CreateTischSchema.extend({
 })
 type FormData = z.infer<typeof FormDataSchema>
 
-// Nur Anzeige: Verbindlich nummeriert das Backend (NaechsteNamen in
-// domain/tisch/namen.go) nach derselben Regel.
+// Nur Anzeige: Verbindlich nummeriert das Backend nach derselben Regel
+// (NaechsteNamen in domain/tisch/namen.go).
 function reihenVorschau(
   name: string,
   anzahl: number | null,

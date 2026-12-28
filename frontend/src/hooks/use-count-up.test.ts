@@ -18,8 +18,7 @@ describe('useCountUp', () => {
   })
 
   it('liefert ohne Animationsumgebung bei Änderung sofort den Endwert', () => {
-    // Das Test-Setup meldet `prefers-reduced-motion` als aktiv; der Hook stuft
-    // die Umgebung als nicht animierbar ein und springt auf den Zielwert.
+    // Das Test-Setup meldet `prefers-reduced-motion` als aktiv.
     const { result, rerender } = renderHook(({ ziel }) => useCountUp(ziel), {
       initialProps: { ziel: 1250 },
     })
@@ -63,7 +62,6 @@ describe('useCountUp', () => {
     expect(result.current).toBeGreaterThan(1000)
     expect(result.current).toBeLessThan(2001)
 
-    // Nach Ablauf der Dauer steht exakt der Zielwert (auch bei ungeradem Delta).
     flush(700)
     expect(result.current).toBe(2001)
   })

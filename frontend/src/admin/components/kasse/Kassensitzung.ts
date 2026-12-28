@@ -14,8 +14,7 @@ export const GeldtransitRichtungSchema = z.enum([
 
 export const KassensitzungStatus = {
   OFFEN: 'offen',
-  // Transienter Barrierestatus während des Abschlusses (Saldo-Prüfung,
-  // Reporting, TSE-Signierung) — nicht dasselbe wie abgeschlossen.
+  // Transient während des Abschlusses (Saldo-Prüfung, Reporting, TSE-Signierung).
   WIRD_ABGESCHLOSSEN: 'wird_abgeschlossen',
   ABGESCHLOSSEN: 'abgeschlossen',
 } as const
@@ -28,7 +27,7 @@ export const BezeichnungSchema = z
   .min(1, { error: 'Bezeichnung ist erforderlich.' })
   .max(200, { error: 'Bezeichnung darf maximal 200 Zeichen lang sein.' })
 
-// Die Obergrenze einer Betragseingabe, dieselbe wie im Backend.
+// Dieselbe Grenze wie im Backend.
 export const MAX_BETRAG_CENTS = 99_999_999
 export const MAX_BETRAG_MELDUNG = 'Der Betrag darf höchstens 999.999,99 € sein.'
 
@@ -43,7 +42,6 @@ export const KommentarSchema = z
   .min(3, { error: 'Kommentar muss mindestens 3 Zeichen lang sein.' })
   .max(200, { error: 'Kommentar darf maximal 200 Zeichen lang sein.' })
 
-// KasseBackend erweitert diesen Datensatz zu AktiveKassensitzung.
 export const KassensitzungSchema = z.object({
   zNr: z.number().int(),
   datum: z.string(),
@@ -51,7 +49,7 @@ export const KassensitzungSchema = z.object({
   status: z.enum(KassensitzungStatus),
 })
 
-// Der Kassenbestand (Soll) samt Aufschlüsselung. Es gilt (vor dem Kassensturz):
+// Vor dem Kassensturz gilt:
 // anfangsbestand + bareinnahmen + einlagen − entnahmen = sollBestand.
 export const KassenbestandSchema = z.object({
   sollBestandCents: z.number().int(),

@@ -1,9 +1,8 @@
 import { createContext, use, useState } from 'react'
 import { createPortal } from 'react-dom'
 
-// The action content stays in the drawer components (quantity state, Radix DrawerTrigger context)
-// and portals into the dock slot via DockActionSlot; React context survives the portal.
-// The context wraps page content and dock so the portal works from inside the tab content.
+// Drawer components portal their action into the dock slot, so their state stays with them. The
+// context wraps page content and dock, so the portal works from inside the tab content.
 
 const DockSlotContext = createContext<HTMLElement | null>(null)
 
@@ -19,14 +18,12 @@ export function DockActionSlot({ children }: { children: React.ReactNode }) {
   )
 }
 
-// Unterer Freiraum der Tab-Inhalte in Dock-Höhe, damit die letzte Zeile über dem
-// fixierten Dock endet und antippbar bleibt, auch mit Zweitknopf. Nur unter lg relevant.
+// Unterer Freiraum in Dock-Höhe, damit die letzte Zeile auch mit Zweitknopf antippbar bleibt.
 export const dockFreiraum =
   'pb-[calc(15.75rem+env(safe-area-inset-bottom,0px))] flach:pb-[calc(11rem+env(safe-area-inset-bottom,0px))]'
 
 interface ServiceDockProps {
-  // Seiteninhalt oberhalb des Docks (Tab-Inhalte). Er muss innerhalb des
-  // Kontexts liegen, damit DockActionSlot aus ihm heraus portalen kann.
+  // Muss im Kontext liegen, damit DockActionSlot aus ihm heraus portalen kann.
   children: React.ReactNode
   leiste: React.ReactNode
 }

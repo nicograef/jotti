@@ -2,8 +2,8 @@ import { Input } from '@/components/ui/input'
 import { cn, formatCents, parseCentsOderNull } from '@/lib/utils'
 
 /**
- * Keeps digits, dots and one comma. Dots stay as typed: only `parseCentsOderNull` sees enough of the
- * amount to tell `4.5` from `1.290`, and a dot after the comma (`1,290.00`) must stay invalid.
+ * Dots stay as typed: only `parseCentsOderNull` can tell `4.5` from `1.290`, and a dot
+ * after the comma (`1,290.00`) must stay invalid.
  */
 const cleanInput = (input: string): string => {
   const [ganze = '', ...rest] = input.replace(/[^0-9.,]/g, '').split(',')
@@ -28,7 +28,7 @@ interface EuroInputProps {
   'aria-invalid'?: boolean
 }
 
-/** String in, string out — wrap it in a form field for cents-based state. */
+/** Wrap it in a form field for cents-based state. */
 export function EuroInput({
   value,
   onValueChange,

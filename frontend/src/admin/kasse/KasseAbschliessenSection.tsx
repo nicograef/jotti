@@ -83,8 +83,8 @@ function signaturenAusstehendMeldung(anzahl: number): string {
 // Ab diesem Betrag rät die Rückfrage zum Nachzählen.
 const GROSSE_DIFFERENZ_CENTS = 2000
 
-// Anzeige-Differenz als Ist − Soll: negativ = Fehlbetrag, positiv = Überschuss.
-// Das gebuchte Event trägt Soll − Ist (`abschlussBestand.differenzCents`); nur das Anzeige-Vorzeichen ist gedreht.
+// Ist − Soll: negativ = Fehlbetrag. Das gebuchte Event trägt Soll − Ist
+// (`abschlussBestand.differenzCents`).
 function anzeigeDifferenz(
   sollCents: number | null,
   istCents: number | null,
@@ -153,7 +153,6 @@ function VergleichsWert({
   )
 }
 
-// Live-Rechnung neben dem Eingabefeld; negativ = Fehlbetrag in Rot.
 function BestandVergleich({
   sollBestandCents,
   gezaehltCents,
@@ -325,8 +324,8 @@ export function KasseAbschliessenSection({
   } = useLiveReporting()
   const [dialogOpen, setDialogOpen] = useState(false)
   const [zaehlhilfeOpen, setZaehlhilfeOpen] = useState(false)
-  // Die bestätigte Zählung samt dem Soll-Bestand, gegen den gezählt wurde. Ein
-  // späterer Abruf darf ihn nicht verschieben, sonst gälte ein Verkauf als Fehlbetrag.
+  // Mit dem Soll-Bestand, gegen den gezählt wurde: Ein späterer Abruf darf ihn nicht
+  // verschieben, sonst gälte ein Verkauf als Fehlbetrag.
   const [zaehlung, setZaehlung] = useState<{
     istBestandCents: number
     sollBestandCents: number
@@ -338,8 +337,7 @@ export function KasseAbschliessenSection({
     mode: 'onTouched',
   })
 
-  // Eingetippter Ist-Bestand und offene Rückfrage sind offene Vorgänge; den
-  // laufenden Abschluss meldet useActionSubmit.
+  // Den laufenden Abschluss meldet useActionSubmit.
   useOffenerVorgang(form.formState.isDirty || dialogOpen)
 
   const verwirfZaehlung = () => {
@@ -366,8 +364,7 @@ export function KasseAbschliessenSection({
   const { loading, run } = useActionSubmit({
     actionLabel: 'Kasse abschließen',
     onCode: {
-      // Gate-Block bei noch ausstehenden Signaturen (409): der Dialog bleibt
-      // offen, derselbe Button fordert den Abschluss erneut an.
+      // Der Dialog bleibt offen, derselbe Button fordert den Abschluss erneut an.
       signaturen_ausstehend: (error) => {
         const details = SignaturenAusstehendDetailsSchema.safeParse(
           error.details,
@@ -400,8 +397,7 @@ export function KasseAbschliessenSection({
   })
 
   const sollBestandCents = kassenbestand?.sollBestandCents ?? null
-  // Live-Rechnung mit dem aktuell eingetippten Wert; useWatch ist memoisierbar
-  // (anders als form.watch).
+  // useWatch ist memoisierbar, form.watch nicht.
   const gezaehltCents = useWatch({
     control: form.control,
     name: 'istBestandCents',

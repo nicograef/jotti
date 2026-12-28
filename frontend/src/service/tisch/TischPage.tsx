@@ -26,8 +26,7 @@ import type { TischSession, UnbezahltePosition } from './Tisch'
 import { TischHistorie } from './TischHistorie'
 import { ZahlungTab } from './ZahlungTab'
 
-// Gibt `null` zurück, wenn nichts zu deckeln ist: der State-Abgleich im Render
-// löst sonst bei jedem Durchlauf ein setAll aus und dreht eine Render-Schleife.
+// `null`, wenn nichts zu deckeln ist: Der Abgleich im Render drehte sonst eine Schleife.
 function deckeleAuswahl(
   auswahl: Record<string, number>,
   obergrenzen: Record<string, number>,
@@ -50,8 +49,7 @@ function deckeleAuswahl(
   return geaendert ? gedeckelt : null
 }
 
-// Der key-Wechsel remountet StatusBadgeInhalt, das seine Pop-Entscheidung beim
-// Mount einfriert: der erste Aufbau poppt nicht, jeder spätere Wert poppt.
+// Der key-Wechsel remountet den Inhalt: Der erste Aufbau poppt nicht, jeder spätere Wert poppt.
 function TischStatusBadge({ anzahlUnbezahlt }: { anzahlUnbezahlt: number }) {
   const erstAufbau = useErstAufbau(true)
   return (
@@ -103,10 +101,8 @@ function useKassierVorgang(
     (positionId) => unbezahlteMengen[positionId] ?? 0,
   )
 
-  // Der useMengen-`max` deckelt nur beim `add`, nicht die gespeicherte Auswahl:
-  // schrumpft die unbezahlte Menge einer ausgewählten Position (z. B. Refetch
-  // nach einer Stornierung), wird sie hier im Render abgeglichen.
-  // Vor dem Laden sind die unbezahlten Mengen leer; die Auswahl ginge verloren.
+  // Der useMengen-`max` deckelt nur beim `add`; schrumpft die unbezahlte Menge, gleicht der Render
+  // ab. Vor dem Laden sind die Mengen leer, die Auswahl ginge verloren.
   const gedeckelteAuswahl =
     unbezahlt === null
       ? null
@@ -190,8 +186,7 @@ function TischKopf({
   )
 }
 
-// Der key gibt jedem Tisch eigenen Zustand: Korb, Auswahl und Kommentar kommen
-// aus der Ablage seines Tischs.
+// Der key gibt jedem Tisch eigenen Zustand.
 export function TischPage() {
   const { tischId } = useParams<{ tischId: string }>()
   return <TischSeite key={tischId} tischId={Number(tischId)} />
@@ -246,9 +241,8 @@ function TischSeite({ tischId }: { tischId: number }) {
     zeigePop(nachricht)
   }
 
-  // Korb, Auswahl, Kommentar und Vorgangs-Schlüssel liegen hier, damit sie das
-  // Aus- und Wiedereinhängen der Radix-Tab-Inhalte überstehen; ein Tab-Wechsel
-  // verlöre sie sonst, und ein Retry nach verlorener Antwort buchte doppelt.
+  // Hier, weil Radix die Tab-Inhalte aushängt: Ein Tab-Wechsel verlöre sie sonst, und ein Retry
+  // nach verlorener Antwort buchte doppelt.
   const bestellung = useVorgang<number>({ art: 'bestellung', tischId })
   const pfandVorgang = useVorgang<number>({ art: 'pfand', tischId })
   const { kassieren, hinweis } = useKassierVorgang(
@@ -257,8 +251,7 @@ function TischSeite({ tischId }: { tischId: number }) {
     pfandVorgang,
   )
 
-  // Expliziter Fehlerzustand statt der Leer-Defaults (Saldo 0,00 €) — sonst
-  // wirkt der Tisch bei Netzabbruch abgerechnet.
+  // Mit den Leer-Defaults (Saldo 0,00 €) wirkte der Tisch abgerechnet.
   if (stateError || historieError) {
     return (
       <LadefehlerAlert
@@ -306,8 +299,7 @@ function TischSeite({ tischId }: { tischId: number }) {
     </TabsList>
   )
 
-  // Ladefehler der Produkte bleibt im Bestellen-Tab: eine leere Produktliste
-  // wirkte sonst wie ein leeres Sortiment.
+  // Eine leere Produktliste wirkte wie ein leeres Sortiment.
   const bestellenInhalt =
     !stateLoading &&
     (produkteError ? (
@@ -383,7 +375,6 @@ function TischSeite({ tischId }: { tischId: number }) {
           </Tabs>
         </>
       ) : (
-        // Höhenbegrenzte Flex-Spalte; der aktive Tab füllt via flex-1 den Rest.
         <Tabs
           defaultValue="bestellung"
           onValueChange={beimReiterwechsel}

@@ -18,7 +18,6 @@ import {
 import { useActionSubmit } from '@/hooks/use-action-submit'
 import { KATEGORIE_LABEL } from '@/lib/produktSchemas'
 
-// Antippen ordnet zu; ein Produkt dieses Druckers ist gesperrt.
 export function ProduktAuswahlDialog({
   zusatzdruckerName,
   zugeordneteIds,

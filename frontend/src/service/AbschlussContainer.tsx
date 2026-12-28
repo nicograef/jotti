@@ -1,16 +1,15 @@
 import { DrawerContent } from '@/components/ui/drawer'
 
 interface AbschlussContainerProps {
-  // 'sheet' = Bottom-Sheet-Drawer (Handy), 'spalte' = feste Abschluss-Spalte (ab lg).
+  // 'sheet' am Handy, 'spalte' ab lg.
   variant: 'sheet' | 'spalte'
   pending: boolean
-  // Größe des Bottom-Sheets; die Spalte bekommt ihre Höhe vom Layout.
+  // Nur das Sheet; die Spalte bekommt ihre Höhe vom Layout.
   sheetClassName?: string
   children: React.ReactNode
 }
 
-// group/drawer-content + data-pending übernehmen in der Spalte das Body-Dimming
-// des Drawers während des Submits.
+// group/drawer-content und data-pending dimmen DrawerBody auch in der Spalte.
 export function AbschlussContainer({
   variant,
   pending,

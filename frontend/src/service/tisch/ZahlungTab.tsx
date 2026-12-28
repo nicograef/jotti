@@ -34,16 +34,14 @@ import { ZahlungDrawer } from './ZahlungDrawer'
 
 interface ZahlungTabProps {
   pfandProdukte: Produkt[]
-  // Wie die Kassieren-Auswahl von TischPage gehoben und je Tisch zurückgesetzt.
   pfandVorgang: PfandVorgang
   tisch: Tisch
   positionen: UnbezahltePosition[]
-  // Kassieren-Auswahl (Position-ID → Menge, gedeckelt auf die unbezahlte
-  // Menge) samt Kommentar, von TischPage gehoben, damit sie den Tab-Wechsel überlebt.
+  // Position-ID → Menge, von TischPage auf die unbezahlte Menge gedeckelt.
   vorgang: Vorgang<string>
   // Der Stand kann eine Buchung noch nicht enthalten: Nichts daraus auf einmal kassieren.
   ueberholt: boolean
-  // Der Seite, etwa nachdem sie eine schon bezahlte Auswahl geleert hat.
+  // Von der Seite, etwa nachdem sie eine schon bezahlte Auswahl geleert hat.
   hinweis: string | null
   // Der Server kennt eine der Positionen nicht mehr als offen.
   onAbgewiesen: () => void
@@ -171,8 +169,6 @@ export function ZahlungTab({
     </AuswahlSperre>
   )
 
-  // Ab lg: offene Positionen links, Abschluss-Spalte rechts; der Abschluss-Inhalt
-  // mountet genau einmal.
   if (!isMobile) {
     return (
       <ServiceSplitLayout
@@ -232,7 +228,7 @@ interface PositionItemProps {
   position: Position
   menge: number
   unbezahlteMenge: number
-  // Position in der Eintritts-Staffelung; `undefined` = kein animierter Eintritt.
+  // `undefined` = kein animierter Eintritt.
   eintrittIndex?: number | undefined
   onAdd: () => void
   onRemove: () => void

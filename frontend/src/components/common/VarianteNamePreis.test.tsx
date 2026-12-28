@@ -17,7 +17,7 @@ describe('VarianteNamePreis', () => {
 
     const name = screen.getByText('Normal')
     const preis = screen.getByText(/3,50\s*€/)
-    // Der Preis liegt nie im Namens-Knoten, wird also nicht mitgekürzt.
+    // Im Namens-Knoten würde der Preis mitgekürzt.
     expect(name).not.toBe(preis)
     expect(preis).not.toContainElement(name)
   })

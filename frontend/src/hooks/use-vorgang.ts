@@ -12,34 +12,30 @@ import {
 
 import { type MengenSteuerung, useMengen } from './use-mengen'
 
-/**
- * `laeuft`: ein Versuch ist unterwegs.
- * `ungeklaert`: der letzte blieb ohne verwertbare Antwort und kann gebucht sein.
- */
+/** `ungeklaert`: Der letzte Versuch blieb ohne verwertbare Antwort und kann gebucht sein. */
 export type VorgangsZustand = 'frei' | 'laeuft' | 'ungeklaert'
 
-// Eine Auswahl samt Kommentaren und Idempotenz-Schlüssel des logischen Vorgangs;
-// zurückgesetzt wird je Vorgang, nie beim Schließen. Die Seite hält alles, damit es das Aus- und Einhängen der
-// Tab-Inhalte übersteht. Die Ablage im sessionStorage trägt dasselbe über ein Neuladen und einen Tischwechsel.
+// Gehört auf die Seite, damit er das Aushängen der Tab-Inhalte übersteht; der sessionStorage
+// trägt ihn über Neuladen und Tischwechsel. Zurückgesetzt wird je Vorgang, nie beim Schließen.
 export interface Vorgang<K extends string | number> {
   // Außer in `frei` ändern nur `reset` und der Ausgang des Versuchs die Auswahl.
   steuerung: MengenSteuerung<K>
   // Wie `setAll`, schreibt aber sofort in die Ablage: Beim Verlassen der Seite läuft kein Effekt mehr.
   stelleHer: (mengen: Record<K, number>) => void
   zustand: VorgangsZustand
-  // Ruft `senden` mit Schlüssel und Inhalt. In `ungeklaert` sind es die des
-  // letzten Versuchs, der übergebene Inhalt gilt dann nicht. Wirft den Fehler weiter.
+  // In `ungeklaert` gehen Schlüssel und Inhalt des letzten Versuchs hinaus, der übergebene
+  // Inhalt gilt dann nicht. Wirft den Fehler weiter.
   absenden: <T>(
     inhalt: T,
     senden: (vorgangId: string, inhalt: T) => Promise<void>,
   ) => Promise<void>
   // Neu mit jeder neuen Auswahl und nach jeder klaren Abweisung.
   vorgangId: string
-  // Leer, sobald die Auswahl leer wird oder sich wieder füllt. Er gehört nicht zum
-  // Inhalt des Versuchs und bleibt deshalb änderbar.
+  // Leer, sobald die Auswahl leer wird oder sich wieder füllt. Er gehört nicht zum Inhalt des
+  // Versuchs und bleibt deshalb änderbar.
   kommentar: string
   setKommentar: (kommentar: string) => void
-  // Je Schlüssel der Auswahl; fällt dessen Menge auf null, ist sein Kommentar weg.
+  // Fällt die Menge auf null, ist der Kommentar weg.
   positionsKommentare: Partial<Record<K, string>>
   setPositionsKommentar: (key: K, kommentar: string) => void
 }
@@ -84,9 +80,8 @@ export function useVorgang<K extends string | number>(
     lege(speicher, mengen, stand)
   }, [speicher, leer, mengen, stand])
 
-  // Kommt die Antwort erst nach dem Verlassen der Seite, läuft kein Effekt mehr;
-  // die gebuchte Auswahl läge sonst beim nächsten Öffnen wieder im Korb. Ein
-  // inzwischen begonnener neuer Vorgang bleibt liegen.
+  // Nach dem Verlassen der Seite läuft kein Effekt mehr; die gebuchte Auswahl läge sonst wieder
+  // im Korb. Ein inzwischen begonnener neuer Vorgang bleibt liegen.
   const reset = () => {
     const liegt = leseVorgang(speicher)?.vorgangId
     if (liegt === stand.vorgangId || liegt === abgelegt?.vorgangId) {

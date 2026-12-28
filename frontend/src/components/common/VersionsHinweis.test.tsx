@@ -33,7 +33,6 @@ async function renderHinweis(
   })
 }
 
-// A different server release with an open Vorgang holds the reload back.
 function wartet() {
   serverVersion = 'v1.2.4'
   VorgangsRegisterSingleton.anmelden()
@@ -47,9 +46,8 @@ function gebremst() {
 
 let neuLaden: ReturnType<typeof vi.spyOn>
 
-// Vitest verarbeitet kein CSS. Ohne genau diese eine Deklaration — die, die
-// Tailwind für `pointer-events-auto` erzeugt — könnte kein Test sehen, ob der
-// Hinweis neben einem offenen Modal bedienbar bleibt.
+// Vitest verarbeitet kein CSS. Ohne diese Deklaration von `pointer-events-auto` sähe kein
+// Test, ob der Hinweis neben einem offenen Modal bedienbar bleibt.
 const tailwindErsatz = document.createElement('style')
 tailwindErsatz.textContent = '.pointer-events-auto { pointer-events: auto }'
 document.head.append(tailwindErsatz)
@@ -91,11 +89,11 @@ describe('VersionsHinweis', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Der Server läuft mit einer anderen Version als diese Seite. Bitte den laufenden Vorgang abschließen oder verwerfen — danach lädt sich die Seite von selbst neu.',
     )
-    // Eine Schaltfläche wäre hier wertlos: Die Seite lädt von selbst neu.
+    // Die Seite lädt von selbst neu.
     expect(screen.queryByRole('button')).toBeNull()
   })
 
-  // Gebremst lädt dieser Client nicht mehr von selbst; die Zusage wäre gelogen.
+  // Gebremst lädt dieser Client nicht mehr von selbst.
   it('verspricht gebremst kein automatisches Neuladen mehr', async () => {
     gebremst()
 
@@ -117,8 +115,7 @@ describe('VersionsHinweis', () => {
     expect(neuLaden).toHaveBeenCalledTimes(1)
   })
 
-  // Wäre der Hinweis ein modaler Dialog, sperrte er genau die Bedienung aus,
-  // auf die er wartet.
+  // Ein modaler Dialog sperrte genau die Bedienung aus, auf die der Hinweis wartet.
   it('lässt den laufenden Vorgang weiter bedienen und ist nicht wegklickbar', async () => {
     wartet()
     const kassieren = vi.fn<() => void>()
@@ -137,8 +134,8 @@ describe('VersionsHinweis', () => {
     expect(screen.getByRole('alert')).toBeInTheDocument()
   })
 
-  // The notice always appears next to an open modal, where Radix disables the page outside the portal
-  // (`body { pointer-events: none }`). The role query needs `hidden` because Radix also sets `aria-hidden` there.
+  // Radix disables the page outside an open modal (`body { pointer-events: none }`) and sets
+  // `aria-hidden` there, hence `hidden` in the role query.
   it('bleibt gebremst auch neben einem offenen Modal bedienbar', async () => {
     gebremst()
 

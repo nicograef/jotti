@@ -34,7 +34,6 @@ export const TSE_STATUS_KEY = 'tse-status'
 const TSE_SIGNATUR_QUEUE_KEY = 'tse-signatur-queue'
 const TSE_STOERUNGEN_KEY = 'tse-stoerungen'
 
-// Eine geänderte Konfiguration ändert auch den Status.
 function invalidiereTSE(queryClient: QueryClient): Promise<unknown> {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: [TSE_KONFIGURATION_KEY] }),

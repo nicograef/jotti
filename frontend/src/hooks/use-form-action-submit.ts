@@ -14,8 +14,7 @@ interface UseFormActionSubmitOptions<
   >
 }
 
-// useActionSubmit, das bekannte Fehlercodes als Feldfehler ins Formular
-// schreibt statt als Toast.
+// Schreibt bekannte Fehlercodes als Feldfehler ins Formular statt in einen Toast.
 export function useFormActionSubmit<TFieldValues extends FieldValues>({
   form,
   fieldErrorsByCode = {},

@@ -9,7 +9,6 @@ afterEach(() => {
 })
 
 describe('BelegListe', () => {
-  // Zwei Bestellrunden derselben Variante: gleicher Name, gleicher Preis.
   it('hält zwei gleichnamige Positionen zum selben Preis auseinander', () => {
     const fehler = vi
       .spyOn(console, 'error')

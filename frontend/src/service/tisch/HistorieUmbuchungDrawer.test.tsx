@@ -44,7 +44,6 @@ function backend(): FakeBackend {
     .respond('service/bestellung-umbuchen', {})
 }
 
-// The drawer loads its target tables itself; the select only lists them once loaded.
 async function zielTischeGeladen(): Promise<void> {
   await screen.findByRole('option', { name: 'Nebentisch' })
 }
@@ -157,8 +156,7 @@ describe('HistorieUmbuchungDrawer', () => {
     ])
   })
 
-  // Eine verlorene Antwort darf nicht doppelt umbuchen: die Wiederholung trägt
-  // dieselbe umbuchungId, auch mit geändertem Kommentar.
+  // Eine verlorene Antwort darf nicht doppelt umbuchen.
   it('behält die umbuchungId für die Wiederholung derselben Umbuchung', async () => {
     const user = userEvent.setup()
     const fake = renderDrawer(
@@ -321,7 +319,7 @@ describe('HistorieUmbuchungDrawer bei Ladefehler der Ziel-Tische', () => {
     expect(
       await screen.findByText('Ziel-Tische konnten nicht geladen werden'),
     ).toBeInTheDocument()
-    // Keine Auswahl, die „kein aktiver Ziel-Tisch verfügbar" behaupten würde.
+    // Die Auswahl behauptete „kein aktiver Ziel-Tisch verfügbar".
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
   })
 

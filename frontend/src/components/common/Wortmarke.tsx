@@ -7,7 +7,6 @@ interface WortmarkeProps {
   className?: string
 }
 
-// Der Verlauf folgt dem Theme, weil --spectral im Dark Mode überschrieben ist.
 export function Wortmarke({
   as: Component = 'span',
   className,

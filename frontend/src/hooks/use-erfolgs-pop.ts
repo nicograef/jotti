@@ -1,6 +1,5 @@
 import { useCallback, useState } from 'react'
 
-// Erfolgsmeldung einer Buchungsseite.
 export function useErfolgsPop(): {
   zeigeErfolg: (nachricht: string) => void
   pop: { open: boolean; text: string; onDismiss: () => void }

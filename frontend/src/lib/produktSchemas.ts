@@ -3,9 +3,8 @@ import { z } from 'zod'
 import { EntityStatusSchema } from '@/lib/entityStatus'
 import { createNameSchema } from '@/lib/nameSchema'
 
-// Response-Vertrag beider Produkt-Lesepfade — `admin/get-all-produkte` und
-// `service/get-aktive-produkte` liefern dasselbe DTO, deshalb liegen die
-// Schemas hier; die Formularregeln stehen in src/admin/components/produkte/.
+// `admin/get-all-produkte` und `service/get-aktive-produkte` liefern dasselbe DTO. Die
+// Formularregeln stehen in src/admin/components/produkte/.
 
 export const Kategorie = {
   ESSEN: 'essen',
@@ -19,8 +18,7 @@ export const KategorieSchema = z.enum([
   Kategorie.SONSTIGES,
 ])
 
-// Eine Quelle für Produktliste, Preisliste und Verkaufsstatistik. Der
-// Stationsname eines Bondruckers weicht bewusst ab (Singular „Getränk").
+// Der Stationsname eines Bondruckers weicht bewusst ab (Singular „Getränk").
 export const KATEGORIE_LABEL: Record<Kategorie, string> = {
   essen: 'Essen',
   getraenk: 'Getränke',
@@ -58,13 +56,11 @@ export const VarianteIdSchema = z.number().int().min(1)
 
 const NameSchema = createNameSchema(100)
 
-// Gelesene Preise decken den persistierten Bereich ab (DB-CHECK
-// `preis_cents >= 0`); die engere Grenze gehört ins Admin-Formular und darf
-// einen bestehenden Datensatz nicht unlesbar machen.
+// Die engere Grenze gehört ins Admin-Formular: Sie darf einen bestehenden Datensatz
+// (DB-CHECK `preis_cents >= 0`) nicht unlesbar machen.
 const PreisCentsSchema = z.number().int().min(0)
 
-// pfandVarianteId: die verknüpfte Pfand-Variante oder null. Der Service-Lesepfad
-// liefert null, wenn das Ziel nicht bestellbar ist.
+// Der Service-Lesepfad liefert null, wenn das verknüpfte Pfand nicht bestellbar ist.
 const VarianteSchema = z.object({
   id: VarianteIdSchema,
   name: NameSchema,

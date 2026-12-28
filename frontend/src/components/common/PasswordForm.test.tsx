@@ -11,8 +11,7 @@ import { renderWithBackend } from '@/test/render'
 import { PasswordForm } from './PasswordForm'
 
 beforeAll(() => {
-  // input-otp ruft nach Fokus/Eingabe in einem Timer document.elementFromPoint
-  // auf; jsdom implementiert es nicht.
+  // input-otp ruft das in einem Timer auf; jsdom implementiert es nicht.
   document.elementFromPoint = () => null
 })
 
@@ -68,7 +67,6 @@ describe('PasswordForm', () => {
 
   it('deaktiviert den Button während des Ladens (kein Doppel-Submit)', async () => {
     const user = userEvent.setup()
-    // Die Anfrage hängt, damit der Ladezustand während der Assertion aktiv bleibt.
     const { fake } = renderPassword(
       new FakeBackend().respond(
         'auth/set-password',

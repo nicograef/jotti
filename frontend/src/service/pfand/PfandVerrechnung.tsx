@@ -5,7 +5,6 @@ interface PfandVerrechnungProps {
   pfandCents: number
 }
 
-// Erklärt den großen Betrag oben im Blatt, der das Pfand schon abzieht.
 export function PfandVerrechnung(props: PfandVerrechnungProps) {
   return (
     <dl

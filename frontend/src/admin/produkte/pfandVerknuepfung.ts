@@ -7,9 +7,7 @@ export interface PfandOption {
   label: string
 }
 
-// Die Varianten aller Pfand-Produkte mit dem Steuersatz des Produkts; ein
-// Pfand-Produkt bringt selbst kein Pfand mit und bekommt keine Option. Das
-// Backend prüft dieselben Regeln beim Speichern.
+// Ein Pfand-Produkt bringt selbst kein Pfand mit. Das Backend prüft dieselben Regeln.
 export function pfandOptionen(
   katalog: Produkt[],
   produkt: Produkt,
@@ -30,8 +28,7 @@ export function pfandOptionen(
     )
 }
 
-// Ob eine Variante des Katalogs eine der Varianten als Pfand verknüpft. Das
-// Backend entfernt solche Verknüpfungen beim Löschen; der Lösch-Dialog nennt es.
+// Das Backend entfernt solche Verknüpfungen beim Löschen; der Lösch-Dialog nennt es.
 export function verliertPfand(
   katalog: Produkt[],
   varianteIds: number[],

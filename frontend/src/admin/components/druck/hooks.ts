@@ -70,7 +70,7 @@ export function useDruckstationen(): DruckstationenResult {
   }
 }
 
-// druckerEingerichtet is undefined while a printer list is missing: an unknown state is not "no printer".
+// undefined while a printer list is missing: an unknown state is not "no printer".
 export function useDruckerEingerichtet(): {
   druckerEingerichtet: boolean | undefined
   isPending: boolean

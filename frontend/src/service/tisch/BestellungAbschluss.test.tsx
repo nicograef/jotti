@@ -30,7 +30,6 @@ afterEach(() => {
   cleanup()
 })
 
-// Der Vorgang liegt auf der Seite; der Harness übernimmt ihre Rolle.
 function BestellungAbschlussHarness(
   props: Omit<ComponentProps<typeof BestellungAbschluss>, 'vorgang'>,
 ) {
@@ -48,8 +47,6 @@ const belegPositionen: BelegPosition[] = [
 ]
 const positionen = [{ produktId: 1, varianteId: 1, menge: 2 }]
 
-// Die feste Spalte (variant="spalte") ist container-neutral testbar: kein
-// Drawer, kein Dock.
 function renderSpalte(
   fake = new FakeBackend().respond('service/bestellung-aufnehmen', {}),
 ) {
@@ -97,8 +94,6 @@ describe('BestellungAbschluss (Spalte)', () => {
 
     expect(screen.getByRole('heading', { name: 'Stammtisch' })).toBeVisible()
     expect(screen.getByText(/Bratwurst/)).toBeInTheDocument()
-    // Gesamt-Zeile im Footer zeigt die Summe (der Beleg zeigt dieselbe Zahl
-    // zusätzlich in der Positionszeile).
     expect(screen.getByText('Gesamt').nextElementSibling).toHaveTextContent(
       '7,00',
     )
@@ -120,8 +115,7 @@ describe('BestellungAbschluss (Spalte)', () => {
     ])
   })
 
-  // Eine verlorene Antwort darf nicht doppelt bestellen: auch mit geändertem
-  // Kommentar wiederholt der Retry dieselbe Bestellung.
+  // Eine verlorene Antwort darf nicht doppelt bestellen.
   it('behält den bestellungId, wenn sich der Kommentar nach einem Fehlversuch ändert', async () => {
     const user = userEvent.setup()
     const { fake } = renderSpalte(
@@ -153,7 +147,7 @@ describe('BestellungAbschluss (Spalte)', () => {
   })
 })
 
-// Dieselbe Kategorie wie testProdukt: die Produktliste zeigt eine Kategorie zur Zeit.
+// Dieselbe Kategorie wie testProdukt: Die Liste zeigt immer nur eine.
 const pommes: Produkt = {
   ...testProdukt,
   id: 2,
@@ -169,8 +163,7 @@ const pommes: Produkt = {
   ],
 }
 
-// Die Positionskommentare laufen vom Abschluss über den Vorgang zurück in die
-// Positionen, die der Tab baut; der Harness nimmt deshalb den ganzen Tab.
+// Die Positionskommentare baut der Tab in die Positionen ein.
 function TabHarness({
   produkte = [testProdukt, pommes],
 }: {
@@ -232,8 +225,7 @@ describe('BestellungAbschluss (Positionskommentar)', () => {
     ])
   })
 
-  // Die Bestellung kann gebucht sein: Bis der alte Versuch beantwortet ist, darf
-  // sie sich nicht ändern, sonst bucht die geänderte ein zweites Mal.
+  // Die Bestellung kann gebucht sein; eine geänderte buchte ein zweites Mal.
   it('sperrt nach einem Versuch ohne Antwort Mengen und Positionskommentare bis zum Erfolg', async () => {
     const user = userEvent.setup()
     const fake = new FakeBackend().respond(
@@ -267,7 +259,6 @@ describe('BestellungAbschluss (Positionskommentar)', () => {
     ).toBeEnabled()
   })
 
-  // Der Artikel ist nach der verlorenen Antwort aus dem Sortiment gefallen.
   it('wiederholt einen Versuch auch ohne seinen Artikel in der Liste', async () => {
     const user = userEvent.setup()
     const fake = new FakeBackend().fail(

@@ -80,8 +80,8 @@ function ohneDaten(laedt: boolean): string {
   return laedt ? 'Wird geprüft.' : 'Gerade nicht abrufbar.'
 }
 
-// Fehlgeschlagene Signaturen stehen vorn: sie bleiben unabhängig von der
-// Warteschlange liegen, bis der Kassenabschluss sie als Ausfall ausweist.
+// Fehlgeschlagene stehen vorn: Sie bleiben liegen, bis der Kassenabschluss sie als
+// Ausfall ausweist.
 function signaturKlartext(
   queue: TSESignaturQueue,
   rueckstand: boolean,
@@ -102,8 +102,6 @@ function signaturKlartext(
     if (rueckstand) {
       saetze.push(`${warten} — der Rückstand ist zu groß.`)
     } else if (fehlgeschlagen === 0) {
-      // „normal" nur, wenn nichts fehlgeschlagen ist — neben einem gemeldeten
-      // Fehler wäre es ein Widerspruch.
       saetze.push(`${warten} — normal bei vollem Betrieb.`)
     } else {
       saetze.push(`${warten}.`)

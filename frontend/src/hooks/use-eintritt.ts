@@ -2,9 +2,8 @@ import { type CSSProperties, useState } from 'react'
 
 const STAFFELUNG_MS = 60
 
-// Animierter Eintritt an Position `index` einer Staffelung; `undefined` heißt
-// ohne Animation. Beim Mount erfasst, damit ein Refetch die Staffelung nicht
-// mittendrin abreißt.
+// Beim Mount erfasst, damit ein Refetch die Staffelung nicht mittendrin abreißt.
+// `undefined` heißt ohne Animation.
 export function useEintritt(index: number | undefined): {
   className?: string
   style?: CSSProperties

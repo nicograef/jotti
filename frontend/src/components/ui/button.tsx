@@ -9,9 +9,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // Deaktivierte Primäraktionen nutzen das dedizierte Disabled-Token
-        // (neutrale Fläche + AA-Text in Light und Dark) statt einer opacity-50-
-        // Abblendung des Grüns, die im Dark Mode unter AA fällt.
+        // Eigenes Disabled-Token: Mit opacity-50 fiele das Grün im Dark Mode unter AA.
         default:
           "bg-primary text-primary-foreground shadow-xs hover:bg-primary/80 disabled:bg-disabled disabled:text-disabled-foreground",
         outline:
@@ -20,15 +18,14 @@ const buttonVariants = cva(
           "bg-secondary text-secondary-foreground shadow-xs hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground disabled:opacity-50",
         ghost:
           "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground disabled:opacity-50 dark:hover:bg-muted/50",
-        // Disabled destructive actions share the default variant's neutral disabled token instead of opacity-50:
-        // a locked action carries no destructive affordance and must keep AA in dark mode.
+        // Disabled uses the neutral token: a locked action must not look destructive and must
+        // keep AA in dark mode.
         destructive:
           "bg-destructive/10 text-destructive shadow-xs hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 disabled:bg-disabled disabled:text-disabled-foreground dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
-        // Solid amber for irreversible but routine confirmations such as closing the Kasse, on trigger and AlertDialogAction.
-        // Each colour carries one meaning: destructive deletes, warn is irreversible routine, primary green is reversible.
+        // One meaning per colour: destructive deletes, warn is irreversible routine such as closing
+        // the Kasse, primary green is reversible.
         warn: "bg-warn text-warn-foreground shadow-xs hover:bg-warn/90 disabled:opacity-50",
-        // Solid destructive fill for confirming irreversible deletions in an AlertDialog.
-        // The --destructive-solid-foreground token carries its own AA contrast (light: white, dark: red-950).
+        // For confirming irreversible deletions in an AlertDialog.
         "destructive-solid":
           "bg-destructive text-destructive-solid-foreground shadow-xs hover:bg-destructive/90 disabled:opacity-50",
         link: "text-primary underline-offset-4 hover:underline disabled:opacity-50",
@@ -38,12 +35,11 @@ const buttonVariants = cva(
           "h-9 gap-1.5 px-2.5 in-data-[slot=button-group]:rounded-md has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
         xs: "h-6 gap-1 rounded-[min(var(--radius-md),8px)] px-2 text-xs in-data-[slot=button-group]:rounded-md has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
         sm: "h-8 gap-1 rounded-[min(var(--radius-md),10px)] px-2.5 in-data-[slot=button-group]:rounded-md has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5",
-        // Fürs Handy im Service: Nebenaktionen mit 48 px, Buchungsknöpfe mit 56 px.
+        // Fürs Handy im Service: Nebenaktionen 48 px, Buchungsknöpfe 56 px.
         touch: "h-12 gap-2 px-4",
         abschluss: "h-14 gap-2 px-4 text-base",
         lg: "h-10 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        // Icon-Buttons drücken sich beim Tippen etwas stärker ein (scale .96
-        // statt .99), weil die kleinere Fläche sonst weniger Press-Feedback gibt.
+        // Stärker als .99, weil die kleinere Fläche sonst zu wenig Rückmeldung gibt.
         icon: "size-9 active:not-aria-[haspopup]:scale-[.96]",
         "icon-xs":
           "size-6 rounded-[min(var(--radius-md),8px)] in-data-[slot=button-group]:rounded-md active:not-aria-[haspopup]:scale-[.96] [&_svg:not([class*='size-'])]:size-3",

@@ -58,82 +58,49 @@
 :root {
   --radius: 0.45rem;
   --background: oklch(1 0 0);
-  /* white */
   --foreground: oklch(0.153 0.006 107.1);
-  /* olive-950 */
   --card: oklch(1 0 0);
-  /* white */
   --card-foreground: oklch(0.153 0.006 107.1);
-  /* olive-950 */
   --popover: oklch(1 0 0);
-  /* white */
   --popover-foreground: oklch(0.153 0.006 107.1);
-  /* olive-950 */
   --primary: oklch(0.508 0.118 165.612);
-  /* emerald-700 */
   --primary-foreground: oklch(0.979 0.021 166.113);
   --secondary: oklch(0.967 0.001 286.375);
-  /* zinc-100 */
   --secondary-foreground: oklch(0.21 0.006 285.885);
   --muted: oklch(0.966 0.005 106.5);
-  /* olive-100 */
+  /* Dunkel genug für Sekundärtext nach WCAG AA. */
   --muted-foreground: oklch(0.53 0.031 107.3);
-  /* olive-600, dunkler fuer WCAG-AA-Sekundaertext */
   --accent: oklch(0.966 0.005 106.5);
-  /* olive-100 */
   --accent-foreground: oklch(0.228 0.013 107.4);
-  /* olive-900 */
+  /* Dunkler als red-600: AA auch auf den weichen Tints destructive/4 und /10. */
   --destructive: oklch(0.53 0.238 27.325);
-  /* red-600 abgedunkelt: text-destructive erreicht WCAG AA (4,5:1) auch auf den
-     weichen destructive/4- und destructive/10-Tints (z. B. WarnKarte) */
   --destructive-solid-foreground: oklch(1 0 0);
-  /* Weiss: die dunkle Light-Destructive-Flaeche traegt AA-Kontrast (5,6:1) fuer
-     den soliden destructive-solid-Button (irreversible Loesch-Bestaetigung) */
+  /* Eigene Tokens für gesperrte Primäraktionen: --disabled-foreground hält 4,5:1. */
   --disabled: oklch(0.9 0.004 106.5);
-  /* olive-200, neutrale Flaeche fuer deaktivierte Primaeraktionen */
   --disabled-foreground: oklch(0.47 0.012 106.5);
-  /* olive-700, WCAG-AA-Text (4,5:1) auf der Disabled-Flaeche */
+  /* Nur für Aktionsflächen irreversibler Routine, nie für Hinweiskarten. */
   --warn: oklch(0.769 0.188 70.08);
-  /* amber-500, Warn-Flaeche fuer irreversible Routine-Bestaetigungen —
-     distinkt von destruktiv-Rot und primaer-Gruen; nur fuer Aktionsflaechen, nie fuer Hinweiskarten */
   --warn-foreground: oklch(0.279 0.077 45.635);
-  /* amber-950, dunkler Text auf der Warn-Flaeche: 7:1, WCAG AA/AAA */
   --border: oklch(0.93 0.007 106.5);
-  /* olive-200, dekorative Trennlinien */
+  /* Rahmen und Fokusring halten den Nicht-Text-Kontrast (WCAG AA), --border ist nur Zierde. */
   --input: oklch(0.65 0.021 106.9);
-  /* olive-500, Formularrahmen mit WCAG-AA-Nicht-Text-Kontrast */
   --ring: oklch(0.62 0.031 106.9);
-  /* olive-600, Fokusindikator mit WCAG-AA-Nicht-Text-Kontrast */
   --chart-1: oklch(0.845 0.143 164.978);
-  /* emerald-300 */
   --chart-2: oklch(0.696 0.17 162.48);
-  /* emerald-500 */
   --chart-3: oklch(0.596 0.145 163.225);
-  /* emerald-600 */
   --chart-4: oklch(0.508 0.118 165.612);
-  /* emerald-700 */
   --chart-5: oklch(0.432 0.095 166.913);
-  /* emerald-800 */
   --sidebar: oklch(0.988 0.003 106.5);
-  /* olive-50 */
   --sidebar-foreground: oklch(0.153 0.006 107.1);
-  /* olive-950 */
   --sidebar-primary: oklch(0.508 0.118 165.612);
-  /* emerald-700, dunkler fuer WCAG-AA gegen emerald-50 */
   --sidebar-primary-foreground: oklch(0.979 0.021 166.113);
   --sidebar-accent: oklch(0.966 0.005 106.5);
-  /* olive-100 */
   --sidebar-accent-foreground: oklch(0.228 0.013 107.4);
-  /* olive-900 */
   --sidebar-border: oklch(0.93 0.007 106.5);
-  /* olive-200 */
   --sidebar-ring: oklch(0.62 0.031 106.9);
-  /* olive-600, wie --ring */
 
-  /* Spektral-Marke (Light) — wertidentisch aus website/src/styles/brand.css,
-     nur an vier Stellen: Wortmarke, Glows, Skeletons und Hairlines; nie an der
-     Status-Ampel, damit jede Farbe eine Bedeutung behält. Die
-     --sp-*-text-Varianten der Website haben in der App keinen Konsumenten. */
+  /* Werte aus website/src/styles/brand.css. Nur für Wortmarke, Glows, Skeletons und Hairlines,
+     nie an der Status-Ampel, damit jede Farbe eine Bedeutung behält. */
   --sp-red: #d24a2a;
   --sp-orange: #c8781e;
   --sp-yellow: #8f9a2c;
@@ -155,83 +122,45 @@
 
 .dark {
   --background: oklch(0.153 0.006 107.1);
-  /* olive-950 */
   --foreground: oklch(0.988 0.003 106.5);
-  /* olive-50 */
   --card: oklch(0.228 0.013 107.4);
-  /* olive-900 */
   --card-foreground: oklch(0.988 0.003 106.5);
-  /* olive-50 */
   --popover: oklch(0.228 0.013 107.4);
-  /* olive-900 */
   --popover-foreground: oklch(0.988 0.003 106.5);
-  /* olive-50 */
+  /* Heller als im Hellen, damit es auch als Link-Text AA erreicht. */
   --primary: oklch(0.696 0.17 162.48);
-  /* emerald-500, heller fuer WCAG-AA als Link-Text und Button-Flaeche */
   --primary-foreground: oklch(0.262 0.051 172.552);
-  /* emerald-950, dunkler Text auf heller Primaerflaeche */
   --secondary: oklch(0.274 0.006 286.033);
-  /* zinc-800 */
   --secondary-foreground: oklch(0.985 0 0);
-  /* zinc-50 */
   --muted: oklch(0.286 0.016 107.4);
-  /* olive-800 */
   --muted-foreground: oklch(0.737 0.021 106.9);
-  /* olive-400 */
   --accent: oklch(0.286 0.016 107.4);
-  /* olive-800 */
   --accent-foreground: oklch(0.988 0.003 106.5);
-  /* olive-50 */
+  /* Aufgehellt für Text und weiche Flächen; auf der Vollfläche steht deshalb dunkler Text. */
   --destructive: oklch(0.74 0.191 22.216);
-  /* red-400, aufgehellt fuer Dark-Mode-Lesbarkeit von destructive-Text und Soft-Flaechen */
   --destructive-solid-foreground: oklch(0.258 0.092 26.042);
-  /* red-950: dunkler Text auf der aufgehellten Dark-Destructive-Flaeche traegt
-     AA-Kontrast (6:1) fuer den soliden destructive-solid-Button */
   --disabled: oklch(0.33 0.008 107.4);
-  /* olive-800, neutrale Flaeche fuer deaktivierte Primaeraktionen */
   --disabled-foreground: oklch(0.74 0.016 106.9);
-  /* olive-400, WCAG-AA-Text (4,5:1) auf der Disabled-Flaeche */
   --warn: oklch(0.769 0.188 70.08);
-  /* amber-500, gleiche Warn-Flaeche wie im Light-Mode: die solide amber-Flaeche
-     traegt ihren Kontrast selbst (7:1 zum dunklen Text), unabhaengig vom Theme */
   --warn-foreground: oklch(0.279 0.077 45.635);
-  /* amber-950, dunkler Text auf der Warn-Flaeche: 7:1, WCAG AA/AAA */
   --border: oklch(1 0 0 / 10%);
-  /* white 10%, dekorative Trennlinien */
   --input: oklch(1 0 0 / 40%);
-  /* white 40%, Formularrahmen mit WCAG-AA-Nicht-Text-Kontrast */
   --ring: oklch(0.58 0.031 107.3);
-  /* olive-500 */
   --chart-1: oklch(0.845 0.143 164.978);
-  /* emerald-300 */
   --chart-2: oklch(0.696 0.17 162.48);
-  /* emerald-500 */
   --chart-3: oklch(0.596 0.145 163.225);
-  /* emerald-600 */
   --chart-4: oklch(0.508 0.118 165.612);
-  /* emerald-700 */
   --chart-5: oklch(0.432 0.095 166.913);
-  /* emerald-800 */
   --sidebar: oklch(0.228 0.013 107.4);
-  /* olive-900 */
   --sidebar-foreground: oklch(0.988 0.003 106.5);
-  /* olive-50 */
   --sidebar-primary: oklch(0.696 0.17 162.48);
-  /* emerald-500 */
   --sidebar-primary-foreground: oklch(0.262 0.051 172.552);
-  /* emerald-950 */
   --sidebar-accent: oklch(0.286 0.016 107.4);
-  /* olive-800 */
   --sidebar-accent-foreground: oklch(0.988 0.003 106.5);
-  /* olive-50 */
   --sidebar-border: oklch(1 0 0 / 10%);
-  /* white 10% */
   --sidebar-ring: oklch(0.58 0.031 107.3);
-  /* olive-500 */
 
-  /* Spektral-Marke (Dark) — wertidentisch aus website/src/styles/brand.css: Die
-     Website überschreibt im Dunkeln nur red, green, teal, blue und violet, der
-     Dark-Verlauf ist daraus rekomponiert (Orange bleibt der Light-Ton). */
+  /* Werte aus website/src/styles/brand.css; Orange bleibt der Light-Ton. */
   --sp-red: #e2603f;
   --sp-green: #5fb045;
   --sp-teal: #28b8a3;
@@ -262,9 +191,7 @@
   }
 }
 
-/* Zentrales Animations-Inventar: Einsatzstellen konsumieren nur die benannten
-   Klassen, keine Ad-hoc-Animationen. Stellen mit variabler Dauer
-   (Listen-Stagger, Login-Glows) setzen die Dauer je Instanz zusätzlich. */
+/* Einsatzstellen nutzen nur die benannten Klassen, keine Ad-hoc-Animationen. */
 @keyframes shimmer {
   0% {
     background-position: 150% 0;
@@ -300,9 +227,7 @@
 }
 
 @keyframes pulsedot {
-  /* Ring-Farbe aus --primary abgeleitet statt fest rgb(16 185 129): Die
-     Festfarbe entspricht nur dem Dark-Primary und passt im Hellen nicht zum
-     grünen StatusDot (bg-primary). */
+  /* Aus --primary abgeleitet, damit der Ring in beiden Themes zum StatusDot passt. */
   0% {
     box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary) 50%, transparent);
   }
@@ -328,7 +253,7 @@
   animation: fadeUp 250ms ease both;
 }
 
-/* Gestaffelter Eintritt von Listen und Karten; die Staffelung setzt useEintritt. */
+/* Die Staffelung setzt useEintritt. */
 @utility animate-eintritt {
   animation: fadeUp 450ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
 }
@@ -346,8 +271,7 @@
 }
 
 @utility skeleton-shimmer {
-  /* Solider Fallback zuerst: Browser ohne color-mix() (iOS Safari 16.0–16.1)
-     verwerfen die Gradient-Deklaration und behalten diese muted Fläche. */
+  /* iOS Safari 16.0–16.1 kennt color-mix() nicht und behält diese Fläche. */
   background: var(--muted);
   background: linear-gradient(
     90deg,
@@ -373,16 +297,14 @@
   animation: tippsperre var(--tippsperre-dauer, 500ms) !important;
 }
 
-/* Barrierefreiheit: reduzierte Bewegung nullt alle Animationen und Transitions
-   global (erfasst auch tw-animate-css und die Bestands-Übergänge). */
+/* Erfasst auch tw-animate-css. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    /* Auch Verzögerungen nullen: gestaffelte Listen-Eintritte (animation-delay)
-       dürfen Inhalte sonst trotz fill-mode:both sekundenlang verborgen halten. */
+    /* Mit fill-mode: both blieben gestaffelte Einträge sonst bis zum Ablauf verborgen. */
     animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
     transition-delay: 0ms !important;

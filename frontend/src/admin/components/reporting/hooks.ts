@@ -68,7 +68,7 @@ export function useLiveReporting(): QueryResult<LiveReportingData | null> & {
   } = useQuery({
     queryKey: [LIVE_REPORTING_KEY],
     queryFn: () => reportingBackend.getLiveReporting(),
-    // 30 s Auto-Refresh ist vertretbar: lokaler Server, eine Admin-Session.
+    // Vertretbar: lokaler Server, eine Admin-Session.
     refetchInterval: 30_000,
   })
   return {

@@ -3,8 +3,7 @@ import { type ReactNode, useEffect, useRef } from 'react'
 
 import { Button } from '@/components/ui/button'
 
-// Kopf eines selten gebrauchten Abschnitts: zu ein Knopf, offen seine Überschrift.
-// Beide sind gleich hoch, damit ein Doppeltipp keinen Knopf darunter trifft.
+// Knopf und Überschrift sind gleich hoch, damit ein Doppeltipp keinen Knopf darunter trifft.
 export function AufklappZeile({
   label,
   offen = false,
@@ -15,9 +14,8 @@ export function AufklappZeile({
   label: string
   offen?: boolean
   onOeffnen: () => void
-  // Ziel für aria-labelledby des offenen Abschnitts.
+  // Ziel für aria-labelledby.
   id?: string
-  // Rechts neben der Überschrift.
   wert?: ReactNode
 }) {
   const ueberschriftRef = useRef<HTMLHeadingElement>(null)

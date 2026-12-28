@@ -18,7 +18,6 @@ interface FehlerAnzeigeProps {
   onErneutVersuchen?: () => Promise<void>
 }
 
-// Verhindert React Routers rohen "Unexpected Application Error!"-Bildschirm.
 function FehlerAnzeige({ titel, text, onErneutVersuchen }: FehlerAnzeigeProps) {
   const navigate = useNavigate()
   const [loading, setLoading] = useState(false)
@@ -58,9 +57,8 @@ function FehlerAnzeige({ titel, text, onErneutVersuchen }: FehlerAnzeigeProps) {
   )
 }
 
-// Der Browser darf einen gescheiterten Import behalten, und nach einem Update gibt
-// es die alte Datei nicht mehr: Nur das Neuladen der Seite holt den Code sicher.
-// Ohne Kasse im Netz führte es auf die Fehlerseite des Browsers.
+// Der Browser darf einen gescheiterten Import behalten, und nach einem Update fehlt die alte
+// Datei. Nur das Neuladen hilft, ohne Kasse im Netz führte es aber auf eine Browserfehlerseite.
 async function ladeSeiteNeu() {
   try {
     await healthBackend.getVersion()
@@ -93,7 +91,6 @@ export function ErrorPage() {
   )
 }
 
-// Catch-all-Route für unbekannte Pfade (kein Router-Fehler, daher eigene Route).
 export function NotFoundPage() {
   return (
     <FehlerAnzeige

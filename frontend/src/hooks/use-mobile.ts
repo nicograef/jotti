@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
-// The app's only desktop threshold: below lg (1024 px) mobile/tablet with drawers, from lg sidebar and two columns.
-// The vendored shadcn sidebar stays unforked; its md: classes apply only in the non-mobile branch, so they gate at lg.
+// The app's only desktop threshold, equal to Tailwind's lg. The shadcn sidebar's md: classes
+// apply only in the non-mobile branch, so they also gate at lg.
 const MOBILE_BREAKPOINT = 1024
 const MOBILE_MAX = MOBILE_BREAKPOINT - 1
 

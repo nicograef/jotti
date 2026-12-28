@@ -5,9 +5,7 @@ import type { Produkt } from '@/lib/produktSchemas'
 import { calculateGesamtPreis, toBestellungData } from '../drawerUtils'
 import type { PositionInput } from '../schemas'
 
-// Die Seite hält den Pfand-Vorgang; seine vorgangId ist die rueckgabeId. Eine
-// gebuchte Wiederholung mit anderem Inhalt weist der Server mit
-// `pfandrueckgabe_abweichend` ab.
+// Die vorgangId ist die rueckgabeId.
 export type PfandVorgang = Vorgang<number>
 
 export interface PfandAuswahl {

@@ -7,7 +7,7 @@ import type { AktiverTisch } from './Tisch'
 
 interface TischKachelProps {
   tisch: AktiverTisch
-  // Position in der Eintritts-Staffelung; `undefined` = kein animierter Eintritt.
+  // `undefined` = kein animierter Eintritt.
   eintrittIndex?: number | undefined
 }
 

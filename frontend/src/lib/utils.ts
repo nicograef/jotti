@@ -27,10 +27,7 @@ export function formatAnzahl(
   return `${String(anzahl)} ${anzahl === 1 ? singular : plural}`
 }
 
-/**
- * Like {@link formatEuro} but prefixes "+" for a positive amount — for
- * difference displays where positive means surplus (Kassensturz-Differenz).
- */
+/** For differences where positive means surplus (Kassensturz-Differenz). */
 export function formatEuroMitVorzeichen(cents: number): string {
   return cents > 0 ? `+${formatEuro(cents)}` : formatEuro(cents)
 }
@@ -42,7 +39,7 @@ export function formatPositionName(
   return `${produktName} ${varianteName}`.trim()
 }
 
-// Full timestamp of a history detail drawer, e.g. "8.6.2026, 11:00".
+// "8.6.2026, 11:00"
 export function formatZeitpunkt(date: string): string {
   return new Date(date).toLocaleString('de-DE', {
     day: 'numeric',
@@ -53,7 +50,7 @@ export function formatZeitpunkt(date: string): string {
   })
 }
 
-// HH:MM in local time; takes an ISO timestamp or epoch ms (React Query's dataUpdatedAt).
+// Local time; takes an ISO timestamp or epoch ms.
 export function formatUhrzeit(zeitpunkt: string | number): string {
   return new Date(zeitpunkt).toLocaleTimeString('de-DE', {
     hour: '2-digit',
@@ -90,11 +87,7 @@ export function formatDatumLang(datum: string): string {
   })
 }
 
-/**
- * Relative timestamp for history lists. No live ticker — the value only changes
- * on re-render/refetch, which is accepted; the full timestamp stays in the
- * detail drawer.
- */
+/** No live ticker: the value changes only on re-render, the full timestamp is in the detail drawer. */
 export function formatRelativeTime(
   date: string,
   now: Date = new Date(),
@@ -129,9 +122,8 @@ export function formatRelativeTime(
 const TAUSENDERPUNKTE = /^-?[1-9]\d{0,2}(?:\.\d{3})+(?:,\d{0,2})?$/
 
 /**
- * Euro string to cents without float arithmetic. A dot before exactly three digits groups
- * thousands ("1.290,00" → 129000), otherwise it is the decimal separator; empty and invalid input
- * parse to null.
+ * No float arithmetic. A dot before exactly three digits groups thousands ("1.290,00" → 129000),
+ * otherwise it is the decimal separator.
  */
 export function parseCentsOderNull(euroInput: string): number | null {
   const eingabe = euroInput.trim()

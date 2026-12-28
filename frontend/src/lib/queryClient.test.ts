@@ -19,8 +19,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-// Führt eine Lese-Query mit den echten Client-Defaults aus und zählt die
-// Aufrufe. `retryDelay: 0` kürzt nur die Wartezeit, nicht die Politik.
+// `retryDelay: 0` kürzt nur die Wartezeit, nicht die Politik.
 async function zaehleVersuche(fehler: Error): Promise<number> {
   let versuche = 0
 
@@ -39,7 +38,6 @@ async function zaehleVersuche(fehler: Error): Promise<number> {
 }
 
 describe('createQueryClient Wiederholungen', () => {
-  // Steht schon beim ersten Versuch fest — die Meldung soll sofort kommen.
   it('wiederholt einen 4xx-Fehler nicht', async () => {
     expect(await zaehleVersuche(new BackendError(409, 'conflict'))).toBe(1)
   })

@@ -8,7 +8,6 @@ describe('summeAusStueckzahlen', () => {
   })
 
   it('multipliziert Nennwert mit Stückzahl und summiert über alle Nennwerte', () => {
-    // 3×200 € (60000) + 2×50 € (10000) + 5×2 € (1000) + 7×1 ct (7) = 71007.
     expect(
       summeAusStueckzahlen({
         20000: 3,

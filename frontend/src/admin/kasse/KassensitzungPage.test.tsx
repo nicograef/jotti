@@ -72,7 +72,6 @@ const bestand = {
   entnahmenCents: 1000,
 }
 
-// Soll-Bestand 340,00 € with breakdown; every booking succeeds.
 function backend({
   kassensitzung = null,
   buchungen = [],
@@ -135,7 +134,6 @@ function renderSection(fake: FakeBackend) {
   )
 }
 
-// Returns once Soll-Bestand and the open tables have loaded.
 async function renderAbschluss(fake: FakeBackend = backend()) {
   const { queryClient } = renderSection(fake)
   await screen.findByText('340,00 €')
@@ -226,7 +224,6 @@ describe('KassensitzungPage', () => {
     expect(
       await screen.findByText('Kassentag Nr. 12 — Sommerfest Tag 2'),
     ).toBeInTheDocument()
-    // 340,00 € steht in Schritt 2 und in der Live-Rechnung von Schritt 3.
     expect(
       (await screen.findAllByText('340,00 €')).length,
     ).toBeGreaterThanOrEqual(1)
@@ -272,8 +269,7 @@ describe('KassensitzungPage', () => {
     expect(screen.getByText('Heutige Kassenbewegungen')).toBeInTheDocument()
   })
 
-  // Retry nach verlorener Antwort: die Sitzung ist schon eröffnet; die Seite
-  // lädt sie nach, statt beim Eröffnen-Formular stehen zu bleiben.
+  // Retry nach verlorener Antwort: Die Sitzung ist schon eröffnet.
   it('lädt nach kasse_bereits_geoeffnet die offene Sitzung nach', async () => {
     const fake = backend({ tseKonfiguriert: true })
       .respond(
@@ -333,8 +329,7 @@ describe('KassensitzungPage', () => {
     },
   )
 
-  // Im Funkloch scheitert nach dem Abschluss auch der Status-Refetch; die
-  // geladene Sitzung bleibt stehen, derselbe Button versucht es erneut.
+  // Im Funkloch scheitert nach dem Abschluss auch der Status-Refetch.
   it('behält Rückfrage und Ist-Bestand, wenn nach dem Abschluss auch der Status-Refetch scheitert', async () => {
     const fake = backend()
       .respond(
@@ -509,7 +504,6 @@ describe('KasseAbschliessenSection', () => {
     await oeffneRueckfrage(user, '342,50')
 
     expect(screen.getByText('Kasse abschließen?')).toBeInTheDocument()
-    // Der Ist-Bestand steht in der Live-Rechnung und im Dialog — zweimal.
     expect(screen.getAllByText('342,50 €').length).toBeGreaterThanOrEqual(2)
     expect(
       screen.getByRole('button', { name: 'Kasse abschließen' }),
@@ -521,7 +515,6 @@ describe('KasseAbschliessenSection', () => {
     await renderAbschluss()
 
     await user.click(screen.getByRole('button', { name: /Zählhilfe öffnen/ }))
-    // 3×100 € (30000) + 2×20 € (4000) = 34000 → 340,00 €.
     await user.type(screen.getByLabelText('100 €'), '3')
     await user.type(screen.getByLabelText('20 €'), '2')
     await user.click(screen.getByRole('button', { name: 'Übernehmen' }))
@@ -583,7 +576,6 @@ describe('KasseAbschliessenSection', () => {
     expect(screen.getByLabelText('Gezählter Ist-Bestand')).toHaveValue('')
     expect(screen.getByText('Gezählt').nextSibling).toHaveTextContent('—')
 
-    // Die neue Zählung trägt den neuen, hier negativen Soll-Bestand.
     await schliesseAb(user, '0')
     await waitFor(() => {
       expect(fake.bodies('admin/kasse-abschliessen')).toEqual([
@@ -662,7 +654,6 @@ describe('KasseAbschliessenSection im Vorgangs-Register', () => {
     )
     expect(VorgangsRegisterSingleton.anzahlOffen()).toBe(1)
 
-    // Abbrechen schließt nur die Rückfrage; der gezählte Betrag steht weiter da.
     await user.click(screen.getByRole('button', { name: 'Abbrechen' }))
     expect(VorgangsRegisterSingleton.anzahlOffen()).toBe(1)
   })

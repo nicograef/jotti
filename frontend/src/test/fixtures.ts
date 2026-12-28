@@ -2,7 +2,6 @@ import type { Produkt, Variante } from '@/lib/produktSchemas'
 import type { Position } from '@/service/tisch/Bestellung'
 import type { UnbezahltePosition } from '@/service/tisch/Tisch'
 
-// Die aktive Variante „Normal" zu 3,50 € von testProdukt.
 export const testVariante: Variante = {
   id: 1,
   name: 'Normal',
@@ -11,7 +10,6 @@ export const testVariante: Variante = {
   pfandVarianteId: null,
 }
 
-// Ein Produkt mit testVariante als einziger Variante.
 export const testProdukt: Produkt = {
   id: 1,
   name: 'Bratwurst',
@@ -22,7 +20,6 @@ export const testProdukt: Produkt = {
   varianten: [testVariante],
 }
 
-// Das Pfand-Produkt „Pfand" mit der Variante „Glas" zu 2,00 €.
 export const testPfandProdukt: Produkt = {
   ...testProdukt,
   id: 9,
@@ -33,7 +30,6 @@ export const testPfandProdukt: Produkt = {
   varianten: [{ ...testVariante, id: 19, name: 'Glas', preisCents: 200 }],
 }
 
-// Eine unbezahlte Position „Bratwurst Normal" zu 3,50 €, bestellt von User 1.
 export function testPosition(overrides: Partial<Position> = {}): Position {
   return {
     positionId: '00000000-0000-4000-8000-000000000001',
@@ -50,7 +46,7 @@ export function testPosition(overrides: Partial<Position> = {}): Position {
   }
 }
 
-// testPosition aus Sicht der anfragenden Servicekraft; ohne Override ihre eigene.
+// Ohne Override die eigene Position der anfragenden Servicekraft.
 export function testUnbezahltePosition(
   overrides: Partial<UnbezahltePosition> = {},
 ): UnbezahltePosition {

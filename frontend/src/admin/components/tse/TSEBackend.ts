@@ -70,8 +70,7 @@ const TSESetupZugangsdatenSchema = z.object({
 })
 export type TSESetupZugangsdaten = z.infer<typeof TSESetupZugangsdatenSchema>
 
-// neuAnlegenTrotzVorhandener erzwingt in TEST eine zweite, frische TSE trotz
-// vorhandener TSS; in LIVE ist das im Backend hart gesperrt.
+// Erzwingt in TEST eine zweite TSE trotz vorhandener TSS; in LIVE sperrt das Backend.
 const TSEEinrichtenSchema = z.object({
   apiKey: apiKeyField,
   apiSecret: apiSecretField,
@@ -80,8 +79,8 @@ const TSEEinrichtenSchema = z.object({
 })
 export type TSEEinrichten = z.infer<typeof TSEEinrichtenSchema>
 
-// pin carries the stored Admin-PIN from state UNINITIALIZED on and stays empty at CREATED (jotti fetches PUK and PIN itself).
-// puk is set only for the PIN reset: with a lost or locked PIN jotti sets a fresh one and completes the takeover.
+// pin is needed from state UNINITIALIZED on; at CREATED jotti fetches PUK and PIN itself.
+// puk is set only to replace a lost or locked PIN.
 const TSEUebernehmenSchema = z.object({
   apiKey: apiKeyField,
   apiSecret: apiSecretField,
@@ -99,8 +98,7 @@ const TSEUebernehmenSchema = z.object({
 })
 export type TSEUebernehmen = z.infer<typeof TSEUebernehmenSchema>
 
-// PUK und Admin-PIN kommen genau einmal mit der Antwort, werden nie gespeichert
-// und dem Admin einmalig zur externen Verwahrung gezeigt.
+// PUK und Admin-PIN kommen genau einmal mit der Antwort und werden nie gespeichert.
 const TSEEinrichtenErgebnisSchema = z.object({
   tssId: z.string(),
   clientId: z.string(),
@@ -110,8 +108,8 @@ const TSEEinrichtenErgebnisSchema = z.object({
 })
 export type TSEEinrichtenErgebnis = z.infer<typeof TSEEinrichtenErgebnisSchema>
 
-// Scheitert ein Schritt, nachdem PUK oder PIN entstanden sind, liefert der
-// Fehler tse_einrichtung_unvollstaendig sie in den details mit.
+// Scheitert ein Schritt, nachdem PUK oder PIN entstanden sind, trägt der Fehler sie in
+// den details.
 export function unvollstaendigeEinrichtung(
   error: BackendError,
 ): TSEEinrichtenErgebnis | null {
@@ -125,9 +123,8 @@ const TSEStatusSchema = z.object({
 })
 export type TSEStatus = z.infer<typeof TSEStatusSchema>
 
-// Backlog: open Aufträge and the oldest one's age; rueckstandKritisch once that age
-// earns its Beleg the Nachsigniert mark. Throughput over a sliding 15-minute window (signatures/minute, p95).
-// fehlgeschlageneAuftraege and letzterFehler cover only the active Kassensitzung, so closing it clears the warning.
+// rueckstandKritisch once the oldest Auftrag's age earns its Beleg the Nachsigniert mark; throughput
+// covers a sliding 15-minute window. Failures count only the active Kassensitzung.
 const TSESignaturQueueSchema = z.object({
   offeneAuftraege: z.number().int(),
   fehlgeschlageneAuftraege: z.number().int(),
@@ -139,8 +136,7 @@ const TSESignaturQueueSchema = z.object({
 })
 export type TSESignaturQueue = z.infer<typeof TSESignaturQueueSchema>
 
-// Störungsprotokoll (TSE-Ausfalldokumentation); ende ist null, solange die
-// Störung andauert.
+// TSE-Ausfalldokumentation; ende ist null, solange die Störung andauert.
 const TSEStoerungSchema = z.object({
   id: z.number().int(),
   beginn: DateStringSchema,

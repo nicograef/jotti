@@ -43,8 +43,7 @@ function ZaehlhilfeInhalt({
   )
   const summeCents = summeAusStueckzahlen(stueckzahlen)
 
-  // Eine begonnene Zählung liegt nur hier; ein Reload hieße, das Bargeld noch
-  // einmal zu zählen.
+  // Ein Reload hieße, das Bargeld noch einmal zu zählen.
   useOffenerVorgang(summeCents > 0)
 
   const setAnzahl = (nennwert: Nennwert, roh: string) => {
@@ -121,9 +120,6 @@ function ZaehlhilfeInhalt({
   )
 }
 
-// ZaehlhilfeDialog ist eine rein clientseitige Zählhilfe: der Nutzer trägt je
-// Nennwert eine Stückzahl ein, sieht die laufende Summe und übernimmt sie mit
-// „Übernehmen" in das Ist-Bestand-Feld. Keine Netzwerk-Interaktion.
 export function ZaehlhilfeDialog({
   open,
   onOpenChange,

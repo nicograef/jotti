@@ -16,16 +16,14 @@ const SummarySchema = z.object({
   pfandrueckgabenCents: z.number().int(),
 })
 
-// userName ist der eingefrorene Username, name der live aufgelöste Klarname.
 const ServicekraftRefSchema = z.object({
   userId: z.number().int(),
   userName: z.string(),
   name: z.string(),
 })
 
-// abzugebenCents = kassiertCents − ruecknahmenCents − pfandCents and may be negative;
-// Direktverkäufe and Pfand at the counter are not included.
-// anzahlStornierungen counts both Tisch-Storno kinds as a control counter.
+// abzugebenCents = kassiertCents − ruecknahmenCents − pfandCents, may be negative and excludes
+// the counter. anzahlStornierungen counts both Tisch-Storno kinds as a control counter.
 const AbrechnungServicekraftSchema = ServicekraftRefSchema.extend({
   kassiertCents: z.number().int(),
   ruecknahmenCents: z.number().int(),
@@ -41,9 +39,8 @@ const StornierungPositionSchema = z.object({
   einzelpreisCents: z.number().int(),
 })
 
-// akteur hat den Storno ausgelöst; betroffene sind die Servicekräfte, deren
-// Vorgang er rückgängig macht (Storno-Zuordnung). betroffene liefert das
-// Backend nie leer.
+// akteur hat den Storno ausgelöst; betroffene sind die, deren Vorgang er rückgängig macht.
+// Das Backend liefert betroffene nie leer.
 const StornierungDetailSchema = z.object({
   zeitpunkt: z.string(),
   quelle: z.enum(['tisch', 'direktverkauf']),
@@ -65,8 +62,7 @@ const UmsatzSteuersatzSchema = z.object({
   steuerCents: z.number().int(),
 })
 
-// ausgegebeneMenge (Produktion) und umsatzCents (Bestellwert) ruhen auf derselben
-// Ereignismenge und Gewichtung; kassierte Zahlungen ändern den Umsatz nicht.
+// Beide Werte ruhen auf derselben Ereignismenge; kassierte Zahlungen ändern den Umsatz nicht.
 const VarianteStatistikSchema = z.object({
   varianteId: z.number().int(),
   varianteName: z.string(),
@@ -74,8 +70,6 @@ const VarianteStatistikSchema = z.object({
   umsatzCents: z.number().int(),
 })
 
-// Vom Backend fertig gruppiert und sortiert; Ein-Varianten-Produkte tragen
-// genau eine Variante.
 const ProduktStatistikSchema = z.object({
   kategorie: z.string(),
   produktName: z.string(),
@@ -93,8 +87,7 @@ export const AbgeschlosseneSitzungSchema = z.object({
 })
 export type AbgeschlosseneSitzung = z.infer<typeof AbgeschlosseneSitzungSchema>
 
-// Aus den Journal-Events projiziert; die Felder bleiben leer, solange das
-// zugehörige Event fehlt (etwa bei einer offenen Sitzung).
+// Ein Feld bleibt leer, solange sein Journal-Event fehlt, etwa bei offener Sitzung.
 const MetadatenSchema = z.object({
   eroeffnetAm: z.string().nullable(),
   abgeschlossenAm: z.string().nullable(),
@@ -109,14 +102,12 @@ const OffenerTischSchema = z.object({
 })
 export type OffenerTisch = z.infer<typeof OffenerTischSchema>
 
-// Ohne Betrag: der offene Saldo wird auf Servicekraft-Ebene aggregiert
-// (ServicekraftLiveSchema.offenCents).
+// Ohne Betrag: Den offenen Saldo trägt ServicekraftLiveSchema.offenCents.
 const OffeneArbeitTischSchema = z.object({
   tischId: z.number().int(),
   tischName: z.string(),
 })
 
-// erledigt ist true, wenn keine offene eigene Arbeit mehr besteht.
 const ServicekraftLiveSchema = ServicekraftRefSchema.extend({
   kassiertCents: z.number().int(),
   ruecknahmenCents: z.number().int(),

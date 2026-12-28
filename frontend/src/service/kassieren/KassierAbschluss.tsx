@@ -30,7 +30,6 @@ import type { PfandVerrechnung as PfandVerrechnungEingabe } from '../schemas'
 import { kassierSperre } from '../versuchsSperre'
 import { BarzahlungFelder } from './BarzahlungFelder'
 
-// Was der Kauf zusätzlich zu seinen Positionen bucht; `pfand` fehlt ohne Pfand.
 interface KassierEingabe {
   kommentar: string
   pfand?: PfandVerrechnungEingabe
@@ -45,13 +44,13 @@ interface KassierAbschlussProps {
   gesamtCents: number
   // Nur Direktverkauf: die Tisch-Zahlung kommentiert keine Positionen.
   kommentarBearbeiten?: ((id: string, text: string) => void) | undefined
-  // Liegt im Vorgang der Seite, damit ein Retry nach dem Aushängen denselben Inhalt trägt.
+  // Liegt auf der Seite, damit ein Retry nach dem Aushängen denselben Inhalt trägt.
   kommentar: string
   setKommentar: (kommentar: string) => void
   // Ohne die Option steht das Kommentarfeld offen: Der Abholbon des Direktverkaufs druckt es.
   kommentarAufTipp?: boolean
   kassieren: (eingabe: KassierEingabe) => Promise<void>
-  // Zustand des Kauf-Vorgangs; der Pfand-Vorgang trägt seinen eigenen.
+  // Der Pfand-Vorgang trägt seinen eigenen.
   zustand: VorgangsZustand
   hinweis: string | null
   kassiert: () => void
@@ -62,14 +61,12 @@ interface KassierAbschlussProps {
   // 0 für den Direktverkauf.
   pfandTischId: number
   pfandAusgezahlt: () => void
-  // Nur in der Spalte, über dem Button.
   spaltenFuss?: ReactNode
   variant: 'sheet' | 'spalte'
 }
 
-// Bargeld gehört zu einer Auswahl: Andere Positionen sind ein anderer Gast, seine Eingaben
-// starten leer. Ein Pfandabzug behält das erhaltene Geld und verwirft nur den Zielbetrag,
-// sonst stiege still das Trinkgeld statt des Rückgelds.
+// Andere Positionen sind ein anderer Gast, seine Eingaben starten leer. Ein Pfandabzug verwirft
+// nur den Zielbetrag, sonst stiege still das Trinkgeld statt des Rückgelds.
 function useBarzahlungEingaben(auswahl: string, zuZahlenCents: number) {
   const [erhaltenEuro, setErhaltenEuro] = useState('')
   const [zielbetragEuro, setZielbetragEuro] = useState('')
@@ -115,7 +112,6 @@ function useBarzahlungEingaben(auswahl: string, zuZahlenCents: number) {
   }
 }
 
-// Kauf und reine Pfandauszahlung mit gemeinsamem Lade- und Fehlerzustand.
 function useKassierAktionen({
   props,
   pfand,
@@ -127,9 +123,8 @@ function useKassierAktionen({
   nurPfand: boolean
   eingabenZuruecksetzen: () => void
 }) {
-  // Der Korb bleibt sonst stehen: mit demselben Schlüssel wiese der Server jeden Versuch erneut ab.
-  // Schon gebuchte Ware steht in der Historie, ihr erneutes Erfassen ist eine bewusste Handlung.
-  // Der Direktverkauf schließt dabei das Blatt, deshalb bleibt die Meldung ein Toast.
+  // Mit demselben Schlüssel wiese der Server jeden Versuch erneut ab; schon gebuchte Ware steht in
+  // der Historie. Der Direktverkauf schließt das Blatt, deshalb bleibt die Meldung ein Toast.
   const verwirfPfand =
     (actionLabel: string, danach?: () => void) => (error: BackendError) => {
       toast.error(getActionErrorMessage({ actionLabel, error }))
@@ -209,7 +204,7 @@ function useKassierAktionen({
   }
 }
 
-// Steht außerhalb des Scrollbereichs, damit der Betrag bei jeder Beleglänge sichtbar bleibt.
+// Außerhalb des Scrollbereichs, damit der Betrag bei jeder Beleglänge sichtbar bleibt.
 function Zahlbetrag({ label, cents }: { label: string; cents: number }) {
   return (
     <div className="mx-auto flex w-full max-w-sm items-baseline justify-between gap-3 px-4">
@@ -262,7 +257,6 @@ function KommentarAufTipp(props: {
   )
 }
 
-// Scrollender Teil des Blatts: Bargeld, Beleg, Pfand und Kommentar.
 function KassierInhalt({
   props,
   pfand,
@@ -283,11 +277,11 @@ function KassierInhalt({
   const noPositionenSelected = props.belegPositionen.length === 0
   const pfandAngebot = props.pfandProdukte.length > 0
   const mitPfand = pfand.summeCents > 0
-  // Mit Pfand ist nur die positive Differenz bar zu kassieren. Der Platz bleibt, weil das Pfand darunter steht.
+  // Der Platz bleibt, weil das Pfand darunter steht.
   const barzahlung = !mitPfand || zuZahlenCents > 0
 
-  // Tastatur und Fehlertext verkleinern den Scrollbereich erst nach dem Fokus. Das
-  // resize-Ereignis des Fensters käme zu früh: Dann gilt noch die alte Höhe.
+  // Tastatur und Fehlertext verkleinern den Scrollbereich erst nach dem Fokus; beim
+  // resize-Ereignis des Fensters gilt noch die alte Höhe.
   const bodyRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const body = bodyRef.current
@@ -306,7 +300,7 @@ function KassierInhalt({
 
   return (
     <DrawerBody ref={bodyRef} className="mx-auto w-full max-w-sm">
-      {/* Sperrt jedes Feld: Ein Versuch ohne klaren Ausgang wird unverändert wiederholt. */}
+      {/* Ein Versuch ohne klaren Ausgang wird unverändert wiederholt. */}
       <fieldset disabled={gesperrt} className="min-w-0">
         {noPositionenSelected && !pfandAngebot && (
           <AbschlussLeer>{props.leerHinweis}</AbschlussLeer>
@@ -316,7 +310,6 @@ function KassierInhalt({
             <div className="relative">
               <div style={{ visibility: barzahlung ? undefined : 'hidden' }}>
                 <BarzahlungFelder
-                  // Eine andere Auswahl startet mit zugeklapptem Trinkgeld.
                   key={auswahl}
                   gesamtCents={zuZahlenCents}
                   erhaltenEuro={eingaben.erhaltenEuro}
@@ -341,7 +334,6 @@ function KassierInhalt({
         )}
         {pfandAngebot && (
           <PfandAbschnitt
-            // Eine neue Zusammenstellung startet zugeklappt.
             key={String(noPositionenSelected)}
             pfandProdukte={props.pfandProdukte}
             steuerung={pfand.steuerung}
@@ -371,15 +363,13 @@ function KassierInhalt({
   )
 }
 
-// Gemeinsamer Abschluss von Zahlung und Direktverkauf: Barzahlung mit Rückgeld
-// und Trinkgeld, Pfand verrechnet oder allein ausgezahlt.
 export function KassierAbschluss(props: KassierAbschlussProps) {
   const noPositionenSelected = props.belegPositionen.length === 0
   const pfand = pfandAuswahl(props.pfandProdukte, props.pfandVorgang)
   const mitPfand = pfand.summeCents > 0
   const zuZahlenCents = props.gesamtCents - pfand.summeCents
 
-  // Ohne Positionskommentare: Sie ändern weder Gast noch Betrag.
+  // Positionskommentare ändern weder Gast noch Betrag.
   const auswahl = props.belegPositionen
     .map((position) => `${position.id}:${String(position.menge)}`)
     .join()
@@ -398,8 +388,8 @@ export function KassierAbschluss(props: KassierAbschlussProps) {
     eingabenZuruecksetzen: eingaben.zuruecksetzen,
   })
 
-  // Betrag und Kommentar stehen schon vor dem ersten Pfand: Sonst verschiebt der erste
-  // Tipp die Zeile, und der zweite trifft ein anderes Ziel.
+  // Schon vor dem ersten Pfand: Sonst verschiebt der erste Tipp die Zeile, und der zweite
+  // trifft ein anderes Ziel.
   const mitAbschluss = !noPositionenSelected || props.pfandProdukte.length > 0
 
   const trinkgeldHinweis =

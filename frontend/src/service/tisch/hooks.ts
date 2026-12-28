@@ -44,10 +44,7 @@ const DEFAULT_TISCH_STATE: TischSession & { ueberholt?: true } = {
 
 const tischStateKey = (tischId: number) => ['tisch-state', tischId]
 
-/**
- * Eine Buchung hat den Tisch verändert, sein gespeicherter Stand kennt sie nicht.
- * Das Kennzeichen liegt im Stand selbst, erst ein neuer löscht es.
- */
+/** Das Kennzeichen liegt im gespeicherten Stand selbst, erst ein neuer löscht es. */
 export function markiereUeberholt(queryClient: QueryClient, tischId: number) {
   const queryKey = tischStateKey(tischId)
   queryClient.setQueryData<TischSession & { ueberholt?: true }>(
@@ -62,7 +59,7 @@ export function useTischState(tischId: number): QueryResult<TischSession> & {
   state: TischSession
   // Der gezeigte Stand kann eine Buchung noch nicht enthalten.
   ueberholt: boolean
-  // Lädt nach einer Buchung neu; bis zur Antwort gilt der Stand als überholt.
+  // Bis zur Antwort gilt der Stand als überholt.
   ladeNachBuchung: () => void
 } {
   const queryClient = useQueryClient()

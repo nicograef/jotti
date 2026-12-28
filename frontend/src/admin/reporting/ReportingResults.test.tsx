@@ -123,7 +123,7 @@ describe('ReportingResults', () => {
       }),
     ).toBeInTheDocument()
     expect(screen.getByText(/von nico/)).toBeInTheDocument()
-    // Event Soll − Ist = -150 (Überschuss); der Bericht zeigt Ist − Soll.
+    // Das Event trägt Soll − Ist = −150, der Bericht zeigt Ist − Soll.
     expect(
       screen.getByText(/Kassensturz-Differenz \+1,50 €/),
     ).toBeInTheDocument()
@@ -136,7 +136,6 @@ describe('ReportingResults', () => {
           ...reportingResult,
           metadaten: {
             ...reportingResult.metadaten,
-            // Soll − Ist = +150: es fehlen 1,50 € in der Kasse.
             kassensturzDifferenzCents: 150,
           },
         }}
@@ -171,7 +170,6 @@ describe('ReportingResults', () => {
   it('zeigt pro Servicekraft „Abzugeben" als Hauptzahl mit Kassiert und Rücknahmen darunter', () => {
     render(<ReportingResults result={reportingResult} sitzung={sitzung} />)
 
-    // Hauptzahl: Abzugeben (67,89 € kassiert − 3,00 € Rücknahmen).
     expect(screen.getByText('64,89 €')).toBeInTheDocument()
     expect(
       screen.getByText('Kassiert 67,89 € · Rücknahmen 3,00 €'),
@@ -226,7 +224,6 @@ describe('ReportingResults', () => {
           ...reportingResult,
           breakdowns: {
             abrechnungProServicekraft: [
-              // Bea hat kassiert und die Rücknahme zugeordnet bekommen.
               {
                 userId: 5,
                 userName: 'Bea',
@@ -237,7 +234,6 @@ describe('ReportingResults', () => {
                 pfandCents: 0,
                 abzugebenCents: 6489,
               },
-              // Lena hat stellvertretend storniert — ohne eigene Zuordnung.
               {
                 userId: 1,
                 userName: 'lena',
@@ -271,7 +267,6 @@ describe('ReportingResults', () => {
     expect(screen.getByText('Pommes')).toBeInTheDocument()
     expect(screen.getByText('groß')).toBeInTheDocument()
     expect(screen.getByText('klein')).toBeInTheDocument()
-    // Ein-Varianten-Produkt zu einer Zeile zusammengefasst: Name genau einmal.
     expect(screen.getByText('Cola 0,5 l')).toBeInTheDocument()
     expect(screen.getByText('Ausgegeben')).toBeInTheDocument()
     expect(screen.getByText('25,00 €')).toBeInTheDocument()

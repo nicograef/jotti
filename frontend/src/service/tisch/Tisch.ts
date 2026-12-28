@@ -12,7 +12,7 @@ export interface Tisch {
   saldoCents: number
 }
 
-// `eigene` bezieht sich auf die anfragende Servicekraft; was „meine Position" heißt, entscheidet das Backend.
+// `eigene` bezieht sich auf die anfragende Servicekraft; das Backend entscheidet.
 const UnbezahltePositionSchema = PositionSchema.extend({
   eigene: z.boolean(),
 })
@@ -42,10 +42,8 @@ export const AktiverTischSchema = z.object({
 })
 export type AktiverTisch = z.infer<typeof AktiverTischSchema>
 
-// anzahlRuecknahmen/ruecknahmenCents sind die dieser Servicekraft zugeordneten
-// Warenrücknahmen (zurückgenommen von einer Zahlung, die sie kassiert hat — egal, wer
-// storniert hat). pfandCents ist das am Tisch ausgezahlte Pfand. abzugebenCents ist
-// zahlungenCents abzüglich Rücknahmen und Pfand und darf negativ werden.
+// Rücknahmen zählen bei der Servicekraft, die kassiert hat, egal wer storniert.
+// abzugebenCents = zahlungenCents − Rücknahmen − Pfand und darf negativ werden.
 export const EigeneUebersichtSchema = z.object({
   anzahlBestellungen: z.number().int(),
   bestellungenCents: z.number().int(),

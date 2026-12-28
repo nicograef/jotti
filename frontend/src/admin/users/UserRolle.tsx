@@ -1,7 +1,7 @@
 import { Badge } from '@/components/ui/badge'
 import { UserRole } from '@/lib/identity'
 
-// No role-to-colour mapping: per-role badge colours are a legend-less puzzle adding nothing the label lacks.
+// No colour per role: without a legend it says nothing the label lacks.
 // oxlint-disable-next-line react/only-export-components -- the label map belongs beside its badge
 export const rolleLabel: Record<UserRole, string> = {
   [UserRole.ADMIN]: 'Admin',

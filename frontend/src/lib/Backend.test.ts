@@ -206,7 +206,7 @@ describe('Backend.post', () => {
   })
 })
 
-// Answers headers at once with `sofortKopf`, then hangs until the client aborts.
+// Hangs until the client aborts; with `sofortKopf` only the body hangs.
 function haengenderFetch(sofortKopf: boolean) {
   return vi.fn<typeof fetch>((_url, init) => {
     const abbruch = new Promise<never>((_resolve, reject) => {

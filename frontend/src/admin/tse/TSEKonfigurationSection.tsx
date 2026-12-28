@@ -41,8 +41,7 @@ import { useFormActionSubmit } from '@/hooks/use-form-action-submit'
 
 import { ZUGANGSDATEN_FEHLER } from './setupFehler'
 
-// Speichern und Leeren scheitern am selben Backend-Guard: offene Kassensitzung
-// oder unterbrochener Abschluss.
+// Speichern und Leeren scheitern am selben Backend-Guard.
 const KASSENSITZUNG_AKTIV_GRUND =
   'solange ein Kassentag aktiv ist (offen oder Abschluss unterbrochen). Bitte zuerst den Kassenabschluss durchführen bzw. wiederholen.'
 
@@ -80,7 +79,6 @@ function TSEKonfigurationForm({
     form,
     actionLabel: 'TSE-Konfiguration speichern',
     byCode: {
-      // Ohne zentrale Meldung.
       tse_konfiguration_kassensitzung_offen: `Die TSE-Konfiguration kann nicht geändert werden, ${KASSENSITZUNG_AKTIV_GRUND}`,
       // Vor dem Speichern liest jotti die Stammdaten der TSS bei fiskaly.
       ...ZUGANGSDATEN_FEHLER,
@@ -91,15 +89,13 @@ function TSEKonfigurationForm({
   const { loading: clearing, run: runClear } = useActionSubmit({
     actionLabel: 'TSE-Konfiguration leeren',
     byCode: {
-      // Ohne zentrale Meldung.
       tse_konfiguration_kassensitzung_offen: `Die TSE-Konfiguration kann nicht geleert werden, ${KASSENSITZUNG_AKTIV_GRUND}`,
     },
   })
   const { loading: testing, run: runTestConnection } = useActionSubmit({
     actionLabel: 'TSE-Verbindung testen',
     byCode: {
-      // Die zentrale Meldung verweist auf den Bereich Finanzamt — auf dem der
-      // Nutzer hier schon steht; der nächste Schritt ist das Speichern.
+      // Die zentrale Meldung verweist auf den Bereich Finanzamt, in dem der Nutzer schon steht.
       tse_nicht_konfiguriert:
         'Bitte zuerst eine vollständige TSE-Konfiguration speichern.',
     },

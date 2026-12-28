@@ -1,12 +1,10 @@
 import { BackendError, VerbindungsFehler } from './Backend'
 
-// Die Korrelations-ID der Backend-Antwort macht einen gemeldeten Fehler im
-// Server-Log auffindbar; ohne Referenz bleibt die Meldung unverändert.
+// Die Korrelations-ID macht einen gemeldeten Fehler im Server-Log auffindbar.
 export function appendReferenz(message: string, referenz?: string): string {
   return referenz ? `${message} Referenz: ${referenz}` : message
 }
 
-// Zentrale Meldung je Backend-Fehlercode.
 const commonErrorMessages: Record<string, string> = {
   onetime_password_locked:
     'Das Einmalpasswort wurde nach zu vielen Fehlversuchen gesperrt. Bitte einen Admin um ein neues Einmalpasswort.',
@@ -66,7 +64,7 @@ const commonErrorMessages: Record<string, string> = {
     'Diese Pfandrückgabe wurde mit anderer Auswahl schon gebucht. Bitte Historie prüfen und neu erfassen.',
   position_nicht_bezahlbar:
     'Mindestens eine Position ist nicht mehr bezahlbar. Bitte die Ansicht neu öffnen.',
-  // Kontextneutral: Den Code liefert auch der Direktverkauf, der keinen Tisch hat.
+  // Den Code liefert auch der Direktverkauf, der keinen Tisch hat.
   position_nicht_stornierbar:
     'Mindestens eine Position kann nicht storniert werden. Bitte die Ansicht neu öffnen.',
   position_nicht_umbuchbar:

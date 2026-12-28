@@ -5,8 +5,6 @@ import type { BelegPosition } from './BelegListe'
 import type { AuswahlPosition } from './PositionAuswahlListe'
 import type { KommentiertePositionInput, PositionRef } from './schemas'
 
-// Minimale Positionsform, die toAuswahlPositionen benötigt (Position und
-// GebuchtePosition erfüllen sie beide).
 export interface AuswaehlbarePosition {
   positionId: string
   produktName: string
@@ -15,7 +13,6 @@ export interface AuswaehlbarePosition {
   menge: number
 }
 
-// Die vorhandene Menge wird zur auswählbaren Obergrenze (maxMenge).
 export function toAuswahlPositionen(
   positionen: AuswaehlbarePosition[],
 ): AuswahlPosition[] {
@@ -38,7 +35,6 @@ export function selectPositionen<
     .filter((position) => position.menge > 0)
 }
 
-// Volle Menge je Position, etwa als Obergrenze oder als „alle auswählen".
 export function toMengen(
   positionen: { positionId: string; menge: number }[],
 ): Record<string, number> {
@@ -59,10 +55,8 @@ export function calculateGesamtPreis(
 }
 
 /**
- * Effective target: `zielbetragCents` when entered (> 0), else `gesamtCents`.
  * Both values are `null` (caller hides them) unless `erhaltenCents > 0` and
- * `gesamtCents <= effektiverZielbetrag <= erhaltenCents`; Trinkgeld stays
- * `null` without a Zielbetrag.
+ * `gesamtCents <= effektiverZielbetrag <= erhaltenCents`. Trinkgeld stays `null` without a Zielbetrag.
  */
 export function calculateZahlungsbetraege(
   gesamtCents: number,
@@ -88,9 +82,8 @@ export function calculateZahlungsbetraege(
 }
 
 /**
- * Two round-up suggestions above `gesamtCents`: the next whole Euro and the
- * next 5 Euro; when both coincide the 5-Euro one advances so the chips differ.
- * Examples: 1230 → [1300, 1500]; 1300 → [1400, 1500]; 450 → [500, 1000].
+ * The next whole Euro and the next 5 Euro; when both coincide the 5-Euro one advances.
+ * 1230 → [1300, 1500]; 1300 → [1400, 1500]; 450 → [500, 1000].
  */
 export function aufrundenVorschlaege(gesamtCents: number): [number, number] {
   const einEuro = Math.floor(gesamtCents / 100) * 100 + 100
@@ -100,8 +93,8 @@ export function aufrundenVorschlaege(gesamtCents: number): [number, number] {
 }
 
 /**
- * Up to three round amounts strictly above `betragCents`: the next multiples of 10, 20, 50 and 100 Euro,
- * smallest first. Examples: 800 → [1000, 2000, 5000]; 5350 → [6000, 10000].
+ * Up to three amounts strictly above `betragCents`: the next multiples of 10, 20, 50 and 100 Euro.
+ * 800 → [1000, 2000, 5000]; 5350 → [6000, 10000].
  */
 export function scheinVorschlaege(betragCents: number): number[] {
   const runde = [1000, 2000, 5000, 10000].map(
@@ -110,8 +103,7 @@ export function scheinVorschlaege(betragCents: number): number[] {
   return [...new Set(runde)].sort((a, b) => a - b).slice(0, 3)
 }
 
-// Ein Positionskommentar landet getrimmt an Eingabe- und Belegzeile seiner
-// Variante; ein leerer fehlt, damit der Request dem ohne Kommentar gleicht.
+// Ein leerer Kommentar fehlt, damit der Request dem ohne Kommentar gleicht.
 export function toBestellungData(
   produkte: Produkt[],
   ausgewaehlteMengen: Record<number, number>,

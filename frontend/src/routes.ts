@@ -37,7 +37,6 @@ export function AdminGuard() {
   return undefined
 }
 
-// Every role the token schema admits may use /service.
 export function ServiceGuard() {
   if (!AuthSingleton.isAuthenticated) {
     return redirect('/')
@@ -177,8 +176,8 @@ export const router = createBrowserRouter([
       {
         path: 'service',
         lazy: seite(async () => {
-          // Alle Service-Seiten gleich mitladen, damit ein Funkloch später keinen
-          // Seitenwechsel bricht. Ein Fehlschlag zählt erst beim Öffnen der Seite.
+          // Damit ein Funkloch später keinen Seitenwechsel bricht. Ein Fehlschlag zählt erst beim
+          // Öffnen der Seite.
           void Promise.allSettled([
             tischauswahl(),
             direktverkauf(),

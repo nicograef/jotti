@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { AuthSingleton } from './Auth'
 
-// Kennung eines Vorgangs auf dem Gerät; im Direktverkauf gilt tischId 0.
+// Im Direktverkauf ist tischId 0.
 export interface VorgangsSchluessel {
   art: 'bestellung' | 'zahlung' | 'pfand' | 'direktverkauf'
   tischId: number
@@ -26,8 +26,8 @@ const EintragSchema = AbgelegterVorgangSchema.extend({
   zeitpunkt: z.number().int(),
 })
 
-// Die Benutzer-ID im Schlüssel trennt die Helfer auf einem geteilten Gerät. Der
-// Aufrufer hält ihn fest: Nach einem Benutzerwechsel träfe ein neuer den Falschen.
+// Die Benutzer-ID trennt die Helfer auf einem geteilten Gerät. Der Aufrufer hält den Schlüssel
+// fest: Nach einem Benutzerwechsel träfe ein neuer den Falschen.
 export function speicherSchluessel({
   art,
   tischId,
@@ -55,7 +55,7 @@ export function loescheVorgang(key: string | null): void {
   })
 }
 
-/** Liefert den abgelegten Vorgang; ungültige und über 12 Stunden alte Einträge löscht das Lesen. */
+/** Löscht ungültige und über 12 Stunden alte Einträge beim Lesen. */
 export function leseVorgang(key: string | null): AbgelegterVorgang | null {
   if (key === null) return null
   const text = versuche(() => sessionStorage.getItem(key))

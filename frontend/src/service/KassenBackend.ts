@@ -32,7 +32,7 @@ const kassenBackend = new KassenBackend(BackendSingleton)
 
 const KASSENSTATUS_INTERVALL_MS = 30_000
 
-/** Undefined until the first answer; without `staleTime` react-query also refetches when the phone wakes up. */
+/** Without `staleTime` react-query also refetches when the phone wakes up. */
 export function useKassenstatus(): Kassenstatus | undefined {
   const { data } = useQuery({
     queryKey: ['kassenstatus'],

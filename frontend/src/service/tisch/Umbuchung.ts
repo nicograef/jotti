@@ -14,13 +14,12 @@ export const BestellungUmbuchenSchema = z.object({
 })
 export type BestellungUmbuchen = z.infer<typeof BestellungUmbuchenSchema>
 
-// History entry of a cash-neutral Umbuchung, shown on the source (Abgang) and target (Zugang) Tisch;
-// tischId vs. quellTischId/zielTischId gives the direction. Only the Zugang carries stornier-/umbuchbare positions.
+// Shown on the source (Abgang) and the target (Zugang) Tisch; only the Zugang carries
+// stornier- and umbuchbare positions.
 export const UmbuchungSchema = z.object({
   art: z.literal('umbuchung'),
   id: z.uuid(),
   userId: z.number().int().min(1),
-  // Eingefrorener Name des Akteurs, beschriftet den Historien-Eintrag.
   userName: z.string().min(1),
   tischId: z.number().int().min(1),
   quellTischId: z.number().int().min(1),
@@ -31,7 +30,7 @@ export const UmbuchungSchema = z.object({
   kommentar: KommentarSchema,
   benutzerKommentar: KommentarSchema,
   umgebuchtAm: DateStringSchema,
-  // Backend-computed (single source of truth); nur für den Zugang befüllt.
+  // Nur für den Zugang befüllt.
   stornierbarePositionen: PositionSchema.array(),
   umbuchbarePositionen: PositionSchema.array(),
 })

@@ -6,8 +6,7 @@ import { Seite } from '@/lib/reload'
 import { CLIENT_VERSION, istVersionsabweichung } from '@/lib/version'
 
 /**
- * `sessionStorage` und nicht `localStorage`: Der Vermerk der letzten
- * Reload-Zielversion soll den Reload überleben, nicht das Schließen des Tabs.
+ * `sessionStorage`: Der Vermerk soll den Reload überleben, nicht das Schließen des Tabs.
  */
 export const RELOAD_VERMERK_SCHLUESSEL = 'JOTTI_RELOAD_ZIELVERSION'
 
@@ -17,10 +16,7 @@ export const RELOAD_VERMERK_SCHLUESSEL = 'JOTTI_RELOAD_ZIELVERSION'
  */
 export type VersionsZustand = 'aus' | 'laedt' | 'wartet' | 'gebremst'
 
-/**
- * A client without the noted target version had an ineffective reload, so no second one may follow.
- * Without this brake the update window loops forever (docs/handbuch.md §6.8, Schleifenbremse).
- */
+/** Without this brake the update window loops forever (docs/handbuch.md §6.8, Schleifenbremse). */
 function bremseAuswerten(clientVersion: string): boolean {
   const zielVersion = sessionStorage.getItem(RELOAD_VERMERK_SCHLUESSEL)
   return zielVersion !== null && zielVersion !== clientVersion
@@ -41,12 +37,7 @@ function bestimmeVersionsZustand(
   return 'laedt'
 }
 
-/**
- * Erzwingt den Reload, sobald Server und Client verschiedene Releases tragen —
- * aber nie über einen offenen Vorgang hinweg: Bei leerem Register sofort, sonst
- * `wartet`, bis der letzte Vorgang abgeschlossen oder verworfen ist. Ausgelöst
- * wird im Effekt, denn ein Reload ist eine Nebenwirkung.
- */
+/** Erzwingt den Reload bei verschiedenen Releases, aber nie über einen offenen Vorgang hinweg. */
 export function useVersionsGuard(): VersionsZustand {
   const serverVersion = useVersion()
   const anzahlOffeneVorgaenge = useAnzahlOffeneVorgaenge()
@@ -55,14 +46,14 @@ export function useVersionsGuard(): VersionsZustand {
   )
   const bereitsGeladen = useRef(false)
 
-  // Agreement clears the note whatever version it holds: after a rollback or forward fix the client differs from the target.
-  // Clearing only on an exact match would leave the note for the tab's lifetime and disarm every later detection.
+  // After a rollback or forward fix the client differs from the noted target. Clearing only on an
+  // exact match would leave the note for the tab's lifetime and disarm every later detection.
   const einigMitServer =
     serverVersion !== undefined &&
     !istVersionsabweichung(CLIENT_VERSION, serverVersion)
 
-  // The frozen flag falls with the note: an installed jotti tab stays open for weeks, so a second page life may never come.
-  // No loop can follow, since a loop needs a mismatch; adjusting state during render is the intended React pattern here.
+  // An installed jotti tab stays open for weeks, so the flag falls with the note. No loop can
+  // follow, since a loop needs a mismatch.
   if (gebremst && einigMitServer) setGebremst(false)
 
   const versionsZustand = bestimmeVersionsZustand(
@@ -78,11 +69,9 @@ export function useVersionsGuard(): VersionsZustand {
   }, [einigMitServer])
 
   useEffect(() => {
-    // `laedt` gibt es nur mit beantworteter Abfrage; die Prüfung auf undefined
-    // ist hier bloß der Typnachweis für den Vermerk.
+    // Die Prüfung auf undefined ist nur der Typnachweis: `laedt` setzt eine Antwort voraus.
     if (versionsZustand !== 'laedt' || serverVersion === undefined) return
-    // Zwischen Aufruf und Entladen läuft die Anwendung weiter und der Effekt
-    // kann erneut laufen. Ein zweiter Reload darf daraus nie folgen.
+    // Bis zum Entladen kann der Effekt erneut laufen; ein zweiter Reload darf nie folgen.
     if (bereitsGeladen.current) return
 
     bereitsGeladen.current = true

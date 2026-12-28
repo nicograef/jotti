@@ -11,7 +11,6 @@ vi.mock('sonner', () => ({
   toast: { error: vi.fn<typeof toast.error>() },
 }))
 
-// Buchung, die erst auf Kommando endet — nur so ist „läuft noch" prüfbar.
 function steuerbareBuchung() {
   let abschliessen!: () => void
   let scheitern!: (fehler: Error) => void
@@ -24,7 +23,6 @@ function steuerbareBuchung() {
 
 beforeEach(() => {
   VorgangsRegisterSingleton.zuruecksetzen()
-  // Die Fehlschlag-Pfade protokollieren; das gehört nicht in die Testausgabe.
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
 })
 
@@ -53,7 +51,6 @@ describe('useActionSubmit im Vorgangs-Register', () => {
     expect(VorgangsRegisterSingleton.anzahlOffen()).toBe(0)
   })
 
-  // Ein Fehlschlag meldet sich sichtbar und täuscht keinen Erfolg vor.
   it('meldet einen Fehlschlag, gibt die Buchung frei und ruft onSuccess nicht', async () => {
     const buchung = steuerbareBuchung()
     const onSuccess = vi.fn<() => void>()
@@ -92,7 +89,6 @@ describe('useActionSubmit im Vorgangs-Register', () => {
 
     expect(VorgangsRegisterSingleton.anzahlOffen()).toBe(0)
 
-    // Die Antwort trifft nach dem Aushängen ein und darf nichts nachtragen.
     await act(async () => {
       buchung.abschliessen()
       await lauf

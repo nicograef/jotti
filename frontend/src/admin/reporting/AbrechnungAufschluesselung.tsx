@@ -1,6 +1,5 @@
 import { formatEuro } from '@/lib/utils'
 
-// Woraus sich der abzugebende Betrag einer Servicekraft zusammensetzt.
 export function AbrechnungAufschluesselung({
   kassiertCents,
   ruecknahmenCents,

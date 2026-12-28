@@ -32,7 +32,6 @@ vi.mock('sonner', () => ({
 
 beforeEach(() => {
   VorgangsRegisterSingleton.zuruecksetzen()
-  // Serviceleitung may cancel and rebook.
   signIn({ role: 'serviceleitung' })
 })
 
@@ -115,7 +114,6 @@ function umbuchung(overrides: Partial<Umbuchung> = {}): Umbuchung {
   }
 }
 
-// The rebooking drawer loads its target tables itself.
 function backend(): FakeBackend {
   return new FakeBackend()
     .respond('service/get-aktive-tische', {
@@ -338,7 +336,6 @@ describe('TischHistorie', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Zahlung/ }))
 
-    // Der Gäste-Beleg heißt „Kassenbeleg", nicht generisch „Beleg".
     const belegButton = screen.getByRole('button', {
       name: 'Kassenbeleg drucken',
     })
@@ -423,8 +420,6 @@ describe('TischHistorie', () => {
     ).toBeInTheDocument()
   })
 
-  // Storno und Umbuchung melden den Erfolg als Pop-Text an den Aufrufer; der
-  // Drawer schließt, der Refetch läuft beim Pop-Schließen in TischPage.
   it('meldet den Storno-Erfolg über den Pop-Text und schließt den Drawer', async () => {
     const user = userEvent.setup()
     const onErfolg = vi.fn<(nachricht: string) => void>()
@@ -517,7 +512,7 @@ describe('TischHistorie im Vorgangs-Register', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Bestellung/ }))
 
-    // Das Detail zeigt nur an; erst Stornieren oder Umbuchen wird zur Arbeit.
+    // Erst Stornieren oder Umbuchen wird zur Arbeit.
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(VorgangsRegisterSingleton.anzahlOffen()).toBe(0)
   })

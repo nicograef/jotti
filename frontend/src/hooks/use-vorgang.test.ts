@@ -82,7 +82,6 @@ describe('useVorgang', () => {
 
 type Ausgang = 'gelingt' | Error
 
-// Schickt `inhalt` ab und liefert, was beim Server ankam.
 async function sende(
   vorgang: { current: Vorgang<number> },
   inhalt: unknown,
@@ -181,12 +180,11 @@ describe('useVorgang nach einem Versuch', () => {
   )
 })
 
-// Ein neues Einhängen steht für die neu geladene Seite: Es liest nur die Ablage.
+// Ein neues Einhängen steht für die neu geladene Seite.
 function neuGeladen() {
   return renderHook(() => useVorgang<number>(SCHLUESSEL)).result
 }
 
-// Zwei Stück mit Kommentaren, abgeschickt, Antwort ausgeblieben.
 async function abgeschickt() {
   signIn({ userId: 1 })
   const { result, unmount } = mitEinemStueck()
@@ -241,7 +239,6 @@ describe('useVorgang nach dem Neuladen', () => {
     const { result, unmount } = await abgeschickt()
     const { reset } = result.current.steuerung
     unmount()
-    // Ein anderer Helfer hat sich inzwischen angemeldet.
     signIn({ userId: 2 })
     reset()
 

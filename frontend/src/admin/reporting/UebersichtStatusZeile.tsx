@@ -69,8 +69,6 @@ function StatusZelle({
   )
 }
 
-// Fehlerlogik und Schwellen liegen im Aufrufer (AdminDashboardPage); diese
-// Komponente ist reine Darstellung.
 export function UebersichtStatusZeile({
   kasseTitel,
   kasseFehler,

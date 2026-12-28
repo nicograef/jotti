@@ -18,7 +18,6 @@ export interface Einmalcode {
   onetimePassword: string
 }
 
-// Zeigt den Code, mit dem der Helfer beim nächsten Anmelden sein Passwort setzt.
 export function EinmalcodeDialog({
   einmalcode,
   close,

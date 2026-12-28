@@ -55,7 +55,6 @@ export function LoginForm() {
           actionLabel: 'Anmeldung',
           error,
           byCode: {
-            // Ohne zentrale Meldung.
             invalid_credentials: 'Benutzername oder Passwort ungültig.',
           },
         }),

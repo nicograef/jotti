@@ -12,10 +12,10 @@ export interface UseActionSubmitOptions {
   // Fehlercodes mit eigener Anzeige statt Toast; onError läuft dann nicht.
   onCode?: Partial<Record<string, (error: BackendError) => void>>
   onSuccess?: () => void
-  // Läuft nach der Fehlermeldung, etwa um eine abgewiesene Auswahl zu verwerfen.
+  // Läuft nach der Fehlermeldung.
   onError?: (error: unknown) => void
-  // Der Aufrufer zeigt `fehler` im Blatt statt eines Toasts. Nur für Buchungen mit
-  // Idempotenz-Schlüssel: Der Text sagt zu, dass nichts doppelt gebucht wird.
+  // Zeigt `fehler` im Blatt statt eines Toasts. Nur mit Idempotenz-Schlüssel: Der Text sagt
+  // zu, dass nichts doppelt gebucht wird.
   fehlerImBlatt?: boolean
 }
 
@@ -28,9 +28,9 @@ export function useActionSubmit({
   fehlerImBlatt = false,
 }: UseActionSubmitOptions): {
   loading: boolean
-  // Text des letzten Fehlschlags bis zum nächsten Versuch; ohne `fehlerImBlatt` null.
+  // Gilt bis zum nächsten Versuch; ohne `fehlerImBlatt` null.
   fehler: string | null
-  // Eine neue Auswahl ist kein Versuch der alten: Der Aufrufer verwirft damit deren Text.
+  // Für eine neue Auswahl: Sie ist kein Versuch der alten.
   verwerfeFehler: () => void
   // Resolves true when fn succeeded, false after a handled error.
   run: (fn: () => Promise<void>) => Promise<boolean>
@@ -38,8 +38,7 @@ export function useActionSubmit({
   const [loading, setLoading] = useState(false)
   const [fehler, setFehler] = useState<string | null>(null)
 
-  // Eine laufende Buchung ist ein offener Vorgang: Ein Reload mitten im Flug
-  // ließe die Servicekraft ohne Antwort zurück.
+  // Ein Reload mitten im Flug ließe die Servicekraft ohne Antwort zurück.
   useOffenerVorgang(loading)
 
   const run = async (fn: () => Promise<void>) => {

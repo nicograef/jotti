@@ -14,9 +14,8 @@ export interface MengenSteuerung<K extends string | number> {
 }
 
 /**
- * Quantity-selector state keyed by id. `max` caps a key's quantity on `add`; `setAll` bypasses it, so its caller must stay within the cap.
- * `start` seeds the first render, e.g. with a selection restored after a reload.
- * `setAll` takes a value or an updater; the updater sees the latest state, so rapid taps compose.
+ * `max` caps a key's quantity on `add`; `setAll` bypasses it, so its caller must stay within the cap.
+ * `start` seeds only the first render, e.g. with a selection restored after a reload.
  */
 export function useMengen<K extends string | number>(
   max?: (key: K) => number,
@@ -27,7 +26,6 @@ export function useMengen<K extends string | number>(
     () => start ?? ({} as Record<K, number>),
   )
 
-  // Any selected quantity is work that a forced reload would throw away.
   // Reported centrally here rather than at each call site.
   useOffenerVorgang(Object.values<number>(mengen).some((menge) => menge > 0))
 

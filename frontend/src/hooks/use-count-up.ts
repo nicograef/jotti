@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 const DAUER_MS = 700
 
 /**
- * Animates an integer to its new value over 700 ms, ending exactly on it; the first render does not animate.
- * Without an animation environment (reduced motion, no `requestAnimationFrame` or `matchMedia`) the target shows at once.
+ * Animates to a new value over 700 ms; the first render does not animate. With reduced motion or
+ * without `requestAnimationFrame` or `matchMedia` the target shows at once.
  */
 export function useCountUp(ziel: number): number {
   const [wert, setWert] = useState(ziel)

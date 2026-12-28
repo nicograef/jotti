@@ -3,9 +3,8 @@ import { useVersionsGuard } from '@/hooks/use-versions-guard'
 import { Seite } from '@/lib/reload'
 
 /**
- * Versions-Handshake notice, shown only in `wartet` or `gebremst` (docs/handbuch.md §6.8); non-modal because Radix'
- * `AlertDialog` always traps focus while the notice waits for the running Vorgang. It sits in the flow above the layout,
- * since a fixed bar would cover controls (ServiceDock, fixed headers).
+ * Versions-Handshake notice (docs/handbuch.md §6.8). Non-modal, since Radix' `AlertDialog` would trap
+ * focus while it waits for the running Vorgang; in the flow, since a fixed bar would cover controls.
  */
 export function VersionsHinweis() {
   const versionsZustand = useVersionsGuard()
@@ -15,9 +14,8 @@ export function VersionsHinweis() {
   return (
     <div
       role="alert"
-      // `relative z-[60] pointer-events-auto` lifts the notice above an open Radix modal (`fixed inset-0 z-50` overlay,
-      // `body { pointer-events: none }`), else „Jetzt neu laden", the only way out of `gebremst`, cannot be hit.
-      // All three are needed: `z-index` works only when positioned, and only `pointer-events-auto` lifts the pointer lock.
+      // Lifts the notice above an open Radix modal (z-50 overlay, `body { pointer-events: none }`), else
+      // „Jetzt neu laden", the only way out of `gebremst`, cannot be hit. `z-index` needs `relative`.
       className="relative z-[60] pointer-events-auto flex flex-col items-center justify-center gap-2 bg-primary px-4 py-2 text-center text-sm text-primary-foreground print:hidden sm:flex-row"
     >
       {versionsZustand === 'wartet' ? (

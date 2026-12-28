@@ -17,7 +17,6 @@ import type { Tisch } from './Tisch'
 import type { ZahlungKassieren } from './Zahlung'
 import { ZahlungAbschluss } from './ZahlungAbschluss'
 
-// Kassieren- und Pfand-Vorgang liegen auf der Seite; der Harness übernimmt ihre Rolle.
 function ZahlungAbschlussHarness(
   props: Omit<
     ComponentProps<typeof ZahlungAbschluss>,
@@ -62,8 +61,6 @@ const rueckgaben = (fake: FakeBackend) =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- FakeBackend records request bodies untyped
   fake.bodies('service/pfand-zurueckgeben') as { rueckgabeId: string }[]
 
-// Die feste Spalte (variant="spalte") ist container-neutral testbar: kein
-// Drawer, kein Dock.
 function renderSpalte(fake = backend(), pfandProdukte: Produkt[] = []) {
   const zahlungKassiert = vi.fn<() => void>()
   renderWithBackend(
@@ -275,7 +272,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
     await user.click(screen.getByRole('button', { name: /^50/ }))
     expect(screen.getByLabelText('Erhalten')).toHaveValue('50,00')
 
-    // Gleiche Summe, anderer Gast: Die Auswahl war dazwischen nie leer.
+    // Die Auswahl war dazwischen nie leer.
     rerender(
       <ZahlungAbschlussHarness
         {...props}
@@ -317,7 +314,6 @@ describe('ZahlungAbschluss (Spalte)', () => {
     await user.click(
       screen.getByRole('button', { name: 'Variante hinzufügen' }),
     )
-    // Der Abschnitt entsteht mit den Positionen neu, das Pfand ist schon gewählt.
     rerender(
       <ZahlungAbschlussHarness
         {...props}
@@ -331,8 +327,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
     ).toBeInTheDocument()
   })
 
-  // Zahlung und Rückgabe können gebucht sein. Der Knopf wiederholt genau sie, auch
-  // wenn die bezahlten Positionen schon fehlen; Pfand allein zahlte es doppelt aus.
+  // Beide Buchungen können angekommen sein; Pfand allein zahlte es doppelt aus.
   it('wiederholt Zahlung samt Pfand, wenn die bezahlten Positionen schon fehlen', async () => {
     const user = userEvent.setup()
     const fake = backend().fail(
@@ -389,7 +384,6 @@ describe('ZahlungAbschluss (Spalte)', () => {
 
   it('keeps the rueckgabeId across Pfand quantities and payment selections and renews it with an empty Pfand selection', async () => {
     const user = userEvent.setup()
-    // Jede Zahlung wird klar abgewiesen: Auswahl und rueckgabeId bleiben stehen.
     const fake = backend().fail(
       'service/zahlung-kassieren',
       new BackendError(409, 'conflict'),
@@ -456,8 +450,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
     expect(neuesPfand?.rueckgabeId).not.toBe(erstes?.rueckgabeId)
   })
 
-  // Die abgewiesene Rückgabe ist anders gebucht: Erst die geleerte Auswahl gibt
-  // der neu erfassten Rückgabe eine neue rueckgabeId.
+  // Erst die geleerte Auswahl gibt der neu erfassten Rückgabe eine neue rueckgabeId.
   it('clears the Pfand selection after pfandrueckgabe_abweichend', async () => {
     const user = userEvent.setup()
     const fake = backend().respond(
@@ -520,7 +513,6 @@ describe('ZahlungAbschluss (Spalte)', () => {
     const user = userEvent.setup()
     renderSpalte()
 
-    // Ohne Zielbetrag („genau"): Rückgeld = Erhalten − Gesamt.
     await user.type(screen.getByLabelText('Erhalten'), '10,00')
     expect(screen.getByText('Rückgeld').nextElementSibling).toHaveTextContent(
       '3,00',
@@ -531,7 +523,6 @@ describe('ZahlungAbschluss (Spalte)', () => {
     ).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Trinkgeld' }))
 
-    // Aufrunden-Chip auf 8,00 € (Gesamt 7,00 €): Trinkgeld = Zielbetrag − Gesamt.
     await user.click(screen.getByRole('button', { name: /8,00/ }))
     expect(screen.getByText('Trinkgeld').nextElementSibling).toHaveTextContent(
       '1,00',
@@ -573,8 +564,7 @@ describe('ZahlungAbschluss (Spalte)', () => {
     ])
   })
 
-  // Eine verlorene Antwort darf eine Teilzahlung nicht doppelt buchen. Bis zum
-  // Ausgang ändert deshalb kein Feld mehr etwas an der Zahlung.
+  // Eine verlorene Antwort darf eine Teilzahlung nicht doppelt buchen.
   it('sperrt nach einer verlorenen Antwort alles und wiederholt dieselbe Zahlung', async () => {
     const user = userEvent.setup()
     const { fake } = renderSpalte(
@@ -626,7 +616,6 @@ describe('ZahlungAbschluss (Spalte)', () => {
 
     const button = screen.getByRole('button', { name: 'Kassieren' })
     await user.click(button)
-    // Der Loading-Guard deaktiviert den Button: kein zweiter Aufruf.
     await user.click(button)
     resolve?.({})
 

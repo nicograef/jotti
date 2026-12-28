@@ -46,7 +46,7 @@ describe('belegDruckenMitNachfassen', () => {
     await vi.advanceTimersByTimeAsync(10_000)
 
     expect(await ergebnis).toBe('ausstehend')
-    // Erstanfrage plus sechs Nachfass-Versuche (~9 Sekunden).
+    // Erstanfrage plus sechs Nachfass-Versuche.
     expect(anfordern).toHaveBeenCalledTimes(7)
   })
 })

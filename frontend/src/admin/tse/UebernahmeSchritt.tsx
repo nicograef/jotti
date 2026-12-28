@@ -39,8 +39,7 @@ export function UebernahmeSchritt({
   const [pinUnbekannt, setPinUnbekannt] = useState(false)
   const { uebernimmTSE } = useTSEEinrichtung()
 
-  // Die Admin-PIN wird aus den Unterlagen abgetippt, und jeder Fehlversuch
-  // zählt auf die fünf, nach denen fiskaly sperrt.
+  // Jeder Fehlversuch zählt auf die fünf, nach denen fiskaly sperrt.
   useOffenerVorgang(pin.trim() !== '')
 
   const { loading, run } = useActionSubmit({
@@ -56,8 +55,7 @@ export function UebernahmeSchritt({
       tse_einrichtung_fehlgeschlagen:
         'Die Übernahme ist fehlgeschlagen. Bitte später erneut versuchen.',
     },
-    // Die Sackgasse „PIN unbekannt" wird unten als bleibende Meldung mit
-    // Auswegen gezeigt, nicht als flüchtiger Toast.
+    // Eine bleibende Meldung mit Auswegen statt eines flüchtigen Toasts.
     onCode: {
       ...unvollstaendigAnzeigen(onUnvollstaendig),
       tse_setup_pin_unbekannt: () => {
@@ -152,9 +150,6 @@ export function UebernahmeSchritt({
   )
 }
 
-// Sichtbarer Ausweg statt Sackgasse, wenn die verwahrte Admin-PIN fehlt: der
-// PUK-Reset („Ich habe den Admin-PUK"), der fiskaly-Support und – in TEST – die
-// Sekundäraktion „Stattdessen neue TSE anlegen".
 function PinFehltHinweis({ umgebung }: { umgebung: Umgebung }) {
   const [offen, setOffen] = useState(false)
 
@@ -184,9 +179,8 @@ function PinFehltHinweis({ umgebung }: { umgebung: Umgebung }) {
   )
 }
 
-// Ist die Admin-PIN verloren oder nach fünf Fehlversuchen gesperrt, setzt jotti
-// mit dem verwahrten Admin-PUK eine frische PIN und schließt die Übernahme ab —
-// ohne neue, kostenpflichtige TSS. Gilt in TEST und LIVE.
+// Der verwahrte Admin-PUK setzt eine frische PIN, ohne neue, kostenpflichtige TSS.
+// Gilt in TEST und LIVE.
 function PukReset({
   apiKey,
   apiSecret,
@@ -207,7 +201,6 @@ function PukReset({
   const [pukUnbekannt, setPukUnbekannt] = useState(false)
   const { uebernimmTSE } = useTSEEinrichtung()
 
-  // Der abgetippte Admin-PUK ist meldepflichtig, das bloße Aufklappen nicht.
   useOffenerVorgang(puk.trim() !== '')
 
   const { loading, run } = useActionSubmit({
@@ -219,8 +212,7 @@ function PukReset({
       tse_einrichtung_fehlgeschlagen:
         'Das Zurücksetzen ist fehlgeschlagen. Bitte später erneut versuchen.',
     },
-    // Der falsche PUK bleibt als bleibende Meldung mit Ausweg stehen, nicht
-    // als flüchtiger Toast.
+    // Eine bleibende Meldung mit Ausweg statt eines flüchtigen Toasts.
     onCode: {
       ...unvollstaendigAnzeigen(onUnvollstaendig),
       tse_setup_puk_unbekannt: () => {
