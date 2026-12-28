@@ -27,8 +27,9 @@ Offene Produktentscheidungen und Folgekandidaten.
 - [ ] IPv6 im Public-Stack: `app-network` hat kein IPv6. Alle Handys mit IPv6 erscheinen deshalb unter einer
       Adresse und teilen sich das Limit von 30 Anfragen pro Sekunde. Kein Verein hat das gemeldet.
       `enable_ipv6` braucht Docker 27 auf den Servern. Angehen, sobald ein Verein Fehler 429 meldet.
-- [ ] Externer Prüfer für den DSFinV-K-Export: freiwillig, wartet auf den Schlüssel von AmadeusVerify.
-      Kein Release hängt daran. [Plan](plans/plan-externer-pruefer.md).
+- [ ] Zweite Meinung zum DSFinV-K-Export: Einen Export aus fiskaly TEST einmal im Browser prüfen lassen, nie
+      echte Vereinsdaten. Caseware nennt kostenlos die Zahl kritischer Fehler, Fiskal-Check zusätzlich
+      Details für 50 € netto. Die API von AmadeusVerify scheidet aus: 150 € netto im Monat, nicht für Tests gedacht.
 - [ ] Lasttest: Die FAQ legt jotti auf Teams bis 30 Helfer aus, der Self-Hosting-Leitfaden
       nennt einen kleinen VPS. Keine Messung stützt beides, das Repo hat keinen Lasttest. Ein Verein
       fragt nach der Grenze unter hoher Last. Einmal messen: 30 Servicekräfte buchen und kassieren
