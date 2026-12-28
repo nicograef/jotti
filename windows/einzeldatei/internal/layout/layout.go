@@ -40,12 +40,6 @@ type Paths struct {
 	Auftraege    string // <Data>\auftraege, Aufträge der Konsole an den Dienst
 }
 
-// Dateinamen im Datenverzeichnis, die auch die Docker-Installation schreibt.
-const (
-	lastVersionFile = "last-version"
-	pgdataDir       = "pgdata"
-)
-
 // NewPaths leitet alle Pfade aus %ProgramFiles%, dem Datenverzeichnis und der Version ab.
 // data kommt aus core.StateDir(), damit Docker-Installation und Einzeldatei dasselbe Verzeichnis prüfen.
 func NewPaths(programFiles, data, version string) Paths {
@@ -62,8 +56,8 @@ func NewPaths(programFiles, data, version string) Paths {
 		Data:         data,
 		Zugang:       filepath.Join(data, "zugang"),
 		Env:          filepath.Join(data, "zugang", "zugangsdaten.env"),
-		LastVersion:  filepath.Join(data, lastVersionFile),
-		PGData:       filepath.Join(data, pgdataDir),
+		LastVersion:  filepath.Join(data, "last-version"),
+		PGData:       filepath.Join(data, "pgdata"),
 		InstallState: filepath.Join(data, "install.json"),
 		Caddy:        filepath.Join(data, "caddy"),
 		Logs:         filepath.Join(data, "logs"),
