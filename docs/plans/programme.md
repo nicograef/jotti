@@ -1,7 +1,7 @@
 # Programm: Roadmap bis v1.0.0
 
 Ausführung von [plan-release-v1.0.0.md](plan-release-v1.0.0.md), freigegeben für alle Etappen. Diese Datei ist der einzige Status.
-Offen sind die letzten Bilder aus der Windows-VM (WEB 6, Spur pruefstand) und das Release selbst (Etappe 6, Leitung).
+Offen ist das Release selbst (Etappe 6, Leitung).
 
 Eine Spur startet, sobald ihre Voraussetzungen auf `main` stehen. Höchstens sechs schreiben zugleich.
 QA steht für `plan-qa-automatisierung`, UI für `plan-ui-ux`, WEB für `plan-website`, EZ für `plan-windows-einzeldatei`.
@@ -21,7 +21,7 @@ QA steht für `plan-qa-automatisierung`, UI für `plan-ui-ux`, WEB für `plan-we
 | tische      | UI 9, 11, 12; Service-Teil von 16, 17        | service, verwaltung; 11 nach kassieren | 5462, 8091              | fertig |
 | einzeldatei | EZ 8, 10, 11, 12                             | windows; 10 nach druck und server      | 5447, 8099              | fertig |
 | oberflaeche | UI 16, 17 ohne Service-Teil                  | verwaltung                             | 5463, 8092              | fertig |
-| pruefstand  | EZ 16, 17                                    | EZ 11; Landen nach EZ 12 und UI 17     | 5464, 8095              | läuft  |
+| pruefstand  | EZ 16, 17                                    | EZ 11; Landen nach EZ 12 und UI 17     | 5464, 8095              | fertig |
 | ohne-zip    | EZ 14                                        | pruefstand gebaut; Landen nach EZ 17   | 5465, 8096              | fertig |
 | umzug       | EZ 13                                        | EZ 12; Landen nach EZ 14               | keiner                  | fertig |
 | durchgang   | Roadmap 2                                    | ohne-zip gebaut; Landen nach EZ 13     | 5461, 8094              | fertig |

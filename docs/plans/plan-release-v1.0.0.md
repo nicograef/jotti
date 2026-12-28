@@ -129,7 +129,7 @@ Der Durchgang nimmt keine Funktion hinzu. Was ein Verein bemerken würde, wird e
 ### Acceptance criteria
 
 - [ ] Die Datei des Probelaufs besteht auf Windows 11, frisch und als Umzug: `gh run download "$(gh run list -w release.yml -e workflow_dispatch -c "$(git rev-parse HEAD)" -L 1 --json databaseId -q '.[0].databaseId')" -n jotti-exe-release -D dist/probelauf && make windows-vm-test EXE=dist/probelauf/jotti.exe && make windows-vm-test EXE=dist/probelauf/jotti.exe UMZUG=v0.20.0`
-- [ ] Der Changelog nennt keinen Weg über das ZIP: `! sed -n '/^## \[1.0.0\]/,/^## \[0/p' CHANGELOG.md | grep -n -e 'jotti-start' -e 'jotti-restore' -e 'jotti-repair'`
+- [x] Der Changelog nennt keinen Weg über das ZIP: `! sed -n '/^## \[1.0.0\]/,/^## \[0/p' CHANGELOG.md | grep -n -e 'jotti-start' -e 'jotti-restore' -e 'jotti-repair'`
 - [ ] v1.0.0 ist die neueste Version und trägt die Windows-Datei, das Relay für Server und beide Prüfsummen: `gh release view --json tagName,assets -q '.tagName, (.assets[].name)' | LC_ALL=C sort | tr '\n' ' ' | grep -x 'jotti-relay.exe jotti-relay.exe.sha256 jotti.exe jotti.exe.sha256 v1.0.0 '`
 - [ ] Der direkte Link der Website liefert die Datei: `curl -fsIL -o /dev/null https://github.com/nicograef/jotti/releases/latest/download/jotti.exe`
 - [ ] Die Website ist ausgerollt: `curl -fsS https://jotti.rocks/ | grep -q 'releases/latest/download/jotti.exe' && curl -fsSo /dev/null https://jotti.rocks/docs/leitfaden/umzug/`

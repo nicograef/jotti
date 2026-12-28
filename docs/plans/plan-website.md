@@ -249,8 +249,8 @@ Leitfaden, nach `docs/leitfaden/bilder/`. Admin-Bilder als Aufnahme des Inhaltsb
 
 ### Acceptance criteria
 
-- [ ] Zehn Bilder stehen auf den vier Seiten, darunter die Status-Seite: `grep -q '](bilder/status-seite.png)' docs/leitfaden/installation.md && test "$(grep -ohE '\]\(bilder/[a-z-]+\.png\)' docs/leitfaden/{installation,tse-einrichten,veranstaltungstag,betriebsarten}.md | sort -u | wc -l)" -ge 10`
-- [ ] Die Umzugsseite ist erreichbar und bebildert: `for n in 4 5 6 7; do grep -q "](bilder/umzug-$n.png)" docs/leitfaden/umzug.md || exit 1; done; make website-build && test -e website/dist/docs/leitfaden/umzug/index.html`
+- [x] Zehn Bilder stehen auf den vier Seiten, darunter die Status-Seite: `grep -q '](bilder/status-seite.png)' docs/leitfaden/installation.md && test "$(grep -ohE '\]\(bilder/[a-z-]+\.png\)' docs/leitfaden/{installation,tse-einrichten,veranstaltungstag,betriebsarten}.md | sort -u | wc -l)" -ge 10`
+- [x] Die Umzugsseite ist erreichbar und bebildert: `for n in 4 5 6 7; do grep -q "](bilder/umzug-$n.png)" docs/leitfaden/umzug.md || exit 1; done; make website-build && test -e website/dist/docs/leitfaden/umzug/index.html`
 - [x] Hinweise erscheinen als Kästen: `grep -q 'starlight-aside--caution' website/dist/docs/leitfaden/tse-einrichten/index.html && ! grep -rlE '\[!(NOTE|TIP|WARNING|CAUTION)\]' website/dist --include=index.html`
 - [x] Kein Emoji eröffnet mehr ein Zitat: `! grep -rnP '^> .*[\x{2139}\x{26A0}\x{26D4}\x{1F300}-\x{1FAFF}]' docs/leitfaden docs/verfahrensdokumentation.md`
 - [x] Die Installation kommt ohne Serverbefehle aus: `! grep -nE 'make prod|\.env' docs/leitfaden/installation.md`
