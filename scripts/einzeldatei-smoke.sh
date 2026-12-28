@@ -523,17 +523,17 @@ save_to() {
 }
 
 # kill_service PID — kills the service; its Postgres must survive as an orphan. Windows may not restart
-# the service, as after its third crash.
+# the service, as after its third crash; it would do so five seconds after the kill.
 kill_service() {
-  sc.exe config jotti start= disabled >/dev/null
   taskkill //F //PID "$1" >/dev/null || [[ "$(service_pid)" == 0 ]] || fail "The service was not killed."
+  sc.exe config jotti start= disabled >/dev/null
   postgres_running || fail "Postgres ended with the service, so there is no orphan."
 }
 
 # crash_restore EXE FILE FOLDER [console] — starts a restore of FILE, a Windows path, and kills the
 # service, with "console" the console too, once Postgres runs on FOLDER of the data folder.
 crash_restore() {
-  local data started pid
+  local data started deadline pid=''
   data="$(data_dir)"
   console_open "$1"
   console_expect "$MENU"
@@ -544,16 +544,20 @@ crash_restore() {
   console_say j
   console_expect 'jotti startet'
   started="$(now_s)"
-  # Until the swap, pgdata is the old database.
-  until [[ "$3" != pgdata ]] || grep -q '"fertig":true' "$data/auftraege/zurueckspielen.json" 2>/dev/null; do
-    ! expired "$started" "$TIMEOUT" || fail "The restore did not swap the databases within ${TIMEOUT}s."
-    sleep 0.1
-  done
+  if [[ "$3" == pgdata ]]; then
+    # Until the swap, pgdata is the old database.
+    until grep -q '"fertig":true' "$data/auftraege/zurueckspielen.json" 2>/dev/null; do
+      ! expired "$started" "$TIMEOUT" || fail "The restore did not swap the databases within ${TIMEOUT}s."
+      sleep 0.1
+    done
+    pid="$(service_pid)"
+  fi
+  # The restore can be complete 0.7 s after Postgres starts on pgdata, so this loop starts no process.
+  deadline=$((SECONDS + TIMEOUT))
   until [[ -e "$data/$3/postmaster.pid" ]]; do
-    ! expired "$started" "$TIMEOUT" || fail "Postgres did not start on $3 within ${TIMEOUT}s."
-    sleep 0.1
+    ((SECONDS < deadline)) || fail "Postgres did not start on $3 within ${TIMEOUT}s."
   done
-  pid="$(service_pid)"
+  [[ -n "$pid" ]] || pid="$(service_pid)"
   if [[ "${4:-}" == console ]]; then
     # First, or it would see the service end and go back on its own. The service may share the image name.
     taskkill //F //IM "$(basename "$1")" >/dev/null
