@@ -54,7 +54,6 @@ func TestComputeAbschlussSummen(t *testing.T) {
 	pfandStorno := func(cents int) e.Event {
 		return makeAbschlussEvent(EventTypePfandrueckgabeStorniertV1, map[string]int{"gesamtStornierungCents": cents})
 	}
-	// Summen-neutrale Events
 	bestellung := makeAbschlussEvent(EventTypeBestellungAufgenommenV1, map[string]int{"gesamtPreisCents": 500})
 	umbuchung := makeAbschlussEvent(EventTypeBestellungUmgebuchtV1, map[string]int{"gesamtCents": 300})
 	kassensturz := makeAbschlussEvent(EventTypeKassensturzDurchgefuehrtV1, map[string]int{"sollBestandCents": 1000})
@@ -180,8 +179,6 @@ func TestComputeAbschlussSummen(t *testing.T) {
 	}
 }
 
-// Ein summen-wirksames Event mit korrupten JSON-Daten muss einen Fehler liefern statt still
-// übersprungen zu werden.
 func TestComputeAbschlussSummen_UnparsebaresEventGibtFehler(t *testing.T) {
 	corruptData := json.RawMessage(`{"fehlerhaft": true`) // ungültiges JSON
 

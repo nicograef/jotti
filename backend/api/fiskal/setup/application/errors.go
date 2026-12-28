@@ -27,7 +27,6 @@ var ErrTSEBereitsEingerichtet = errors.New("tse_bereits_eingerichtet")
 // ErrTSESetupLaeuftBereits means another writer holds the TSE configuration lock (einrichtungLaeuft).
 var ErrTSESetupLaeuftBereits = errors.New("tse_setup_laeuft_bereits")
 
-// ErrTSEEinrichtung is a failed step of the fiskaly lifecycle.
 var ErrTSEEinrichtung = errors.New("tse_einrichtung_fehlgeschlagen")
 
 // ErrTSESetupTSSLimitErreicht maps fiskaly's TEST limit of five active TSS (E_TSS_LIMIT_REACHED).

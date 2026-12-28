@@ -69,9 +69,6 @@ func setupDVIntegration(t *testing.T) (ctx context.Context, cmd Command, db *sql
 	return
 }
 
-// TestDirektverkaufTaetigen_DuplikatVerkaufId_IdempotenterErfolg: Zwei identische Aufrufe mit
-// derselben verkaufId erzeugen genau ein kassenjournal-Event und einen Signaturauftrag; der
-// zweite Aufruf gibt nil zurück (idempotenter Erfolg).
 func TestDirektverkaufTaetigen_DuplikatVerkaufId_IdempotenterErfolg(t *testing.T) {
 	ctx, cmd, db, userID, _, produktID, varianteID := setupDVIntegration(t)
 
@@ -107,17 +104,14 @@ func TestDirektverkaufTaetigen_DuplikatVerkaufId_IdempotenterErfolg(t *testing.T
 	}
 }
 
-// TestDirektverkaufTaetigen_VersionskonfliktAndereVerkaufId_ErrConflict: Existiert für den
-// Direktverkauf-Stream bereits version 1 mit einer anderen verkaufId im Datenfeld,
-// antwortet der Command mit ErrConflict (echter OCC-Konflikt, keine Duplikat-Einreichung).
+// Ein echter OCC-Konflikt, keine Duplikat-Einreichung.
 func TestDirektverkaufTaetigen_VersionskonfliktAndereVerkaufId_ErrConflict(t *testing.T) {
 	ctx, cmd, db, userID, ksNr, produktID, varianteID := setupDVIntegration(t)
 
 	verkaufID := uuid.New().String()
 	subject := kasse.DirektverkaufSubject(ksNr, verkaufID)
 
-	// Pre-insert version 1 in the same stream with another verkaufId: the command write hits a taken
-	// (subject, version), a real OCC conflict, and the idempotency check finds no match.
+	// The command write hits a taken (subject, version), and the idempotency check finds no match.
 	andereVerkaufID := uuid.New().String()
 	data, err := json.Marshal(map[string]any{
 		"verkaufId":         andereVerkaufID,
@@ -141,7 +135,6 @@ func TestDirektverkaufTaetigen_VersionskonfliktAndereVerkaufId_ErrConflict(t *te
 	}
 }
 
-// insertPfandVariante legt ein aktives Pfand-Produkt „Pfand" mit der Variante „Glas" zu 200 Cent an.
 func insertPfandVariante(t *testing.T, db *sql.DB) (produktID, varianteID int) {
 	t.Helper()
 	if err := db.QueryRow(
@@ -158,8 +151,6 @@ func insertPfandVariante(t *testing.T, db *sql.DB) (produktID, varianteID int) {
 	return produktID, varianteID
 }
 
-// TestDirektverkaufTaetigen_MitPfand_DuplikatRueckgabeId_IdempotenterErfolg: a settled Direktverkauf
-// sent twice stores the sale and the Rückgabe once each, with one Signaturauftrag per Vorgang.
 func TestDirektverkaufTaetigen_MitPfand_DuplikatRueckgabeId_IdempotenterErfolg(t *testing.T) {
 	ctx, cmd, db, userID, ksNr, produktID, varianteID := setupDVIntegration(t)
 	pfandProduktID, pfandVarianteID := insertPfandVariante(t, db)
@@ -211,8 +202,7 @@ func TestDirektverkaufTaetigen_MitPfand_DuplikatRueckgabeId_IdempotenterErfolg(t
 	}
 }
 
-// verrechnungsFall carries what a case of the Abweichend tests needs to book its first Vorgang and
-// its retry.
+// verrechnungsFall carries what a case needs to book its first Vorgang and its retry.
 type verrechnungsFall struct {
 	ctx                    context.Context
 	cmd                    Command
@@ -222,9 +212,8 @@ type verrechnungsFall struct {
 	verkauf, pfand         func(menge int) []enrichment.PositionInput
 }
 
-// TestDirektverkaufTaetigen_MitPfand_Abweichend_KeinEvent: a Direktverkauf whose verkaufId or
-// rueckgabeId is booked with other content, or with or without a partner the retry lacks or has, is
-// refused with ErrPfandrueckgabeAbweichend and books nothing.
+// verkaufId or rueckgabeId is booked with other content, or with or without a partner the retry
+// lacks or has.
 func TestDirektverkaufTaetigen_MitPfand_Abweichend_KeinEvent(t *testing.T) {
 	mitPfand := func(f verrechnungsFall, pfandMenge int) error {
 		return f.cmd.DirektverkaufTaetigen(f.ctx, f.userID, "test", f.verkaufID, f.verkauf(2), "", &enrichment.PfandEingabe{RueckgabeID: f.rueckgabeID, Positionen: f.pfand(pfandMenge)})
@@ -302,9 +291,6 @@ func TestDirektverkaufTaetigen_MitPfand_Abweichend_KeinEvent(t *testing.T) {
 	}
 }
 
-// TestDirektverkaufStornieren_Wiederholung: a partial Storno retried with its stornierungId after a
-// lost response books nothing again; the same ID with other content is refused with
-// ErrVorgangAbweichend.
 func TestDirektverkaufStornieren_Wiederholung(t *testing.T) {
 	ctx, cmd, db, userID, ksNr, produktID, varianteID := setupDVIntegration(t)
 

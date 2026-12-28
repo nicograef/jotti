@@ -165,7 +165,6 @@ func TestComputeAbschlussSummen_AequivalenzMitSQLReporting(t *testing.T) {
 		"beschreibung": "Wechselgeld",
 	}, ksNr)
 
-	// geldtransit-gebucht withdrawal
 	insertEvent(t, db, userID, "testuser", "geldtransit-gebucht:v1", ksSubject, 2, map[string]any{
 		"betragCents":  150,
 		"richtung":     "entnahme",
@@ -176,7 +175,6 @@ func TestComputeAbschlussSummen_AequivalenzMitSQLReporting(t *testing.T) {
 	// Geldtransit 500 − 150 = 350. Umsatz is also pinned to the literal, so a Pfand type
 	// missing on both sides cannot pass.
 
-	// Go side: read the events from the DB and aggregate.
 	kjRepo := kassenjournal_repo.NewRepository(db)
 	events, err := kjRepo.ReadKassensitzungEvents(ctx, ksNr)
 	if err != nil {
@@ -187,7 +185,6 @@ func TestComputeAbschlussSummen_AequivalenzMitSQLReporting(t *testing.T) {
 		t.Fatalf("ComputeAbschlussSummen: %v", err)
 	}
 
-	// SQL side: GetReportingStats via the kj_extract_* functions.
 	reportingData, err := NewRepository(db).GetReporting(ctx, ksNr)
 	if err != nil {
 		t.Fatalf("GetReporting: %v", err)

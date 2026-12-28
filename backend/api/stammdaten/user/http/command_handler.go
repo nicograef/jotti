@@ -90,7 +90,6 @@ func (h *CommandHandler) UpdateUserHandler() http.HandlerFunc {
 	}
 }
 
-// idRequest is the body of every endpoint that addresses one entity by its ID.
 type idRequest struct {
 	ID int `json:"id"`
 }

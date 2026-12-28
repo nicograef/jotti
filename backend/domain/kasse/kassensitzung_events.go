@@ -16,9 +16,8 @@ const (
 	EventTypeTagesabschlussErstelltV1   EventType = "tagesabschluss-erstellt:v1"
 )
 
-// GeldtransitRichtungEinlage und GeldtransitRichtungEntnahme sind die einzigen erlaubten
-// Werte für GeldtransitGebuchtV1Data.Richtung und müssen mit den SQL-Literalen in
-// kj_extract_geldtransit_cents (01_initial.up.sql) übereinstimmen.
+// Die Werte müssen mit den SQL-Literalen in kj_extract_geldtransit_cents (01_initial.up.sql)
+// übereinstimmen.
 const (
 	GeldtransitRichtungEinlage  = "einlage"
 	GeldtransitRichtungEntnahme = "entnahme"

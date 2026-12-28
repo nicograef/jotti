@@ -74,9 +74,6 @@ func setupBestellungIntegration(t *testing.T) (ctx context.Context, cmd Command,
 	return
 }
 
-// TestBestellungAufnehmen_DuplikatBestellungId_IdempotenterErfolg: Zwei identische Aufrufe mit
-// derselben bestellungId erzeugen genau ein kassenjournal-Event und einen Signaturauftrag; der
-// zweite Aufruf gibt nil zurück (idempotenter Erfolg).
 func TestBestellungAufnehmen_DuplikatBestellungId_IdempotenterErfolg(t *testing.T) {
 	ctx, cmd, db, userID, _, tischID, produktID, varianteID := setupBestellungIntegration(t)
 
@@ -112,8 +109,6 @@ func TestBestellungAufnehmen_DuplikatBestellungId_IdempotenterErfolg(t *testing.
 	}
 }
 
-// TestZahlungKassieren_MitPfand_DuplikatRueckgabeId_IdempotenterErfolg: a settled payment sent twice
-// stores the payment and the Rückgabe once each, with one Signaturauftrag per Vorgang.
 func TestZahlungKassieren_MitPfand_DuplikatRueckgabeId_IdempotenterErfolg(t *testing.T) {
 	ctx, cmd, db, userID, ksNr, tischID, produktID, varianteID := setupBestellungIntegration(t)
 
@@ -167,8 +162,7 @@ func TestZahlungKassieren_MitPfand_DuplikatRueckgabeId_IdempotenterErfolg(t *tes
 	}
 }
 
-// A retry of a settled payment's zahlungId without its Pfand part is a different cash amount: it is
-// refused with ErrVorgangAbweichend, not answered as booked.
+// Without its Pfand part the payment is a different cash amount.
 func TestZahlungKassieren_MitPfandGebucht_WiederholungOhnePfand_Abweichend(t *testing.T) {
 	ctx, cmd, db, userID, ksNr, tischID, produktID, varianteID := setupBestellungIntegration(t)
 	pfandProduktID, pfandVarianteID := insertPfandVariante(t, db)
@@ -196,7 +190,6 @@ func TestZahlungKassieren_MitPfandGebucht_WiederholungOhnePfand_Abweichend(t *te
 	}
 }
 
-// insertPfandVariante legt ein aktives Pfand-Produkt „Pfand" mit der Variante „Glas" zu 200 Cent an.
 func insertPfandVariante(t *testing.T, db *sql.DB) (produktID, varianteID int) {
 	t.Helper()
 	if err := db.QueryRow(
@@ -213,8 +206,7 @@ func insertPfandVariante(t *testing.T, db *sql.DB) (produktID, varianteID int) {
 	return produktID, varianteID
 }
 
-// zahlungsFall carries what a case of TestZahlungKassieren_MitPfand_Abweichend_KeinEvent needs to
-// book its first Vorgang.
+// zahlungsFall carries what a case needs to book its first Vorgang.
 type zahlungsFall struct {
 	ctx                   context.Context
 	cmd                   Command
@@ -224,9 +216,7 @@ type zahlungsFall struct {
 	pfand                 func(menge int) *enrichment.PfandEingabe
 }
 
-// TestZahlungKassieren_MitPfand_Abweichend_KeinEvent: a settled payment whose rueckgabeId is booked
-// with other content, or without the payment it was settled with, is refused with
-// ErrPfandrueckgabeAbweichend and books nothing.
+// The rueckgabeId is booked with other content, or without the payment it was settled with.
 func TestZahlungKassieren_MitPfand_Abweichend_KeinEvent(t *testing.T) {
 	// Each case books a first Vorgang; then follows the payment of one Bier with two Gläser Pfand.
 	tests := []struct {
@@ -305,10 +295,8 @@ func TestZahlungKassieren_MitPfand_Abweichend_KeinEvent(t *testing.T) {
 	}
 }
 
-// TestTischVorgang_Wiederholung: a Vorgang retried with its key after a lost response books nothing
-// again, even for a partial quantity whose remainder still validates; the same key with other
-// content is refused with ErrVorgangAbweichend. Each case starts from four unpaid Bier, two of them
-// paid, so a Storno of three writes a Korrektur and a Warenrücknahme.
+// A partial quantity books nothing again although its remainder still validates. Each case starts from four
+// unpaid Bier, two of them paid, so a Storno of three writes a Korrektur and a Warenrücknahme.
 func TestTischVorgang_Wiederholung(t *testing.T) {
 	tests := []struct {
 		name    string

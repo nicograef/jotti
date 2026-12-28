@@ -69,8 +69,7 @@ func rueckgabeStorniert(t *testing.T, command application.Command, journal *repo
 	}
 }
 
-// Each row is a request the handler must refuse: a body the schema rejects, or a domain error and
-// the status and wire code it maps to, raised by the state vorher books.
+// Each row is a body the schema rejects or a domain error with its status and wire code.
 func TestCommandHandler_Abweisungen(t *testing.T) {
 	zurueckgeben := (*CommandHandler).PfandZurueckgebenHandler
 	stornieren := (*CommandHandler).PfandrueckgabeStornierenHandler
@@ -109,8 +108,7 @@ func TestCommandHandler_Abweisungen(t *testing.T) {
 	}
 }
 
-// tischId 0 is the Direktverkauf and reaches the application as 0; a missing tischId is a
-// validation error. The pointer schema exists because zog counts a required 0 as missing.
+// The pointer schema exists because zog counts a required 0 as missing.
 func TestPfandHandler_TischID(t *testing.T) {
 	// Each serve returns whether the response or the journal holds the Rückgabe at tischId 0.
 	zurueckgeben := func(rec *httptest.ResponseRecorder, body string) bool {

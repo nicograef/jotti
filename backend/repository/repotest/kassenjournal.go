@@ -214,7 +214,6 @@ func (m *KassenjournalRepo) SetTischSession(subject string, state kasse.TischSes
 	m.tischSessions[subject] = state
 }
 
-// SetTischName registers an active Tisch for ReadAktiveTischStates.
 func (m *KassenjournalRepo) SetTischName(tischID int, name string) {
 	if m.tischNames == nil {
 		m.tischNames = make(map[int]string)

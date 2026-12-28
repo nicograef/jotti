@@ -116,9 +116,7 @@ func TestReportDruckergebnis_FehlversuchZaehlung(t *testing.T) {
 
 	id := enqueueOne(t, repo, "192.168.1.51")
 
-	// Fehlversuche 1..5: Auftrag bleibt offen, versuche/letzter_fehler werden
-	// aktualisiert und die Backoff-Fälligkeit wird in die Zukunft gesetzt, sodass
-	// der Auftrag bis dahin nicht mehr im Poll erscheint.
+	// Fehlversuche 1..5: Der Auftrag bleibt offen, erscheint aber bis zur Backoff-Fälligkeit nicht im Poll.
 	for versuch := 1; versuch <= MaxDruckversuche-1; versuch++ {
 		fehler := "drucker nicht erreichbar #" + strconv.Itoa(versuch)
 		if err := repo.ReportDruckergebnis(context.Background(), nil, []druckstation.Fehlversuch{{ID: id, Fehler: fehler}}); err != nil {
@@ -153,7 +151,6 @@ func TestReportDruckergebnis_FehlversuchZaehlung(t *testing.T) {
 		}
 	}
 
-	// Sechster Fehlversuch: Auftrag wird fehlgeschlagen und verschwindet aus dem Poll.
 	if err := repo.ReportDruckergebnis(context.Background(), nil, []druckstation.Fehlversuch{{ID: id, Fehler: "endgueltig"}}); err != nil {
 		t.Fatalf("Expected no error on letzten fehlversuch, got %v", err)
 	}
@@ -182,16 +179,13 @@ func TestReportDruckergebnis_StaleFehlversuchIstNoOp(t *testing.T) {
 	repo, teardown := setup(t)
 	defer teardown(t)
 
-	// Ein Auftrag wird erst gedruckt; danach trifft (verspätet oder doppelt) noch
-	// ein Fehlversuch für dieselbe ID ein — der Auftrag ist nicht mehr offen.
 	gedrucktID := enqueueOne(t, repo, "192.168.1.51")
 	if err := repo.ReportDruckergebnis(context.Background(), []int{gedrucktID}, nil); err != nil {
 		t.Fatalf("Expected no error quittieren, got %v", err)
 	}
 
-	// Ein zweiter, frisch offener Auftrag im selben Ergebnis-Batch beweist, dass der
-	// stale Fehlversuch den Zyklus nicht per Rollback abbricht (der Status-Guard
-	// liefert ErrNoRows, das als No-Op behandelt wird).
+	// Ein frisch offener Auftrag im selben Batch beweist, dass der verspätete Fehlversuch
+	// den Zyklus nicht per Rollback abbricht.
 	offenID := enqueueOne(t, repo, "192.168.1.52")
 
 	err := repo.ReportDruckergebnis(
@@ -203,14 +197,11 @@ func TestReportDruckergebnis_StaleFehlversuchIstNoOp(t *testing.T) {
 		t.Fatalf("Expected stale fehlversuch to be a no-op, got %v", err)
 	}
 
-	// Der bereits gedruckte Auftrag bleibt unverändert (kein Fehlversuch angerechnet).
 	status, versuche, letzterFehler := readAuftrag(t, repo, gedrucktID)
 	if status != "gedruckt" || versuche != 0 || letzterFehler != "" {
 		t.Errorf("Expected gedruckter auftrag unchanged, got status=%q versuche=%d letzterFehler=%q", status, versuche, letzterFehler)
 	}
 
-	// Der frische Auftrag desselben Batches wurde korrekt quittiert — der Zyklus
-	// wurde also nicht abgebrochen.
 	statusOffen, _, _ := readAuftrag(t, repo, offenID)
 	if statusOffen != "gedruckt" {
 		t.Errorf("Expected zweiten auftrag im selben batch gedruckt, got %q", statusOffen)
@@ -470,8 +461,6 @@ func TestDiscardAlleFehlgeschlagenen_NurFehlgeschlagene(t *testing.T) {
 	}
 }
 
-// makeFehlgeschlagen treibt einen Auftrag über MaxDruckversuche Fehlversuche in
-// den Status fehlgeschlagen.
 func makeFehlgeschlagen(t *testing.T, repo Repository, id int, letzterFehler string) {
 	t.Helper()
 	for range MaxDruckversuche {

@@ -7,7 +7,6 @@ import (
 	"github.com/nicograef/jotti/backend/sqlc/dbgen"
 )
 
-// Repository implements tisch persistence layer using sqlc-generated queries.
 type Repository struct {
 	db *sql.DB
 	q  *dbgen.Queries

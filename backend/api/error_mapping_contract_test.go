@@ -204,9 +204,8 @@ func forEachSourceFile(t *testing.T, visit func(fset *token.FileSet, file *ast.F
 	}
 }
 
-// importAliases maps each import path of file to the name it is bound to: the
-// explicit alias, or the last path segment when there is none. Every package
-// below backend/api is named after its directory, so the segment is the name.
+// importAliases may take the last path segment as the name, because every package below backend/api is
+// named after its directory.
 func importAliases(file *ast.File) map[string]string {
 	aliases := map[string]string{}
 	for _, spec := range file.Imports {

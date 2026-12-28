@@ -64,10 +64,8 @@ WHERE type = 'pfandrueckgabe-storniert:v1'
   AND data->>'stornierungId' = sqlc.arg(stornierung_id)::text;
 
 -- name: ReadEventsByKassensitzung :many
--- Alle Events einer Kassensitzung (Kassensitzungs-, Tisch-Session-, Direktverkauf-
--- und Pfandrückgabe-Streams), nach id geordnet — Grundlage des DSFinV-K-Exports.
--- Der LEFT JOIN auf die Signaturaufträge liefert je Event den Signatur-Stand:
--- kein Auftrag = nicht signaturpflichtig (keine Projektion zur Lesezeit).
+-- Grundlage des DSFinV-K-Exports, über alle Streams der Kassensitzung.
+-- Kein Signaturauftrag heißt: nicht signaturpflichtig.
 SELECT k.id, k.user_id, k.user_name, k.version, k.type, k.subject, k.data, k.timestamp,
        a.process_type, a.status, a.transaktion_nummer, a.signatur_zaehler, a.tse_seriennummer,
        a.log_time_start, a.log_time_end, a.signatur, a.qr_code_data
@@ -76,8 +74,7 @@ LEFT JOIN tse_signaturauftraege a ON a.event_id = k.id
 WHERE k.kassensitzung_nr = $1 ORDER BY k.id ASC;
 
 -- name: ReadKassensitzungEvents :many
--- Alle Events einer Kassensitzung ohne Signatur-JOIN: der events-only-Leseweg
--- für die Tagesabschluss-Aggregation (Signaturen braucht nur der Export).
+-- Ohne Signatur-JOIN, den nur der DSFinV-K-Export braucht.
 SELECT id, user_id, user_name, version, type, subject, data, timestamp
 FROM kassenjournal
 WHERE kassensitzung_nr = $1
@@ -90,5 +87,5 @@ SELECT COALESCE(MAX(version), 0)::int AS version FROM kassenjournal WHERE subjec
 SELECT COUNT(*)::int AS anzahl FROM kassenjournal WHERE kassensitzung_nr = $1;
 
 -- name: GetDistinctTischSessionSubjects :many
--- Nur Tisch-Session-Subjects (enthalten "/tisch-"); Filterung in SQL für RebuildAllProjections.
+-- Nur Tisch-Session-Subjects enthalten "/tisch-".
 SELECT DISTINCT subject FROM kassenjournal WHERE subject LIKE '%/tisch-%' ORDER BY subject ASC;

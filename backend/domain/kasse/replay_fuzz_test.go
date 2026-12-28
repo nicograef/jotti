@@ -98,8 +98,7 @@ func FuzzApplyEvent(f *testing.F) {
 			t.Errorf("negativer Saldo %d nach %s (Basis %d, Minderung %d)", next.SaldoCents, typ, basis.SaldoCents, minderung)
 		}
 
-		// Invariante 3 — SaldoCents ist stets Σ(EinzelpreisCents × Menge) über die
-		// unbezahlten Positionen; diese Ableitung ist die einzige Quelle der Wahrheit.
+		// Invariante 3 — SaldoCents ist stets Σ(EinzelpreisCents × Menge) über die unbezahlten Positionen.
 		var erwarteterSaldo int
 		for _, pos := range next.UnbezahltePositionen {
 			erwarteterSaldo += pos.EinzelpreisCents * pos.Menge
@@ -134,8 +133,6 @@ func saldoMinderung(typ string, data json.RawMessage) int {
 	return 0
 }
 
-// eingabePositionenGueltig meldet, ob jede Position der Payload eine PositionID und eine
-// Menge > 0 hat; nur dann greift die Positions-Mengen-Invariante.
 func eingabePositionenGueltig(data json.RawMessage) bool {
 	var payload struct {
 		Positionen []PositionEventData `json:"positionen"`

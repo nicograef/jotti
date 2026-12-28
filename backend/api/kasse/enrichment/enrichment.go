@@ -55,10 +55,8 @@ func EnrichPfandPositionen(ctx context.Context, repo produktRepo, inputs []Posit
 	return enrich(ctx, repo, inputs, true)
 }
 
-// VerrechneteRueckgabe builds the Rückgabe settled with partner, the Zahlung or Verkauf it is written
-// with, as version 1 of its own stream; tischID 0 is the Direktverkauf. It takes the partner's user
-// and timestamp, the pairing kasse.VerrechnungsPartner finds it by, and no Kommentar: that belongs
-// to the partner.
+// VerrechneteRueckgabe takes the user and timestamp of partner, the Zahlung or Verkauf it is written with:
+// kasse.VerrechnungsPartner pairs them by that. The Kommentar stays with the partner; tischID 0 is the Direktverkauf.
 func VerrechneteRueckgabe(ctx context.Context, repo produktRepo, kassensitzungNr int, pfand PfandEingabe, tischID int, partner event.Event) (event.Event, error) {
 	positionen, err := EnrichPfandPositionen(ctx, repo, pfand.Positionen)
 	if err != nil {
@@ -119,7 +117,6 @@ func enrich(ctx context.Context, repo produktRepo, inputs []PositionInput, nurPf
 	return positionen, nil
 }
 
-// positionAus validates one input against the batch-loaded variants and products and builds its position.
 func positionAus(ctx context.Context, input PositionInput, variantenByID map[int]produkt.VarianteMitProdukt, produkteByID map[int]produkt.Produkt, nurPfand bool) (kasse.Position, error) {
 	log := logging.FromContext(ctx)
 
@@ -142,8 +139,7 @@ func positionAus(ctx context.Context, input PositionInput, variantenByID map[int
 	}
 	variante := varianteMitProdukt.Variante
 
-	// Defense-in-Depth: deaktivierte (inactive) Varianten/Produkte tauchen im
-	// Menü nicht auf, könnten aber per direktem POST referenziert werden.
+	// Das Menü zeigt Inaktive nicht, ein direkter POST kann sie aber referenzieren.
 	if variante.Status != produkt.ActiveStatus || prod.Status != produkt.ActiveStatus {
 		log.Warn("Variant or product not active", "variante_id", input.VarianteID, "produkt_id", input.ProduktID)
 		return kasse.Position{}, ErrVarianteNichtAktiv

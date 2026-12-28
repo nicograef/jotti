@@ -7,8 +7,7 @@ import (
 	e "github.com/nicograef/jotti/backend/domain/event"
 )
 
-// PfandrueckgabeHistorieEintrag is one Pfandrückgabe replayed from its stream; TischID 0 is the
-// Direktverkauf.
+// TischID 0 is the Direktverkauf.
 type PfandrueckgabeHistorieEintrag struct {
 	VorgangHistorieEintrag
 	RueckgabeID string
@@ -68,7 +67,6 @@ func GleicherVerkauf(verkauf e.Event, mengen map[int]int) (bool, error) {
 	return maps.Equal(mengenJeVariante(data.Positionen), mengen), nil
 }
 
-// GleicheZahlung reports whether the stored Zahlung pays exactly the referenced quantities.
 func GleicheZahlung(zahlung e.Event, refs []PositionRef) (bool, error) {
 	data := ZahlungKassiertV1Data{}
 	if err := e.ParseData(zahlung, &data, zahlungKassiertV1DataSchema); err != nil {
@@ -77,8 +75,6 @@ func GleicheZahlung(zahlung e.Event, refs []PositionRef) (bool, error) {
 	return maps.Equal(mengenJePosition(data.Positionen), mengenJeRef(refs)), nil
 }
 
-// GleicheStornierung reports whether the stored Stornierung cancels exactly the referenced
-// quantities of rueckgabeID.
 func GleicheStornierung(stornierung e.Event, rueckgabeID string, refs []PositionRef) (bool, error) {
 	data := PfandrueckgabeStorniertV1Data{}
 	if err := e.ParseData(stornierung, &data, pfandrueckgabeStorniertV1DataSchema); err != nil {

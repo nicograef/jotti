@@ -58,7 +58,6 @@ func (u *testUmgebung) insertAuftrag(t *testing.T, txID string) (int, int) {
 	return u.insertAuftragFuerSitzung(t, txID, u.ksNr)
 }
 
-// insertAuftragFuerSitzung creates an event with an open Signaturauftrag for the given Kassensitzung.
 func (u *testUmgebung) insertAuftragFuerSitzung(t *testing.T, txID string, ksNr int) (int, int) {
 	t.Helper()
 	u.version++
@@ -150,7 +149,6 @@ func TestQuittiereTSESignaturauftrag_EinzelUpdateMitStatusGuard(t *testing.T) {
 		t.Fatalf("Expected quittierte signatur at auftrag, got %+v", stand.Signatur)
 	}
 
-	// Erledigt orders are not due.
 	offene, err := store.GetOffeneTSESignaturauftraege(ctx, 20)
 	if err != nil {
 		t.Fatalf("Expected no read error, got %v", err)
@@ -159,7 +157,6 @@ func TestQuittiereTSESignaturauftrag_EinzelUpdateMitStatusGuard(t *testing.T) {
 		t.Errorf("Expected no due auftraege after quittierung, got %+v", offene)
 	}
 
-	// A second Quittierung is a no-op (signature columns written exactly once).
 	if err := store.QuittiereTSESignaturauftrag(ctx, auftragID, testSignatur(99)); err != nil {
 		t.Errorf("Expected no error from repeated quittierung, got %v", err)
 	}
@@ -217,7 +214,6 @@ func TestTSESignaturauftragFehlversuch_BackoffBlockiertNeuereNicht(t *testing.T)
 		t.Errorf("Expected only the newer auftrag to be due, got %+v", offene)
 	}
 
-	// The failing order recorded the failure and stays open.
 	status, versuche, letzterFehler := auftragStatus(t, umgebung.db, fehlschlagendID)
 	if status != "offen" || versuche != 1 || letzterFehler != "fiskaly timeout" {
 		t.Errorf("Expected recorded fehlversuch, got status=%q versuche=%d fehler=%q", status, versuche, letzterFehler)
@@ -321,7 +317,6 @@ func TestMarkOffeneAlsNichtKonfiguriert_MarkiertNurOffene(t *testing.T) {
 		t.Errorf("Expected erledigten auftrag untouched, got %q", status[erledigtID])
 	}
 
-	// Marked orders are not due.
 	offene, err := store.GetOffeneTSESignaturauftraege(ctx, 20)
 	if err != nil {
 		t.Fatalf("Expected no read error, got %v", err)
@@ -330,7 +325,6 @@ func TestMarkOffeneAlsNichtKonfiguriert_MarkiertNurOffene(t *testing.T) {
 		t.Errorf("Expected no due auftraege after marking, got %+v", offene)
 	}
 
-	// Marking again without open orders marks nothing.
 	markiert, err = store.MarkOffeneAlsNichtKonfiguriert(ctx)
 	if err != nil {
 		t.Fatalf("Expected no mark error, got %v", err)
@@ -352,7 +346,6 @@ func auftragStatus(t *testing.T, db *sql.DB, id int) (status string, versuche in
 	return status, versuche, fehler.String
 }
 
-// statusMap reads the status per order ID directly from the table.
 func statusMap(t *testing.T, db *sql.DB) map[int]string {
 	t.Helper()
 	rows, err := db.Query("SELECT id, status FROM tse_signaturauftraege")
@@ -390,7 +383,6 @@ func TestGetTSESignaturQueueZustand(t *testing.T) {
 		t.Errorf("Expected empty queue zustand, got %+v", leer)
 	}
 
-	// One open and one fehlgeschlagen order; one erledigt within the window.
 	umgebung.insertAuftrag(t, "tx-offen")
 	fehlID, _ := umgebung.insertAuftrag(t, "tx-fehl")
 	markiereFehlgeschlagen(ctx, t, store, fehlID, "fiskaly down")
@@ -424,7 +416,6 @@ func TestGetTSESignaturQueueZustand_FehlgeschlagenSitzungsbezogen(t *testing.T) 
 	defer teardown(t)
 	ctx := context.Background()
 
-	// With an active session the fehlgeschlagen order counts and carries its error text.
 	fehlID, _ := umgebung.insertAuftrag(t, "tx-fehl-aktiv")
 	markiereFehlgeschlagen(ctx, t, store, fehlID, "fiskaly 503")
 
@@ -436,7 +427,6 @@ func TestGetTSESignaturQueueZustand_FehlgeschlagenSitzungsbezogen(t *testing.T) 
 		t.Errorf("Expected 1 fehlgeschlagenen auftrag der aktiven Sitzung mit Fehlertext, got %+v", zustand)
 	}
 
-	// After the Kassenabschluss (session abgeschlossen) the warning disappears.
 	umgebung.closeKassensitzung(t, umgebung.ksNr)
 
 	zustand, err = store.GetTSESignaturQueueZustand(ctx)
@@ -447,7 +437,6 @@ func TestGetTSESignaturQueueZustand_FehlgeschlagenSitzungsbezogen(t *testing.T) 
 		t.Errorf("Expected no fehlgeschlagen-Warnung ohne aktive Sitzung, got %+v", zustand)
 	}
 
-	// A new active session reports only its own error; the closed session's incident no longer counts.
 	neueNr := umgebung.insertKassensitzung(t)
 	neuFehlID, _ := umgebung.insertAuftragFuerSitzung(t, "tx-fehl-neu", neueNr)
 	markiereFehlgeschlagen(ctx, t, store, neuFehlID, "fiskaly timeout")
@@ -484,7 +473,6 @@ func TestGetAlleTSEStoerungen(t *testing.T) {
 	if len(stoerungen) != 2 {
 		t.Fatalf("Expected 2 stoerungen, got %d", len(stoerungen))
 	}
-	// Newest first: the active Rückstand Störungszeitraum without end.
 	if stoerungen[0].GrundArt != tse.StoerungGrundRueckstand || stoerungen[0].Ende != nil {
 		t.Errorf("Expected active rueckstand first, got %+v", stoerungen[0])
 	}
@@ -500,7 +488,6 @@ func TestTSEStoerung_OeffnenIdempotentHoechstensEineAktiv(t *testing.T) {
 	defer teardown(t)
 	ctx := context.Background()
 
-	// No Störung: no active Störungszeitraum.
 	aktive, err := store.GetAktiveTSEStoerung(ctx)
 	if err != nil {
 		t.Fatalf("Expected no read error, got %v", err)
@@ -513,7 +500,6 @@ func TestTSEStoerung_OeffnenIdempotentHoechstensEineAktiv(t *testing.T) {
 		t.Fatalf("Expected no oeffnen error, got %v", err)
 	}
 
-	// Opening again (even for another Grund-Art) is a no-op.
 	if err := store.OpenTSEStoerung(ctx, tse.StoerungGrundTSEFehler, "HTTP 503"); err != nil {
 		t.Errorf("Expected no-op oeffnen without error, got %v", err)
 	}
@@ -549,7 +535,6 @@ func TestTSEStoerung_SchliessenNurEigeneGrundArt(t *testing.T) {
 		t.Fatalf("Expected no oeffnen error, got %v", err)
 	}
 
-	// Another Grund-Art does not close it.
 	if err := store.CloseTSEStoerung(ctx, tse.StoerungGrundTSEFehler); err != nil {
 		t.Errorf("Expected no-op schliessen without error, got %v", err)
 	}
@@ -561,7 +546,6 @@ func TestTSEStoerung_SchliessenNurEigeneGrundArt(t *testing.T) {
 		t.Error("Expected stoerung to stay active after foreign schliessen")
 	}
 
-	// The own Grund-Art closes it; closing again is a no-op.
 	if err := store.CloseTSEStoerung(ctx, tse.StoerungGrundRueckstand); err != nil {
 		t.Fatalf("Expected no schliessen error, got %v", err)
 	}

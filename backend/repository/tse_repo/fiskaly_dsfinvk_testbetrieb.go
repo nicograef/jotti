@@ -27,7 +27,6 @@ type FiskalyDSFinVKClient struct {
 	*fiskalyClient
 }
 
-// DSFinVKMeldung is one entry of a closing's report.
 type DSFinVKMeldung struct {
 	Code     string `json:"code"`
 	Severity string `json:"severity"`

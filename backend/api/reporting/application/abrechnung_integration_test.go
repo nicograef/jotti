@@ -170,7 +170,6 @@ func pfandStornoEvent(rueckgabeID string, tischID, betragCents int, kommentar st
 	}
 }
 
-// abrechnungByUser keys the rows by the frozen username.
 func abrechnungByUser(zeilen []reporting.AbrechnungServicekraft) map[string]reporting.AbrechnungServicekraft {
 	out := map[string]reporting.AbrechnungServicekraft{}
 	for _, z := range zeilen {
@@ -313,7 +312,6 @@ func TestAbrechnung_DirektverkaufBleibtAussen(t *testing.T) {
 	}
 	assertAbrechnung(t, byUser["anna"], 2000, 0, 2000, 0)
 
-	// Cross-check: the direct-sale storno is still listed.
 	if data.Summary.DirektverkaufUmsatzCents != 500 {
 		t.Errorf("expected direktverkauf umsatz 500 (750 − 250), got %d", data.Summary.DirektverkaufUmsatzCents)
 	}
@@ -322,8 +320,7 @@ func TestAbrechnung_DirektverkaufBleibtAussen(t *testing.T) {
 	}
 }
 
-// A fully returned payment leaves Abzugeben at zero, never negative.
-// See docs/handbuch.md §7.2.
+// Rule: docs/handbuch.md §7.2.
 func TestAbrechnung_VollstaendigeRuecknahmeErgibtNullNichtNegativ(t *testing.T) {
 	db, q, zNr := abrechnungSetup(t)
 	annaID := createAbrechnungUser(t, db, "Anna Müller", "anna")
@@ -510,7 +507,6 @@ func TestEigeneUebersicht_EigeneRuecknahmeFremderZahlungZaehltNicht(t *testing.T
 	insertAbrechnungEvent(t, db, annaID, "anna", "zahlung-kassiert:v1", tisch, 2, zahlungEvent("z-anna", "pos-1", 2000), zNr)
 	insertAbrechnungEvent(t, db, bobID, "bob", "bestellung-aufgenommen:v1", tisch, 3, bestellungEvent("pos-2", 1500), zNr)
 	insertAbrechnungEvent(t, db, bobID, "bob", "zahlung-kassiert:v1", tisch, 4, zahlungEvent("z-bob", "pos-2", 1500), zNr)
-	// anna returns against bob's payment.
 	insertAbrechnungEvent(t, db, annaID, "anna", "stornierung-erteilt:v1", tisch, 5, ruecknahmeEvent("z-bob", "pos-2", 400, "Ruecknahme Bob"), zNr)
 
 	ctx := context.Background()
@@ -546,8 +542,6 @@ func TestEigeneUebersicht_KorrekturVeraendertNichts(t *testing.T) {
 	assertEigeneUebersicht(t, uebersicht, 2000, 0, 0, 2000)
 }
 
-// A fully returned payment leaves the overview's Abzugeben at zero, never negative.
-// See docs/handbuch.md §7.2.
 func TestEigeneUebersicht_VollstaendigeRuecknahmeErgibtNull(t *testing.T) {
 	db, q, zNr := abrechnungSetup(t)
 	annaID := createAbrechnungUser(t, db, "Anna Müller", "anna")

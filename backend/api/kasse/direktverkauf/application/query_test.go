@@ -61,7 +61,6 @@ func TestGetDirektverkaufHistorie_GroupsByVerkaufMostRecentFirst(t *testing.T) {
 		t.Fatalf("expected 2 historie entries, got %d", len(historie))
 	}
 
-	// Most recent Verkauf (B) first.
 	if historie[0].VerkaufID != verkaufB {
 		t.Errorf("expected first entry to be verkauf B (%s), got %s", verkaufB, historie[0].VerkaufID)
 	}

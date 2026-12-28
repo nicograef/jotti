@@ -7,7 +7,6 @@ import (
 	"github.com/nicograef/jotti/backend/domain/event"
 )
 
-// amtlicheTabelle mirrors a Table declaration of the official index.xml.
 type amtlicheTabelle struct {
 	URL            string `xml:"URL"`
 	VariableLength struct {
@@ -24,8 +23,7 @@ type amtlicherIndex struct {
 	} `xml:"Media"`
 }
 
-// The generated tables must match the unmodified official v2.4 index.xml exactly:
-// every declared file, in declared order, with identical columns in identical order.
+// Every declared file in declared order, with identical columns in identical order.
 func TestArchivEntsprichtAmtlicherIndexXML(t *testing.T) {
 	var amtlich amtlicherIndex
 	if err := xml.Unmarshal(amtlicheIndexXML, &amtlich); err != nil {

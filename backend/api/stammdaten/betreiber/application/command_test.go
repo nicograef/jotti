@@ -9,8 +9,7 @@ import (
 	"github.com/nicograef/jotti/backend/repository/repotest"
 )
 
-// 2026-07-01T23:30:00Z ist in Europe/Berlin (Sommerzeit, UTC+2) bereits der
-// 2. Juli. Das Meldedatum folgt dem Wandkalender, nicht der UTC-Uhr.
+// 2026-07-01T23:30:00Z ist in Europe/Berlin (Sommerzeit, UTC+2) bereits der 2. Juli.
 func TestSetzeElsterMeldung_MeldedatumInBerlinerZeit(t *testing.T) {
 	repo := repotest.NewBetreiberRepo(&betreiber.Betreiber{Vereinsname: "Musterverein e.V."}, nil)
 	command := Command{

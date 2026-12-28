@@ -66,7 +66,6 @@ func (d ZahlungKassiertV2Data) v1() ZahlungKassiertV1Data {
 	}
 }
 
-// IstZahlungKassiert reports zahlung-kassiert in any version.
 func IstZahlungKassiert(eventType string) bool {
 	return eventType == string(EventTypeZahlungKassiertV1) || eventType == string(EventTypeZahlungKassiertV2)
 }
@@ -136,8 +135,6 @@ var bestellungUmgebuchtV1DataSchema = z.Struct(z.Shape{
 // ErrEventDatenUngueltig means the data of a new event violates its schema.
 var ErrEventDatenUngueltig = errors.New("data validation failed")
 
-// validateEventData verpackt einen Schema-Fehlschlag als Konstruktionsfehler
-// ("<label> data validation failed: …").
 func validateEventData[T any](schema *z.StructSchema, data *T, label string) error {
 	if err := schema.Validate(data); err != nil {
 		issues := z.Issues.FlattenAndCollect(err)
@@ -213,9 +210,8 @@ func NewBestellungKorrigiertEvent(subject string, korrekturID string, userID int
 	return e.New(userID, userName, string(EventTypeBestellungKorrigiertV1), subject, data)
 }
 
-// NewBestellungUmgebuchtEvents erzeugt das Event-Paar einer Umbuchung (Abgang/Zugang).
-// Beide müssen vom Aufrufer atomar geschrieben werden.
-// umbuchungID is the client's idempotency key; Abgang and Zugang carry it alike.
+// NewBestellungUmgebuchtEvents erzeugt Abgang und Zugang; der Aufrufer muss beide atomar schreiben.
+// umbuchungID ist der Idempotenzschlüssel des Clients, beide Events tragen ihn.
 func NewBestellungUmgebuchtEvents(zNr int, umbuchungID string, quellTischID int, zielTischID int, userID int, userName string, quellPositionen []Position, gesamtCents int, quellKommentar string, zielKommentar string, benutzerKommentar string) (e.Event, e.Event, error) {
 	zielPositionen := mitNeuenPositionIDs(quellPositionen)
 
@@ -324,8 +320,6 @@ func buildStornierungFromEvent(event e.Event) (Stornierung, error) {
 	}, nil
 }
 
-// buildKorrekturFromEvent builds the money-neutral Korrektur as a Stornierung with BarRueckgabe =
-// false.
 func buildKorrekturFromEvent(event e.Event) (Stornierung, error) {
 	tischID, err := ParseTischIDFromSubject(event.Subject)
 	if err != nil {

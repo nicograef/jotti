@@ -164,7 +164,6 @@ func TestMapBarverkaufGoldenRows(t *testing.T) {
 		}
 	}
 
-	// Bonkopf is wide; check the fiscally relevant fields.
 	transactions := tableByFile(t, archive, "transactions.csv")
 	if len(transactions.Records) != 1 {
 		t.Fatalf("transactions: got %d rows, want 1", len(transactions.Records))
@@ -212,7 +211,6 @@ func TestMapZertifikatChunking(t *testing.T) {
 
 	zuLang := strings.Repeat("B", 2500)
 	snap.TSEJeSeriennummer[testTSESerial] = tse.Stammdaten{Seriennummer: testTSESerial, Zertifikat: zuLang}
-	// The caller (export) logs a warning on this; the fields stay empty.
 	if !ZertifikatZuLang(zuLang) {
 		t.Error("Zertifikat > 2000 Zeichen muss als zu lang gelten (Log-Warnung im Export)")
 	}
@@ -295,9 +293,7 @@ func tischablaufSignaturen(t *testing.T) map[int]tse.EventSignatur {
 	}
 }
 
-// TestMapTischablaufTrennt guards revenue-at-payment for the table flow: the order is
-// a cash-neutral AVBestellung, the payment the only revenue Beleg. Both share the
-// Abrechnungskreis and each has its own TSE transaction.
+// Revenue at payment: the order is a cash-neutral AVBestellung, the payment the only revenue Beleg.
 func TestMapTischablaufTrennt(t *testing.T) {
 	snapshot := testSnapshot()
 	snapshot.Tischnamen = map[int]string{42: "Tisch 42"}
@@ -310,7 +306,6 @@ func TestMapTischablaufTrennt(t *testing.T) {
 	const erstellung = "2026-06-16T14:30:00Z"
 
 	wantRecords := map[string][][]string{
-		// Both Vorgänge belong to their table and are each TSE-signed.
 		"allocation_groups.csv": {
 			{testSerial, erstellung, "3", bestellungBonID, "Tisch 42"},
 			{testSerial, erstellung, "3", zahlungBonID, "Tisch 42"},
@@ -319,11 +314,9 @@ func TestMapTischablaufTrennt(t *testing.T) {
 			{testSerial, erstellung, "3", bestellungBonID, "1", "4710", "2026-06-16T11:00:00.000Z", "2026-06-16T11:00:01.000Z", "Bestellung-V1", "11", "BESTELLSIG==", "", ""},
 			{testSerial, erstellung, "3", zahlungBonID, "1", "4711", "2026-06-16T12:00:00.000Z", "2026-06-16T12:00:01.000Z", "Kassenbeleg-V1", "12", "ZAHLSIG==", "", ""},
 		},
-		// Only the payment moves cash: the AVBestellung contributes no Zahlart.
 		"datapayment.csv": {
 			{testSerial, erstellung, "3", zahlungBonID, "Bar", "Bar", "EUR", "4,50", "4,50"},
 		},
-		// Revenue arises exactly once (at payment), no doubling.
 		"businesscases.csv": {
 			{testSerial, erstellung, "3", "Umsatz", "", "0", "1", "4,50", "3,78", "0,72"},
 		},
@@ -339,7 +332,6 @@ func TestMapTischablaufTrennt(t *testing.T) {
 		}
 	}
 
-	// The cash-neutral AVBestellung contributes nothing to transactions_vat/lines_vat.
 	for _, file := range []string{"transactions_vat.csv", "lines_vat.csv"} {
 		table := tableByFile(t, archive, file)
 		for _, rec := range table.Records {
@@ -349,8 +341,6 @@ func TestMapTischablaufTrennt(t *testing.T) {
 		}
 	}
 
-	// lines.csv holds the order lines informatively (with price); the cash-neutral
-	// AVBestellung has no GV_TYP, as it is no revenue business case.
 	lines := tableByFile(t, archive, "lines.csv")
 	if got := field(t, lines, 0, "GV_TYP"); got != "" {
 		t.Errorf("bestellung GV_TYP = %q, want leer (geldneutrale AVBestellung)", got)
@@ -362,8 +352,6 @@ func TestMapTischablaufTrennt(t *testing.T) {
 		t.Errorf("zahlung GV_TYP = %q, want Umsatz", got)
 	}
 
-	// BON_TYP separates open order and payment Beleg; the AVBestellung has
-	// UMS_BRUTTO=0.00, revenue appears only at payment.
 	transactions := tableByFile(t, archive, "transactions.csv")
 	if got := field(t, transactions, 0, "BON_TYP"); got != "AVBestellung" {
 		t.Errorf("bestellung BON_TYP = %q, want AVBestellung", got)
@@ -378,7 +366,6 @@ func TestMapTischablaufTrennt(t *testing.T) {
 		t.Errorf("zahlung UMS_BRUTTO = %q, want 4.50", got)
 	}
 
-	// Only the cash payment enters the cash balance, not the AVBestellung.
 	closing := tableByFile(t, archive, "cashpointclosing.csv")
 	if got := field(t, closing, 0, "Z_SE_BARZAHLUNGEN"); got != "4,50" {
 		t.Errorf("Z_SE_BARZAHLUNGEN = %q, want 4.50 (nur Zahlung, nicht AVBestellung)", got)
@@ -402,8 +389,6 @@ func TestAbrechnungskreisNutztTischnamen(t *testing.T) {
 	}
 }
 
-// A table name may exceed the official ABRECHNUNGSKREIS field. The mapper truncates
-// it to the index.xml MaxLength without splitting an umlaut.
 func TestAbrechnungskreisKuerztAufAmtlicheMaxLength(t *testing.T) {
 	maxLength := amtlicheMaxLength(t, "allocation_groups.csv", "ABRECHNUNGSKREIS")
 
@@ -450,7 +435,7 @@ func TestAbrechnungskreisKuerztAufAmtlicheMaxLength(t *testing.T) {
 // from master data. Deleted tables are no such case: the export loads their names.
 func TestAbrechnungskreisFallback(t *testing.T) {
 	snapshot := testSnapshot()
-	snapshot.Tischnamen = nil // no table name known
+	snapshot.Tischnamen = nil
 
 	archive, err := Map(snapshot, []event.Event{barverkaufEvent(t)}, barverkaufSignaturen(t))
 	if err != nil {
@@ -536,9 +521,8 @@ func korrekturEvent(t *testing.T) event.Event {
 	}
 }
 
-// TestMapKorrekturGeldneutralWithReference guards the Radierverbot for the cash-neutral
-// Korrektur: an AVBestellung with negated MENGE (BON_STORNO=0) referencing the origin
-// order via REF_BON_ID. Order and Korrektur add nothing to VAT, Zahlart or cash balance.
+// TestMapKorrekturGeldneutralWithReference guards the Radierverbot for the cash-neutral Korrektur: an
+// AVBestellung with negated MENGE that references the origin order via REF_BON_ID.
 func TestMapKorrekturGeldneutralWithReference(t *testing.T) {
 	snapshot := testSnapshot()
 	snapshot.Tischnamen = map[int]string{42: "Tisch 42"}
@@ -555,11 +539,9 @@ func TestMapKorrekturGeldneutralWithReference(t *testing.T) {
 	const erstellung = "2026-06-16T14:30:00Z"
 
 	wantRecords := map[string][][]string{
-		// Link Korrektur → origin order (same session: REF_DATUM/REF_Z_NR identical).
 		"references.csv": {
 			{testSerial, erstellung, "3", korrekturBonID, "", "Transaktion", "", erstellung, testSerial, "3", bestellungBonID},
 		},
-		// The Korrektur has its own TSE signature.
 		"transactions_tse.csv": {
 			{testSerial, erstellung, "3", bestellungBonID, "1", "4710", "2026-06-16T11:00:00.000Z", "2026-06-16T11:00:01.000Z", "Bestellung-V1", "11", "BESTELLSIG==", "", ""},
 			{testSerial, erstellung, "3", korrekturBonID, "1", "4712", "2026-06-16T13:00:00.000Z", "2026-06-16T13:00:01.000Z", "Bestellung-V1", "13", "KORREKTURSIG==", "", ""},
@@ -573,8 +555,6 @@ func TestMapKorrekturGeldneutralWithReference(t *testing.T) {
 		}
 	}
 
-	// Cash neutrality: an order/Korrektur-only session creates no VAT, Zahlart or
-	// business-case rows.
 	for _, file := range []string{"transactions_vat.csv", "lines_vat.csv", "datapayment.csv", "businesscases.csv", "payment.csv"} {
 		table := tableByFile(t, archive, file)
 		if len(table.Records) != 0 {
@@ -582,7 +562,6 @@ func TestMapKorrekturGeldneutralWithReference(t *testing.T) {
 		}
 	}
 
-	// Bonkopf: both Vorgänge are cash-neutral (UMS_BRUTTO=0.00, BON_STORNO=0).
 	transactions := tableByFile(t, archive, "transactions.csv")
 	if got := field(t, transactions, 0, "BON_STORNO"); got != "0" {
 		t.Errorf("ursprung BON_STORNO = %q, want 0", got)
@@ -597,8 +576,7 @@ func TestMapKorrekturGeldneutralWithReference(t *testing.T) {
 		t.Errorf("korrektur UMS_BRUTTO = %q, want 0.00", got)
 	}
 
-	// Line level: negated MENGE instead of a P_STORNO flag (DSFinV-K Tz. 4.2.3); the
-	// informative price stays.
+	// Negated MENGE instead of a P_STORNO flag (DSFinV-K Tz. 4.2.3).
 	lines := tableByFile(t, archive, "lines.csv")
 	if got := field(t, lines, 1, "MENGE"); got != "-1,000" {
 		t.Errorf("korrektur MENGE = %q, want -1.000", got)
@@ -608,9 +586,7 @@ func TestMapKorrekturGeldneutralWithReference(t *testing.T) {
 	}
 }
 
-// TestMapWarenruecknahmeNegativeWithZahlungReference guards the Warenrücknahme of paid
-// lines: a negative Bar Beleg with REF_BON_ID to the payment. The cash
-// balance offsets the preceding payment (no double booking).
+// A Warenrücknahme of paid lines is a negative Bar Beleg that references the payment, not the order.
 func TestMapWarenruecknahmeNegativeWithZahlungReference(t *testing.T) {
 	snapshot := testSnapshot()
 	snapshot.Tischnamen = map[int]string{42: "Tisch 42"}
@@ -625,11 +601,9 @@ func TestMapWarenruecknahmeNegativeWithZahlungReference(t *testing.T) {
 	const erstellung = "2026-06-16T14:30:00Z"
 
 	wantRecords := map[string][][]string{
-		// Link Warenrücknahme → payment (not the order).
 		"references.csv": {
 			{testSerial, erstellung, "3", stornoBonID, "", "Transaktion", "", erstellung, testSerial, "3", zahlungBonID},
 		},
-		// Negative cash refund, opposite to the payment.
 		"datapayment.csv": {
 			{testSerial, erstellung, "3", zahlungBonID, "Bar", "Bar", "EUR", "4,50", "4,50"},
 			{testSerial, erstellung, "3", stornoBonID, "Bar", "Bar", "EUR", "-4,50", "-4,50"},
@@ -643,8 +617,6 @@ func TestMapWarenruecknahmeNegativeWithZahlungReference(t *testing.T) {
 		}
 	}
 
-	// Bonkopf: the Warenrücknahme is a Beleg with negative revenue that voids the whole
-	// payment.
 	transactions := tableByFile(t, archive, "transactions.csv")
 	if got := field(t, transactions, 2, "BON_TYP"); got != "Beleg" {
 		t.Errorf("warenruecknahme BON_TYP = %q, want Beleg", got)
@@ -656,13 +628,11 @@ func TestMapWarenruecknahmeNegativeWithZahlungReference(t *testing.T) {
 		t.Errorf("warenruecknahme UMS_BRUTTO = %q, want -4.50", got)
 	}
 
-	// The cash balance evens out: payment +4.50, Warenrücknahme −4.50.
 	closing := tableByFile(t, archive, "cashpointclosing.csv")
 	if got := field(t, closing, 0, "Z_SE_BARZAHLUNGEN"); got != "0,00" {
 		t.Errorf("Z_SE_BARZAHLUNGEN = %q, want 0.00 (Zahlung und Rückgabe heben sich auf)", got)
 	}
 
-	// Revenue per VAT rate nets to 0 (payment +, Warenrücknahme −).
 	businesscases := tableByFile(t, archive, "businesscases.csv")
 	if got := field(t, businesscases, 0, "Z_UMS_BRUTTO"); got != "0,00" {
 		t.Errorf("businesscases Z_UMS_BRUTTO = %q, want 0.00", got)
@@ -678,8 +648,6 @@ func umbuchungEventPaar(t *testing.T) (event.Event, event.Event) {
 	return umbuchungEventPaarMitBenutzerKommentar(t, "")
 }
 
-// umbuchungEventPaarMitBenutzerKommentar builds the Umbuchung pair with an optional user
-// comment (both sides carry the same text, as in production).
 func umbuchungEventPaarMitBenutzerKommentar(t *testing.T, benutzerKommentar string) (event.Event, event.Event) {
 	t.Helper()
 
@@ -736,7 +704,6 @@ func TestMapUmbuchungGeldneutralMitReferenz(t *testing.T) {
 	const zugangBonID = "umbuchung-3"
 
 	wantRecords := map[string][][]string{
-		// Link Zugang → Abgang (same session).
 		"references.csv": {
 			{testSerial, erstellung, "3", zugangBonID, "", "Transaktion", "", erstellung, testSerial, "3", umbuchungBonID},
 		},
@@ -753,7 +720,6 @@ func TestMapUmbuchungGeldneutralMitReferenz(t *testing.T) {
 		}
 	}
 
-	// Cash neutrality: no VAT, Zahlart or business-case rows.
 	for _, file := range []string{"transactions_vat.csv", "lines_vat.csv", "datapayment.csv", "businesscases.csv", "payment.csv"} {
 		table := tableByFile(t, archive, file)
 		if len(table.Records) != 0 {
@@ -761,7 +727,6 @@ func TestMapUmbuchungGeldneutralMitReferenz(t *testing.T) {
 		}
 	}
 
-	// Both sides are AVBestellungen without Storno flag and without revenue.
 	transactions := tableByFile(t, archive, "transactions.csv")
 	for row := range 2 {
 		if got := field(t, transactions, row, "BON_TYP"); got != "AVBestellung" {
@@ -774,7 +739,6 @@ func TestMapUmbuchungGeldneutralMitReferenz(t *testing.T) {
 			t.Errorf("umbuchung[%d] UMS_BRUTTO = %q, want 0.00", row, got)
 		}
 	}
-	// Without a user comment BON_NOTIZ is the unchanged direction autotext.
 	if got := field(t, transactions, 0, "BON_NOTIZ"); got != "Umbuchung auf Tisch Tisch 7" {
 		t.Errorf("abgang BON_NOTIZ = %q, want Autotext", got)
 	}
@@ -782,15 +746,12 @@ func TestMapUmbuchungGeldneutralMitReferenz(t *testing.T) {
 		t.Errorf("zugang BON_NOTIZ = %q, want Autotext", got)
 	}
 
-	// The Umbuchung moves no cash.
 	closing := tableByFile(t, archive, "cashpointclosing.csv")
 	if got := field(t, closing, 0, "Z_SE_BARZAHLUNGEN"); got != "0,00" {
 		t.Errorf("Z_SE_BARZAHLUNGEN = %q, want 0.00 (Umbuchung ist geldneutral)", got)
 	}
 }
 
-// TestMapUmbuchungNotizMitBenutzerKommentar guards that BON_NOTIZ joins the direction
-// autotext and the user comment with "; ".
 func TestMapUmbuchungNotizMitBenutzerKommentar(t *testing.T) {
 	snapshot := testSnapshot()
 	snapshot.Tischnamen = map[int]string{42: "Tisch 42", 7: "Tisch 7"}
@@ -885,7 +846,6 @@ func TestMapKombiSteuerSplit(t *testing.T) {
 	}
 }
 
-// direktverkaufEvent sells a beer directly at the counter (own stream, no table).
 func direktverkaufEvent(t *testing.T) event.Event {
 	t.Helper()
 
@@ -914,7 +874,6 @@ func direktverkaufEvent(t *testing.T) event.Event {
 	}
 }
 
-// direktverkaufStornoEvent cancels the Direktverkauf, own stream with reference.
 func direktverkaufStornoEvent(t *testing.T) event.Event {
 	t.Helper()
 
@@ -976,8 +935,6 @@ func TestMapDirektverkaufUndStorno(t *testing.T) {
 		}
 	}
 
-	// Both Belege have BON_TYP "Beleg"; the Storno is a negative Beleg that
-	// voids the whole sale.
 	transactions := tableByFile(t, archive, "transactions.csv")
 	if got := field(t, transactions, 0, "BON_TYP"); got != "Beleg" {
 		t.Errorf("direktverkauf BON_TYP = %q, want Beleg", got)
@@ -989,7 +946,6 @@ func TestMapDirektverkaufUndStorno(t *testing.T) {
 		t.Errorf("direktverkauf-storno BON_STORNO = %q, want 1", got)
 	}
 
-	// Direktverkäufe carry no Abrechnungskreis (no table).
 	groups := tableByFile(t, archive, "allocation_groups.csv")
 	if len(groups.Records) != 0 {
 		t.Errorf("allocation_groups must be empty for Direktverkauf, got %d rows", len(groups.Records))
@@ -1086,11 +1042,9 @@ func TestMapPfandrueckgabeUndStorno(t *testing.T) {
 			{testSerial, erstellung, "3", pfandStornoBonID, "1", "", "Pfand Glas", "", "PfandRueckzahlung", "", "", "0", "0", "909", "", "getraenk", "getraenk", "1,000", "", "", "2,00"},
 			{testSerial, erstellung, "3", pfandRueckgabeThekeBonID, "1", "", "Pfand Glas", "", "PfandRueckzahlung", "", "", "0", "0", "909", "", "getraenk", "getraenk", "-1,000", "", "", "2,00"},
 		},
-		// Only the Storno references; the Rückgabe stands without a reference.
 		"references.csv": {
 			{testSerial, erstellung, "3", pfandStornoBonID, "", "Transaktion", "", erstellung, testSerial, "3", pfandRueckgabeTischBonID},
 		},
-		// The Storno carries the table name from its own tischId; the counter return has none.
 		"allocation_groups.csv": {
 			{testSerial, erstellung, "3", pfandRueckgabeTischBonID, "Stehtisch Bar"},
 			{testSerial, erstellung, "3", pfandStornoBonID, "Stehtisch Bar"},
@@ -1294,7 +1248,6 @@ func TestMapPfandVerkaufTraegtGvTypPfand(t *testing.T) {
 	}
 }
 
-// eroeffnetEvent opens the session with an Anfangsbestand of 100,00 €.
 func eroeffnetEvent(t *testing.T, betragCents int) event.Event {
 	t.Helper()
 
@@ -1428,8 +1381,7 @@ func TestMapAmtlicheBeispiele(t *testing.T) {
 	}
 }
 
-// tagesabschlussEvent closes the session (Z-Bon). As last event it has the highest
-// event ID and so becomes the session's last Beleg.
+// As last event the Tagesabschluss has the highest event ID and so becomes the session's last Beleg.
 func tagesabschlussEvent(t *testing.T) event.Event {
 	t.Helper()
 
@@ -1454,15 +1406,12 @@ func tagesabschlussEvent(t *testing.T) event.Event {
 	}
 }
 
-// Kassenabschlussmodul over a mixed session: Anfangsbestand, cash-neutral order plus
-// payment, Direktverkauf, Geldtransit and cash difference. businesscases.csv and
-// payment.csv must reconcile with the single Bons, revenue arising only at payment.
+// businesscases.csv and payment.csv must reconcile with the single Bons over a mixed session.
 func TestMapKassenabschlussGemischteSitzung(t *testing.T) {
 	snapshot := testSnapshot()
 	snapshot.Tischnamen = map[int]string{42: "Tisch 42"}
 
-	// The Direktverkauf gets its own event ID (the fixture default collides with the
-	// order) so the signature map stays unique.
+	// The fixture default collides with the order's event ID.
 	direktverkauf := direktverkaufEvent(t)
 	direktverkauf.ID = 4
 
@@ -1489,8 +1438,6 @@ func TestMapKassenabschlussGemischteSitzung(t *testing.T) {
 	const erstellung = "2026-06-16T14:30:00Z"
 
 	wantRecords := map[string][][]string{
-		// Per GV type and VAT rate: Umsatz (2 × beer 19 %, payments only) before the
-		// non-taxable cash movements (key 5). The cash-neutral AVBestellung adds no row.
 		"businesscases.csv": {
 			{testSerial, erstellung, "3", "Umsatz", "", "0", "1", "9,00", "7,56", "1,44"},
 			{testSerial, erstellung, "3", "Anfangsbestand", "", "0", "5", "100,00", "100,00", "0,00"},
@@ -1513,8 +1460,7 @@ func TestMapKassenabschlussGemischteSitzung(t *testing.T) {
 		}
 	}
 
-	// Reconcile the day total with the single Bons: the Bonkopf gross sum must equal the
-	// aggregates per GV type and per Zahlart (Bonmodul ↔ Kassenabschlussmodul).
+	// The Bonkopf gross sum must equal the aggregates per GV type and per Zahlart.
 	bonkopfSumme := summe(t, archive, "transactions.csv", "UMS_BRUTTO")
 	gvSumme := summe(t, archive, "businesscases.csv", "Z_UMS_BRUTTO")
 	zahlartSumme := summe(t, archive, "payment.csv", "Z_ZAHLART_BETRAG")
@@ -1525,8 +1471,7 @@ func TestMapKassenabschlussGemischteSitzung(t *testing.T) {
 		t.Errorf("Summe Bonkopf (%d) ≠ Summe payment (%d)", bonkopfSumme, zahlartSumme)
 	}
 
-	// All three signed cash movements have their transactions_tse row, including the
-	// Anfangsbestand, whose opening event requires a signature (Bareinlage).
+	// The Anfangsbestand has a row too: its opening event requires a signature (Bareinlage).
 	tse := tableByFile(t, archive, "transactions_tse.csv")
 	for _, sig := range []string{"EROEFFNUNGSIG==", "GTSIG==", "DIFFSIG=="} {
 		if !hatSignatur(tse, sig) {
@@ -1534,8 +1479,7 @@ func TestMapKassenabschlussGemischteSitzung(t *testing.T) {
 		}
 	}
 
-	// No orphans: every transactions_tse row belongs to a Bonkopf and every Bonkopf has
-	// exactly one TSE row (all Vorgänge of the session require a signature).
+	// Every Bonkopf has exactly one TSE row, as all Vorgänge of the session require a signature.
 	transactions := tableByFile(t, archive, "transactions.csv")
 	bonIDs := map[string]bool{}
 	for row := range transactions.Records {
@@ -1551,13 +1495,11 @@ func TestMapKassenabschlussGemischteSitzung(t *testing.T) {
 	}
 }
 
-// The TSE-signed Tagesabschluss appears as a cash-neutral AVSonstige Bon with its own
-// transactions_tse.csv row, leaving aggregates and cash sums unchanged. As last Vorgang
-// it becomes Z_ENDE_ID without shifting the other Belege's BON_NR.
+// The TSE-signed Tagesabschluss is a cash-neutral AVSonstige Bon: as last Vorgang it becomes Z_ENDE_ID
+// and leaves the aggregates and the other Belege's BON_NR unchanged.
 func TestMapTagesabschlussSigniertErscheintAlsAVSonstigeBon(t *testing.T) {
 	const tagesabschlussBonID = "tagesabschluss-20"
 
-	// The same session with and without closing: the aggregates must be identical.
 	ohneAbschluss := []event.Event{
 		eroeffnetEvent(t, 10000), // Anfangsbestand 100,00 € (ID 10)
 		zahlungEvent(t),          // Umsatz 4,50 € (beer 19 %, ID 2)
@@ -1583,7 +1525,6 @@ func TestMapTagesabschlussSigniertErscheintAlsAVSonstigeBon(t *testing.T) {
 		t.Fatalf("Map(mit) error = %v", err)
 	}
 
-	// The zero Bon leaves the aggregation files unchanged.
 	for _, file := range []string{"businesscases.csv", "payment.csv", "cash_per_currency.csv"} {
 		ohne := tableByFile(t, archivOhne, file)
 		mit := tableByFile(t, archivMit, file)
@@ -1592,8 +1533,6 @@ func TestMapTagesabschlussSigniertErscheintAlsAVSonstigeBon(t *testing.T) {
 		}
 	}
 
-	// cashpointclosing: cash sums and Z_START_ID unchanged, Z_ENDE_ID points to the
-	// closing Bon (last BON_ID of the closing).
 	closingOhne := tableByFile(t, archivOhne, "cashpointclosing.csv")
 	closingMit := tableByFile(t, archivMit, "cashpointclosing.csv")
 	for _, spalte := range []string{"Z_START_ID", "Z_SE_ZAHLUNGEN", "Z_SE_BARZAHLUNGEN"} {
@@ -1605,8 +1544,6 @@ func TestMapTagesabschlussSigniertErscheintAlsAVSonstigeBon(t *testing.T) {
 		t.Errorf("Z_ENDE_ID = %q, want %q", got, tagesabschlussBonID)
 	}
 
-	// Exactly one AVSonstige Bon as last Bonkopf, cash-neutral (UMS_BRUTTO 0,00); the
-	// other BON_NR stay unshifted against the session without closing.
 	transOhne := tableByFile(t, archivOhne, "transactions.csv")
 	transMit := tableByFile(t, archivMit, "transactions.csv")
 	if len(transMit.Records) != len(transOhne.Records)+1 {
@@ -1643,7 +1580,6 @@ func TestMapTagesabschlussSigniertErscheintAlsAVSonstigeBon(t *testing.T) {
 		t.Errorf("AVSonstige-Bons = %d, want 1", sonstige)
 	}
 
-	// The closing Bon carries its own signed TSE row.
 	tseTab := tableByFile(t, archivMit, "transactions_tse.csv")
 	row := tseRowByBonID(t, tseTab, tagesabschlussBonID)
 	if got := field(t, tseTab, row, "TSE_TA_SIG"); got != "TAGSIG==" {
@@ -1683,7 +1619,6 @@ func TestMapTagesabschlussAusfallTraegtFehlerzeile(t *testing.T) {
 		t.Errorf("Abschluss TSE_TA_SIG = %q, want leer", got)
 	}
 
-	// Invariant: every Bonkopf Vorgang has exactly one TSE row.
 	transactions := tableByFile(t, archive, "transactions.csv")
 	if len(tse.Records) != len(transactions.Records) {
 		t.Errorf("transactions_tse-Zeilen (%d) ≠ Bonkopf-Vorgänge (%d)", len(tse.Records), len(transactions.Records))
@@ -1760,16 +1695,14 @@ func zahlungAm(t *testing.T, id int, bonID string, ts time.Time) event.Event {
 	}
 }
 
-// TestMapNachsigniertVorgang guards the single read path: an Auftrag confirmed late
-// after an outage appears fully in transactions_tse.csv. The Auftrag's signature columns
-// are the only source, TSE_TA_VORGANGSART comes from its process_type snapshot.
+// The Auftrag's signature columns are the only source; TSE_TA_VORGANGSART comes from its process_type
+// snapshot.
 func TestMapNachsigniertVorgang(t *testing.T) {
 	prompt := zahlungAm(t, 1, nachsigniertSignedBonID, time.Date(2026, 6, 16, 12, 0, 0, 0, time.UTC))
 	nachsigniert := zahlungAm(t, 2, nachsigniertOutageBonID, time.Date(2026, 6, 16, 13, 0, 0, 0, time.UTC))
 
 	signaturen := map[int]tse.EventSignatur{
 		1: {ProcessType: "Kassenbeleg-V1", Signatur: testSignatur(t, 4711, 12, "2026-06-16T12:00:00Z", "2026-06-16T12:00:01Z", "EVENTSIG==")},
-		// Late confirmation: logTime well after the event time.
 		2: {ProcessType: "Kassenbeleg-V1", Signatur: testSignatur(t, 9100, 99, "2026-06-16T13:00:05Z", "2026-06-16T13:00:06Z", "BACKFILLSIG==")},
 	}
 
@@ -1789,8 +1722,6 @@ func TestMapNachsigniertVorgang(t *testing.T) {
 	}
 }
 
-// A signature-required Vorgang without signature gets a transactions_tse.csv error row:
-// TSE_TA_FEHLER names its Auftrag status and the signature stays empty.
 func TestMapAusfallOhneNachsignierungFehlerzeile(t *testing.T) {
 	tests := []struct {
 		status     string
@@ -1825,7 +1756,6 @@ func TestMapAusfallOhneNachsignierungFehlerzeile(t *testing.T) {
 				t.Errorf("transactions_tse.csv records =\n%#v\nwant\n%#v", tseTabelle.Records, want)
 			}
 
-			// Every Bonkopf Vorgang has exactly one TSE row (signed or as error row).
 			transactions := tableByFile(t, archive, "transactions.csv")
 			if len(tseTabelle.Records) != len(transactions.Records) {
 				t.Errorf("transactions_tse-Zeilen (%d) ≠ Bonkopf-Vorgänge (%d)", len(tseTabelle.Records), len(transactions.Records))
@@ -1918,8 +1848,7 @@ func TestMapTSEJeSignierenderTSS(t *testing.T) {
 // Unsigned Vorgänge of ALL kinds, not just payment and Direktverkauf, get a TSE_TA_FEHLER
 // row: an Auftrag without signature is an outage to document (AEAO 1.14).
 func TestUnsignierteVorgaengeAllerArtenTragenAusfallzeile(t *testing.T) {
-	// The Korrektur gets its own event ID (the fixture default collides with the payment)
-	// so the signature map stays unique.
+	// The fixture default collides with the payment's event ID.
 	korrektur := korrekturEvent(t)
 	korrektur.ID = 4
 
@@ -1933,7 +1862,6 @@ func TestUnsignierteVorgaengeAllerArtenTragenAusfallzeile(t *testing.T) {
 		differenzEvent(t),        // ID 13
 	}
 
-	// All Aufträge exist (signature required), none is confirmed.
 	signaturen := map[int]tse.EventSignatur{
 		10: {ProcessType: "Kassenbeleg-V1", Status: tse.StatusFehlgeschlagen},
 		1:  {ProcessType: "Bestellung-V1", Status: tse.StatusFehlgeschlagen},
@@ -1952,7 +1880,6 @@ func TestUnsignierteVorgaengeAllerArtenTragenAusfallzeile(t *testing.T) {
 	transactions := tableByFile(t, archive, "transactions.csv")
 	tse := tableByFile(t, archive, "transactions_tse.csv")
 
-	// Invariant: every Bonkopf Vorgang has exactly one TSE row.
 	if len(tse.Records) != len(transactions.Records) {
 		t.Errorf("transactions_tse-Zeilen (%d) ≠ Bonkopf-Vorgänge (%d)", len(tse.Records), len(transactions.Records))
 	}
@@ -1967,7 +1894,6 @@ func TestUnsignierteVorgaengeAllerArtenTragenAusfallzeile(t *testing.T) {
 	}
 }
 
-// The Anfangsbestand carries its opening event's TSE signature in the export.
 func TestAnfangsbestandTraegtTSESignatur(t *testing.T) {
 	evt := eroeffnetEvent(t, 10000)
 
@@ -2002,12 +1928,10 @@ func TestErstellungszeitpunkt(t *testing.T) {
 		Data: json.RawMessage(`{}`),
 	}
 
-	// Closed session: the time comes from the Tagesabschluss event.
 	if got := Erstellungszeitpunkt([]event.Event{barverkaufEvent(t), abschluss}, fallback); !got.Equal(abschlussZeit) {
 		t.Errorf("Erstellungszeitpunkt = %v, want %v (Tagesabschluss)", got, abschlussZeit)
 	}
 
-	// Open session without closing: fallback (export time).
 	if got := Erstellungszeitpunkt([]event.Event{barverkaufEvent(t)}, fallback); !got.Equal(fallback) {
 		t.Errorf("Erstellungszeitpunkt = %v, want %v (fallback)", got, fallback)
 	}
@@ -2019,8 +1943,6 @@ func TestMapErzeugtAlle20AmtlichenTabellen(t *testing.T) {
 		t.Fatalf("Map() error = %v", err)
 	}
 
-	// Order and scope of the official index.xml; unfilled tables (slaves, pa,
-	// itemamounts, subitems) are included header-only.
 	want := []string{
 		"cashpointclosing.csv", "location.csv", "cashregister.csv", "slaves.csv", "pa.csv",
 		"tse.csv", "vat.csv", "businesscases.csv", "payment.csv", "cash_per_currency.csv",
@@ -2041,7 +1963,6 @@ func TestMapErzeugtAlle20AmtlichenTabellen(t *testing.T) {
 }
 
 func TestMapEmptySessionIsError(t *testing.T) {
-	// A session with only the opening event has no Beleg.
 	eroeffnet := event.Event{
 		ID: 1, UserID: 7, UserName: "anna",
 		Type: string(kasse.EventTypeKassensitzungEroeffnetV1),
@@ -2055,7 +1976,6 @@ func TestMapEmptySessionIsError(t *testing.T) {
 	}
 }
 
-// KASSE_SW_VERSION comes from the snapshot, not a constant.
 func TestBuildCashregisterVersionAusSnapshot(t *testing.T) {
 	const wantVersion = "1.2.3-test"
 	snap := testSnapshot()

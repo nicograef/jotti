@@ -158,14 +158,12 @@ func TestKasseAbschliessen_CleanerFehlerBleibtBestEffort(t *testing.T) {
 	}
 }
 
-// The three Tagesabschluss sums come from the session's journal events. The mock also returns the
-// Kassensturz events written in the same run, since they are committed when read.
+// The mock also returns the Kassensturz events written in the same run, since they are committed when read.
 func TestKasseAbschliessen_TagesabschlussMitEchtenSummen(t *testing.T) {
 	ctx := context.Background()
 	journalMock := repotest.NewKassenjournalRepo(nil, nil)
 	journalMock.SetKassenbestand(50000)
 
-	// Pre-load events that ComputeAbschlussSummen should aggregate.
 	// zahlung: umsatz +12345
 	zahlungRaw, _ := json.Marshal(map[string]int{"gesamtZahlungCents": 12345})
 	journalMock.AddEvent(e.Event{
@@ -232,7 +230,6 @@ func TestKasseAbschliessen_TischSaldoSperre(t *testing.T) {
 	journalMock := repotest.NewKassenjournalRepo(nil, nil)
 	journalMock.SetKassenbestand(50000)
 
-	// A tisch session with non-zero saldo must block the Kassenabschluss before any event is written.
 	tischSubject := kasse.TischSessionSubject(testOpenKS.ZNr, 42)
 	journalMock.SetTischSession(tischSubject, kasse.TischSession{
 		TischID:         42,
@@ -271,8 +268,6 @@ func TestKasseAbschliessen_KasseNichtGeoeffnet(t *testing.T) {
 	}
 }
 
-// Der Abschluss setzt die Barriere ('wird_abgeschlossen') als ersten Schritt und
-// setzt sie bei Erfolg nicht zurück.
 func TestKasseAbschliessen_SetztBarriere(t *testing.T) {
 	ctx := context.Background()
 	journalMock := repotest.NewKassenjournalRepo(nil, nil)
@@ -291,8 +286,7 @@ func TestKasseAbschliessen_SetztBarriere(t *testing.T) {
 	assertSitzungStatus(t, sitzungMock, kasse.KassensitzungWirdAbgeschlossen)
 }
 
-// Schlägt der Abschluss nach dem Statuswechsel fehl, wird die Sitzung best effort auf 'offen'
-// zurückgesetzt, damit sie nicht im Zwischenstatus hängen bleibt.
+// Sonst bliebe die Sitzung im Zwischenstatus hängen.
 func TestKasseAbschliessen_FehlerSetztStatusZurueck(t *testing.T) {
 	ctx := context.Background()
 	journalMock := repotest.NewKassenjournalRepo(nil, nil)
@@ -317,8 +311,7 @@ func TestKasseAbschliessen_FehlerSetztStatusZurueck(t *testing.T) {
 	}
 }
 
-// Ein Versionskonflikt bedeutet einen konkurrierenden zweiten Abschluss — die unterlegene
-// Instanz darf die Barriere nicht unter dem gewinnenden Abschluss wegräumen.
+// Die unterlegene Instanz darf die Barriere nicht unter dem gewinnenden Abschluss wegräumen.
 func TestKasseAbschliessen_KonfliktSetztStatusNichtZurueck(t *testing.T) {
 	ctx := context.Background()
 	journalMock := repotest.NewKassenjournalRepoWithWriteErr(nil, db.ErrAlreadyExists)
@@ -337,8 +330,7 @@ func TestKasseAbschliessen_KonfliktSetztStatusNichtZurueck(t *testing.T) {
 	assertSitzungStatus(t, sitzungMock, kasse.KassensitzungWirdAbgeschlossen)
 }
 
-// Ein Deadlock (40P01) beim Event-Write wird wie ein Konflikt behandelt (409 statt 500);
-// die Barriere bleibt stehen, ein erneuter Aufruf setzt den Abschluss fort.
+// Die Barriere bleibt stehen, ein erneuter Aufruf setzt den Abschluss fort.
 func TestKasseAbschliessen_DeadlockMapsToKonflikt(t *testing.T) {
 	ctx := context.Background()
 	journalMock := repotest.NewKassenjournalRepoWithWriteErr(nil, db.ErrConflict)
@@ -356,8 +348,6 @@ func TestKasseAbschliessen_DeadlockMapsToKonflikt(t *testing.T) {
 	}
 }
 
-// Wiederanlauf: Steht die Sitzung nach einem Abbruch noch auf 'wird_abgeschlossen', schließt
-// ein erneuter Aufruf sie erfolgreich ab.
 func TestKasseAbschliessen_WiederanlaufImZwischenstatus(t *testing.T) {
 	ctx := context.Background()
 	imAbschluss := &kasse.Kassensitzung{ZNr: 1, Status: kasse.KassensitzungWirdAbgeschlossen, CreatedAt: time.Now().UTC()}
@@ -588,13 +578,12 @@ func TestKasseAbschliessen_KorruptesEventBrichtAbschlussAb(t *testing.T) {
 	journalMock := repotest.NewKassenjournalRepo(nil, nil)
 	journalMock.SetKassenbestand(50000)
 
-	// Korruptes zahlung-kassiert-Event mit ungültigem JSON.
 	journalMock.AddEvent(e.Event{
 		UserID:   1,
 		UserName: "Test",
 		Type:     string(kasse.EventTypeZahlungKassiertV1),
 		Subject:  kasse.TischSessionSubject(testOpenKS.ZNr, 99),
-		Data:     json.RawMessage(`{"fehlerhaft": true`), // ungültiges JSON
+		Data:     json.RawMessage(`{"fehlerhaft": true`),
 	})
 
 	cmd := Command{
@@ -609,7 +598,6 @@ func TestKasseAbschliessen_KorruptesEventBrichtAbschlussAb(t *testing.T) {
 		t.Error("expected error for corrupt event, got nil")
 	}
 
-	// Kein tagesabschluss-Event darf trotz des Fehlers geschrieben worden sein.
 	allEvents, readErr := journalMock.ReadKassensitzungEvents(ctx, testOpenKS.ZNr)
 	if readErr != nil {
 		t.Fatalf("expected no read error, got %v", readErr)

@@ -394,7 +394,6 @@ func TestFiskalySetupClient_RetrieveTSSStammdaten(t *testing.T) {
 	}
 }
 
-// bodyMatches reports whether every expected field is in the actual body.
 func bodyMatches(body, want map[string]any) bool {
 	for k, v := range want {
 		if body[k] != v {

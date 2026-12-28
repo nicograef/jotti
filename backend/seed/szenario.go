@@ -22,17 +22,11 @@ const demoArgon2idHash = "$argon2id$v=19$m=65536,t=2,p=2$OSImYG1ms0Phs26KwwMwkQ$
 // Klartext-Passwort (Hash oben). Der Test-Reset-Endpoint gibt sie in der
 // Response zurück, damit die E2E-Suite ohne hartkodierte Annahmen anmeldet.
 const (
-	// DemoPassword ist das Klartext-Passwort aller Seed-Benutzer (siehe demoArgon2idHash).
-	DemoPassword = "jotti123"
-	// DemoAdminUsername ist der Seed-Admin (Thomas Müller).
-	DemoAdminUsername = "thomas"
-	// DemoServiceUsername ist eine aktive Seed-Servicekraft (Maria Schmidt).
-	DemoServiceUsername = "maria"
-	// DemoServiceleitungUsername ist eine aktive Seed-Serviceleitung (Felix Weber).
+	DemoPassword               = "jotti123"
+	DemoAdminUsername          = "thomas"
+	DemoServiceUsername        = "maria"
 	DemoServiceleitungUsername = "felix"
 )
-
-// --- Stammdaten-Typen ---
 
 type benutzer struct {
 	ID       int
@@ -67,7 +61,6 @@ type produkt struct {
 	Varianten  []variante
 }
 
-// druckstationKonfig ist die Drucker-Konfiguration einer Station im Drehbuch.
 // Der Bonmodus bleibt nur für die Kassenbeleg-Station leer (DB-Constraint).
 type druckstationKonfig struct {
 	Kategorie druckstation.Kategorie
@@ -75,8 +68,6 @@ type druckstationKonfig struct {
 	Bonmodus  druckstation.Bonmodus
 }
 
-// zusatzdruckerKonfig ist ein Zusatzdrucker im Drehbuch: Die Arbeitsbons der zugeordneten
-// Produkte drucken dort statt an der Station ihrer Kategorie. Die ID vergibt die Datenbank.
 type zusatzdruckerKonfig struct {
 	Name      string
 	DruckerIP string
@@ -84,10 +75,6 @@ type zusatzdruckerKonfig struct {
 	Produkte  []int
 }
 
-// --- Drehbuch-Typen ---
-
-// bestellposten verweist auf eine Produktvariante, die gewünschte Menge und den optionalen
-// Positionskommentar. Die Engine löst daraus die vollständige Position aus den Stammdaten auf.
 type bestellposten struct {
 	VarianteID int
 	Menge      int
@@ -98,7 +85,6 @@ type bestellposten struct {
 // über die Domain-Konstruktoren in ein oder zwei Events (umbuchen, kassensturz mit Differenz).
 type aktion interface{ istAktion() }
 
-// bestellen nimmt eine Bestellung am Tisch auf.
 type bestellen struct {
 	Tisch, User int
 	Posten      []bestellposten
@@ -119,8 +105,7 @@ type stornieren struct {
 	Kommentar   string
 }
 
-// umbuchen verschiebt unbezahlte Positionen als atomares Storno-/Bestellungs-Paar mit den
-// Standard-Kommentaren („Umbuchung auf/von Tisch …"); leere Posten = alle unbezahlten.
+// umbuchen verschiebt unbezahlte Positionen; leere Posten = alle unbezahlten.
 type umbuchen struct {
 	VonTisch, NachTisch, User int
 	Posten                    []bestellposten
@@ -163,7 +148,6 @@ type pfandStorno struct {
 	Kommentar     string
 }
 
-// geldtransit bucht eine Einlage oder Entnahme auf Kassensitzungs-Ebene.
 type geldtransit struct {
 	User        int
 	Richtung    string // "einlage" | "entnahme"
@@ -230,12 +214,10 @@ type kassensitzungDrehbuch struct {
 	Aktionen            []aktion
 }
 
-// startZeit ist der absolute Beginn des Sitzungsfensters, bezogen auf „jetzt".
 func (d kassensitzungDrehbuch) startZeit(jetzt time.Time) time.Time {
 	return jetzt.Add(-d.StartVorJetzt)
 }
 
-// szenario bündelt die Stammdaten und das Drehbuch.
 type szenario struct {
 	Benutzer       []benutzer
 	Tische         []tisch
@@ -248,22 +230,16 @@ type szenario struct {
 
 func strPtr(s string) *string { return &s }
 
-// --- Drehbuch-Helfer ---
-
-// pos ist die Kurzschreibweise für einen Bestellposten im Drehbuch.
 func pos(varianteID, menge int) bestellposten {
 	return bestellposten{VarianteID: varianteID, Menge: menge}
 }
 
-// kommentiert ist ein Bestellposten mit Positionskommentar.
 func kommentiert(varianteID, menge int, kommentar string) bestellposten {
 	return bestellposten{VarianteID: varianteID, Menge: menge, Kommentar: kommentar}
 }
 
-// posten bündelt Bestellposten zu einer Bestellung.
 func posten(p ...bestellposten) []bestellposten { return p }
 
-// runde ist der Standard-Zyklus eines Tischbesuchs: Bestellen, Kassieren.
 func runde(tisch, user int, p []bestellposten) []aktion {
 	return []aktion{
 		bestellen{Tisch: tisch, User: user, Posten: p},
@@ -319,14 +295,10 @@ func pfandID(tag, nr int) string {
 	return fmt.Sprintf("%08d-0000-4000-9000-%012d", tag, nr)
 }
 
-// pfandStornoID liefert die feste UUID einer Pfandrückgabe-Stornierung.
 func pfandStornoID(tag, nr int) string {
 	return fmt.Sprintf("%08d-0000-4000-a000-%012d", tag, nr)
 }
 
-// --- Das Drehbuch: 3-Tage-Sommerfest „TSV Musterstadt e.V." ---
-
-// Benutzer-IDs (sprechende Konstanten für das Drehbuch).
 const (
 	thomas = 2 // Admin
 	felix  = 3 // Serviceleitung
@@ -706,8 +678,6 @@ func samstagsAktionen() []aktion {
 		posten(pos(10, 3), pos(24, 3)),
 		posten(pos(25, 2), pos(21, 4)),
 	)
-	// Tisch 10: Stornierung nach Bezahlung — die Bar-Rückgabe ist Teil des Stornos
-	// (Warenrücknahme), keine separate Auszahlung.
 	reklamation := append(runden(10, sophie, 2,
 		posten(pos(24, 2), pos(31, 2)),
 	),
@@ -715,7 +685,6 @@ func samstagsAktionen() []aktion {
 		kassieren{Tisch: 10, User: sophie},
 		stornieren{Tisch: 10, User: sophie, Posten: posten(pos(8, 1)), Kommentar: "Flammkuchen verbrannt, Küche bestätigt"},
 	)
-	// Jugendgruppe: große Essensbestellung, in einem Zug kassiert.
 	jugend := append(runden(12, markus, 10,
 		posten(pos(4, 4), pos(31, 4)),
 		posten(pos(17, 4), pos(34, 2)),

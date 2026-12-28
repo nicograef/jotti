@@ -19,9 +19,7 @@ import (
 	"github.com/nicograef/jotti/backend/domain/kasse"
 )
 
-// Two Servicekräfte order and pay at the same Tisch over several rounds, each on its own variant; OCC
-// conflicts are expected and retried. Afterwards replay equals the projection, Saldo is 0, and per
-// variant ordered equals paid quantity (no lost position, no double booking).
+// Each Servicekraft uses its own variant; OCC conflicts are expected and retried.
 func TestParallelzugriff_ZweiClientsSelberTisch(t *testing.T) {
 	ctx, cmd, db, userID, ksNr, tischID, produktID, varianteA := setupBestellungIntegration(t)
 
@@ -68,7 +66,6 @@ func TestParallelzugriff_ZweiClientsSelberTisch(t *testing.T) {
 		t.Fatalf("ReadEventsBySubject: %v", err)
 	}
 
-	// Journal-Replay: Zustand aus den Events falten.
 	replay := kasse.TischSession{Subject: subject}
 	for _, ev := range events {
 		replay, err = kasse.ApplyEvent(replay, ev)
@@ -77,13 +74,12 @@ func TestParallelzugriff_ZweiClientsSelberTisch(t *testing.T) {
 		}
 	}
 
-	// Projektion aus der Datenbank.
 	projektion, err := cmd.EventRepo.ReadTischSession(ctx, subject)
 	if err != nil {
 		t.Fatalf("ReadTischSession: %v", err)
 	}
 
-	// 1) Journal-Replay muss der persistierten Projektion entsprechen.
+	// 1) Das Journal-Replay entspricht der persistierten Projektion.
 	if replay.SaldoCents != projektion.SaldoCents {
 		t.Errorf("Saldo-Drift Journal↔Projektion: replay=%d, projektion=%d", replay.SaldoCents, projektion.SaldoCents)
 	}
@@ -125,8 +121,7 @@ func TestParallelzugriff_ZweiClientsSelberTisch(t *testing.T) {
 	}
 }
 
-// bedieneTisch runs runden × (order → pay) on the Servicekraft's own variant, then a final pay pass
-// for positions left open by interleaving.
+// bedieneTisch runs runden × (order → pay) on the Servicekraft's own variant.
 func bedieneTisch(ctx context.Context, cmd Command, subject string, userID int, userName string, produktID, tischID, varianteID, runden, menge int) error {
 	for range runden {
 		bestellungID := uuid.New().String()
@@ -140,13 +135,10 @@ func bedieneTisch(ctx context.Context, cmd Command, subject string, userID int, 
 			return err
 		}
 	}
-	// Abschließender Durchlauf: Positionen, die in einer Runde wegen Interleaving
-	// noch offen waren, werden hier kassiert.
+	// Kassiert Positionen, die in einer Runde wegen Interleaving offen blieben.
 	return kassiere(ctx, cmd, subject, userID, userName, tischID, varianteID)
 }
 
-// kassiere kassiert die noch unbezahlten Positionen der Variante aus dem
-// aktuellen Sessionzustand.
 func kassiere(ctx context.Context, cmd Command, subject string, userID int, userName string, tischID, varianteID int) error {
 	return retryConflict(func() error {
 		refs, err := offeneRefsFuerVariante(ctx, cmd, subject, varianteID)
@@ -157,8 +149,7 @@ func kassiere(ctx context.Context, cmd Command, subject string, userID int, user
 	})
 }
 
-// offeneRefsFuerVariante returns the variant's unpaid positions, so each Servicekraft pays only its
-// own; the server-side Bezahl-Invariante also prevents paying a position twice.
+// offeneRefsFuerVariante lets each Servicekraft pay only its own variant's positions.
 func offeneRefsFuerVariante(ctx context.Context, cmd Command, subject string, varianteID int) ([]kasse.PositionRef, error) {
 	state, err := cmd.EventRepo.ReadTischSession(ctx, subject)
 	if err != nil {
@@ -173,8 +164,7 @@ func offeneRefsFuerVariante(ctx context.Context, cmd Command, subject string, va
 	return refs, nil
 }
 
-// retryConflict repeats op while it returns ErrConflict, each try reading fresh state. The cap keeps a
-// persistent error from looping forever.
+// retryConflict lets op read fresh state on each try; the cap ends a persistent conflict.
 func retryConflict(op func() error) error {
 	const maxVersuche = 500
 	for range maxVersuche {
@@ -190,7 +180,6 @@ func retryConflict(op func() error) error {
 	return errors.New("retryConflict: zu viele OCC-Konflikte")
 }
 
-// addMengen summiert die Positionsmengen der Event-Payload je Variante auf.
 func addMengen(t *testing.T, data []byte, ziel map[int]int) {
 	t.Helper()
 	var d struct {
@@ -204,7 +193,7 @@ func addMengen(t *testing.T, data []byte, ziel map[int]int) {
 	}
 }
 
-// gleichzeitig runs op once per ID behind a shared gate, so both requests read the same stream state.
+// gleichzeitig starts all ops behind a shared gate, so they read the same stream state.
 func gleichzeitig(ids []string, op func(id string) error) []error {
 	start := make(chan struct{})
 	ergebnisse := make([]error, len(ids))
@@ -222,8 +211,6 @@ func gleichzeitig(ids []string, op func(id string) error) []error {
 	return ergebnisse
 }
 
-// genauEinGewinner fails unless exactly one request succeeded and the other was refused with one
-// of the allowed errors.
 func genauEinGewinner(t *testing.T, ergebnisse []error, erlaubt ...error) {
 	t.Helper()
 	erfolge := 0
@@ -268,8 +255,7 @@ func bestelleEinBier(ctx context.Context, t *testing.T, cmd Command, subject str
 	return kasse.PositionRef{PositionID: state.UnbezahltePositionen[0].PositionID, Menge: 1}
 }
 
-// Two devices pay the same position at the same moment with different zahlungIds: exactly one
-// payment lands, the other is refused, and the Tisch carries 350 paid and Saldo 0.
+// Exactly one payment lands: the Tisch carries 350 paid and Saldo 0.
 func TestParallelzugriff_GleichePositionZweimalKassiert(t *testing.T) {
 	ctx, cmd, _, userID, ksNr, tischID, produktID, varianteID := setupBestellungIntegration(t)
 	subject := kasse.TischSessionSubject(ksNr, tischID)
@@ -296,8 +282,6 @@ func TestParallelzugriff_GleichePositionZweimalKassiert(t *testing.T) {
 	}
 }
 
-// Two devices cancel the same paid position at the same moment with different stornoIds: exactly
-// one stornierung-erteilt:v1 lands, the other request is refused.
 func TestParallelzugriff_GleichePositionZweimalStorniert(t *testing.T) {
 	ctx, cmd, _, userID, ksNr, tischID, produktID, varianteID := setupBestellungIntegration(t)
 	subject := kasse.TischSessionSubject(ksNr, tischID)
@@ -323,9 +307,8 @@ func TestParallelzugriff_GleichePositionZweimalStorniert(t *testing.T) {
 	}
 }
 
-// A deletion that commits while a booking waits on the Tisch row wins: the booking sees the deleted
-// Tisch and fails, so no saldo lands on a Tisch that left service. The raw transaction holds the lock
-// a status change takes.
+// The deletion wins over a booking that waits on the Tisch row, so no saldo lands on a Tisch that left
+// service. The raw transaction holds the lock a status change takes.
 func TestParallelzugriff_LoeschenWaehrendBestellung(t *testing.T) {
 	ctx, cmd, db, userID, ksNr, tischID, produktID, varianteID := setupBestellungIntegration(t)
 

@@ -48,10 +48,8 @@ const (
 	kasseSoftware             = "jotti"
 )
 
-// Map turns a Kassensitzung's snapshot and events into one Table per CSV file, in the
-// order of the official index.xml. Revenue arises at payment (DSFinV-K Tz. 2.7.2, see
-// docs/compliance.md §6.8). signaturen maps event ID to signature state, and an event
-// without entry needs no signature.
+// Map books revenue at payment (DSFinV-K Tz. 2.7.2, see docs/compliance.md §6.8). signaturen maps
+// event ID to signature state, and an event without entry needs no signature.
 func Map(snapshot Snapshot, events []event.Event, signaturen map[int]tse.EventSignatur) ([]Table, error) {
 	erstellung := snapshot.Erstellung.UTC().Format(time.RFC3339)
 
@@ -120,9 +118,7 @@ func truncateRunes(wert string, maxLength int) string {
 	return string(runen[:maxLength])
 }
 
-// barbestand sums the Bar Belege with sign: sales and Anfangsbestand add, withdrawals,
-// Warenrücknahmen and Pfand returns subtract, AVBestellungen carry no Bar. It feeds
-// Z_SE_(BAR)ZAHLUNGEN and cash_per_currency.csv.
+// barbestand sums the Bar Belege with sign. It feeds Z_SE_(BAR)ZAHLUNGEN and cash_per_currency.csv.
 func barbestand(belege []beleg) int {
 	bar := 0
 	for bi := range belege {
@@ -150,9 +146,8 @@ func ZertifikatZuLang(cert string) bool {
 	return len(cert) > zertifikatSpalten*zertifikatChunk
 }
 
-// certChunk returns the index-th 1000-character block of the base64 certificate (ASCII,
-// so byte slicing is safe). A certificate longer than both fields (e.g. a whole chain)
-// leaves both empty, since a truncated one is worthless.
+// certChunk returns the index-th 1000-character block; byte slicing is safe because base64 is ASCII.
+// A certificate longer than both fields leaves both empty, since a truncated one is worthless.
 func certChunk(cert string, index int) string {
 	if ZertifikatZuLang(cert) {
 		return ""

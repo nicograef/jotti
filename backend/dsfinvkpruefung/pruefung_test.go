@@ -8,8 +8,6 @@ import (
 	"testing"
 )
 
-// --- Fixtures ---
-
 const gutesIndexXML = `<?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE DataSet SYSTEM "gdpdu-01-09-2004.dtd">
 <DataSet>
@@ -155,8 +153,6 @@ func befundText(befunde []Befund) string {
 	return b.String()
 }
 
-// --- Good fixture: no findings ---
-
 func TestPruefen_GutesArchivBefundfrei(t *testing.T) {
 	befunde := muessePruefen(t, baueZip(t, gutesArchiv()))
 	if len(befunde) != 0 {
@@ -216,8 +212,6 @@ func TestPruefen_CSVAnfuehrungszeichenOffen(t *testing.T) {
 	}
 }
 
-// --- Broken fixtures: package and file names ---
-
 func TestPruefen_GrossgeschriebenerDateiname(t *testing.T) {
 	// CSV file names must be lowercase: payment.csv becomes Payment.csv.
 	d := entferne(gutesArchiv(), "payment.csv")
@@ -257,8 +251,6 @@ func TestPruefen_FehlendeIndexXML(t *testing.T) {
 		t.Errorf("erwartet Befund %q, erhielt:\n%s", regelPaketpflicht, befundText(befunde))
 	}
 }
-
-// --- Broken fixtures: index.xml and DTD structure ---
 
 func TestPruefen_IndexNichtWohlgeformt(t *testing.T) {
 	befunde := muessePruefen(t, baueZip(t, ersetze(gutesArchiv(), "index.xml", "<DataSet><Version>1.0")))
@@ -321,8 +313,6 @@ func TestPruefen_IndexSpalteOhneDatentyp(t *testing.T) {
 	}
 }
 
-// --- Broken fixtures: index.xml versus CSV ---
-
 func TestPruefen_DeklarierteDateiFehlt(t *testing.T) {
 	befunde := muessePruefen(t, baueZip(t, entferne(gutesArchiv(), "payment.csv")))
 	if !hatBefund(befunde, regelIndexDatei) {
@@ -338,8 +328,6 @@ func TestPruefen_UndeklarierteCSV(t *testing.T) {
 	}
 }
 
-// --- Broken fixtures: CSV structure ---
-
 func TestPruefen_CSVFehlendeCRLF(t *testing.T) {
 	// Unix line endings instead of CRLF.
 	befunde := muessePruefen(t, baueZip(t, ersetze(gutesArchiv(), "cashregister.csv",
@@ -350,7 +338,6 @@ func TestPruefen_CSVFehlendeCRLF(t *testing.T) {
 }
 
 func TestPruefen_CSVFalscheSpaltenreihenfolge(t *testing.T) {
-	// Header with swapped columns.
 	befunde := muessePruefen(t, baueZip(t, ersetze(gutesArchiv(), "cashregister.csv",
 		"KASSE_BRAND;Z_KASSE_ID\r\njotti;KASSE-1\r\n")))
 	if !hatBefund(befunde, regelCsvKopfzeile) {
@@ -411,7 +398,6 @@ func TestPruefen_CSVLeer(t *testing.T) {
 	}
 }
 
-// splitFelder must honour doubled quotes and quoted semicolons.
 func TestSplitFelder_QuotedSemicolon(t *testing.T) {
 	felder := splitFelder(`A;"B;mit;Semikolon";"C ""quote"""`)
 	erwartet := []string{"A", "B;mit;Semikolon", `C "quote"`}

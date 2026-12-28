@@ -90,7 +90,6 @@ func leseEintrag(f *zip.File, rest int64) ([]byte, error) {
 	return leseHoechstens(rc, rest)
 }
 
-// leseHoechstens reads r to its end and fails when it holds more than grenze bytes.
 func leseHoechstens(r io.Reader, grenze int64) ([]byte, error) {
 	data, err := io.ReadAll(io.LimitReader(r, grenze+1))
 	if err != nil {

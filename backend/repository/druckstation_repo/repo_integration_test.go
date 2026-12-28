@@ -203,7 +203,6 @@ func TestUpsertDruckstation_Abholbon(t *testing.T) {
 
 	ctx := context.Background()
 
-	// abholbon trägt einen Bonmodus wie eine Produktstation.
 	err := repo.UpsertDruckstation(ctx, druckstation.Druckstation{
 		Kategorie: druckstation.KategorieAbholbon,
 		DruckerIP: "192.168.1.70",

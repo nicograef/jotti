@@ -61,7 +61,6 @@ type clientResponse struct {
 	SerialNumber string `json:"serial_number"`
 }
 
-// FiskalyTSEClient signs transactions for one TSS/client pair.
 type FiskalyTSEClient struct {
 	*fiskalyClient
 	tssID    string
@@ -119,7 +118,6 @@ func klassifiziereSignierFehler(err error) error {
 	}
 }
 
-// txPfad is the escaped path of one transaction of this client's TSS.
 func (c *FiskalyTSEClient) txPfad(txID string) (string, error) {
 	txID = strings.TrimSpace(txID)
 	if txID == "" {

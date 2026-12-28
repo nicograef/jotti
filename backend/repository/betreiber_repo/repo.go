@@ -36,7 +36,6 @@ func (r Repository) SetElsterGemeldetAm(ctx context.Context, gemeldetAm time.Tim
 	return nil
 }
 
-// ClearElsterGemeldetAm resets the ELSTER report date to NULL (correction).
 func (r Repository) ClearElsterGemeldetAm(ctx context.Context) error {
 	if err := r.q.ClearElsterGemeldetAm(ctx); err != nil {
 		return db.Error(err)
@@ -44,7 +43,6 @@ func (r Repository) ClearElsterGemeldetAm(ctx context.Context) error {
 	return nil
 }
 
-// UpsertBetreiber creates or updates the betreiber data.
 func (r Repository) UpsertBetreiber(ctx context.Context, b betreiber.Betreiber) error {
 	params := dbgen.UpsertBetreiberParams{
 		Vereinsname: b.Vereinsname,

@@ -29,7 +29,6 @@ const druckQuittungNach = 4 * time.Second
 // relayAbholFenster: Jüngere Aufträge hat das Relay noch nicht abgeholt — sie bleiben offen.
 const relayAbholFenster = 15 * time.Minute
 
-// druckauftragZeile ist die zu persistierende Zeile der druckauftraege-Tabelle.
 type druckauftragZeile struct {
 	ZielIP        string
 	Payload       string // Base64-kodierte ESC/POS-Bytes
@@ -42,14 +41,12 @@ type druckauftragZeile struct {
 	GedrucktAm    *time.Time
 }
 
-// druckerFenster ist ein Drucker-Ausfallfenster mit absoluten Zeiten je Drucker-IP.
 type druckerFenster struct {
 	ip         string
 	von, bis   time.Time
 	fehlertext string
 }
 
-// druckerFensterAus übersetzt die Drucker-Ausfälle des Drehbuchs in absolute Zeitfenster.
 func druckerFensterAus(s szenario, jetzt time.Time) []druckerFenster {
 	ipProKategorie := make(map[druckstation.Kategorie]string, len(s.Druckstationen))
 	for _, st := range s.Druckstationen {
@@ -168,9 +165,6 @@ func zusatzdruckerJeVariante(s szenario) map[int]druckstation.Zusatzdrucker {
 	return jeVariante
 }
 
-// bondruckBuilder hält die Drucker-Ausfallfenster, die quittierten Signaturen je Event-ID,
-// den Beleg-Zähler und die erste Bestellzeit je Subject (für die „Erste Bestellung"-Zeile
-// auf dem Kassenbeleg).
 type bondruckBuilder struct {
 	betreiber       betreiber.Betreiber
 	stationen       map[string]druckstation.Druckstation
@@ -183,7 +177,6 @@ type bondruckBuilder struct {
 	verworfenVergeben bool
 }
 
-// zeile versieht einen Auftrag der produktiven Policy mit Status und historischen Zeitstempeln.
 func (b *bondruckBuilder) zeile(auftrag druckstation.NeuerDruckauftrag, erstellt time.Time) druckauftragZeile {
 	z := druckauftragZeile{
 		ZielIP:     auftrag.ZielIP,

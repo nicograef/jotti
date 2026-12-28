@@ -78,7 +78,6 @@ func eventSignaturFromKassensitzungRow(row dbgen.ReadEventsByKassensitzungRow) t
 	return signatur
 }
 
-// ReadEventsBySubject returns the subject's events ordered by ID ascending.
 func (r Repository) ReadEventsBySubject(ctx context.Context, subject string) ([]event.Event, error) {
 	rows, err := r.q.ReadEventsBySubject(ctx, subject)
 	if err != nil {
@@ -93,7 +92,6 @@ func (r Repository) ReadEventsBySubject(ctx context.Context, subject string) ([]
 	return events, nil
 }
 
-// ReadDirektverkaufEvents returns the Kassensitzung's Direktverkauf events ordered by ID ascending.
 func (r Repository) ReadDirektverkaufEvents(ctx context.Context, kassensitzungNr int) ([]event.Event, error) {
 	rows, err := r.q.ReadDirektverkaufEvents(ctx, kassensitzungNr)
 	if err != nil {
@@ -142,9 +140,7 @@ func (r Repository) ReadEventsByKassensitzung(ctx context.Context, kassensitzung
 	return events, signaturen, nil
 }
 
-// ReadKassensitzungEvents returns all events of the Kassensitzung ordered by ID
-// ascending, without the Signaturauftrag JOIN — only the DSFinV-K export
-// (ReadEventsByKassensitzung) needs it.
+// ReadKassensitzungEvents skips the Signaturauftrag JOIN, which only the DSFinV-K export needs.
 func (r Repository) ReadKassensitzungEvents(ctx context.Context, kassensitzungNr int) ([]event.Event, error) {
 	rows, err := r.q.ReadKassensitzungEvents(ctx, kassensitzungNr)
 	if err != nil {
@@ -169,7 +165,6 @@ func (r Repository) GetMaxVersion(ctx context.Context, subject string) (int, err
 	return version, nil
 }
 
-// CountKassensitzungEvents counts the Kassensitzung's events of all streams.
 func (r Repository) CountKassensitzungEvents(ctx context.Context, kassensitzungNr int) (int, error) {
 	anzahl, err := r.q.CountKassensitzungEvents(ctx, kassensitzungNr)
 	if err != nil {

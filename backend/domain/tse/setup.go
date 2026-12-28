@@ -66,7 +66,6 @@ type TSSErstellt struct {
 	State TSSZustand
 }
 
-// SetupClient holds the fiskaly operations of the guided TSE setup.
 // ListTSS returns the Umgebung so the report shows TEST/LIVE even for an empty account.
 type SetupClient interface {
 	ListTSS(ctx context.Context) (Umgebung, []TSSInfo, error)
@@ -74,7 +73,6 @@ type SetupClient interface {
 
 	RetrieveTSSStammdaten(ctx context.Context, tssID string) (Stammdaten, error)
 
-	// CreateTSS returns a CREATED TSS with its one-time admin PUK.
 	CreateTSS(ctx context.Context) (TSSErstellt, error)
 	// GetAdminPUK works only while the TSS is CREATED (admin PIN not yet set).
 	// This lets an aborted setup resume without new user input.

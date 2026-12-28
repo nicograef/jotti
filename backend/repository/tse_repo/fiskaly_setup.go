@@ -13,8 +13,7 @@ import (
 	"github.com/nicograef/jotti/backend/domain/tse"
 )
 
-// FiskalyTSESetupClient runs the guided TSE setup operations, both read-only checks and state transitions.
-// It shares the HTTP machinery with the signing client but needs no TSS or client ID.
+// FiskalyTSESetupClient implements tse.SetupClient, which documents the operations, and needs no TSS or client ID.
 type FiskalyTSESetupClient struct {
 	*fiskalyClient
 }
@@ -93,7 +92,6 @@ type clientStateRequest struct {
 	State string `json:"state"`
 }
 
-// ListTSS lists the account's TSS and returns the environment (TEST/LIVE), which fiskaly sets even for an empty account.
 func (c *FiskalyTSESetupClient) ListTSS(ctx context.Context) (tse.Umgebung, []tse.TSSInfo, error) {
 	resp := tssListResponse{}
 	if err := c.doJSONRequest(ctx, http.MethodGet, "/api/v2/tss", nil, nil, mitAuth, &resp); err != nil {
@@ -156,7 +154,6 @@ func (c *FiskalyTSESetupClient) CreateTSS(ctx context.Context) (tse.TSSErstellt,
 	}, nil
 }
 
-// GetAdminPUK re-reads the admin PUK, which fiskaly returns only while the TSS is CREATED.
 func (c *FiskalyTSESetupClient) GetAdminPUK(ctx context.Context, tssID string) (string, error) {
 	tssID = strings.TrimSpace(tssID)
 	if tssID == "" {
@@ -170,7 +167,6 @@ func (c *FiskalyTSESetupClient) GetAdminPUK(ctx context.Context, tssID string) (
 	return strings.TrimSpace(resp.AdminPUK), nil
 }
 
-// RetrieveTSSStammdaten reads the TSS master data (signature algorithm, public key, certificate, log time format) for the DSFinV-K export.
 func (c *FiskalyTSESetupClient) RetrieveTSSStammdaten(ctx context.Context, tssID string) (tse.Stammdaten, error) {
 	tssID = strings.TrimSpace(tssID)
 	if tssID == "" {
@@ -188,15 +184,13 @@ func (c *FiskalyTSESetupClient) RetrieveTSSStammdaten(ctx context.Context, tssID
 // and demands at least 30 s.
 const personalisierungTimeout = 60 * time.Second
 
-// PersonalisiereTSS moves the TSS from CREATED to UNINITIALIZED.
 func (c *FiskalyTSESetupClient) PersonalisiereTSS(ctx context.Context, tssID string) error {
 	geduldig := *c.httpClient
 	geduldig.Timeout = personalisierungTimeout
 	return c.patchTSSStateUeber(ctx, &geduldig, tssID, tse.TSSUninitialized)
 }
 
-// InitialisiereTSS moves the TSS to INITIALIZED, ready to sign.
-// It requires a prior AuthentifiziereAdmin.
+// InitialisiereTSS requires a prior AuthentifiziereAdmin.
 func (c *FiskalyTSESetupClient) InitialisiereTSS(ctx context.Context, tssID string) error {
 	return c.patchTSSState(ctx, tssID, tse.TSSInitialized)
 }
@@ -217,8 +211,6 @@ func (c *FiskalyTSESetupClient) patchTSSStateUeber(ctx context.Context, httpClie
 	return nil
 }
 
-// SetAdminPIN sets the admin PIN using the admin PUK.
-// The same endpoint (PATCH /tss/{id}/admin) resets a lost PIN or unblocks one after five failures, also on a personalised TSS.
 func (c *FiskalyTSESetupClient) SetAdminPIN(ctx context.Context, tssID, puk, pin string) error {
 	tssID = strings.TrimSpace(tssID)
 	if tssID == "" {
@@ -232,7 +224,6 @@ func (c *FiskalyTSESetupClient) SetAdminPIN(ctx context.Context, tssID, puk, pin
 	return nil
 }
 
-// AuthentifiziereAdmin elevates the current access token to admin rights for the following TSS admin operations (initialise, register client).
 func (c *FiskalyTSESetupClient) AuthentifiziereAdmin(ctx context.Context, tssID, pin string) error {
 	tssID = strings.TrimSpace(tssID)
 	if tssID == "" {
@@ -260,8 +251,6 @@ func (c *FiskalyTSESetupClient) RegistriereClient(ctx context.Context, tssID, cl
 	return nil
 }
 
-// ReaktiviereClient reactivates an existing DEREGISTERED client via PATCH state=REGISTERED.
-// It creates no new client because serial_number is unique per TSS.
 func (c *FiskalyTSESetupClient) ReaktiviereClient(ctx context.Context, tssID, clientID string) error {
 	tssID = strings.TrimSpace(tssID)
 	clientID = strings.TrimSpace(clientID)

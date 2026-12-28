@@ -88,7 +88,6 @@ func (r Repository) MarkOffeneAlsNichtKonfiguriert(ctx context.Context) (int64, 
 	return n, nil
 }
 
-// GetTSESignaturQueueZustand computes the signature queue state for admin monitoring on demand.
 func (r Repository) GetTSESignaturQueueZustand(ctx context.Context) (tse.SignaturQueueZustand, error) {
 	row, err := r.q.GetTSESignaturQueueZustand(ctx)
 	if err != nil {

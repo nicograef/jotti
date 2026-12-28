@@ -6,7 +6,6 @@ import (
 	"testing"
 )
 
-// valid secrets for the happy-path Load tests (>= MinSecretLength, no placeholder).
 const (
 	validJWTSecret  = "test-jwt-secret-0123456789"
 	validRelayToken = "test-relay-token-0123456789"

@@ -28,7 +28,6 @@ func ResetAndSeed(ctx context.Context, database *sql.DB) error {
 	return seedInTransaction(ctx, database, true)
 }
 
-// seedInTransaction builds the demo state and writes it; reset=true empties the tables first and drops the guard.
 func seedInTransaction(ctx context.Context, database *sql.DB, reset bool) error {
 	jetzt := time.Now().UTC()
 	s := demoSzenario()
@@ -266,7 +265,6 @@ func writeStammdaten(ctx context.Context, qtx *dbgen.Queries, s szenario, jetzt 
 	return nil
 }
 
-// writeZusatzdrucker legt den Zusatzdrucker über die Queries der Admin-Seite an und ordnet ihm seine Produkte zu.
 func writeZusatzdrucker(ctx context.Context, qtx *dbgen.Queries, konfig zusatzdruckerKonfig) error {
 	zd, err := druckstation.NewZusatzdrucker(konfig.Name, konfig.DruckerIP, konfig.Bonmodus)
 	if err != nil {
@@ -365,8 +363,6 @@ func writeDruckauftraege(ctx context.Context, qtx *dbgen.Queries, auftraege []dr
 	return nil
 }
 
-// writeSignaturauftraege persistiert die Signaturaufträge; die Signaturspalten sind nur
-// bei quittierten (erledigten) Aufträgen gefüllt.
 func writeSignaturauftraege(ctx context.Context, qtx *dbgen.Queries, auftraege []signaturauftragZeile) error {
 	for i := range auftraege {
 		a := &auftraege[i]
@@ -399,8 +395,6 @@ func writeSignaturauftraege(ctx context.Context, qtx *dbgen.Queries, auftraege [
 	return nil
 }
 
-// writeStoerungen persistiert die geschlossenen Störungszeiträume der aufgelösten
-// Ausfallfenster (Störungsprotokoll / Ausfalldokumentation).
 func writeStoerungen(ctx context.Context, qtx *dbgen.Queries, stoerungen []stoerungZeile) error {
 	for _, st := range stoerungen {
 		err := qtx.SeedInsertTSEStoerung(ctx, dbgen.SeedInsertTSEStoerungParams{

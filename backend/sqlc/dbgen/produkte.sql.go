@@ -29,8 +29,7 @@ type CreateProduktParams struct {
 	Pfand      bool
 }
 
-// Neue Produkte landen ans Ende ihrer Kategorie. Die Reihenfolge wird in der
-// Datenbank berechnet, damit zwischen Lesen und Schreiben keine Lücke entsteht.
+// Die Datenbank berechnet die Reihenfolge, damit zwischen Lesen und Schreiben keine Lücke entsteht.
 func (q *Queries) CreateProdukt(ctx context.Context, arg CreateProduktParams) (int, error) {
 	row := q.db.QueryRowContext(ctx, createProdukt,
 		arg.Name,
@@ -63,7 +62,6 @@ type CreateVarianteParams struct {
 	PfandVarianteID sql.NullInt32
 }
 
-// Neue Varianten landen ans Ende ihres Produkts (siehe CreateProdukt).
 func (q *Queries) CreateVariante(ctx context.Context, arg CreateVarianteParams) (int, error) {
 	row := q.db.QueryRowContext(ctx, createVariante,
 		arg.ProduktID,
@@ -131,9 +129,8 @@ type GetAktiveProdukteRow struct {
 	Varianten  json.RawMessage
 }
 
-// Bestelliste für den Service: nur aktive Produkte mit mindestens einer aktiven Variante.
-// Der INNER JOIN blendet aktive Produkte ohne aktive (bepreiste) Variante bewusst aus,
-// da sie nicht bestellbar sind. Die Admin-Sicht (GetAlleProdukte) zeigt sie via LEFT JOIN.
+// Der INNER JOIN blendet aktive Produkte ohne aktive Variante aus, da sie nicht bestellbar sind.
+// Die Admin-Sicht (GetAlleProdukte) zeigt sie via LEFT JOIN.
 func (q *Queries) GetAktiveProdukte(ctx context.Context) ([]GetAktiveProdukteRow, error) {
 	rows, err := q.db.QueryContext(ctx, getAktiveProdukte)
 	if err != nil {
@@ -351,8 +348,6 @@ type GetProduktVorgaengerRow struct {
 	Reihenfolge int
 }
 
-// Das in der Sortierung (reihenfolge, id) unmittelbar davor liegende Produkt
-// derselben Kategorie. Kein Treffer bedeutet: das Produkt steht bereits oben.
 func (q *Queries) GetProduktVorgaenger(ctx context.Context, arg GetProduktVorgaengerParams) (GetProduktVorgaengerRow, error) {
 	row := q.db.QueryRowContext(ctx, getProduktVorgaenger, arg.Kategorie, arg.Reihenfolge, arg.ID)
 	var i GetProduktVorgaengerRow
@@ -456,8 +451,6 @@ type GetVarianteVorgaengerRow struct {
 	Reihenfolge int
 }
 
-// Die in der Sortierung (reihenfolge, id) unmittelbar davor liegende Variante
-// desselben Produkts. Kein Treffer bedeutet: die Variante steht bereits oben.
 func (q *Queries) GetVarianteVorgaenger(ctx context.Context, arg GetVarianteVorgaengerParams) (GetVarianteVorgaengerRow, error) {
 	row := q.db.QueryRowContext(ctx, getVarianteVorgaenger, arg.ProduktID, arg.Reihenfolge, arg.ID)
 	var i GetVarianteVorgaengerRow
@@ -476,11 +469,8 @@ FROM (
 WHERE p.id = neu.id
 `
 
-// Vergibt die Reihenfolge aller Produkte einer Kategorie dicht neu (1..N) in
-// der bestehenden Sortierung. Das läuft vor jedem Tausch, weil zwei Zeilen mit
-// demselben Wert sonst denselben Wert zurückgeschrieben bekämen und das
-// Verschieben wirkungslos bliebe. updated_at bleibt unberührt: die
-// Normalisierung verändert die sichtbare Reihenfolge nicht.
+// Läuft vor jedem Tausch: Zwei Zeilen mit demselben Wert machten das Verschieben sonst wirkungslos.
+// updated_at bleibt unberührt, weil sich die sichtbare Reihenfolge nicht ändert.
 func (q *Queries) NormalisiereProduktReihenfolge(ctx context.Context, kategorie Produktkategorie) error {
 	_, err := q.db.ExecContext(ctx, normalisiereProduktReihenfolge, kategorie)
 	return err
@@ -497,8 +487,7 @@ FROM (
 WHERE v.id = neu.id
 `
 
-// Dichte Neunummerierung der Varianten eines Produkts, siehe
-// NormalisiereProduktReihenfolge.
+// Siehe NormalisiereProduktReihenfolge.
 func (q *Queries) NormalisiereVarianteReihenfolge(ctx context.Context, produktID int) error {
 	_, err := q.db.ExecContext(ctx, normalisiereVarianteReihenfolge, produktID)
 	return err
@@ -548,12 +537,8 @@ type SortiereVariantenAlphabetischParams struct {
 	ProduktID int
 }
 
-// Vergibt die Reihenfolge der Varianten eines Produkts neu, alphabetisch nach
-// Namen. COLLATE "de-DE-x-icu" hält die Sortierung deterministisch deutsch,
-// unabhängig von der Locale des Clusters: Umlaute und Akzente reihen sich bei
-// ihrem Grundbuchstaben ein, statt (etwa unter der C-Locale) hinter allen
-// anderen Buchstaben zu landen. Gelöschte Varianten bleiben unberührt; ihre
-// alten Werte stören nicht, weil sie überall herausgefiltert werden.
+// COLLATE "de-DE-x-icu" sortiert deutsch, unabhängig von der Locale des Clusters: Unter der
+// C-Locale landeten Umlaute und Akzente hinter allen anderen Buchstaben.
 func (q *Queries) SortiereVariantenAlphabetisch(ctx context.Context, arg SortiereVariantenAlphabetischParams) error {
 	_, err := q.db.ExecContext(ctx, sortiereVariantenAlphabetisch, arg.UpdatedAt, arg.ProduktID)
 	return err
@@ -584,9 +569,8 @@ type UpdateProduktParams struct {
 	Pfand      bool
 }
 
-// Wechselt das Produkt die Kategorie, hängt es sich ans Ende der neuen an:
-// die alte Reihenfolge gilt dort nicht und träfe womöglich auf den Wert
-// einer bestehenden Zeile. Bleibt die Kategorie, bleibt auch die Position.
+// Ein Produkt, das die Kategorie wechselt, hängt sich ans Ende der neuen an: Seine alte
+// Reihenfolge träfe dort womöglich auf den Wert einer bestehenden Zeile.
 func (q *Queries) UpdateProdukt(ctx context.Context, arg UpdateProduktParams) (sql.Result, error) {
 	return q.db.ExecContext(ctx, updateProdukt,
 		arg.Name,

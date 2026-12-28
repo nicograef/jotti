@@ -50,7 +50,6 @@ const (
 	stornoBody     = `{"stornoId":"0b6a3f1e-2c4d-4e5f-8a9b-1c2d3e4f5a6b","tischId":1,` + positionRef + `,"kommentar":"Reklamation"}`
 )
 
-// bucht writes evt into the journal as the first event of its stream.
 func bucht(t *testing.T, journal *repotest.KassenjournalRepo, evt event.Event, err error) {
 	t.Helper()
 	if err != nil {
@@ -80,8 +79,7 @@ func rueckgabeGebucht(t *testing.T, journal *repotest.KassenjournalRepo) {
 	bucht(t, journal, evt, err)
 }
 
-// Each row is a request the handler must refuse: a body the schema rejects, or a domain error and
-// the status and wire code it maps to, raised by the state it arranges or vorher books.
+// Each row is a body the schema rejects or a domain error with its status and wire code.
 func TestCommandHandler_Abweisungen(t *testing.T) {
 	aufnehmen := (*CommandHandler).BestellungAufnehmenHandler
 	umbuchen := (*CommandHandler).BestellungUmbuchenHandler

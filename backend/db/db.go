@@ -82,8 +82,6 @@ func WithTx(ctx context.Context, database *sql.DB, fn func(*dbgen.Queries) error
 	return Error(tx.Commit())
 }
 
-// connStringEscaper escapes the two characters with a meaning inside a quoted
-// keyword/value connection string value.
 var connStringEscaper = strings.NewReplacer(`\`, `\\`, `'`, `\'`)
 
 // ConnString builds the libpq keyword/value connection string (sslmode=disable) for the pgx driver.
@@ -126,7 +124,6 @@ func Open(ctx context.Context, connString string) (*sql.DB, error) {
 }
 
 // PingWithRetry calls ping until it succeeds or budget/interval attempts (at least one) are used up.
-// It logs every failed attempt, so a delayed database shows in the boot log.
 // A done ctx ends the retry at once with ctx.Err(), so a stopping caller does not wait out the budget.
 func PingWithRetry(ctx context.Context, ping func() error, budget, interval time.Duration, sleep func(time.Duration)) error {
 	attempts := max(int(budget/interval), 1)

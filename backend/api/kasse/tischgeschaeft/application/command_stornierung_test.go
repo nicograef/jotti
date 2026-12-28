@@ -80,8 +80,7 @@ func TestStornierungErteilen_AlreadyCancelledPosition_Fails(t *testing.T) {
 	}
 	posID := orderData.Positionen[0].PositionID
 
-	// Die Position wurde bereits geldneutral korrigiert (unbezahlt) — ein erneuter
-	// Storno darf nicht mehr greifen.
+	// Die Position ist bereits geldneutral korrigiert.
 	cancelEvent, _ := kasse.NewBestellungKorrigiertEvent(subject, uuid.NewString(), 1, "Test User",
 		[]kasse.Position{
 			{PositionID: posID, VarianteID: 1, ProduktName: "Cola", VarianteName: "0,5l", Kategorie: "getraenk", Steuersatz: "regel", EinzelpreisCents: 350, Menge: 1},
@@ -157,8 +156,7 @@ func TestStornierungErteilen_GemischterStorno_AtomischKorrekturUndWarenruecknahm
 	ctx := context.Background()
 	subject := kasse.TischSessionSubject(testKassensitzungNr, testActiveTisch.ID)
 
-	// Bestellt 3 Cola, davon 1 bezahlt → ein Storno von 3 spaltet in 2 Korrektur
-	// (unbezahlt) und 1 Warenrücknahme (bezahlt).
+	// Von 3 Cola ist 1 bezahlt: Ein Storno von 3 spaltet in 2 Korrektur und 1 Warenrücknahme.
 	orderEvent, _ := kasse.NewBestellungAufgenommenEvent(subject, 1, "Test User", "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", []kasse.Position{{
 		VarianteID: 1, ProduktName: "Cola", VarianteName: "0,5l", Kategorie: "getraenk", Steuersatz: "regel", EinzelpreisCents: 350, Menge: 3,
 	}}, "")

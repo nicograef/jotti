@@ -37,8 +37,6 @@ var testVariant = produkt.Variante{
 	Status:     produkt.ActiveStatus,
 }
 
-// spyEventRepo records WriteEvent calls so tests can assert the exact write contract
-// (single event, stream type, version, subject).
 type spyEventRepo struct {
 	written      []writtenEvent
 	streamEvents []event.Event
@@ -167,7 +165,6 @@ func TestPfandrueckgabeStornieren_ZuGrosseMenge_KeinEvent(t *testing.T) {
 	}
 }
 
-// Der Storno trägt die tischId der Rückgabe und nur den Betrag der stornierten Menge.
 func TestPfandrueckgabeStornieren_SchreibtBetragUndTischDerRueckgabe(t *testing.T) {
 	rueckgabeID := uuid.New().String()
 	rueckgabe, positionID := gebuchteRueckgabe(t, rueckgabeID, 7)

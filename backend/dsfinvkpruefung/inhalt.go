@@ -194,7 +194,6 @@ func hebtUrsprungAuf(mengen map[string]map[artikel]int, bonID string, ursprungID
 	return true
 }
 
-// referenzenNachBonID groups references.csv rows by the referencing BON_ID.
 func referenzenNachBonID(refs tabellendaten) map[string][][]string {
 	out := map[string][][]string{}
 	for _, zeile := range refs.zeilen {
@@ -204,7 +203,6 @@ func referenzenNachBonID(refs tabellendaten) map[string][][]string {
 	return out
 }
 
-// bonsMitGvTyp returns the BON_IDs with at least one line of the given GV_TYPs.
 func bonsMitGvTyp(lines tabellendaten, gvTypen ...string) map[string]bool {
 	out := map[string]bool{}
 	for _, zeile := range lines.zeilen {

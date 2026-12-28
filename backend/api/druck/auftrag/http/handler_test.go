@@ -21,7 +21,6 @@ func (m *mockDruckauftragQuery) GetFehlgeschlageneDruckauftraege(context.Context
 	return m.result, m.err
 }
 
-// mockDruckauftragCommand records the IDs a handler forwards.
 type mockDruckauftragCommand struct {
 	erneutID  int
 	verworfen int

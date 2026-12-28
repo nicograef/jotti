@@ -141,7 +141,6 @@ func TestTSESetupHandler_EntkoppeltNurDieSchreibendenVomClientAbbruch(t *testing
 	}
 }
 
-// The detached context still ends when the handler returns (defer cancel).
 func TestTSESetupHandler_LebenszyklusKontextEndetMitDemHandler(t *testing.T) {
 	var erfasst context.Context
 	command := &kontextErfassendesCommand{mockTSESetupCommand: &mockTSESetupCommand{}, erfasst: &erfasst}

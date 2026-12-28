@@ -88,7 +88,6 @@ func isErrorLogCall(call *ast.CallExpr) bool {
 	}
 }
 
-// carriesErrorAttr reports whether a key argument after the message is the literal "error".
 func carriesErrorAttr(call *ast.CallExpr) bool {
 	for i := 1; i < len(call.Args); i += 2 {
 		if key, ok := call.Args[i].(*ast.BasicLit); ok && key.Value == `"error"` {

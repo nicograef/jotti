@@ -73,8 +73,7 @@ const (
 	mitAuthOhneRefresh
 )
 
-// fiskalyClient holds the HTTP machinery shared by the signing and setup clients: base URL, key/secret auth with token cache, retries.
-// It needs no TSS or client ID.
+// fiskalyClient needs no TSS or client ID, so the signing and setup clients share it.
 type fiskalyClient struct {
 	baseURL    string
 	apiKey     string
@@ -196,7 +195,6 @@ func (c *fiskalyClient) doJSONRequestUeber(
 	return fmt.Errorf("request failed after retries")
 }
 
-// httpAntwort is what one exchange with fiskaly tells the retry loop.
 type httpAntwort struct {
 	status     int
 	body       []byte
@@ -209,7 +207,6 @@ type netzFehler struct{ err error }
 func (e netzFehler) Error() string { return e.err.Error() }
 func (e netzFehler) Unwrap() error { return e.err }
 
-// sendOnce performs one HTTP exchange and reads the whole body.
 func (c *fiskalyClient) sendOnce(ctx context.Context, httpClient *http.Client, method, requestURL string, payload []byte, withAuth bool) (httpAntwort, error) {
 	req, err := http.NewRequestWithContext(ctx, method, requestURL, bytes.NewReader(payload))
 	if err != nil {

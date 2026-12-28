@@ -49,7 +49,6 @@ const fehlschlagJederNte = 16
 // It also ends the seeded Störungszeitraum, since in production the first successful signature closes it.
 const nachsignierVerzoegerung = 5 * time.Second
 
-// stoerungFehlertext ist der Fehlertext der geseedeten tse_fehler-Störungszeiträume.
 const stoerungFehlertext = "Cloud-TSE nicht erreichbar (HTTP 503)"
 
 // ausfallFenster is a TSE outage window with absolute times.
@@ -59,7 +58,6 @@ type ausfallFenster struct {
 	aufgeloest bool
 }
 
-// ausfallFensterAus übersetzt die TSE-Ausfälle des Drehbuchs in absolute Zeitfenster.
 func ausfallFensterAus(s szenario, jetzt time.Time) []ausfallFenster {
 	var fenster []ausfallFenster
 	for i := range s.Sitzungen {
@@ -76,8 +74,6 @@ func ausfallFensterAus(s szenario, jetzt time.Time) []ausfallFenster {
 	return fenster
 }
 
-// stoerungZeile ist die zu persistierende Zeile der tse_stoerungen-Tabelle
-// (Störungsprotokoll).
 type stoerungZeile struct {
 	Beginn     time.Time
 	Ende       time.Time
@@ -104,9 +100,7 @@ func stoerungszeitraeumeAus(fenster []ausfallFenster) []stoerungZeile {
 	return zeilen
 }
 
-// signaturauftragZeile ist die zu persistierende Zeile der tse_signaturauftraege-Tabelle:
-// genau ein Auftrag je fiskalischem Event, die Signatur direkt am Auftrag (NULL bis zur
-// Quittierung).
+// Genau ein Auftrag je fiskalischem Event; die Signatur bleibt NULL bis zur Quittierung.
 type signaturauftragZeile struct {
 	EventID            int
 	TxID               string
@@ -165,8 +159,6 @@ func buildSignaturauftraege(events []seedEvent, fenster []ausfallFenster) ([]sig
 	return s.zeilen, nil
 }
 
-// signaturenNachEventID liefert die quittierten Signaturen je Event-ID — der Leseweg des
-// Belegdrucks (Event → Auftrag → Signaturspalten) als Map.
 func signaturenNachEventID(auftraege []signaturauftragZeile) map[int]*tse.Signatur {
 	signaturen := make(map[int]*tse.Signatur, len(auftraege))
 	for i := range auftraege {
@@ -177,7 +169,6 @@ func signaturenNachEventID(auftraege []signaturauftragZeile) map[int]*tse.Signat
 	return signaturen
 }
 
-// offeneNachsignierung ist ein Ausfall-Vorgang, der nach Fensterende nachsigniert wird.
 type offeneNachsignierung struct {
 	eventID     int
 	txID        string
@@ -186,7 +177,6 @@ type offeneNachsignierung struct {
 	erstellt    time.Time
 }
 
-// fakeSignierer hält die globalen TSE-Zähler und sammelt die Auftragszeilen.
 type fakeSignierer struct {
 	fenster []ausfallFenster
 	pending [][]offeneNachsignierung
@@ -317,7 +307,6 @@ func tseTxID(nr int) string {
 	return fmt.Sprintf("00000000-aaaa-4000-8000-%012d", nr)
 }
 
-// fakeSignatur erzeugt eine deterministische, Base64-kodierte Pseudo-Signatur.
 func fakeSignatur(txID string, txNummer int) string {
 	sum := sha256.Sum256(fmt.Appendf(nil, "jotti-demo-tse:%s:%d", txID, txNummer))
 	return base64.StdEncoding.EncodeToString(sum[:])

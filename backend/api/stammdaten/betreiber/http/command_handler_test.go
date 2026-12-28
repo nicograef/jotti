@@ -13,8 +13,6 @@ import (
 	"github.com/nicograef/jotti/backend/repository/repotest"
 )
 
-// Der Handler prüft die amtlichen Maximallängen aus domain/betreiber: Ein zu
-// langer Vereinsname ist eine ungültige Eingabe und damit 400, kein Serverfehler.
 func TestUpdateBetreiberHandler_ZuLangerVereinsname(t *testing.T) {
 	repo := repotest.NewBetreiberRepo(nil, nil)
 	handler := &CommandHandler{Command: application.Command{BetreiberRepo: repo}}

@@ -48,12 +48,10 @@ func TestMapError_Match(t *testing.T) {
 	assertMappedError(t, errSecond, http.StatusBadRequest, "second_code")
 }
 
-// Ein Fehler, der auf zwei Einträge passt, bekommt den Code des ersten.
 func TestMapError_FirstMatchWins(t *testing.T) {
 	assertMappedError(t, errors.Join(errSecond, errFirst), http.StatusBadRequest, "first_code")
 }
 
-// An entry with a Status answers with it; a zero Status stays 400.
 func TestMapError_EntryStatus(t *testing.T) {
 	assertMappedError(t, errConflict, http.StatusConflict, "conflict_code")
 }
@@ -179,8 +177,7 @@ func TestReadBody_UnknownFields(t *testing.T) {
 	}
 }
 
-// deadlineCapturingWriter implements the SetWriteDeadline interface
-// http.ResponseController looks for, so the test can observe the deadline.
+// http.ResponseController looks for SetWriteDeadline.
 type deadlineCapturingWriter struct {
 	*httptest.ResponseRecorder
 	deadline time.Time
@@ -206,9 +203,7 @@ func TestExtendWriteDeadline(t *testing.T) {
 	}
 }
 
-// Unterstützt der ResponseWriter SetWriteDeadline nicht (wie
-// httptest.ResponseRecorder), ist das kein Abbruchgrund: Der Handler läuft
-// mit der globalen Frist weiter und liefert seine Antwort.
+// Ohne SetWriteDeadline läuft der Handler mit der globalen Frist weiter.
 func TestExtendWriteDeadline_UnsupportedWriter(t *testing.T) {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/", nil)

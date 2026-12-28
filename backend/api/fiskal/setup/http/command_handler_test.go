@@ -13,13 +13,12 @@ import (
 )
 
 type mockTSESetupCommand struct {
-	tse          tse.Konfiguration
-	err          error
-	einrichten   application.TSESetupErgebnis
-	einrichtErr  error
-	uebernehmen  application.TSESetupErgebnis
-	uebernehmErr error
-	// waehrendLebenszyklus runs in place of the simulated fiskaly lifecycle.
+	tse                  tse.Konfiguration
+	err                  error
+	einrichten           application.TSESetupErgebnis
+	einrichtErr          error
+	uebernehmen          application.TSESetupErgebnis
+	uebernehmErr         error
 	waehrendLebenszyklus func()
 }
 
@@ -125,7 +124,6 @@ func TestUpdateTSEKonfigurationHandler_PartialValuesRejected(t *testing.T) {
 	}
 }
 
-// The manual credentials path shares the setup lock, so it also answers 409.
 func TestUpdateTSEKonfigurationHandler_LaeuftBereits(t *testing.T) {
 	handler := &CommandHandler{Command: &mockTSESetupCommand{err: application.ErrTSESetupLaeuftBereits}}
 
@@ -253,7 +251,6 @@ func TestRichteTSEEinHandler_BereitsEingerichtet(t *testing.T) {
 	}
 }
 
-// A second attempt during a running setup gets 409 with its own code.
 // The admin should wait instead of creating a second, paid TSS.
 func TestRichteTSEEinHandler_LaeuftBereits(t *testing.T) {
 	handler := &CommandHandler{Command: &mockTSESetupCommand{einrichtErr: application.ErrTSESetupLaeuftBereits}}

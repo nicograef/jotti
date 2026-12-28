@@ -47,11 +47,7 @@ type GetAbgeschlosseneKassensitzungenRow struct {
 	AbgeschlossenAm   sql.NullTime
 }
 
-// Nur abgeschlossene Sitzungen für die Kassenberichte-Seite; der transiente
-// Status 'wird_abgeschlossen' bleibt außen vor. Sortierung wie GetAllKassensitzungen.
-// Umsatz und Abschlusszeitpunkt sind reine Projektionen aus dem
-// tagesabschluss-erstellt:v1-Event (data->umsatzGesamtCents bzw. dessen
-// timestamp); das LEFT JOIN LATERAL bleibt tolerant, falls das Event fehlt.
+// Das LEFT JOIN LATERAL bleibt tolerant, falls das tagesabschluss-erstellt:v1-Event fehlt.
 func (q *Queries) GetAbgeschlosseneKassensitzungen(ctx context.Context) ([]GetAbgeschlosseneKassensitzungenRow, error) {
 	rows, err := q.db.QueryContext(ctx, getAbgeschlosseneKassensitzungen)
 	if err != nil {
@@ -89,8 +85,7 @@ SELECT z_nr, datum, bezeichnung, status, created_at, updated_at
 FROM kassensitzungen WHERE status <> 'abgeschlossen' LIMIT 1
 `
 
-// Die aktive (nicht abgeschlossene) Kassensitzung, also 'offen' oder 'wird_abgeschlossen'.
-// Dank idx_kassensitzungen_eine_aktiv gibt es davon höchstens eine.
+// Dank idx_kassensitzungen_eine_aktiv gibt es höchstens eine.
 func (q *Queries) GetAktiveKassensitzung(ctx context.Context) (Kassensitzungen, error) {
 	row := q.db.QueryRowContext(ctx, getAktiveKassensitzung)
 	var i Kassensitzungen
@@ -161,9 +156,7 @@ type GetGeldtransitListeRow struct {
 	GebuchtVon  string
 }
 
-// Alle Geldbewegungen (Einlagen/Entnahmen) einer Kassensitzung als reine
-// Projektion der geldtransit-gebucht:v1-Events, neueste zuerst. Der Anzeigename
-// ist der eingefrorene user_name aus dem Kassenjournal.
+// gebucht_von ist der eingefrorene Username aus dem Kassenjournal.
 func (q *Queries) GetGeldtransitListe(ctx context.Context, kassensitzungNr int) ([]GetGeldtransitListeRow, error) {
 	rows, err := q.db.QueryContext(ctx, getGeldtransitListe, kassensitzungNr)
 	if err != nil {
@@ -244,18 +237,9 @@ type GetKassenbestandRow struct {
 	EntnahmenCents      int
 }
 
-// Kassenbestand (Soll) samt Aufschlüsselung.
-// Die kassenwirksame Warenrücknahme (stornierung-erteilt) gibt Bargeld zurück und mindert den Bestand;
-// geldneutrale Vorgänge (bestellung-korrigiert, bestellung-umgebucht) berühren den Kassenbestand nicht.
-// Die Differenz ist als Soll − Ist gebucht; ihre Bargeldwirkung ist Ist − Soll und wird deshalb
-// subtrahiert: Nach der Differenzbuchung entspricht der Soll-Bestand dem gezählten Ist-Bestand.
-//
-// Die vier Komponenten werten dieselben kj_extract_*-Funktionen einzeln aus:
-//   - anfangsbestand = Anfangsbestand der Eröffnung
-//   - bareinnahmen   = Zahlungen + Direktverkauf − geldwirksame Stornos (Warenrücknahme + Direktverkauf-Storno)
-//     − Pfandrückgaben + deren Stornierungen
-//   - einlagen       = geldtransit-gebucht:v1 mit richtung='einlage'
-//   - entnahmen      = geldtransit-gebucht:v1 mit richtung='entnahme'
+// Die Warenrücknahme (stornierung-erteilt) gibt Bargeld zurück und mindert den Bestand; geldneutrale
+// Vorgänge (bestellung-korrigiert, bestellung-umgebucht) berühren ihn nicht. Die Differenz ist als
+// Soll − Ist gebucht und wird subtrahiert: Danach entspricht der Soll-Bestand dem gezählten Ist-Bestand.
 func (q *Queries) GetKassenbestand(ctx context.Context, kassensitzungNr int) (GetKassenbestandRow, error) {
 	row := q.db.QueryRowContext(ctx, getKassenbestand, kassensitzungNr)
 	var i GetKassenbestandRow
@@ -273,10 +257,8 @@ const getKassensitzungStatusForShare = `-- name: GetKassensitzungStatusForShare 
 SELECT status FROM kassensitzungen WHERE z_nr = $1 FOR SHARE
 `
 
-// Status-Guard für Event-Writes: sperrt die Kassensitzungs-Zeile mit FOR SHARE,
-// damit der Statuswechsel auf 'wird_abgeschlossen' (UPDATE = FOR UPDATE) erst nach
-// Commit der laufenden Event-Transaktion durchkommt — und umgekehrt spätere Writes
-// den neuen Status sehen und abgelehnt werden.
+// Status-Guard für Event-Writes: FOR SHARE lässt den Wechsel auf 'wird_abgeschlossen' erst nach
+// dem Commit der laufenden Event-Transaktion durch; spätere Writes sehen den neuen Status.
 func (q *Queries) GetKassensitzungStatusForShare(ctx context.Context, zNr int) (string, error) {
 	row := q.db.QueryRowContext(ctx, getKassensitzungStatusForShare, zNr)
 	var status string
@@ -307,8 +289,8 @@ UPDATE kassensitzungen SET status = 'offen', updated_at = NOW()
 WHERE z_nr = $1 AND status = 'wird_abgeschlossen'
 `
 
-// Rücksetzen der Barriere nach einem Fehler im Abschluss (best effort), damit die Sitzung
-// nicht im Zwischenstatus hängen bleibt. Nur wirksam, solange sie noch nicht abgeschlossen ist.
+// Hebt die Barriere nach einem Fehler im Abschluss auf, damit die Sitzung nicht im
+// Zwischenstatus hängen bleibt.
 func (q *Queries) SetKassensitzungOffen(ctx context.Context, zNr int) (int64, error) {
 	result, err := q.db.ExecContext(ctx, setKassensitzungOffen, zNr)
 	if err != nil {
@@ -322,10 +304,8 @@ UPDATE kassensitzungen SET status = 'wird_abgeschlossen', updated_at = NOW()
 WHERE z_nr = $1 AND status IN ('offen', 'wird_abgeschlossen')
 `
 
-// Erster Schritt des Abschlusses: setzt die Barriere. Der UPDATE (FOR UPDATE) wartet auf
-// alle noch laufenden Buchungs-Transaktionen (FOR SHARE) und ist idempotent, sodass ein
-// Wiederholungs-Aufruf im Zwischenstatus fortsetzt. Liefert 0, wenn die Sitzung bereits
-// abgeschlossen ist.
+// Abschluss-Barriere: Der UPDATE wartet auf alle laufenden Buchungen (FOR SHARE) und ist idempotent,
+// ein Wiederholungs-Aufruf setzt also fort. 0 Zeilen heißen: bereits abgeschlossen.
 func (q *Queries) SetKassensitzungWirdAbgeschlossen(ctx context.Context, zNr int) (int64, error) {
 	result, err := q.db.ExecContext(ctx, setKassensitzungWirdAbgeschlossen, zNr)
 	if err != nil {

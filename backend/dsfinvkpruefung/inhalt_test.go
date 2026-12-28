@@ -5,8 +5,6 @@ import (
 	"testing"
 )
 
-// --- Content-check fixtures ---
-
 // gutesInhaltIndexXML declares the seven tables the content rules read, in the generator's column order
 // (api/fiskal/dsfinvk). Broken fixtures mutate single fields.
 const gutesInhaltIndexXML = `<?xml version="1.0" encoding="utf-8"?>
@@ -179,8 +177,6 @@ func gutesInhaltArchiv() []datei {
 	})
 }
 
-// --- Good fixture: no findings ---
-
 func TestInhalt_GutesArchivBefundfrei(t *testing.T) {
 	befunde, err := PruefenBytes(baueZip(t, gutesInhaltArchiv()))
 	if err != nil {
@@ -191,10 +187,7 @@ func TestInhalt_GutesArchivBefundfrei(t *testing.T) {
 	}
 }
 
-// --- Rule 1: Storno references and BON_STORNO ---
-
 func TestInhalt_StornoOhneReferenz(t *testing.T) {
-	// The Storno's references.csv row is missing.
 	d := ersetze(gutesInhaltArchiv(), "references.csv", "BON_ID;POS_ZEILE;REF_TYP;REF_NAME;REF_BON_ID\r\n")
 	befunde, _ := PruefenBytes(baueZip(t, d))
 	if !hatBefund(befunde, regelStornoReferenz) {
@@ -295,8 +288,6 @@ func TestInhalt_BargeldabflussIstKeinStorno(t *testing.T) {
 	}
 }
 
-// --- Rule 2: Kombi tax split ---
-
 func TestInhalt_KombiOhneBonkopfAufteilung(t *testing.T) {
 	// lines_vat.csv splits verkauf-1 into both rates; transactions_vat.csv wrongly merges them into one 19 % row.
 	kaputt := "BON_ID;UST_SCHLUESSEL;BON_BRUTTO\r\n" +
@@ -308,8 +299,6 @@ func TestInhalt_KombiOhneBonkopfAufteilung(t *testing.T) {
 		t.Errorf("erwartet Befund %q, erhielt:\n%s", regelKombiSteuer, befundText(befunde))
 	}
 }
-
-// --- Rule 3: Bediener fields ---
 
 func TestInhalt_BedienerNameLeer(t *testing.T) {
 	kaputt := strings.Replace(gutTransactionsCSV, "verkauf-1;Beleg;;0;4;maria;", "verkauf-1;Beleg;;0;4;;", 1)
@@ -330,8 +319,6 @@ func TestInhalt_BedienerIDNichtNumerisch(t *testing.T) {
 	}
 }
 
-// --- Rule 4: Tagesabschluss bon ---
-
 func TestInhalt_TagesabschlussFalscherBonName(t *testing.T) {
 	kaputt := strings.Replace(gutTransactionsCSV, "abschluss-1;AVSonstige;Tagesabschluss;", "abschluss-1;AVSonstige;Kassenschnitt;", 1)
 	d := ersetze(gutesInhaltArchiv(), "transactions.csv", kaputt)
@@ -340,8 +327,6 @@ func TestInhalt_TagesabschlussFalscherBonName(t *testing.T) {
 		t.Errorf("erwartet Befund %q, erhielt:\n%s", regelTagesabschlussName, befundText(befunde))
 	}
 }
-
-// --- Rule 5: TSE master data ---
 
 func TestInhalt_TSEStammdatenUnvollstaendig(t *testing.T) {
 	// Public key and certificate are missing, the default of an unconfigured TSE.
@@ -353,8 +338,6 @@ func TestInhalt_TSEStammdatenUnvollstaendig(t *testing.T) {
 		t.Errorf("erwartet Befund %q, erhielt:\n%s", regelTSEStammdaten, befundText(befunde))
 	}
 }
-
-// --- Rule 6: Abrechnungskreis ---
 
 func TestInhalt_AbrechnungskreisLeer(t *testing.T) {
 	kaputt := "BON_ID;ABRECHNUNGSKREIS\r\nverkauf-1;\r\nstorno-1;Tisch 1\r\n"

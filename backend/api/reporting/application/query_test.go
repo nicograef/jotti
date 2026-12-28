@@ -12,7 +12,6 @@ import (
 	"github.com/nicograef/jotti/backend/repository/repotest"
 )
 
-// tischSessions holds the sessions of Kassensitzung zNr in a Kassenjournal fake.
 func tischSessions(zNr int, sessions ...kasse.TischSession) *repotest.KassenjournalRepo {
 	journal := repotest.NewKassenjournalRepo(nil, nil)
 	for _, session := range sessions {
@@ -334,7 +333,6 @@ func TestGruppiereProduktStatistik_GruppiertSortiertUndSummiert(t *testing.T) {
 
 	produkte := gruppiereProduktStatistik(zeilen)
 
-	// Six variant rows form four products: Pommes and Cola with two variants, Wurst and Los with one.
 	if len(produkte) != 4 {
 		t.Fatalf("expected 4 produkte, got %d: %+v", len(produkte), produkte)
 	}
@@ -503,14 +501,12 @@ func TestGetLiveReporting_MergesServicekraefteByUserID(t *testing.T) {
 	}
 	sessions := []kasse.TischSession{
 		{
-			// Anna (7) has revenue and open work.
 			TischID: 3,
 			UnbezahltePositionen: []kasse.Position{
 				{PositionID: "p1", Menge: 2, EinzelpreisCents: 375, BestellerUserID: 7, BestellerName: "Anna"},
 			},
 		},
 		{
-			// Bert (8) has open work but no collected revenue.
 			TischID: 1,
 			UnbezahltePositionen: []kasse.Position{
 				{PositionID: "p2", Menge: 1, EinzelpreisCents: 300, BestellerUserID: 8, BestellerName: "Bert"},
@@ -535,7 +531,6 @@ func TestGetLiveReporting_MergesServicekraefteByUserID(t *testing.T) {
 		t.Fatalf("expected 3 servicekraefte (2 mit Umsatz + Bert ohne), got %d: %+v", len(result.Servicekraefte), result.Servicekraefte)
 	}
 
-	// Staff with revenue first, in revenue order.
 	anna := result.Servicekraefte[0]
 	if anna.UserID != 7 || anna.KassiertCents != 1500 || anna.AbzugebenCents != 1500 || anna.Erledigt {
 		t.Errorf("expected Anna mit Umsatz und offener Arbeit, got %+v", anna)
@@ -546,7 +541,6 @@ func TestGetLiveReporting_MergesServicekraefteByUserID(t *testing.T) {
 	if anna.OffeneTische[0].TischID != 3 || anna.OffeneTische[0].TischName != "Tisch 3" {
 		t.Errorf("expected Anna offen an Tisch 3, got %+v", anna.OffeneTische)
 	}
-	// The open amount is summed over the staff member's tables: 2 × 375 = 750 cents.
 	if anna.OffenCents != 750 {
 		t.Errorf("expected Anna Servicekraft-OffenCents 750, got %d", anna.OffenCents)
 	}
@@ -556,7 +550,6 @@ func TestGetLiveReporting_MergesServicekraefteByUserID(t *testing.T) {
 		t.Errorf("expected Cleo mit Umsatz aber fertig, got %+v", cleo)
 	}
 
-	// A person with open work but no revenue is appended.
 	bert := result.Servicekraefte[2]
 	if bert.UserID != 8 || bert.UserName != "Bert" || bert.Name != "" || bert.KassiertCents != 0 || bert.AbzugebenCents != 0 || bert.Erledigt {
 		t.Errorf("expected Bert ohne Umsatz mit offener Arbeit, got %+v", bert)
@@ -572,8 +565,7 @@ func TestGetLiveReporting_MergesServicekraefteByUserID(t *testing.T) {
 	}
 }
 
-// The live team list carries the same settlement as the daily report: a return issued by the Serviceleitung
-// reduces the cashier's Abzugeben, not the Serviceleitung's.
+// A return issued by the Serviceleitung reduces the cashier's Abzugeben, not the Serviceleitung's.
 func TestGetLiveReporting_ServicekraefteTragenAbrechnung(t *testing.T) {
 	ks := &kasse.Kassensitzung{ZNr: testKassensitzungNr, Status: kasse.KassensitzungOffen}
 	liveData := reporting.LiveReportingData{

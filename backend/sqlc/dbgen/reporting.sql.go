@@ -63,13 +63,9 @@ type GetEigeneUebersichtRow struct {
 	RuecknahmenCents   int
 }
 
-// Service-Dashboard: Eigene KPIs der eingeloggten Servicekraft pro Kassensitzung.
-//
-// Die Rücknahmen folgen derselben Storno-Zuordnung wie GetStornierungen, hier aber für genau
-// einen Benutzer und ohne Umweg über die Detailzeilen: Eine Warenrücknahme zählt für diese
-// Servicekraft, wenn die über zahlungId referenzierte Zahlung von ihr kassiert wurde — egal,
-// wer storniert hat. Geldneutrale Korrekturen bleiben bewusst außen vor; sie ändern nichts an
-// dem, was abzugeben ist. Das ausgezahlte Pfand liefert GetPfandProServicekraft.
+// Eine Warenrücknahme zählt für die Servicekraft, die die referenzierte Zahlung kassiert hat, egal
+// wer storniert hat (wie GetStornierungen). Geldneutrale Korrekturen bleiben außen vor: Sie ändern
+// nichts an dem, was abzugeben ist.
 func (q *Queries) GetEigeneUebersicht(ctx context.Context, arg GetEigeneUebersichtParams) (GetEigeneUebersichtRow, error) {
 	row := q.db.QueryRowContext(ctx, getEigeneUebersicht, arg.UserID, arg.KassensitzungNr)
 	var i GetEigeneUebersichtRow
@@ -122,14 +118,9 @@ type GetKassensitzungMetadatenRow struct {
 	KassensturzDifferenzCents int
 }
 
-// Tagesabrechnung: Sitzungs-Metadaten für den formalen Berichtskopf, reine
-// Projektion über die vorhandenen Journal-Events. Eröffnungs- und
-// Abschlusszeitpunkt sind die Event-timestamps von kassensitzung-eroeffnet:v1
-// bzw. tagesabschluss-erstellt:v1; der abschließende Benutzer ist der
-// eingefrorene user_name des Tagesabschluss-Events; die Kassensturz-Differenz ist
-// die Summe der differenz-soll-ist-gebucht:v1-Events (Soll − Ist), weil jede Neuzählung
-// ihre eigene Differenz bucht. Alle Felder sind nullable, solange die zugehörigen Events
-// noch nicht existieren.
+// Die Kassensturz-Differenz ist die Summe der differenz-soll-ist-gebucht:v1-Events (Soll − Ist),
+// weil jede Neuzählung ihre eigene Differenz bucht. Alle Felder sind nullable, solange die
+// zugehörigen Events fehlen.
 func (q *Queries) GetKassensitzungMetadaten(ctx context.Context, kassensitzungNr int) (GetKassensitzungMetadatenRow, error) {
 	row := q.db.QueryRowContext(ctx, getKassensitzungMetadaten, kassensitzungNr)
 	var i GetKassensitzungMetadatenRow
@@ -164,12 +155,10 @@ type GetKassiertProServicekraftRow struct {
 	KassiertCents int
 }
 
-// Tagesabrechnung: kassierte Zahlungen gruppiert nach Servicekraft pro Kassensitzung — die
-// Kassiert-Seite der Abrechnung pro Servicekraft (die zugeordneten Rücknahmen kommen aus den
-// Storno-Detailzeilen und werden in der Anwendungsschicht gegengerechnet).
-// Tischservice-Umsatz (Direktverkäufe haben keine Tischzuordnung und sind hier bewusst nicht enthalten).
+// Kassiert-Seite der Abrechnung pro Servicekraft; die zugeordneten Rücknahmen rechnet die
+// Anwendungsschicht gegen. Direktverkäufe fehlen bewusst: Sie haben keine Tischzuordnung.
 // MAX(user_name) nimmt den lexikographisch letzten eingefrorenen Username; name ist der live aus users
-// aufgelöste Klarname (bleibt auch für soft-gelöschte Benutzer verfügbar, leer wenn der Benutzer fehlt).
+// aufgelöste Klarname (auch für soft-gelöschte Benutzer, leer wenn der Benutzer fehlt).
 func (q *Queries) GetKassiertProServicekraft(ctx context.Context, kassensitzungNr int) ([]GetKassiertProServicekraftRow, error) {
 	rows, err := q.db.QueryContext(ctx, getKassiertProServicekraft, kassensitzungNr)
 	if err != nil {
@@ -213,8 +202,6 @@ type GetOffeneTischeDetailsRow struct {
 	SaldoCents int
 }
 
-// Live-Dashboard: Offene Tische der aktiven Kassensitzung mit Name und aktuellem
-// Saldo, größte offene Beträge zuerst (Tisch-Name als stabiler Tiebreaker).
 func (q *Queries) GetOffeneTischeDetails(ctx context.Context, kassensitzungNr int) ([]GetOffeneTischeDetailsRow, error) {
 	rows, err := q.db.QueryContext(ctx, getOffeneTischeDetails, kassensitzungNr)
 	if err != nil {
@@ -265,12 +252,9 @@ type GetPfandProServicekraftRow struct {
 	PfandCents int
 }
 
-// Tagesabrechnung: ausgezahltes Pfand am Tisch je Servicekraft pro Kassensitzung, die
-// Pfand-Seite der Abrechnung pro Servicekraft. Es zählen nur Rückgaben mit tischId > 0;
-// Rückgaben an der Theke (tischId 0) gehören wie Direktverkäufe zu keiner Servicekraft.
-// Eine Stornierung zählt für den Akteur der Rückgabe im selben subject, nicht für den
-// Stornierenden. pfand_cents ist die Nettosumme: Rückgaben minus deren Stornierungen.
-// Der Join über subject und type nutzt idx_kassenjournal_subject_type.
+// Pfand-Seite der Abrechnung pro Servicekraft. Rückgaben an der Theke (tischId 0) gehören wie
+// Direktverkäufe zu keiner Servicekraft. Eine Stornierung zählt für den Akteur der Rückgabe,
+// nicht für den Stornierenden. Der Join über subject und type nutzt idx_kassenjournal_subject_type.
 func (q *Queries) GetPfandProServicekraft(ctx context.Context, kassensitzungNr int) ([]GetPfandProServicekraftRow, error) {
 	rows, err := q.db.QueryContext(ctx, getPfandProServicekraft, kassensitzungNr)
 	if err != nil {
@@ -340,25 +324,12 @@ type GetProduktStatistikRow struct {
 	UmsatzCents      int
 }
 
-// Tagesabrechnung/Live: Verkäufe je Produkt und Variante einer Kassensitzung,
-// aus den eingefrorenen Fat-Event-Positionen aggregiert (kein Stammdaten-Join).
-// Flache Zeilen je Variante mit zwei bewusst getrennten Zahlen — die
-// Anwendungsschicht gruppiert und sortiert sie zu Kategorie-Abschnitten. Beide
-// Zahlen ruhen auf derselben Ereignismenge/Gewichtung (Bestellbasis):
-//
-//	Ausgegebene Menge (Produktion) = Σ menge: bestellung-aufgenommen (+),
-//	  bestellung-korrigiert (−), direktverkauf-getaetigt (+).
-//	Umsatz (Bestellwert) = Σ einzelpreisCents × menge über dieselbe Ereignismenge
-//	  und Gewichtung: bestellung-aufgenommen (+), bestellung-korrigiert (−),
-//	  direktverkauf-getaetigt (+). Es ist der Euro-Wert genau der Portionen, die
-//	  „Ausgegeben" zählt (Preise zum Bestellzeitpunkt).
-//
-// bestellung-umgebucht zählt nicht (Positionen bereits bei der Bestellung erfasst).
-// Bewusst NICHT kassenbasiert: nachträgliche Zahlungen und Stornierungen
-// (zahlung-kassiert, stornierung-erteilt, direktverkauf-storniert) ändern den
-// Produkt-Umsatz nicht. Die fiskalische, kassierte Umsatzbasis liefert separat
-// GetUmsatzPositionszeilen (Steuer-Aufschlüsselung, DSFinV-K, „Kassierter Umsatz");
-// beide Größen weichen bei Stornos bewusst voneinander ab.
+// Menge und Umsatz ruhen auf derselben Bestellbasis: bestellung-aufgenommen (+),
+// bestellung-korrigiert (−), direktverkauf-getaetigt (+). bestellung-umgebucht zählt nicht, weil die
+// Bestellung die Positionen schon erfasst.
+// Bewusst nicht kassenbasiert: Zahlungen und Stornierungen (zahlung-kassiert, stornierung-erteilt,
+// direktverkauf-storniert) ändern den Produkt-Umsatz nicht. Er weicht bei Stornos deshalb vom
+// kassierten Umsatz aus GetUmsatzPositionszeilen ab.
 func (q *Queries) GetProduktStatistik(ctx context.Context, kassensitzungNr int) ([]GetProduktStatistikRow, error) {
 	rows, err := q.db.QueryContext(ctx, getProduktStatistik, kassensitzungNr)
 	if err != nil {
@@ -448,8 +419,7 @@ type GetReportingStatsRow struct {
 	PfandrueckgabenCents     int
 }
 
-// Reporting: Aggregierte Kennzahlen für eine Kassensitzung. Der Gesamtumsatz ist netto:
-// Pfandrückgaben mindern ihn, deren Stornierungen heben das auf.
+// Der Gesamtumsatz ist netto: Pfandrückgaben mindern ihn, deren Stornierungen heben das auf.
 func (q *Queries) GetReportingStats(ctx context.Context, kassensitzungNr int) (GetReportingStatsRow, error) {
 	row := q.db.QueryRowContext(ctx, getReportingStats, kassensitzungNr)
 	var i GetReportingStatsRow
@@ -554,29 +524,21 @@ type GetStornierungenRow struct {
 	Betroffene   json.RawMessage
 }
 
-// Reporting: Storno-Events pro Kassensitzung — kassenwirksame Warenrücknahme (stornierung-erteilt),
-// geldneutrale Korrektur (bestellung-korrigiert) und Direktverkauf-Storno (direktverkauf-storniert).
-// bar_rueckgabe markiert die kassenwirksamen Stornos (Bargeld-Rückgabe). Tisch-Stornos tragen einen
-// Tischbezug; Direktverkauf-Stornos haben keinen (quelle = 'direktverkauf', tisch_id = 0, tisch_name = ”).
-// Der Betrag liegt je nach Event-Typ in gesamtStornierungCents oder gesamtCents; kommentar und fat
-// positions werden in Go aus data geparst.
+// bar_rueckgabe markiert die kassenwirksamen Stornos. Direktverkauf-Stornos haben keinen Tischbezug
+// (quelle = 'direktverkauf', tisch_id = 0, tisch_name = ”).
 //
-// Storno-Zuordnung: Neben dem Akteur (user_id/user_name/name — wer storniert hat) liefert die Query
-// die betroffenen Servicekräfte, deren Vorgang der Storno rückgängig macht, als JSONB-Array
-// [{userId, userName, name}]. Aufgelöst wird jeweils innerhalb derselben Kassensitzung:
+// betroffene sind die Servicekräfte, deren Vorgang der Storno rückgängig macht, aufgelöst innerhalb
+// derselben Kassensitzung:
 //
-//	Warenrücknahme       → zahlung-kassiert mit derselben zahlungId (Kassierer, einwertig)
-//	Direktverkauf-Storno → direktverkauf-getaetigt mit derselben verkaufId (Verkäufer, einwertig)
-//	Korrektur            → je Positions-ID das bestellung-aufgenommen:v1, dessen Positions-Array
-//	                       diese ID enthält (Besteller, mehrwertig, je Person genau einmal)
+//	Warenrücknahme       → Kassierer der Zahlung mit derselben zahlungId
+//	Direktverkauf-Storno → Verkäufer mit derselben verkaufId
+//	Korrektur            → je Positions-ID der Besteller, jede Person genau einmal
 //
 // Findet die Auflösung nichts, fällt die Liste auf den Akteur zurück und ist damit nie leer.
 //
-// Die Auflösung läuft über CTEs statt über ein korreliertes LATERAL: Das Sitzungs-Journal wird einmal
-// gelesen und die Positions-Arrays der Bestellungen einmal expandiert, statt je Storno-Zeile erneut.
-// Dedupliziert wird nach user_id (MAX(user_name) nimmt den lexikographisch letzten eingefrorenen
-// Username, wie GetKassiertProServicekraft) — ein Rename während der Sitzung darf dieselbe Person
-// nicht zweimal listen.
+// CTEs statt eines korrelierten LATERAL: Das Sitzungs-Journal wird einmal gelesen und die
+// Positions-Arrays werden einmal expandiert, statt je Storno-Zeile erneut. Dedupliziert wird nach
+// user_id, weil ein Rename während der Sitzung dieselbe Person sonst zweimal listet.
 func (q *Queries) GetStornierungen(ctx context.Context, kassensitzungNr int) ([]GetStornierungenRow, error) {
 	rows, err := q.db.QueryContext(ctx, getStornierungen, kassensitzungNr)
 	if err != nil {
@@ -627,13 +589,10 @@ type GetUmsatzPositionszeilenRow struct {
 	BruttoCents int
 }
 
-// Tagesabrechnung: umsatzwirksame Brutto-Positionszeilen mit Steuersatz pro
-// Kassensitzung, unaggregiert (eine Zeile je Position). Die USt-Aufschlüsselung
-// rechnet die Anwendungsschicht auf Zeilenbasis (steuer.Aufteilen je Zeile,
-// danach Aggregation) — dieselbe Basis wie Beleg, TSE-processData und
-// DSFinV-K-Export. Kassenwirksame Warenrücknahmen (stornierung-erteilt),
-// Direktverkauf-Stornos und Pfandrückgaben zählen als negative Zeilen (Faktor -1 in
-// kj_extract_umsatz_pro_steuersatz), Stornierungen von Pfandrückgaben als positive.
+// Unaggregiert, eine Zeile je Position: Die Anwendungsschicht teilt die USt je Zeile auf und
+// aggregiert danach, dieselbe Basis wie Beleg, TSE-processData und DSFinV-K-Export.
+// Rücknahmen, Direktverkauf-Stornos und Pfandrückgaben zählen negativ, Stornierungen von
+// Pfandrückgaben positiv.
 func (q *Queries) GetUmsatzPositionszeilen(ctx context.Context, kassensitzungNr int) ([]GetUmsatzPositionszeilenRow, error) {
 	rows, err := q.db.QueryContext(ctx, getUmsatzPositionszeilen, kassensitzungNr)
 	if err != nil {

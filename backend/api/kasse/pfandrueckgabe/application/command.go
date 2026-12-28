@@ -43,9 +43,8 @@ type Command struct {
 	TischRepo           tischRepo
 }
 
-// PfandZurueckgeben writes the Rückgabe as version 1 of its own stream; tischID 0 is the
-// Direktverkauf. rueckgabeID is the client's idempotency key, see pruefeReineRueckgabe. It is searched
-// first, since a retry may name an article deactivated meanwhile, and again after an OCC conflict.
+// PfandZurueckgeben takes tischID 0 for the Direktverkauf. The idempotency key rueckgabeID is searched first,
+// since a retry may name an article deactivated meanwhile, and again after an OCC conflict.
 func (c Command) PfandZurueckgeben(ctx context.Context, userID int, userName string, rueckgabeID string, tischID int, inputs []enrichment.PositionInput, kommentar string) error {
 	log := logging.FromContext(ctx)
 
@@ -121,9 +120,8 @@ func (c Command) pruefeReineRueckgabe(ctx context.Context, rueckgabeID string, t
 	return true, nil
 }
 
-// PfandrueckgabeStornieren appends a cancellation to the Rückgabe's stream; it carries the
-// Rückgabe's tischId. stornierungID is the client's idempotency key, unique across all Rückgaben:
-// see pruefeGebuchteStornierung.
+// PfandrueckgabeStornieren carries the Rückgabe's tischId. stornierungID is the client's idempotency
+// key, unique across all Rückgaben.
 func (c Command) PfandrueckgabeStornieren(ctx context.Context, userID int, userName string, stornierungID string, rueckgabeID string, positionen []kasse.PositionRef, kommentar string) error {
 	log := logging.FromContext(ctx)
 

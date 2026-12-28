@@ -20,14 +20,12 @@ import (
 	"github.com/nicograef/jotti/backend/repository/tse_repo"
 )
 
-// While another session holds the advisory lock, the worker is refused without failing fast.
-// After release, the next tick's retry acquires it.
+// The refused worker does not fail fast but retries at the next tick.
 func TestTSESignaturWorker_AdvisoryLock_ZweiteSessionHaeltLock(t *testing.T) {
 	db := dbtest.Open(t.Context())
 	t.Cleanup(func() { _ = db.Close() })
 	ctx := context.Background()
 
-	// First "instance": its own pinned session holds the lock.
 	halter, err := db.Conn(ctx)
 	if err != nil {
 		t.Fatalf("Halter-Connection oeffnen: %v", err)
@@ -45,12 +43,10 @@ func TestTSESignaturWorker_AdvisoryLock_ZweiteSessionHaeltLock(t *testing.T) {
 	worker := &tseSignaturWorker{lockDB: db}
 	defer worker.releaseLock()
 
-	// Second instance waits: ensureLock returns false, the app keeps running.
 	if worker.ensureLock(ctx) {
 		t.Fatal("Worker hat den Lock erhalten, obwohl eine zweite Session ihn haelt")
 	}
 
-	// The holder releases; the next tick's retry acquires the lock.
 	if _, err := halter.ExecContext(ctx, "SELECT pg_advisory_unlock($1)", tseSignaturWorkerLockKey); err != nil {
 		t.Fatalf("Halter-Lock freigeben: %v", err)
 	}
@@ -59,7 +55,6 @@ func TestTSESignaturWorker_AdvisoryLock_ZweiteSessionHaeltLock(t *testing.T) {
 		t.Fatal("Worker hat den Lock nach der Freigabe nicht erworben")
 	}
 
-	// The lock is session-scoped: a further session is refused.
 	var frei bool
 	if err := db.QueryRowContext(ctx, "SELECT pg_try_advisory_lock($1)", tseSignaturWorkerLockKey).Scan(&frei); err != nil {
 		t.Fatalf("Kontroll-Lock pruefen: %v", err)
@@ -69,7 +64,6 @@ func TestTSESignaturWorker_AdvisoryLock_ZweiteSessionHaeltLock(t *testing.T) {
 	}
 }
 
-// zaehlenderClient counts fiskaly calls to prove a run aborts or the outage state stays silent.
 type zaehlenderClient struct {
 	tsetest.FakeClient
 	mu    sync.Mutex
@@ -218,9 +212,8 @@ func (u *workerUmgebung) aktiveStoerung(t *testing.T) *tse.Stoerung {
 	return stoerung
 }
 
-// A TSE-wide error (503) aborts the run at the first job without counting attempts and logs a tse_fehler
-// period. No fiskaly call happens during the backoff; the half-open probe that fails grows it. The first
-// success re-signs the whole backlog and closes the period.
+// A TSE-wide error (503) aborts the run without counting attempts; during the backoff no fiskaly call
+// happens. The first success re-signs the whole backlog and closes the period.
 func TestTSESignaturWorker_StoerungUndNachsignierung(t *testing.T) {
 	u := setupWorkerUmgebung(t)
 	ersterID := u.auftrag(t, "tx-stoerung-1")
@@ -235,7 +228,7 @@ func TestTSESignaturWorker_StoerungUndNachsignierung(t *testing.T) {
 	}
 	ctx := context.Background()
 
-	// Run 1: abort after the first job, both stay offen with 0 attempts, the outage is logged.
+	// Abort after the first job, both stay offen with 0 attempts.
 	if err := worker.processOnce(ctx); err == nil {
 		t.Fatal("expected a TSE-wide run error")
 	}
@@ -254,7 +247,6 @@ func TestTSESignaturWorker_StoerungUndNachsignierung(t *testing.T) {
 		t.Errorf("expected next try after 5s backoff, got %v", worker.stoerungNaechsterVersuch.Sub(jetzt))
 	}
 
-	// During the backoff no fiskaly call.
 	jetzt = jetzt.Add(2 * time.Second)
 	if err := worker.processOnce(ctx); err != nil {
 		t.Fatalf("expected a gated run without error, got %v", err)
@@ -263,7 +255,6 @@ func TestTSESignaturWorker_StoerungUndNachsignierung(t *testing.T) {
 		t.Errorf("expected no fiskaly call during the backoff, got %d calls", client.anzahlCalls())
 	}
 
-	// The failing probe makes one call and grows the backoff to 10s.
 	jetzt = jetzt.Add(4 * time.Second)
 	if err := worker.processOnce(ctx); err == nil {
 		t.Fatal("expected the probe to fail TSE-wide")
@@ -275,7 +266,6 @@ func TestTSESignaturWorker_StoerungUndNachsignierung(t *testing.T) {
 		t.Errorf("expected serie 2 and 10s backoff, got serie %d backoff %v", worker.stoerungSerie, worker.stoerungNaechsterVersuch.Sub(jetzt))
 	}
 
-	// fiskaly is back: the backlog signs and the period closes.
 	client.FakeClient = tsetest.FakeClient{
 		RetrieveErr:    tse.ErrTransactionNichtGefunden,
 		StartResponse:  tse.StartResult{LogTime: jetzt},

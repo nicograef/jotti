@@ -23,9 +23,8 @@ func (m *mockDruckstationCommand) TestbonDrucken(_ context.Context, kategorie st
 	return nil
 }
 
-// The handler validates the field formats and delegates the Kategorie/Bonmodus combination to
-// druckstation.ErlaubtBonmodus, whose test holds the matrix. An accepted row must reach the
-// command, a rejected one must not.
+// The Kategorie/Bonmodus matrix is tested at druckstation.ErlaubtBonmodus; an accepted row must reach
+// the command, a rejected one must not.
 func TestUpdateDruckstationenHandler_KategorieUndBonmodus(t *testing.T) {
 	tests := []struct {
 		kategorie, druckerIP, bonmodus string

@@ -9,7 +9,6 @@ import (
 	"github.com/nicograef/jotti/backend/domain/produkt"
 )
 
-// PositionInput is one ordered, sold or returned product variant.
 type PositionInput struct {
 	ProduktID  int `json:"produktId"`
 	VarianteID int `json:"varianteId"`
@@ -22,7 +21,6 @@ var PositionInputSchema = z.Struct(z.Shape{
 	"Menge":      kasse.PositionEingabeSchema,
 })
 
-// KommentiertePositionInput is an ordered or sold position with its optional Positionskommentar.
 type KommentiertePositionInput struct {
 	PositionInput
 	Kommentar string `json:"kommentar"`
@@ -32,7 +30,6 @@ var KommentiertePositionInputSchema = PositionInputSchema.Extend(z.Shape{
 	"Kommentar": kasse.PositionsKommentarSchema,
 })
 
-// PositionRef addresses a quantity of an existing position.
 type PositionRef struct {
 	PositionID string `json:"positionId"`
 	Menge      int    `json:"menge"`

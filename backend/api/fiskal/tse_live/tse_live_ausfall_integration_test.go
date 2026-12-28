@@ -37,7 +37,6 @@ func TestTSELiveSuite_AusfallUndNachsignierung(t *testing.T) {
 	db := u.db
 	tseRepo := tse_repo.NewRepository(db)
 
-	// Await the opening float's signature so the outage starts from a fully signed state.
 	ksNr, err := u.kasse.KassensitzungEroeffnen(ctx, u.userID, "test", "Ausfall-Suite", 5000)
 	if err != nil {
 		t.Fatalf("KassensitzungEroeffnen: %v", err)
@@ -67,14 +66,13 @@ func TestTSELiveSuite_AusfallUndNachsignierung(t *testing.T) {
 	tischSubject := kasse.TischSessionSubject(ksNr, u.tischID)
 	ausfallEventID := eventIDByType(t, db, string(kasse.EventTypeBestellungAufgenommenV1), tischSubject)
 
-	// The worker must detect the TSE-wide error and open an outage period.
 	warteAufAktiveStoerung(t, db, tse.StoerungGrundTSEFehler)
 	if status := auftragStatus(t, db, ausfallEventID); status != "offen" {
 		t.Fatalf("Signaturauftrag waehrend Ausfall im Status %q, erwartet offen", status)
 	}
 
-	// During a logged outage the open job counts as Ausfall, not ausstehend, so the close gate passes.
-	// Only the classification is checked, so the session stays open for re-signing.
+	// During a logged outage the open job counts as Ausfall, not ausstehend. Only the classification is
+	// checked, so the session stays open for re-signing.
 	gate := ausfallGateStand(t, u, ksNr)
 	if gate.ausstehend != 0 {
 		t.Errorf("Gate bei dokumentiertem Ausfall: %d ausstehend, erwartet 0 (Ausfall blockiert nicht)", gate.ausstehend)
@@ -83,8 +81,7 @@ func TestTSELiveSuite_AusfallUndNachsignierung(t *testing.T) {
 		t.Errorf("Gate bei dokumentiertem Ausfall: %d Ausfall-Reste, erwartet mindestens 1", gate.ausfallReste)
 	}
 
-	// After its outage backoff the worker resumes: the first success closes the outage period
-	// and the open job is re-signed.
+	// The first success closes the outage period.
 	schreibeKonfiguration(t, tseRepo, credentials)
 
 	z := warteAufSignatur(t, db, ausfallEventID)
@@ -229,7 +226,6 @@ func schreibeKonfiguration(t *testing.T, repo tse_repo.Repository, creds tse.Cre
 	}
 }
 
-// warteAufAktiveStoerung polls until an outage period of grundArt is active.
 func warteAufAktiveStoerung(t *testing.T, db *sql.DB, grundArt string) {
 	t.Helper()
 	deadline := time.Now().Add(signaturWartefrist)
@@ -308,8 +304,7 @@ func pruefeGateBlockiertOhneStoerung(t *testing.T, u *liveTestUmgebung, ksNr int
 	_, err := u.kasse.KasseAbschliessen(ctx, u.userID, "test", 5000, aktuellerSollBestand(t, u.db, ksNr))
 	var ausstehend *kassenfuehrungApp.SignaturenAusstehendError
 	if !errors.As(err, &ausstehend) {
-		// A worker that won the race hides the block without a gate fault.
-		// A missing block while the job is still open is a real bug.
+		// A worker that won the race hides the block; a missing block while the job is open is a real bug.
 		if status := auftragStatus(t, u.db, verkaufEventID); status == "offen" {
 			t.Fatalf("Abschluss trotz offenem Auftrag ohne Stoerung nicht blockiert: %v", err)
 		}

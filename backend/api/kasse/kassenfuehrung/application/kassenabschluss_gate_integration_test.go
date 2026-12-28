@@ -43,8 +43,7 @@ func kassensitzungStatus(t *testing.T, db *sql.DB) string {
 	return status
 }
 
-// A fresh offen Signaturauftrag without Störung blocks the Abschluss before the barrier: the session
-// stays offen and no closing event is written.
+// The block comes before the barrier: the session stays offen and no closing event is written.
 func TestKasseAbschliessen_GateBlocktBeiAusstehend(t *testing.T) {
 	ctx, _, db, userID := setupKassenfuehrungIntegration(t)
 	cmd := gateCommand(db)
@@ -68,8 +67,8 @@ func TestKasseAbschliessen_GateBlocktBeiAusstehend(t *testing.T) {
 	}
 }
 
-// During a logged tse_fehler outage the offen order counts as Ausfall-Rest, the finally fehlgeschlagen
-// one after three job-specific failures as abgelehnt; the Abschluss passes and reports both apart.
+// The offen order counts as Ausfall-Rest, the one fehlgeschlagen after three job-specific failures as
+// abgelehnt.
 func TestKasseAbschliessen_GateLaesstAusfallResteDurch(t *testing.T) {
 	ctx, _, db, userID := setupKassenfuehrungIntegration(t)
 	cmd := gateCommand(db)

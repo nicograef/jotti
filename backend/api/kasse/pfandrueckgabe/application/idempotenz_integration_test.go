@@ -80,7 +80,7 @@ func (keineDruckstationen) GetZusatzdruckerJeVariante(context.Context, []int) (m
 	return map[int]druckstation.Zusatzdrucker{}, nil
 }
 
-// newDirektverkaufCommand books a Direktverkauf with settled Pfand, the partner a pure Rückgabe must not match.
+// newDirektverkaufCommand books the settled partner a pure Rückgabe must not match.
 func newDirektverkaufCommand(db *sql.DB) direktverkaufApp.Command {
 	return direktverkaufApp.Command{
 		EventRepo:           kassenjournal_repo.NewRepository(db),
@@ -90,7 +90,6 @@ func newDirektverkaufCommand(db *sql.DB) direktverkaufApp.Command {
 	}
 }
 
-// insertPfandVariante legt ein aktives Pfand-Produkt „Pfand" mit der Variante „Glas" zu 200 Cent an.
 func insertPfandVariante(t *testing.T, db *sql.DB) (produktID, varianteID int) {
 	t.Helper()
 	if err := db.QueryRow(
@@ -107,8 +106,7 @@ func insertPfandVariante(t *testing.T, db *sql.DB) (produktID, varianteID int) {
 	return produktID, varianteID
 }
 
-// verrechnungsFall carries what a case of the Abweichend test needs to book its first Vorgang and
-// its retry.
+// verrechnungsFall carries what a case needs to book its first Vorgang and its retry.
 type verrechnungsFall struct {
 	ctx                    context.Context
 	cmd                    Command
@@ -118,8 +116,6 @@ type verrechnungsFall struct {
 	verkauf, pfand         func(menge int) []enrichment.PositionInput
 }
 
-// TestPfandZurueckgeben_DuplikatRueckgabeId_IdempotenterErfolg: two calls with the same rueckgabeId store one event
-// and one Signaturauftrag; the second call answers success.
 func TestPfandZurueckgeben_DuplikatRueckgabeId_IdempotenterErfolg(t *testing.T) {
 	ctx, cmd, db, userID, _, produktID, varianteID := setupPfandIntegration(t)
 
@@ -158,9 +154,6 @@ func TestPfandZurueckgeben_DuplikatRueckgabeId_IdempotenterErfolg(t *testing.T) 
 	}
 }
 
-// TestPfandZurueckgeben_AbweichendeRueckgabe_KeinEvent: a pure-return retry under a booked
-// rueckgabeId with other quantities, or whose Rückgabe was offset against a Verkauf, is refused with
-// ErrPfandrueckgabeAbweichend and books nothing.
 func TestPfandZurueckgeben_AbweichendeRueckgabe_KeinEvent(t *testing.T) {
 	// Each case books a first Vorgang; then follows a pure return of Pfand Menge 2 at tischId 0.
 	tests := []struct {
@@ -212,9 +205,8 @@ func TestPfandZurueckgeben_AbweichendeRueckgabe_KeinEvent(t *testing.T) {
 	}
 }
 
-// TestPfandZurueckgeben_AmTisch: a pure return at an active table books the tischId; an inactive or
-// unknown table books nothing; a retry under a rueckgabeId settled with a Zahlung at that table is
-// refused, since answering success would pay out cash the journal never booked.
+// A retry under a rueckgabeId settled with a Zahlung is refused, since answering success would pay out
+// cash the journal never booked.
 func TestPfandZurueckgeben_AmTisch(t *testing.T) {
 	const unbekannterTisch = 999999
 	tests := []struct {
@@ -277,8 +269,7 @@ func TestPfandZurueckgeben_AmTisch(t *testing.T) {
 	}
 }
 
-// verrechneMitZahlung books an order at tischID and pays it with pfand offset, through the
-// Tischgeschäft commands.
+// verrechneMitZahlung books an order at tischID and pays it with pfand offset.
 func verrechneMitZahlung(t *testing.T, db *sql.DB, userID, ksNr, tischID int, bestellt enrichment.PositionInput, pfand *enrichment.PfandEingabe) {
 	t.Helper()
 	ctx := context.Background()
@@ -302,8 +293,6 @@ func verrechneMitZahlung(t *testing.T, db *sql.DB, userID, ksNr, tischID int, be
 	}
 }
 
-// TestPfandrueckgabeStornieren_DuplikatStornierungId_IdempotenterErfolg: two cancellations with the
-// same stornierungId store one event and one Signaturauftrag; the second call answers success.
 func TestPfandrueckgabeStornieren_DuplikatStornierungId_IdempotenterErfolg(t *testing.T) {
 	ctx, cmd, db, userID, ksNr, produktID, varianteID := setupPfandIntegration(t)
 
@@ -352,9 +341,7 @@ func TestPfandrueckgabeStornieren_DuplikatStornierungId_IdempotenterErfolg(t *te
 	}
 }
 
-// TestPfandrueckgabeStornieren_AbweichendeStornierungId_KeinEvent: a stornierungId booked for one
-// Rückgabe and reused for another Rückgabe, or for other quantities, is refused with
-// ErrPfandrueckgabeAbweichend and books nothing; it would duplicate a BON_ID or skip a Storno.
+// Booking under a reused stornierungId would duplicate a BON_ID or skip a Storno.
 func TestPfandrueckgabeStornieren_AbweichendeStornierungId_KeinEvent(t *testing.T) {
 	tests := []struct {
 		name            string

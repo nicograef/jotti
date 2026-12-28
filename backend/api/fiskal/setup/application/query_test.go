@@ -55,7 +55,6 @@ func gueltigeZugangsdaten() tse.SetupCredentials {
 	return tse.SetupCredentials{ApiKey: "api-key", ApiSecret: "api-secret"}
 }
 
-// A client whose serial_number equals the Kassen-Seriennummer counts as matching.
 func TestCheckTSESetup_ErkenntPassendenClient(t *testing.T) {
 	seriennummer := uuid.New()
 	q := Query{
@@ -128,7 +127,6 @@ func TestBewerteUebernahme(t *testing.T) {
 	}
 }
 
-// ErrTSESetupZugangsdaten drives the wizard's readable error message.
 func TestCheckTSESetup_FalscheZugangsdaten(t *testing.T) {
 	q := Query{
 		TSERepo: stubTSERepo{},
@@ -143,7 +141,6 @@ func TestCheckTSESetup_FalscheZugangsdaten(t *testing.T) {
 	}
 }
 
-// An empty account yields an empty, non-nil TSS slice and no error.
 func TestCheckTSESetup_LeeresKonto(t *testing.T) {
 	q := Query{
 		TSERepo: stubTSERepo{identitaet: tse.Kassenidentitaet{Seriennummer: uuid.New()}},

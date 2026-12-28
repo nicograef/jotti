@@ -17,7 +17,6 @@ import (
 
 func TestZahlungKassieren_NonOrderedPosition(t *testing.T) {
 	ctx := context.Background()
-	// No order events exist — paying a non-existent position should fail
 	command := newTestCommand([]tisch.Tisch{testActiveTisch})
 
 	fakeRefs := []kasse.PositionRef{
@@ -32,7 +31,6 @@ func TestZahlungKassieren_NonOrderedPosition(t *testing.T) {
 
 func TestZahlungKassieren_DoublePayment(t *testing.T) {
 	ctx := context.Background()
-	// After order + payment, unbezahlt is empty
 	eventMock := repotest.NewKassenjournalRepo(nil, nil)
 	subject := kasse.TischSessionSubject(testKassensitzungNr, testActiveTisch.ID)
 	eventMock.SetTischSession(subject, kasse.TischSession{
@@ -51,7 +49,6 @@ func TestZahlungKassieren_DoublePayment(t *testing.T) {
 		{PositionID: "00000000-0000-0000-0000-000000000001", Menge: 1},
 	}
 
-	// Try to pay again — should fail
 	err := command.ZahlungKassieren(ctx, 1, "Test User", uuid.NewString(), testActiveTisch.ID, refs, "", nil)
 	if !errors.Is(err, ErrPositionNichtBezahlbar) {
 		t.Errorf("expected ErrPositionNichtBezahlbar, got %v", err)
@@ -104,7 +101,6 @@ func TestZahlungKassieren_KonfliktBeiParallelemCommit(t *testing.T) {
 	}
 }
 
-// Ohne parallelen Commit schreibt die Zahlung mit der Version des gelesenen Zustands + 1.
 func TestZahlungKassieren_VersionAusGelesenerProjektion(t *testing.T) {
 	ctx := context.Background()
 	subject := kasse.TischSessionSubject(testKassensitzungNr, testActiveTisch.ID)
@@ -262,7 +258,6 @@ func TestZahlungKassieren_ParallelerVersuchMitPfand_Idempotent(t *testing.T) {
 	}
 }
 
-// A Pfand position of a product without the Pfand flag rejects the whole settled payment.
 func TestZahlungKassieren_UngueltigesPfand_KeinEvent(t *testing.T) {
 	ctx := context.Background()
 	subject := kasse.TischSessionSubject(testKassensitzungNr, testActiveTisch.ID)
@@ -314,7 +309,6 @@ func TestZahlungKassieren_UngueltigesPfand_KeinEvent(t *testing.T) {
 
 func TestZahlungKassieren_ExceedsAvailableMenge(t *testing.T) {
 	ctx := context.Background()
-	// State has 1 position with Menge 1
 	eventMock := repotest.NewKassenjournalRepo(nil, nil)
 	subject := kasse.TischSessionSubject(testKassensitzungNr, testActiveTisch.ID)
 	eventMock.SetTischSession(subject, kasse.TischSession{
@@ -330,7 +324,6 @@ func TestZahlungKassieren_ExceedsAvailableMenge(t *testing.T) {
 		KassensitzungenRepo: repotest.NewKassensitzungenRepo(testOpenKS, nil),
 	}
 
-	// Try to pay for Menge 2 when only 1 was ordered
 	refs := []kasse.PositionRef{
 		{PositionID: "pos-1", Menge: 2},
 	}

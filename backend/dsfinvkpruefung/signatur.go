@@ -204,7 +204,6 @@ func pruefeSignaturzeile(daten map[string]tabellendaten, zeile []string) error {
 	return v.pruefe()
 }
 
-// eineZeile returns the first row whose column holds the value.
 func eineZeile(tabelle tabellendaten, spalte, wert string) ([]string, tabellendaten, error) {
 	for _, zeile := range tabelle.zeilen {
 		if tabelle.wert(zeile, spalte) == wert {

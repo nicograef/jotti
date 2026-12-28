@@ -80,8 +80,7 @@ func mountArea(r *http.ServeMux, area Area, cfg config.Config, deps api.Deps) {
 	handler, _ := area.build(cfg, deps)
 
 	if area.RequiresAuth {
-		// Der Benutzer-Lookup pro Request stellt sicher, dass deaktivierte
-		// Benutzer sofort ausgesperrt sind, nicht erst beim Token-Ablauf.
+		// Der Lookup pro Request sperrt deaktivierte Benutzer sofort aus, nicht erst beim Token-Ablauf.
 		jwt := middleware.NewJwtMiddleware(cfg.JWTSecret, area.AllowedRoles, deps.UserRepo)
 		handler = jwt(http.StripPrefix(area.Prefix, handler))
 	} else {
@@ -95,9 +94,8 @@ func mountArea(r *http.ServeMux, area Area, cfg config.Config, deps api.Deps) {
 	r.Handle(area.Prefix+"/", handler)
 }
 
-// testResetArea ist der Test-Bereich (POST /test/reset-and-seed): nur bei
-// JOTTI_ENABLE_TEST_API=1 an Areas angehängt, bewusst ohne JWT wie auth/relay
-// und rate-limitet, damit Truncate + Reseed kein DoS-Vektor wird.
+// testResetArea hängt nur bei JOTTI_ENABLE_TEST_API=1 an Areas, bewusst ohne JWT. Das Rate-Limit hält
+// Truncate und Reseed davon ab, ein DoS-Vektor zu werden.
 func testResetArea(db *sql.DB) Area {
 	return Area{
 		Prefix:       "/test",

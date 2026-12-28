@@ -11,15 +11,13 @@ import (
 	produktDomain "github.com/nicograef/jotti/backend/domain/produkt"
 )
 
-// seedEvent bündelt ein Domain-Event mit der Kassensitzungs-Zuordnung, die der Writer für die
-// Persistenz im Kassenjournal benötigt.
 type seedEvent struct {
 	event           event.Event
 	kassensitzungNr int
 }
 
-// kassensitzungZeile ist die CRUD-Zeile der kassensitzungen-Tabelle. Sie muss vor den zugehörigen
-// Events angelegt werden (Fremdschlüssel kassenjournal.kassensitzung_nr → kassensitzungen.z_nr).
+// kassensitzungZeile muss vor den zugehörigen Events angelegt werden
+// (Fremdschlüssel kassenjournal.kassensitzung_nr → kassensitzungen.z_nr).
 type kassensitzungZeile struct {
 	ZNr         int
 	Datum       time.Time
@@ -29,7 +27,6 @@ type kassensitzungZeile struct {
 	UpdatedAt   time.Time
 }
 
-// seedDaten ist das Ergebnis der Engine: die anzulegenden Kassensitzungs-Zeilen und die Events.
 type seedDaten struct {
 	Kassensitzungen []kassensitzungZeile
 	Events          []seedEvent
@@ -109,9 +106,6 @@ func buildSeedDaten(s szenario, jetzt time.Time) (seedDaten, error) {
 	return daten, nil
 }
 
-// sitzungsBuilder baut die Event-Folge einer Kassensitzung auf. Er hält dafür den laufenden
-// Kassenbestand und die aufgelaufenen Events je Tisch, Direktverkauf und Pfandrückgabe,
-// um Folge-Aktionen (Zahlung, Storno) gegen den tatsächlichen Zustand aufzulösen.
 type sitzungsBuilder struct {
 	sitzung        kassensitzungDrehbuch
 	varianten      map[int]kasse.Position
@@ -513,9 +507,7 @@ func (b *sitzungsBuilder) schliesseTagAb(start, ende time.Time) error {
 	return nil
 }
 
-// add weist dem Event die nächste Version seines Subjects zu, hängt es an die Sitzung an
-// und gibt das versionierte Event zurück. Der Zeitstempel wird später über
-// verteileZeitstempel vergeben.
+// add vergibt die nächste Version des Subjects; den Zeitstempel setzt erst verteileZeitstempel.
 func (b *sitzungsBuilder) add(evt event.Event) event.Event {
 	b.versionen[evt.Subject]++
 	evt.Version = b.versionen[evt.Subject]
@@ -535,7 +527,6 @@ func (b *sitzungsBuilder) addPfandrueckgabe(rueckgabeID string, evt event.Event)
 	b.pfandEvents[rueckgabeID] = append(b.pfandEvents[rueckgabeID], b.add(evt))
 }
 
-// tischState spielt die aufgelaufenen Events des Tischs in den Projektions-Zustand ein.
 func (b *sitzungsBuilder) tischState(tischID int) (kasse.TischSession, error) {
 	state := kasse.TischSession{}
 	for _, evt := range b.tischEvents[tischID] {
@@ -674,7 +665,6 @@ func variantenIndex(produkte []produkt) map[int]kasse.Position {
 	return idx
 }
 
-// pfandVariantenIndex markiert die Varianten der Pfand-Produkte.
 func pfandVariantenIndex(produkte []produkt) map[int]bool {
 	idx := map[int]bool{}
 	for _, p := range produkte {
@@ -740,7 +730,6 @@ func mitPfand(posten []bestellposten, pfandZiele map[int]int) []bestellposten {
 	return ergebnis
 }
 
-// benutzerIndex bildet jede Benutzer-ID auf den Username ab (eingefroren in den Events).
 func benutzerIndex(benutzer []benutzer) map[int]string {
 	idx := make(map[int]string, len(benutzer))
 	for _, b := range benutzer {
@@ -749,7 +738,6 @@ func benutzerIndex(benutzer []benutzer) map[int]string {
 	return idx
 }
 
-// tischIndex bildet jede Tisch-ID auf den Stammdatensatz ab.
 func tischIndex(tische []tisch) map[int]tisch {
 	idx := make(map[int]tisch, len(tische))
 	for _, t := range tische {

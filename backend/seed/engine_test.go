@@ -41,7 +41,6 @@ func parseData[T any](t *testing.T, evt e.Event) T {
 	return data
 }
 
-// tischStates spielt alle Tisch-Events einer Kassensitzung subject-weise nach.
 func tischStates(t *testing.T, events []e.Event) map[string]kasse.TischSession {
 	t.Helper()
 	states := map[string]kasse.TischSession{}
@@ -138,39 +137,33 @@ func TestBuildSeedDaten_SonntagsTischZustaende(t *testing.T) {
 	states := tischStates(t, eventsProSitzung(daten)[3])
 	subject := func(tischID int) string { return kasse.TischSessionSubject(3, tischID) }
 
-	// Leere Tische: keinerlei Events.
 	for _, tischID := range []int{3, 10, 12, 13, 15} {
 		if _, ok := states[subject(tischID)]; ok {
 			t.Errorf("Tisch %d: Events vorhanden, erwartet leer", tischID)
 		}
 	}
 
-	// Tisch 14: frisch bestellt — eine offene Bestellung, nichts bezahlt.
 	t14 := states[subject(14)]
 	if t14.SaldoCents <= 0 || len(t14.UnbezahltePositionen) == 0 || t14.GesamtZahlungenCents != 0 {
 		t.Errorf("Tisch 14 nicht frisch bestellt: saldo=%d unbezahlt=%d zahlungen=%d",
 			t14.SaldoCents, len(t14.UnbezahltePositionen), t14.GesamtZahlungenCents)
 	}
 
-	// Tisch 8: zwei offene Bestellungen, nichts kassiert.
 	t8 := states[subject(8)]
 	if t8.SaldoCents <= 0 || t8.GesamtZahlungenCents != 0 {
 		t.Errorf("Tisch 8 nicht offen/unbezahlt: saldo=%d zahlungen=%d",
 			t8.SaldoCents, t8.GesamtZahlungenCents)
 	}
 
-	// Tisch 2: teilbezahlt — Zahlungen geleistet, aber noch offener Saldo.
 	t2 := states[subject(2)]
 	if t2.GesamtZahlungenCents <= 0 || t2.SaldoCents <= 0 {
 		t.Errorf("Tisch 2 nicht teilbezahlt: saldo=%d zahlungen=%d", t2.SaldoCents, t2.GesamtZahlungenCents)
 	}
 
-	// Tisch 7: Storno nach Bezahlung (Warenrücknahme) — der offene Betrag bleibt 0.
 	if t7 := states[subject(7)]; t7.SaldoCents != 0 {
 		t.Errorf("Tisch 7 Saldo = %d, erwartet 0 (Warenrücknahme nach Bezahlung)", t7.SaldoCents)
 	}
 
-	// Tisch 9: Storno nach Bezahlung (Warenrücknahme) — ausgeglichen.
 	if t9 := states[subject(9)]; t9.SaldoCents != 0 {
 		t.Errorf("Tisch 9 Saldo = %d, erwartet 0 (Warenrücknahme nach Bezahlung)", t9.SaldoCents)
 	}
@@ -198,8 +191,6 @@ func TestBuildSeedDaten_AbgeschlosseneTageAusgeglichen(t *testing.T) {
 	}
 }
 
-// TestBuildSeedDaten_TagesabschlussSummen prüft die Summen der Tagesabschluss-Events gegen
-// kasse.ComputeAbschlussSummen, die Rechnung des produktiven Tagesabschlusses.
 func TestBuildSeedDaten_TagesabschlussSummen(t *testing.T) {
 	s, daten := buildTestDaten(t)
 	events := eventsProSitzung(daten)
@@ -238,9 +229,6 @@ func TestBuildSeedDaten_TagesabschlussSummen(t *testing.T) {
 	}
 }
 
-// TestBuildSeedDaten_Umbuchungspaar prüft, dass die Umbuchung als verknüpftes
-// bestellung-umgebucht-Paar (Abgang/Zugang) mit gemeinsamer UmbuchungID, den
-// Standard-Kommentaren und identischen Positionen (Mengen/Preise) erzeugt wird.
 func TestBuildSeedDaten_Umbuchungspaar(t *testing.T) {
 	_, daten := buildTestDaten(t)
 
@@ -273,7 +261,6 @@ func TestBuildSeedDaten_Umbuchungspaar(t *testing.T) {
 			t.Errorf("Umbuchung: Zugang %d Cent ≠ Abgang %d Cent", zugang.GesamtCents, abgang.GesamtCents)
 		}
 
-		// Identische Positionen: gleiche Varianten, Mengen und Einzelpreise.
 		type posKey struct{ variante, menge, preis int }
 		abgangPositionen := map[posKey]int{}
 		for _, p := range abgang.Positionen {
@@ -293,8 +280,6 @@ func TestBuildSeedDaten_Umbuchungspaar(t *testing.T) {
 	}
 }
 
-// TestBuildSeedDaten_DirektverkaufFesteSubjects prüft, dass alle Direktverkäufe die festen
-// Subject-UUIDs aus dem Drehbuch tragen und mindestens ein Storno existiert.
 func TestBuildSeedDaten_DirektverkaufFesteSubjects(t *testing.T) {
 	_, daten := buildTestDaten(t)
 
@@ -461,9 +446,6 @@ func TestBuildSeedDaten_Positionskommentare(t *testing.T) {
 	}
 }
 
-// TestBuildSeedDaten_Kassenfuehrung prüft Geldtransit in beide Richtungen sowie den
-// Kassensturz: Der Soll-Bestand folgt aus den vorherigen Events (Anfangsbestand plus
-// ComputeAbschlussSummen), die Differenz erzeugt die zugehörige Differenz-Buchung.
 func TestBuildSeedDaten_Kassenfuehrung(t *testing.T) {
 	_, daten := buildTestDaten(t)
 	events := eventsProSitzung(daten)

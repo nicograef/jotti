@@ -29,7 +29,6 @@ var fiskalischeTypen = map[string]string{
 	string(kasse.EventTypeKassensitzungEroeffnetV1):  tse.ProcessTypeKassenbelegV1,
 }
 
-// buildSignierteDaten baut das volle Szenario und spielt Outbox und Signatur-Worker nach.
 func buildSignierteDaten(t *testing.T) (seedDaten, []ausfallFenster, []signaturauftragZeile) {
 	t.Helper()
 	s := demoSzenario()
@@ -226,7 +225,6 @@ func TestBuildSignaturauftraege_Ausfallfenster(t *testing.T) {
 		}
 	}
 
-	// Jedes fiskalische Event in einem offenen Fenster muss als offener Auftrag erscheinen.
 	for eventID, a := range auftragProEvent {
 		f := fensterFuer(fenster, eventZeit[eventID])
 		if f != nil && !f.aufgeloest && a.Status != tse.StatusOffen {

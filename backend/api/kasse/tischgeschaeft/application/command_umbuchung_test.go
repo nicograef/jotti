@@ -131,7 +131,6 @@ func TestBestellungUmbuchen_HappyPath(t *testing.T) {
 	if zielData.GesamtCents != 350 {
 		t.Errorf("expected target amount 350, got %d", zielData.GesamtCents)
 	}
-	// Beide Seiten teilen sich dieselbe UmbuchungID.
 	if zielData.UmbuchungID != quellData.UmbuchungID {
 		t.Errorf("expected shared UmbuchungID, got quell=%q ziel=%q", quellData.UmbuchungID, zielData.UmbuchungID)
 	}
@@ -314,8 +313,7 @@ func (r *parallelCommitRepo) ReadTischSession(ctx context.Context, subject strin
 	return r.KassenjournalRepo.ReadTischSession(ctx, subject)
 }
 
-// A parallel attempt with the same umbuchungId commits just before the projection read. The retry
-// must see it and book nothing, not move the quantity a second time from the remaining stock.
+// The retry must see the parallel commit, not move the quantity a second time from the remaining stock.
 func TestBestellungUmbuchen_ParallelerVersuch_BuchtEinmal(t *testing.T) {
 	ctx := context.Background()
 	quellTisch := tisch.Tisch{ID: 1, Name: "Tisch Quelle", Status: tisch.ActiveStatus}

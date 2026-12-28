@@ -48,9 +48,7 @@ type User struct {
 
 const MaxOnetimePasswordAttempts = 5
 
-// IDSchema bounds a user ID at both ends. The upper bound is the largest value
-// the int4 column holds: a request carrying more can only be wrong, and the
-// schema answers 400 instead of letting it fail inside the driver.
+// The upper bound is the int4 maximum: a larger ID answers 400 instead of failing inside the driver.
 var IDSchema = z.Int().
 	GTE(1, z.Message("Ungültige Benutzer-ID")).
 	LTE(math.MaxInt32, z.Message("Ungültige Benutzer-ID")).
@@ -173,7 +171,6 @@ func (u *User) SetPassword(onetimePassword, newPassword string) error {
 		return ErrNoPassword
 	}
 
-	// Das Einmalpasswort ist rein numerisch; nur umgebende Leerzeichen werden getrimmt.
 	onetimePassword = strings.TrimSpace(onetimePassword)
 
 	if err := verifyPassword(u.OnetimePasswordHash, onetimePassword); err != nil {

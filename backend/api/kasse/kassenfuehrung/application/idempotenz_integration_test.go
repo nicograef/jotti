@@ -47,9 +47,6 @@ func setupKassenfuehrungIntegration(t *testing.T) (ctx context.Context, cmd Comm
 	return
 }
 
-// TestGeldtransitBuchen_DuplikatGeldtransitId_IdempotenterErfolg: Zwei identische Aufrufe mit
-// derselben geldtransitId erzeugen genau ein kassenjournal-Event und einen Signaturauftrag; der
-// zweite Aufruf gibt nil zurück (idempotenter Erfolg).
 func TestGeldtransitBuchen_DuplikatGeldtransitId_IdempotenterErfolg(t *testing.T) {
 	ctx, cmd, db, userID := setupKassenfuehrungIntegration(t)
 

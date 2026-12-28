@@ -129,9 +129,7 @@ func TestBerechtigungsMatrix(t *testing.T) {
 	}
 }
 
-// Die JWT-freien Bereiche (auth, relay) dürfen ohne Token nicht mit 401 der
-// JWT-Middleware antworten, sondern reichen bis zum Handler durch (eigener
-// Fehlercode aus Body-/Token-Validierung).
+// Ohne Token antwortet hier der Handler mit eigenem Fehlercode, nicht die JWT-Middleware mit 401.
 func TestBerechtigungsMatrix_OeffentlicheBereiche(t *testing.T) {
 	handler, _, teardown := setupMatrix(t)
 	defer teardown()
@@ -151,9 +149,8 @@ func TestBerechtigungsMatrix_OeffentlicheBereiche(t *testing.T) {
 	}
 }
 
-// Die Service-Rolle darf die Serviceleitungs-Route nicht aufrufen (403), obwohl
-// sie im benachbarten Service-Bereich privilegiert ist. Ein-Mandanten-System —
-// die fachliche Abgrenzung ist die Rolle.
+// Die Service-Rolle ist nur im benachbarten Service-Bereich privilegiert. Im Ein-Mandanten-System ist die
+// Rolle die fachliche Abgrenzung.
 func TestBerechtigungsMatrix_Objektbezug(t *testing.T) {
 	handler, tokens, teardown := setupMatrix(t)
 	defer teardown()
@@ -169,9 +166,8 @@ func TestBerechtigungsMatrix_Objektbezug(t *testing.T) {
 	}
 }
 
-// /auth läuft über RateLimitMiddleware(5), Burst 10 — der 11. schnelle Request
-// derselben IP bekommt 429. Der Test geht durch den echten Router, damit die
-// Verdrahtung aus der Areas-Tabelle mitgeprüft wird.
+// /auth hat Burst 10. Der Test geht durch den echten Router, damit die Verdrahtung aus Areas mitgeprüft
+// wird.
 func TestLoginRateLimit(t *testing.T) {
 	handler, _, teardown := setupMatrix(t)
 	defer teardown()

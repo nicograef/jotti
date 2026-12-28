@@ -33,8 +33,8 @@ const (
 	MaxLengthUstID        = 15
 )
 
-// Die Pflichtmeldungen der vier Adressfelder. Sie stehen einmal, weil das
-// Feld-Schema (Schreibweg) und betreiberSchema (Lesepfad) dieselbe Lücke melden.
+// Einmal definiert, weil das Feld-Schema (Schreibweg) und betreiberSchema (Lesepfad)
+// dieselbe Lücke melden.
 const (
 	vereinsnameErforderlich = "Vereinsname ist erforderlich"
 	strasseErforderlich     = "Straße ist erforderlich"

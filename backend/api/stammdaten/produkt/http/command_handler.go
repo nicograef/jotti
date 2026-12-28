@@ -109,7 +109,6 @@ func (h *CommandHandler) UpdateProduktHandler() http.HandlerFunc {
 	}
 }
 
-// verschiebeRequest moves a Produkt or a Variante one place up or down.
 type verschiebeRequest struct {
 	ID       int          `json:"id"`
 	Richtung dom.Richtung `json:"richtung"`
@@ -238,7 +237,6 @@ func (h *CommandHandler) VerschiebeVarianteHandler() http.HandlerFunc {
 	}
 }
 
-// idRequest is the body of every endpoint that addresses one entity by its ID.
 type idRequest struct {
 	ID int `json:"id"`
 }

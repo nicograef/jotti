@@ -16,9 +16,7 @@ SET ende = NOW()
 WHERE ende IS NULL AND grund_art = $1
 `
 
-// CloseTSEStoerung beendet den aktiven Störungszeitraum, falls er die
-// Grund-Art des Schreibers trägt (jeder Schreiber schließt nur Zeiträume
-// seiner Grund-Art); sonst ein No-Op.
+// Jeder Schreiber schließt nur Zeiträume seiner eigenen Grund-Art.
 func (q *Queries) CloseTSEStoerung(ctx context.Context, grundArt string) error {
 	_, err := q.db.ExecContext(ctx, closeTSEStoerung, grundArt)
 	return err
@@ -36,8 +34,6 @@ type GetAktiveTSEStoerungRow struct {
 	Fehlertext string
 }
 
-// GetAktiveTSEStoerung liefert den aktiven Störungszeitraum (höchstens
-// einer, per partiellem Unique-Index).
 func (q *Queries) GetAktiveTSEStoerung(ctx context.Context) (GetAktiveTSEStoerungRow, error) {
 	row := q.db.QueryRowContext(ctx, getAktiveTSEStoerung)
 	var i GetAktiveTSEStoerungRow
@@ -52,8 +48,6 @@ ORDER BY beginn DESC
 LIMIT 200
 `
 
-// GetAlleTSEStoerungen liefert das Störungsprotokoll (Ausfalldokumentation):
-// die 200 jüngsten Störungszeiträume mit Beginn, Ende und Grund, neueste zuerst.
 func (q *Queries) GetAlleTSEStoerungen(ctx context.Context) ([]TseStoerungen, error) {
 	rows, err := q.db.QueryContext(ctx, getAlleTSEStoerungen)
 	if err != nil {
@@ -94,9 +88,8 @@ type OpenTSEStoerungParams struct {
 	Fehlertext string
 }
 
-// OpenTSEStoerung öffnet einen Störungszeitraum im Störungsprotokoll.
-// Der partielle Unique-Index (höchstens eine Zeile mit ende IS NULL) macht
-// das Öffnen idempotent: Bei aktivem Zeitraum ist es ein No-Op.
+// Der partielle Unique-Index (höchstens eine Zeile mit ende IS NULL) macht das Öffnen
+// idempotent: Bei aktivem Zeitraum ist es ein No-Op.
 func (q *Queries) OpenTSEStoerung(ctx context.Context, arg OpenTSEStoerungParams) error {
 	_, err := q.db.ExecContext(ctx, openTSEStoerung, arg.GrundArt, arg.Fehlertext)
 	return err

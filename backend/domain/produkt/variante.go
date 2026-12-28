@@ -9,7 +9,6 @@ import (
 	z "github.com/Oudwins/zog"
 )
 
-// ErrPreisUngueltig means a Variante's price violates PreisCentsSchema.
 var ErrPreisUngueltig = errors.New("invalid price")
 
 // ErrPfandZielUngueltig means the linked Variante is missing, deleted or belongs to no Pfand-Produkt.
@@ -43,9 +42,8 @@ type Variante struct {
 	UpdatedAt       time.Time
 }
 
-// VarianteMitProdukt verbindet eine Variante mit der ID ihres Produkts: die
-// Anreicherung prüft damit die vom Client gesendete Paarung gegen die Datenbank.
-// Die Zuordnung ist reine Persistenz und darum kein Feld von Variante.
+// VarianteMitProdukt lässt die Anreicherung die vom Client gesendete Paarung gegen die Datenbank
+// prüfen. Die Zuordnung ist reine Persistenz und darum kein Feld von Variante.
 type VarianteMitProdukt struct {
 	Variante  Variante
 	ProduktID int
@@ -58,8 +56,7 @@ var PreisCentsSchema = z.Int().
 	LTE(99999, z.Message("Preis zu hoch")).
 	Required(z.Message("Preis muss mindestens 1 Cent betragen"))
 
-// NewVariante assigns no ID; the persistence layer sets it. PruefePfandVerknuepfung checks
-// pfandVarianteID against the catalogue; this only checks its range.
+// NewVariante checks only the range of pfandVarianteID; PruefePfandVerknuepfung checks it against the catalogue.
 func NewVariante(name string, preisCents int, pfandVarianteID *int) (Variante, error) {
 	if issue := NameSchema.Validate(&name); issue != nil {
 		return Variante{}, fmt.Errorf("invalid name")

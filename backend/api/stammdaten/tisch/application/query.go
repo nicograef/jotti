@@ -16,9 +16,8 @@ type Query struct {
 	TischRepo tischQueryRepo
 }
 
-// TischMitSaldo ergänzt den offenen Saldo der aktiven Kassensitzung
-// (0 ohne offenen Saldo oder ohne aktive Sitzung). Der Saldo ist keine
-// Domäneneigenschaft, sondern eine tisch_sessions-Projektion.
+// TischMitSaldo: Der Saldo ist keine Domäneneigenschaft, sondern eine tisch_sessions-Projektion; ohne
+// aktive Kassensitzung ist er 0.
 type TischMitSaldo struct {
 	Tisch      tisch.Tisch
 	SaldoCents int

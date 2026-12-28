@@ -30,7 +30,6 @@ func (q Query) GetTSESignaturQueueZustand(ctx context.Context) (tse.SignaturQueu
 	return zustand, nil
 }
 
-// GetTSEStoerungen returns the Störungsprotokoll, the outage record.
 func (q Query) GetTSEStoerungen(ctx context.Context) ([]tse.Stoerungszeitraum, error) {
 	log := logging.FromContext(ctx)
 

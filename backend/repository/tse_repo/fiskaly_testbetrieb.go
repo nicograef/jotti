@@ -194,7 +194,6 @@ func (c *fiskalyClient) ladeDatei(ctx context.Context, pfad string) ([]byte, err
 	return datei.body, nil
 }
 
-// TSSUebersicht describes one TSS that is not disabled.
 type TSSUebersicht struct {
 	ID       string
 	State    string
@@ -202,7 +201,6 @@ type TSSUebersicht struct {
 	Testlauf bool // carries our metadata
 }
 
-// ListeAktiveTSS returns every TSS that is not disabled. It changes none.
 func (c *FiskalyTSESetupClient) ListeAktiveTSS(ctx context.Context) ([]TSSUebersicht, error) {
 	liste, err := c.nichtDeaktivierteTSS(ctx)
 	if err != nil {

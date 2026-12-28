@@ -461,7 +461,6 @@ func TestKlassifiziereSignierFehler(t *testing.T) {
 			if got := tse.IstAuftragsFehler(klassifiziert); got != tt.auftragsFehler {
 				t.Errorf("expected IstAuftragsFehler=%v, got %v", tt.auftragsFehler, got)
 			}
-			// The original error stays reachable via errors.As/Is.
 			var apiErr apiError
 			if errors.As(tt.err, &apiErr) && !errors.As(klassifiziert, &apiErr) {
 				t.Error("expected wrapped apiError to stay reachable via errors.As")
@@ -635,7 +634,6 @@ func TestFiskalyClient_RetryDelayCapsRetryAfter(t *testing.T) {
 	}
 }
 
-// writeJSON answers a stubbed fiskaly request.
 func writeJSON(t *testing.T, w http.ResponseWriter, body any) {
 	t.Helper()
 	if err := json.NewEncoder(w).Encode(body); err != nil {

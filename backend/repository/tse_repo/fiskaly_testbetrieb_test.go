@@ -15,7 +15,6 @@ import (
 	"github.com/nicograef/jotti/backend/domain/tse"
 )
 
-// fakeTSS is one TSS of fakeFiskaly.
 type fakeTSS struct {
 	State        string
 	Metadata     map[string]string

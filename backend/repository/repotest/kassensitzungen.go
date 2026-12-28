@@ -28,8 +28,6 @@ type KassensitzungenRepo struct {
 	Statuswechsel []kasse.KassensitzungStatus
 }
 
-// GetAktiveKassensitzung returns a copy of the Kassensitzung when it is 'offen' or
-// 'wird_abgeschlossen' (both count as active) and nil when it is closed.
 func (m *KassensitzungenRepo) GetAktiveKassensitzung(_ context.Context) (*kasse.Kassensitzung, error) {
 	if m.err != nil {
 		return nil, m.err
@@ -77,7 +75,6 @@ func (m *KassensitzungenRepo) GetAllKassensitzungen(_ context.Context) ([]kasse.
 	return []kasse.Kassensitzung{}, nil
 }
 
-// SetOffeneKassensitzung replaces the fake's Kassensitzung with a copy of ks (nil: none).
 func (m *KassensitzungenRepo) SetOffeneKassensitzung(ks *kasse.Kassensitzung) {
 	m.offeneKS = nil
 	if ks != nil {
@@ -86,7 +83,6 @@ func (m *KassensitzungenRepo) SetOffeneKassensitzung(ks *kasse.Kassensitzung) {
 	}
 }
 
-// SetAbgeschlossene sets the list GetAbgeschlosseneKassensitzungen returns.
 func (m *KassensitzungenRepo) SetAbgeschlossene(sitzungen []reporting.AbgeschlosseneSitzung) {
 	m.abgeschlossene = slices.Clone(sitzungen)
 }

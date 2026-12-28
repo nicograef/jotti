@@ -17,8 +17,7 @@ import (
 	"github.com/nicograef/jotti/backend/repository/druckstation_repo"
 )
 
-// setup returns a Command over real repositories, the repository for reading rows back and the open
-// sql.DB for assertions against druckauftraege. Zusatzdrucker and the outbox start and end empty.
+// Zusatzdrucker and the outbox start and end empty.
 func setup(t *testing.T) (application.Command, druckstation_repo.Repository, *sql.DB) {
 	t.Helper()
 	db := dbtest.Open(t.Context())

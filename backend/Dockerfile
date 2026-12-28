@@ -7,17 +7,14 @@ WORKDIR /src
 
 COPY . .
 
-# Der Release-Workflow uebergibt den Tag per --build-arg VERSION=<tag>.
 ARG VERSION=dev
-# go build fetches only the modules the binary imports, checked against go.sum; a
-# `go mod download` would also fetch the large module trees of the tool directives.
+# No `go mod download`: it would also fetch the large module trees of the tool directives.
 RUN --mount=type=cache,target=/go/pkg/mod \
   --mount=type=cache,target=/root/.cache/go-build \
   go build -ldflags "-X main.version=${VERSION}" -o /go/bin/jotti ./main.go
 
 FROM alpine:3.25
 
-# Unprivilegiert: das Backend schreibt nicht ins Dateisystem und lauscht auf 3000 (>1024).
 RUN addgroup -S jotti && adduser -S -G jotti jotti
 
 COPY --from=builder /go/bin/jotti /usr/local/bin/jotti

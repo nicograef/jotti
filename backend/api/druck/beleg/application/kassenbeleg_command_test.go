@@ -358,7 +358,6 @@ func TestKassenbelegDrucken_TischStorno_DruckbarAlsStornobeleg(t *testing.T) {
 	eventMock.AddEvent(paymentEvent) // ID 2
 	eventMock.AddEvent(stornoEvent)  // ID 3
 
-	// Die Signatur des Storno-Vorgangs liegt am quittierten Auftrag.
 	tseRepo := tseMitAuftraegen(map[int]tse.SignaturauftragStand{
 		3: {Status: tse.StatusErledigt, ErstelltAm: time.Date(2026, 6, 10, 19, 20, 0, 0, time.UTC), Signatur: &tse.Signatur{
 			TransaktionNummer: 4003,
@@ -398,7 +397,6 @@ func TestKassenbelegDrucken_TischStorno_DruckbarAlsStornobeleg(t *testing.T) {
 	}
 
 	got := string(payload)
-	// Referenz auf den Ursprungs-Zahlungsbeleg (Event-ID 2) und negativer Betrag.
 	for _, check := range []string{"STORNOBELEG", "Storno zu Bon-Nr: 2", "GESAMT: -7,00 EUR", "SIG-STORNO"} {
 		if !strings.Contains(got, check) {
 			t.Errorf("expected %q in stornobeleg, got:\n%q", check, got)

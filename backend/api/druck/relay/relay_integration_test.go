@@ -87,9 +87,8 @@ func seedTestData(t *testing.T, db *sql.DB) (adminUserID, serviceUserID, produkt
 		t.Fatalf("Failed to reset druckauftraege: %v", err)
 	}
 
-	// Der Admin muss real in der users-Tabelle existieren: Der Event-Write hat einen
-	// FK auf users(id), ein JWT mit hartkodierter ID schlägt fehl, sobald andere
-	// Test-Suiten die users-Tabelle geleert und die ID-Sequenz weitergedreht haben.
+	// Der Admin muss in users existieren (FK des Event-Writes). Eine feste ID schlüge fehl, sobald
+	// andere Suiten die Tabelle geleert und die ID-Sequenz weitergedreht haben.
 	var adminID int
 	err = db.QueryRow(`
 		INSERT INTO users (name, username, password_hash, role, status, created_at, updated_at)
@@ -249,9 +248,8 @@ func postJSON(t *testing.T, url string, body any, authToken string) *http.Respon
 
 func decodePollResponse(t *testing.T, resp *http.Response) pollResponse {
 	t.Helper()
-	// Direktes defer resp.Body.Close() (statt der Closure-Variante der übrigen
-	// Stellen), damit der bodyclose-Linter den Close des an den Helfer
-	// übergebenen Response an den Aufrufstellen erkennt.
+	// Direktes defer statt der Closure der übrigen Stellen: Nur so erkennt der bodyclose-Linter
+	// den Close des an den Helfer übergebenen Response.
 	defer resp.Body.Close() //nolint:errcheck // Testpfad: Body-Close-Fehler ohne Belang
 	var result pollResponse
 	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {

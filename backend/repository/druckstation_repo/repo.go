@@ -18,8 +18,7 @@ func NewRepository(database *sql.DB) Repository {
 	return Repository{db: database, q: dbgen.New(database)}
 }
 
-// GetAlleDruckstationen gibt die Konfiguration aller fünf Druckstationen zurück
-// (auch unkonfigurierte, mit leerem DruckerIP).
+// GetAlleDruckstationen liefert auch unkonfigurierte Stationen, mit leerem DruckerIP.
 func (r Repository) GetAlleDruckstationen(ctx context.Context) ([]druckstation.Druckstation, error) {
 	rows, err := r.q.GetDruckstationen(ctx)
 	if err != nil {
@@ -54,8 +53,7 @@ func (r Repository) GetKonfigurierteDruckstationen(ctx context.Context) (map[str
 	return result, nil
 }
 
-// UpsertDruckstation speichert die Drucker-IP und (außer beim Kassenbeleg) den
-// Bonmodus einer Station. Ein leerer Bonmodus wird als NULL persistiert (kassenbeleg).
+// UpsertDruckstation speichert einen leeren Bonmodus als NULL (Kassenbeleg).
 func (r Repository) UpsertDruckstation(ctx context.Context, station druckstation.Druckstation) error {
 	return db.Error(r.q.UpsertDruckstation(ctx, dbgen.UpsertDruckstationParams{
 		Kategorie: dbgen.Druckstationkategorie(station.Kategorie),

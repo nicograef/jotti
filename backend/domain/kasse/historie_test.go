@@ -266,7 +266,6 @@ func TestGetHistorieFromEvents_UmbuchungAbgangReduziertRestmengen(t *testing.T) 
 		t.Fatalf("expected no error, got %v", err)
 	}
 
-	// Most recent first: the umbuchung (abgang) is at index 0, the Bestellung last.
 	if history[0].Art != HistorieEintragUmbuchung || history[0].Umbuchung == nil {
 		t.Fatalf("expected first entry to be Umbuchung, got %q", history[0].Art)
 	}

@@ -1,6 +1,5 @@
--- Zusatzdrucker und ihre Produkt-Zuordnung (Migration 19). Die Zuordnung je
--- Variante (GetZusatzdruckerJeVariante) steht handgeschrieben im Repository:
--- Ein int[]-Parameter bräuchte in sqlcs database/sql-Code lib/pq.
+-- GetZusatzdruckerJeVariante steht handgeschrieben im Repository: Ein int[]-Parameter
+-- bräuchte in sqlcs database/sql-Code lib/pq.
 
 -- name: GetAlleZusatzdrucker :many
 SELECT id, name, drucker_ip, bonmodus

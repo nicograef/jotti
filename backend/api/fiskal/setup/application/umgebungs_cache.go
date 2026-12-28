@@ -7,9 +7,8 @@ import (
 	"github.com/nicograef/jotti/backend/domain/tse"
 )
 
-// UmgebungsCache remembers the fiskaly environment per key pair, which a key pair never changes.
-// The status display then skips the auth round trip; the key is a hash, never the secret.
-// The zero value is ready; a nil cache caches nothing.
+// UmgebungsCache saves the status display the auth round trip: the environment of a key pair never changes.
+// The key is a hash, never the secret; the zero value is ready, and a nil cache caches nothing.
 type UmgebungsCache struct {
 	mu         sync.Mutex
 	umgebungen map[[sha256.Size]byte]tse.Umgebung

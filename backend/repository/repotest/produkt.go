@@ -7,7 +7,6 @@ import (
 	"github.com/nicograef/jotti/backend/domain/produkt"
 )
 
-// NewProduktRepo creates a new mock repository with the given produkte and error.
 func NewProduktRepo(produkte []produkt.Produkt, err error) *ProduktRepo {
 	produktMap := make(map[int]produkt.Produkt)
 	for i := range produkte {
@@ -34,7 +33,6 @@ func (m *ProduktRepo) SetUpdateProduktError(err error) {
 	m.updateProduktErr = err
 }
 
-// AddVariante adds a variante to the mock repository, associated with a produkt.
 func (m *ProduktRepo) AddVariante(produktID int, v produkt.Variante) {
 	m.varianten[v.ID] = produkt.VarianteMitProdukt{Variante: v, ProduktID: produktID}
 }

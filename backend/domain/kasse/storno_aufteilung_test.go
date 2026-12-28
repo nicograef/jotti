@@ -97,7 +97,6 @@ func TestComputeStornoAufteilung_PaidAcrossTwoZahlungenFIFO(t *testing.T) {
 	if len(aufteilung.Warenruecknahmen) != 2 {
 		t.Fatalf("expected 2 Warenrücknahmen (one per Zahlung), got %d", len(aufteilung.Warenruecknahmen))
 	}
-	// FIFO: die ältere Zahlung (payA, 3 Stück) zuerst.
 	if aufteilung.Warenruecknahmen[0].ZahlungID != zahlungIDFromEvent(t, payA) || aufteilung.Warenruecknahmen[0].GesamtCents != 1500 {
 		t.Errorf("expected first Warenrücknahme payA/1500, got %+v", aufteilung.Warenruecknahmen[0])
 	}

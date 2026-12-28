@@ -7,25 +7,20 @@ SELECT id, name, status, created_at, updated_at
 FROM tische WHERE status != 'deleted' ORDER BY id ASC;
 
 -- name: GetAlleTischNamen :many
--- Historische Namensauflösung: ALLE Tische inklusive gelöschter. Der DSFinV-K-
--- Export benennt die Abrechnungskreise vergangener Kassensitzungen; ein nach
--- dem Tagesabschluss gelöschter Tisch muss dort weiterhin unter seinem Namen
--- erscheinen. GetAlleTische filtert 'deleted' bewusst weg und taugt dafür nicht.
+-- Auch gelöschte Tische: Der DSFinV-K-Export benennt die Abrechnungskreise vergangener
+-- Kassensitzungen, und ein danach gelöschter Tisch muss dort unter seinem Namen erscheinen.
 SELECT id, name FROM tische ORDER BY id ASC;
 
 -- name: GetTischSaldiAktiveSitzung :many
--- Liefert je Tisch mit offenem Saldo (> 0) den Betrag aus der tisch_sessions-
--- Projektion der aktiven Kassensitzung ('offen' oder 'wird_abgeschlossen'). Ohne
--- aktive Sitzung ist das Ergebnis leer. Reine Projektion; das Kassenjournal bleibt unberührt.
+-- Nur Tische mit offenem Saldo; ohne aktive Kassensitzung ist das Ergebnis leer.
 SELECT tss.tisch_id, tss.saldo_cents
 FROM tisch_sessions tss
 JOIN kassensitzungen k ON k.z_nr = tss.kassensitzung_nr AND k.status <> 'abgeschlossen'
 WHERE tss.saldo_cents > 0;
 
 -- name: TischHatOffenenSaldo :one
--- Schutz-Guard: true, wenn der Tisch in der aktiven Kassensitzung einen offenen
--- Saldo (> 0) trägt. Er gilt auch hinter der Abschluss-Barriere: Ein dort gelöschter
--- Tisch wäre nicht mehr kassierbar und würde jeden weiteren Abschluss sperren.
+-- Gilt auch hinter der Abschluss-Barriere: Ein dort gelöschter Tisch wäre nicht mehr
+-- kassierbar und würde jeden weiteren Abschluss sperren.
 SELECT EXISTS (
     SELECT 1
     FROM tisch_sessions tss

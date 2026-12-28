@@ -40,7 +40,6 @@ func TestFormatPositionBon_SetsPC437CodepageAfterInit(t *testing.T) {
 		t.Fatal("Bon setzt nicht die PC437-Codepage (ESC t 0)")
 	}
 
-	// ESC @ (Init) setzt die Codepage zurück; sie muss danach gesetzt werden.
 	initIdx := strings.Index(payload, escpos.Init)
 	if initIdx < 0 || cpIdx < initIdx {
 		t.Errorf("PC437-Codepage muss nach Init gesetzt werden; initIdx=%d cpIdx=%d", initIdx, cpIdx)

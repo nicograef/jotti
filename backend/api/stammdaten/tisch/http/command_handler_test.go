@@ -20,8 +20,6 @@ func newTischRepo(err error) *repotest.TischRepo {
 	return repo
 }
 
-// Each row is a request the handler must refuse with 400 and its wire code: a body
-// the schema rejects, or a domain error the handler maps.
 func TestCommandHandler_Abweisungen(t *testing.T) {
 	tests := []struct {
 		name     string

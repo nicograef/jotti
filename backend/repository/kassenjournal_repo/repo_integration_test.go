@@ -50,8 +50,7 @@ func createKassensitzung(db *sql.DB) (int, error) {
 	return zNr, nil
 }
 
-// insertEventRaw inserts an event directly via SQL, bypassing WriteEvent and the projection.
-// Use this for test setup where the projection is not relevant.
+// insertEventRaw bypasses WriteEvent and the projection.
 func insertEventRaw(db *sql.DB, e event.Event, kassensitzungNr int) (int, error) {
 	var id int
 	err := db.QueryRow(
@@ -67,7 +66,6 @@ func newTestEvent(userID int, eventType, subject string, version int, data any) 
 	return e
 }
 
-// validBestellungData returns valid bestellung-aufgenommen:v1 event data for testing.
 func validBestellungData(bestellungID, positionID string, einzelpreis, menge int) map[string]any {
 	return map[string]any{
 		"bestellungId": bestellungID,
@@ -87,8 +85,7 @@ func validBestellungData(bestellungID, positionID string, einzelpreis, menge int
 	}
 }
 
-// validZahlungData returns valid zahlung-kassiert:v1 event data for testing
-// (fat positions — die fiskalische Projektion braucht Steuersatz und Preis).
+// Fat positions: die fiskalische Projektion braucht Steuersatz und Preis.
 func validZahlungData(positionID string, menge, gesamtCents int) map[string]any {
 	return map[string]any{
 		"zahlungId": "z0000000-0000-0000-0000-000000000001",
@@ -109,7 +106,6 @@ func validZahlungData(positionID string, menge, gesamtCents int) map[string]any 
 	}
 }
 
-// validStornierungData returns valid stornierung-erteilt:v1 (kassenwirksame Warenrücknahme) event data.
 func validStornierungData(betragCents int) map[string]any {
 	return map[string]any{
 		"stornierungId":          "11111111-0000-0000-0000-000000000001",
@@ -131,7 +127,6 @@ func validStornierungData(betragCents int) map[string]any {
 	}
 }
 
-// validKorrekturData returns valid bestellung-korrigiert:v1 (geldneutrale Korrektur) event data.
 func validKorrekturData(betragCents int) map[string]any {
 	return map[string]any{
 		"korrekturId": "22222222-0000-0000-0000-000000000001",
@@ -368,7 +363,6 @@ func TestWriteEventsAtomic_CommitsEventAndAuftrag(t *testing.T) {
 	}
 	eventID := events[0].ID
 
-	// The druckauftrag references the generated event ID.
 	var referenz string
 	err = repo.db.QueryRow("SELECT referenz FROM druckauftraege").Scan(&referenz)
 	if err != nil {
@@ -409,7 +403,6 @@ func TestWriteEventsAtomic_RollsBackEventOnAuftragError(t *testing.T) {
 		t.Fatal("Expected error from invalid druckauftrag, got nil")
 	}
 
-	// The event must be rolled back together with the failed auftrag.
 	events, err := repo.ReadEventsBySubject(context.Background(), subject)
 	if err != nil {
 		t.Fatalf("Expected no read error, got %v", err)
@@ -418,7 +411,6 @@ func TestWriteEventsAtomic_RollsBackEventOnAuftragError(t *testing.T) {
 		t.Errorf("Expected event to be rolled back, found %d events", len(events))
 	}
 
-	// The projection must not have been updated either.
 	session, err := repo.ReadTischSession(context.Background(), subject)
 	if err != nil {
 		t.Fatalf("Expected no read error, got %v", err)
@@ -962,7 +954,6 @@ func TestGetKassenbestand_WarenruecknahmeDecreasesKorrekturDoesNot(t *testing.T)
 		t.Errorf("Expected kassenbestand 1000 after zahlung, got %d", bestand.SollBestandCents)
 	}
 
-	// Geldneutrale Korrektur verändert den Kassenbestand nicht.
 	korrektur := newTestEvent(userID, "bestellung-korrigiert:v1", tischSubject, 2, validKorrekturData(400))
 	if _, err := insertEventRaw(repo.db, korrektur, ksNr); err != nil {
 		t.Fatalf("Failed to insert bestellung-korrigiert event: %v", err)
@@ -976,7 +967,6 @@ func TestGetKassenbestand_WarenruecknahmeDecreasesKorrekturDoesNot(t *testing.T)
 		t.Errorf("Expected kassenbestand 1000 after geldneutrale Korrektur, got %d", bestand.SollBestandCents)
 	}
 
-	// Kassenwirksame Warenrücknahme gibt Bargeld zurück und mindert den Bestand.
 	storno := newTestEvent(userID, "stornierung-erteilt:v1", tischSubject, 3, validStornierungData(300))
 	if _, err := insertEventRaw(repo.db, storno, ksNr); err != nil {
 		t.Fatalf("Failed to insert stornierung-erteilt event: %v", err)
@@ -1099,9 +1089,8 @@ func TestWriteEvent_InGeschlosseneKassensitzungWirdAbgelehnt(t *testing.T) {
 	}
 }
 
-// Im Zwischenstatus 'wird_abgeschlossen' lehnt der Status-Guard Buchungs-Events ab,
-// lässt aber die Abschluss-Events (hier: Kassensturz) durch — genau das erlaubt dem
-// Tagesabschluss, in die noch nicht endgültig geschlossene Sitzung zu schreiben.
+// Abschluss-Events (hier: Kassensturz) müssen den Zwischenstatus passieren, damit der Tagesabschluss
+// in die noch nicht endgültig geschlossene Sitzung schreiben kann.
 func TestWriteEvent_ZwischenstatusWirdAbgeschlossen(t *testing.T) {
 	userID, ksNr, repo, teardown := setup(t)
 	defer teardown(t)
@@ -1115,14 +1104,12 @@ func TestWriteEvent_ZwischenstatusWirdAbgeschlossen(t *testing.T) {
 		t.Fatalf("set barrier status: %v", err)
 	}
 
-	// Buchungs-Event wird abgelehnt.
 	tischSubject := kasse.TischSessionSubject(ksNr, tischID)
 	bestellung := newTestEvent(userID, "bestellung-aufgenommen:v1", tischSubject, 1, validBestellungData("b0000000-0000-0000-0000-000000000001", "p0000000-0000-0000-0000-000000000001", 350, 1))
 	if _, err := repo.WriteEvent(context.Background(), bestellung, kasse.StreamTypeTischSession, ksNr); !errors.Is(err, ErrKassensitzungWirdAbgeschlossen) {
 		t.Errorf("expected ErrKassensitzungWirdAbgeschlossen for a booking in wird_abgeschlossen, got %v", err)
 	}
 
-	// Abschluss-Event wird zugelassen.
 	ksSubject := kasse.KassensitzungSubject(ksNr)
 	kassensturz := newTestEvent(userID, "kassensturz-durchgefuehrt:v1", ksSubject, 1, map[string]any{
 		"sollBestandCents": 0,
@@ -1143,7 +1130,6 @@ func TestWriteEvent_ZwischenstatusWirdAbgeschlossen(t *testing.T) {
 	}
 }
 
-// validEroeffnungData returns valid kassensitzung-eroeffnet:v1 event data.
 func validEroeffnungData(userID, betragCents int) map[string]any {
 	return map[string]any{
 		"datum":        "2026-07-03",
@@ -1153,7 +1139,6 @@ func validEroeffnungData(userID, betragCents int) map[string]any {
 	}
 }
 
-// validDifferenzData returns valid differenz-soll-ist-gebucht:v1 event data.
 // betragCents ist Soll − Ist (positiv = Fehlbetrag, negativ = Überschuss).
 func validDifferenzData(userID, betragCents int) map[string]any {
 	return map[string]any{
@@ -1231,8 +1216,7 @@ func TestGetKassenbestand_UeberschussErhoehtSollAufIst(t *testing.T) {
 	}
 }
 
-// validGeldtransitData returns valid geldtransit-gebucht:v1 event data. Each call
-// needs a distinct geldtransitId (unique index idx_kassenjournal_geldtransit_id).
+// Each call needs a distinct geldtransitId (unique index idx_kassenjournal_geldtransit_id).
 func validGeldtransitData(geldtransitID, richtung string, betragCents int, kommentar string) map[string]any {
 	return map[string]any{
 		"geldtransitId": geldtransitID,
@@ -1252,32 +1236,26 @@ func TestGetKassenbestand_KomponentenErgebenSollBestand(t *testing.T) {
 	tischSubject := kasse.TischSessionSubject(ksNr, 1)
 	dvSubject := kasse.DirektverkaufSubject(ksNr, "verkauf-1")
 
-	// Anfangsbestand 150,00 €
 	eroeffnung := newTestEvent(userID, "kassensitzung-eroeffnet:v1", ksSubject, 1, validEroeffnungData(userID, 15000))
 	if _, err := insertEventRaw(repo.db, eroeffnung, ksNr); err != nil {
 		t.Fatalf("Failed to insert eroeffnung: %v", err)
 	}
-	// Zahlung 50,00 €
 	zahlung := newTestEvent(userID, "zahlung-kassiert:v1", tischSubject, 1, validZahlungData("p0000000-0000-0000-0000-000000000001", 1, 5000))
 	if _, err := insertEventRaw(repo.db, zahlung, ksNr); err != nil {
 		t.Fatalf("Failed to insert zahlung: %v", err)
 	}
-	// Geldwirksamer Storno (Warenrücknahme) 8,00 € → mindert Bareinnahmen
 	storno := newTestEvent(userID, "stornierung-erteilt:v1", tischSubject, 2, validStornierungData(800))
 	if _, err := insertEventRaw(repo.db, storno, ksNr); err != nil {
 		t.Fatalf("Failed to insert storno: %v", err)
 	}
-	// Direktverkauf 12,00 €
 	dv := newTestEvent(userID, "direktverkauf-getaetigt:v1", dvSubject, 1, validDirektverkaufData("verkauf-1", 1200))
 	if _, err := insertEventRaw(repo.db, dv, ksNr); err != nil {
 		t.Fatalf("Failed to insert direktverkauf: %v", err)
 	}
-	// Einlage 200,00 €
 	einlage := newTestEvent(userID, "geldtransit-gebucht:v1", ksSubject, 2, validGeldtransitData("40000000-0000-4000-8000-000000000001", "einlage", 20000, "Wechselgeld Nachschub"))
 	if _, err := insertEventRaw(repo.db, einlage, ksNr); err != nil {
 		t.Fatalf("Failed to insert einlage: %v", err)
 	}
-	// Entnahme 30,00 €
 	entnahme := newTestEvent(userID, "geldtransit-gebucht:v1", ksSubject, 3, validGeldtransitData("40000000-0000-4000-8000-000000000002", "entnahme", 3000, "Getränke-Nachkauf"))
 	if _, err := insertEventRaw(repo.db, entnahme, ksNr); err != nil {
 		t.Fatalf("Failed to insert entnahme: %v", err)
@@ -1302,7 +1280,6 @@ func TestGetKassenbestand_KomponentenErgebenSollBestand(t *testing.T) {
 		t.Errorf("Entnahmen: expected 3000, got %d", bestand.EntnahmenCents)
 	}
 
-	// Invariante: Anfangsbestand + Bareinnahmen + Einlagen − Entnahmen = Soll-Bestand.
 	summe := bestand.AnfangsbestandCents + bestand.BareinnahmenCents + bestand.EinlagenCents - bestand.EntnahmenCents
 	if summe != bestand.SollBestandCents {
 		t.Errorf("Invariante verletzt: Komponenten-Summe %d ≠ Soll-Bestand %d", summe, bestand.SollBestandCents)
@@ -1312,8 +1289,6 @@ func TestGetKassenbestand_KomponentenErgebenSollBestand(t *testing.T) {
 	}
 }
 
-// GetGeldtransitListe projiziert nur die geldtransit-gebucht:v1-Events einer
-// Kassensitzung, neueste zuerst, samt Richtung, Betrag, Kommentar und Anzeigename.
 func TestGetGeldtransitListe_ProjiziertBuchungen(t *testing.T) {
 	userID, ksNr, repo, teardown := setup(t)
 	defer teardown(t)
@@ -1485,7 +1460,6 @@ func TestWriteEvent_MultipleEvents_ProjectionCorrect(t *testing.T) {
 	subject := kasse.TischSessionSubject(ksNr, tischID)
 	posID := "p0000000-0000-0000-0000-000000000002"
 
-	// Write a Bestellung (2x Bier @ 350 = 700 cents)
 	bestellungData := validBestellungData("b0000000-0000-0000-0000-000000000001", posID, 350, 2)
 	e1 := newTestEvent(userID, "bestellung-aufgenommen:v1", subject, 1, bestellungData)
 	_, err = repo.WriteEvent(context.Background(), e1, kasse.StreamTypeTischSession, ksNr)
@@ -1493,7 +1467,6 @@ func TestWriteEvent_MultipleEvents_ProjectionCorrect(t *testing.T) {
 		t.Fatalf("Expected no error writing bestellung, got %v", err)
 	}
 
-	// Write a Zahlung (pay for 1x Bier = 350 cents)
 	zahlungData := validZahlungData(posID, 1, 350)
 	e2 := newTestEvent(userID, "zahlung-kassiert:v1", subject, 2, zahlungData)
 	_, err = repo.WriteEvent(context.Background(), e2, kasse.StreamTypeTischSession, ksNr)
@@ -1506,15 +1479,12 @@ func TestWriteEvent_MultipleEvents_ProjectionCorrect(t *testing.T) {
 		t.Fatalf("Expected no error reading tisch session, got %v", err)
 	}
 
-	// Saldo ist 350 (700 abzüglich 350 gezahlt)
 	if state.SaldoCents != 350 {
 		t.Errorf("Expected SaldoCents 350, got %d", state.SaldoCents)
 	}
-	// GesamtZahlungen: 350
 	if state.GesamtZahlungenCents != 350 {
 		t.Errorf("Expected GesamtZahlungenCents 350, got %d", state.GesamtZahlungenCents)
 	}
-	// Unbezahlt: 1 position with Menge 1 (original 2, paid 1)
 	if len(state.UnbezahltePositionen) != 1 {
 		t.Fatalf("Expected 1 unbezahlte position, got %d", len(state.UnbezahltePositionen))
 	}
@@ -1545,7 +1515,6 @@ func TestWriteEvent_InvalidData_Rollback(t *testing.T) {
 		t.Fatalf("Expected error for unknown event type, got nil")
 	}
 
-	// Verify no event was written (transaction rolled back)
 	events, err := repo.ReadEventsBySubject(context.Background(), subject)
 	if err != nil {
 		t.Fatalf("Expected no error reading events, got %v", err)
@@ -1554,7 +1523,6 @@ func TestWriteEvent_InvalidData_Rollback(t *testing.T) {
 		t.Errorf("Expected 0 events after rollback, got %d", len(events))
 	}
 
-	// Verify no tisch_session was written
 	state, err := repo.ReadTischSession(context.Background(), subject)
 	if err != nil {
 		t.Fatalf("Expected no error reading tisch session, got %v", err)
@@ -1568,9 +1536,7 @@ func TestWriteEvent_KassensitzungEroeffnet(t *testing.T) {
 	userID, ksNr, repo, teardown := setup(t)
 	defer teardown(t)
 
-	// The kassensitzung is already created by setup (simulating application layer).
-	// WriteEvent for kassensitzung-eroeffnet:v1 only inserts the event into kassenjournal;
-	// the kassensitzungen CRUD entity is managed by the application layer.
+	// setup already created the Kassensitzung; WriteEvent only adds the event.
 	datum := "2026-03-22"
 	bezeichnung := "Sommerfest Tag 1"
 	data := map[string]any{
@@ -1589,7 +1555,6 @@ func TestWriteEvent_KassensitzungEroeffnet(t *testing.T) {
 		t.Errorf("Expected valid event ID, got %d", eventID)
 	}
 
-	// Verify the kassensitzung still exists and is offen
 	var status string
 	statErr := repo.db.QueryRow("SELECT status FROM kassensitzungen WHERE z_nr = $1", ksNr).Scan(&status)
 	if statErr != nil {
@@ -1629,7 +1594,6 @@ func TestWriteEvent_TagesabschlussErstellt(t *testing.T) {
 		t.Fatalf("Expected no error, got %v", err)
 	}
 
-	// Verify kassensitzung is now abgeschlossen
 	var status string
 	statErr := repo.db.QueryRow("SELECT status FROM kassensitzungen WHERE z_nr = $1", ksNr).Scan(&status)
 	if statErr != nil {
@@ -1665,7 +1629,6 @@ func TestRebuildAllProjections_RebuildsFromEvents(t *testing.T) {
 	subject := kasse.TischSessionSubject(ksNr, tischID)
 	posID := "p0000000-0000-0000-0000-000000000099"
 
-	// Write events through normal path (creates projection)
 	bestellungData := validBestellungData("b0000000-0000-0000-0000-000000000001", posID, 500, 3) // 3x 500 = 1500
 	e1 := newTestEvent(userID, "bestellung-aufgenommen:v1", subject, 1, bestellungData)
 	_, err = repo.WriteEvent(context.Background(), e1, kasse.StreamTypeTischSession, ksNr)
@@ -1680,19 +1643,16 @@ func TestRebuildAllProjections_RebuildsFromEvents(t *testing.T) {
 		t.Fatalf("Expected no error writing zahlung, got %v", err)
 	}
 
-	// Read expected state before rebuild
 	expectedState, err := repo.ReadTischSession(context.Background(), subject)
 	if err != nil {
 		t.Fatalf("Expected no error reading state, got %v", err)
 	}
 
-	// Delete projection manually to simulate seed scenario
 	_, err = repo.db.Exec("DELETE FROM tisch_sessions")
 	if err != nil {
 		t.Fatalf("Failed to delete tisch_sessions: %v", err)
 	}
 
-	// Verify projection is gone
 	emptyState, err := repo.ReadTischSession(context.Background(), subject)
 	if err != nil {
 		t.Fatalf("Expected no error, got %v", err)
@@ -1747,7 +1707,7 @@ func TestRebuildAllProjections_MultipleSubjects(t *testing.T) {
 	subject1 := kasse.TischSessionSubject(ksNr, tisch1ID)
 	subject2 := kasse.TischSessionSubject(ksNr, tisch2ID)
 
-	// Write events via raw insert (bypassing projection, simulating events without a projection)
+	// Raw inserts leave the events without a projection.
 	e1 := newTestEvent(userID, "bestellung-aufgenommen:v1", subject1, 1,
 		validBestellungData("b0000000-0000-0000-0000-000000000001", "p1-1", 200, 2)) // 400
 	_, err = insertEventRaw(repo.db, e1, ksNr)
@@ -1761,8 +1721,6 @@ func TestRebuildAllProjections_MultipleSubjects(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Failed to insert event: %v", err)
 	}
-
-	// No projections exist (raw insert bypasses them)
 
 	count, err := repo.RebuildAllProjections(context.Background())
 	if err != nil {
@@ -1810,7 +1768,6 @@ func TestRebuildAllProjections_SkipsKassensitzungSubjects(t *testing.T) {
 		t.Fatalf("Failed to insert kassensitzung event: %v", err)
 	}
 
-	// Insert a tisch-session event
 	tischSubject := kasse.TischSessionSubject(ksNr, tischID)
 	tischEvent := newTestEvent(userID, "bestellung-aufgenommen:v1", tischSubject, 1,
 		validBestellungData("b0000000-0000-0000-0000-000000000001", "p1-1", 200, 1))
@@ -1819,7 +1776,6 @@ func TestRebuildAllProjections_SkipsKassensitzungSubjects(t *testing.T) {
 		t.Fatalf("Failed to insert tisch event: %v", err)
 	}
 
-	// Rebuild should only count tisch-session subjects
 	count, err := repo.RebuildAllProjections(context.Background())
 	if err != nil {
 		t.Fatalf("Expected no error, got %v", err)
@@ -1861,7 +1817,6 @@ func TestWriteEvent_KassensitzungOtherEvent_NoCRUDChange(t *testing.T) {
 		t.Errorf("Expected valid event ID, got %d", eventID)
 	}
 
-	// Verify kassensitzung is still offen
 	var status string
 	statErr := repo.db.QueryRow("SELECT status FROM kassensitzungen WHERE z_nr = $1", ksNr).Scan(&status)
 	if statErr != nil {
@@ -1905,7 +1860,6 @@ func TestKassenjournal_AppendOnlyTrigger(t *testing.T) {
 	}
 }
 
-// umbuchungEvents pairs the source and target event of an Umbuchung for one atomic write.
 func umbuchungEvents(quell, ziel event.Event) []NeuesEvent {
 	return []NeuesEvent{
 		{Event: quell, StreamType: kasse.StreamTypeTischSession},

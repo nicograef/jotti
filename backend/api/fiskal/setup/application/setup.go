@@ -95,8 +95,8 @@ func (c Command) RichteTSEEin(ctx context.Context, credentials tse.SetupCredenti
 	}
 	seriennummer := identitaet.Seriennummer.String()
 
-	// The client _id is a fresh UUIDv4 (fiskaly convention), kept apart from the Kassen-Seriennummer.
-	// The Kassen-Seriennummer is the client's serial_number (docs/compliance.md §3.7).
+	// The client _id is a fresh UUIDv4 (fiskaly convention); the Kassen-Seriennummer is the client's
+	// serial_number (docs/compliance.md §3.7).
 	clientID := uuid.NewString()
 
 	pin, err := generateAdminPIN()
@@ -105,11 +105,9 @@ func (c Command) RichteTSEEin(ctx context.Context, credentials tse.SetupCredenti
 		return TSESetupErgebnis{}, ErrTSEEinrichtung
 	}
 
-	// Lifecycle CREATED -> UNINITIALIZED -> (PIN) -> INITIALIZED -> client.
 	// A fresh TSS always starts CREATED, and its PUK comes straight from the creation response.
 	erstellt, err := client.CreateTSS(ctx)
 	if err != nil {
-		// The fiskaly TSS limit (five active TSS in TEST) is a user-facing state, not a technical error.
 		if errors.Is(err, tse.ErrSetupTSSLimitErreicht) {
 			return TSESetupErgebnis{}, ErrTSESetupTSSLimitErreicht
 		}
@@ -262,9 +260,8 @@ func oeffneSetupClient(ctx context.Context, log *slog.Logger, newClient NewTSESe
 	return client, umgebung, tssListe, nil
 }
 
-// saveEinrichtung writes nothing unless the Stammdaten fetch succeeds, so tse.csv of the DSFinV-K export
-// (docs/compliance.md §6.3) never names another TSS than the configuration. On any failure the TSS still
-// exists at fiskaly and a takeover recovers it; tss_id and client_id are logged for that, PUK and PIN never.
+// saveEinrichtung writes nothing unless the Stammdaten fetch succeeds, so tse.csv (docs/compliance.md §6.3)
+// never names another TSS than the configuration. On failure it logs the IDs a takeover needs, never PUK or PIN.
 func (c Command) saveEinrichtung(ctx context.Context, log *slog.Logger, client tse.SetupClient, credentials tse.SetupCredentials, tssID, clientID string) error {
 	konfiguration, err := tse.NewKonfiguration(credentials.ApiKey, credentials.ApiSecret, tssID, clientID)
 	if err != nil {
@@ -312,8 +309,7 @@ func bewerteUebernahme(state tse.TSSZustand, passender *ClientBefund) Uebernahme
 	return Uebernahme{}
 }
 
-// clientAktion is the client step of an INITIALIZED TSS: register a new client,
-// reactivate a DEREGISTERED one, or nothing when the matching client is REGISTERED.
+// clientAktion is the client step of an INITIALIZED TSS.
 type clientAktion int
 
 const (
@@ -457,15 +453,13 @@ func findTSS(tssListe []tse.TSSInfo, tssID string) (tse.TSSInfo, bool) {
 	return tse.TSSInfo{}, false
 }
 
-// einrichtungsFehler logs a failed lifecycle step without PUK or PIN.
 func einrichtungsFehler(log *slog.Logger, err error, schritt, tssID string) error {
 	log.Warn("TSE setup step failed", "error", err, "schritt", schritt, "tss_id", tssID)
 	return ErrTSEEinrichtung
 }
 
-// Only a TSS still in its lifecycle (CREATED, UNINITIALIZED, INITIALIZED) blocks a new setup.
-// DISABLED, DELETED, DEFECTIVE and EVICTED are dead: fiskaly replaces a DEFECTIVE TSS via createTss.
-// A state jotti does not know blocks, because a second LIVE TSS incurs ongoing cost.
+// A dead TSS does not block a new setup: fiskaly replaces a DEFECTIVE one via createTss. A state jotti
+// does not know blocks, because a second LIVE TSS incurs ongoing cost.
 func hatAktiveTSS(tssListe []tse.TSSInfo) bool {
 	for _, t := range tssListe {
 		switch t.State {

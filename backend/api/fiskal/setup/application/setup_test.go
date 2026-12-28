@@ -12,7 +12,6 @@ import (
 	"github.com/nicograef/jotti/backend/domain/tse/tsetest"
 )
 
-// stubCommandRepo records the saved configuration and returns a fixed Kassenidentitaet.
 type stubCommandRepo struct {
 	identitaet             tse.Kassenidentitaet
 	gespeichert            *tse.Konfiguration
@@ -62,7 +61,6 @@ func zugangsdaten() tse.SetupCredentials {
 	return tse.SetupCredentials{ApiKey: "api-key", ApiSecret: "api-secret"}
 }
 
-// Full run: an empty account ends with an initialised TSS whose client carries the Kassen-Seriennummer.
 func TestRichteTSEEin_LeeresKonto(t *testing.T) {
 	seriennummer := uuid.New()
 	repo := &stubCommandRepo{identitaet: tse.Kassenidentitaet{Seriennummer: seriennummer}}
@@ -85,7 +83,6 @@ func TestRichteTSEEin_LeeresKonto(t *testing.T) {
 	if ergebnis.AdminPIN == "" {
 		t.Error("expected an admin pin to be returned")
 	}
-	// The client _id is its own UUIDv4 (fiskaly convention), not the Kassen-Seriennummer.
 	if ergebnis.ClientID == "" || ergebnis.ClientID == seriennummer.String() {
 		t.Errorf("expected a distinct generated client id, got %q", ergebnis.ClientID)
 	}
@@ -115,7 +112,6 @@ func TestRichteTSEEin_LeeresKonto(t *testing.T) {
 	}
 }
 
-// LIVE guard: confirmed TEST with LIVE credentials aborts before any TSS is created.
 func TestRichteTSEEin_UmgebungAbweichung(t *testing.T) {
 	repo := &stubCommandRepo{identitaet: tse.Kassenidentitaet{Seriennummer: uuid.New()}}
 	client := &tsetest.FakeSetupClient{UmgebungResponse: tse.UmgebungLive}
@@ -272,7 +268,6 @@ func TestRichteTSEEin_FalscheZugangsdaten(t *testing.T) {
 	}
 }
 
-// In TEST the flag deliberately creates a second TSS next to an INITIALIZED one.
 func TestRichteTSEEin_NeuAnlegenTrotzVorhandenerInTest(t *testing.T) {
 	repo := &stubCommandRepo{identitaet: tse.Kassenidentitaet{Seriennummer: uuid.New()}}
 	client := &tsetest.FakeSetupClient{
@@ -313,7 +308,6 @@ func TestRichteTSEEin_NeuAnlegenTrotzVorhandenerInLiveVerweigert(t *testing.T) {
 	}
 }
 
-// fiskaly's TEST limit of five active TSS surfaces as a user-facing state, not a technical error.
 func TestRichteTSEEin_TSSLimitErreicht(t *testing.T) {
 	repo := &stubCommandRepo{identitaet: tse.Kassenidentitaet{Seriennummer: uuid.New()}}
 	client := &tsetest.FakeSetupClient{
@@ -386,7 +380,6 @@ func TestUebernimmTSE_FehlerNachNeuenGeheimnissenLiefertSie(t *testing.T) {
 	}
 }
 
-// Without new secrets a failed takeover keeps its plain error.
 func TestUebernimmTSE_FehlerOhneNeueGeheimnisse(t *testing.T) {
 	seriennummer := uuid.New()
 	repo := &stubCommandRepo{identitaet: tse.Kassenidentitaet{Seriennummer: seriennummer}}
@@ -409,7 +402,6 @@ func TestUebernimmTSE_FehlerOhneNeueGeheimnisse(t *testing.T) {
 	}
 }
 
-// Resuming from UNINITIALIZED uses the stored PIN and creates no new secrets.
 func TestUebernimmTSE_WiederaufnahmeUninitialized(t *testing.T) {
 	seriennummer := uuid.New()
 	repo := &stubCommandRepo{identitaet: tse.Kassenidentitaet{Seriennummer: seriennummer}}
@@ -596,7 +588,6 @@ func TestUebernimmTSE_InitialisiertOhneClientBrauchtPIN(t *testing.T) {
 	}
 }
 
-// A missing PIN from UNINITIALIZED is reported before any write.
 func TestUebernimmTSE_PINErforderlich(t *testing.T) {
 	repo := &stubCommandRepo{identitaet: tse.Kassenidentitaet{Seriennummer: uuid.New()}}
 	client := &tsetest.FakeSetupClient{
@@ -613,7 +604,6 @@ func TestUebernimmTSE_PINErforderlich(t *testing.T) {
 	}
 }
 
-// A PIN rejected by fiskaly is a user-facing dead end, not a technical error.
 func TestUebernimmTSE_UnbekanntePIN(t *testing.T) {
 	repo := &stubCommandRepo{identitaet: tse.Kassenidentitaet{Seriennummer: uuid.New()}}
 	client := &tsetest.FakeSetupClient{
@@ -631,8 +621,7 @@ func TestUebernimmTSE_UnbekanntePIN(t *testing.T) {
 	}
 }
 
-// The stored PUK sets a fresh random PIN that finishes the takeover and is shown once.
-// The PUK itself stays unchanged and is not returned again.
+// The PUK stays unchanged and is not returned again.
 func TestUebernimmTSE_PINResetPerPUK(t *testing.T) {
 	seriennummer := uuid.New()
 	repo := &stubCommandRepo{identitaet: tse.Kassenidentitaet{Seriennummer: seriennummer}}
@@ -654,7 +643,6 @@ func TestUebernimmTSE_PINResetPerPUK(t *testing.T) {
 	if ergebnis.PUK != "" {
 		t.Errorf("expected no puk to be returned on a reset, got %q", ergebnis.PUK)
 	}
-	// The fresh PIN drives the rest of the takeover (admin auth and client).
 	if client.AuthentifiziertePIN != ergebnis.AdminPIN {
 		t.Errorf("expected the fresh pin to be used for admin auth, got %q", client.AuthentifiziertePIN)
 	}
@@ -690,7 +678,7 @@ func TestUebernimmTSE_PINResetPerPUKInLive(t *testing.T) {
 	}
 }
 
-// A rejected PUK ends before any further operation or save, as a user-facing error.
+// The rejected PUK is a user-facing error.
 func TestUebernimmTSE_PINResetFalscherPUK(t *testing.T) {
 	repo := &stubCommandRepo{identitaet: tse.Kassenidentitaet{Seriennummer: uuid.New()}}
 	client := &tsetest.FakeSetupClient{
@@ -708,7 +696,6 @@ func TestUebernimmTSE_PINResetFalscherPUK(t *testing.T) {
 	}
 }
 
-// The LIVE guard also holds for takeovers.
 func TestUebernimmTSE_UmgebungAbweichung(t *testing.T) {
 	repo := &stubCommandRepo{identitaet: tse.Kassenidentitaet{Seriennummer: uuid.New()}}
 	client := &tsetest.FakeSetupClient{

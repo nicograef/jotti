@@ -331,7 +331,6 @@ func TestGetReporting_ResolvesKlarnameIncludingSoftDeleted(t *testing.T) {
 		t.Fatalf("GetReporting failed: %v", err)
 	}
 
-	// Abrechnung pro Servicekraft: username frozen in the event, Klarname resolved live.
 	klarnameByUsername := map[string]string{}
 	for _, sk := range data.Breakdowns.AbrechnungProServicekraft {
 		klarnameByUsername[sk.UserName] = sk.Name
@@ -343,7 +342,6 @@ func TestGetReporting_ResolvesKlarnameIncludingSoftDeleted(t *testing.T) {
 		t.Errorf("expected soft-deleted bob Klarname 'Bob Schmidt', got %q", got)
 	}
 
-	// Stornierungen resolve the same way, for the actor and the affected staff member.
 	stornoKlarnameByUsername := map[string]string{}
 	betroffeneKlarnameByUsername := map[string]string{}
 	for _, s := range data.Stornierungen {
@@ -583,8 +581,6 @@ func TestGetReporting_ZaehltPfandrueckgaben(t *testing.T) {
 	}
 }
 
-// TestGetReporting_MetadatenAusJournalEvents: the report header projects opening and closing time, the closing user
-// (frozen user_name) and the count difference purely from journal events.
 func TestGetReporting_MetadatenAusJournalEvents(t *testing.T) {
 	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
@@ -799,7 +795,6 @@ func TestGetStornierungen_KorrekturNenntAlleBesteller(t *testing.T) {
 	leitungID := createUser(t, db, "Lena Chef", "lena", "active")
 	ksNr := createKassensitzung(t, db)
 
-	// Anna orders two positions, Bob one; the correction covers all three.
 	insertEvent(t, db, annaID, "anna", "bestellung-aufgenommen:v1", "kassensitzung-1/tisch-1", 1, bestellungData([]string{"pos-a1", "pos-a2"}, 300), ksNr)
 	insertEvent(t, db, bobID, "bob", "bestellung-aufgenommen:v1", "kassensitzung-1/tisch-1", 2, bestellungData([]string{"pos-b1"}, 300), ksNr)
 	insertEvent(t, db, leitungID, "lena", "bestellung-korrigiert:v1", "kassensitzung-1/tisch-1", 3, korrekturData([]string{"pos-a1", "pos-a2", "pos-b1"}, 900, "Korrektur"), ksNr)
@@ -834,7 +829,6 @@ func TestGetStornierungen_UmbenannteServicekraftErscheintEinmal(t *testing.T) {
 	leitungID := createUser(t, db, "Lena Chef", "lena", "active")
 	ksNr := createKassensitzung(t, db)
 
-	// The same staff member orders twice and is renamed in between.
 	insertEvent(t, db, annaID, "anna", "bestellung-aufgenommen:v1", "kassensitzung-1/tisch-1", 1, bestellungData([]string{"pos-1"}, 300), ksNr)
 	insertEvent(t, db, annaID, "anna_neu", "bestellung-aufgenommen:v1", "kassensitzung-1/tisch-1", 2, bestellungData([]string{"pos-2"}, 300), ksNr)
 	insertEvent(t, db, leitungID, "lena", "bestellung-korrigiert:v1", "kassensitzung-1/tisch-1", 3, korrekturData([]string{"pos-1", "pos-2"}, 600, "Korrektur"), ksNr)

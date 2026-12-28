@@ -25,7 +25,6 @@ type Handler struct {
 	Service service
 }
 
-// exportRequest selects the Kassensitzung; the number is required.
 type exportRequest struct {
 	KassensitzungNr int `json:"kassensitzungNr"`
 }
@@ -34,8 +33,7 @@ var exportSchema = z.Struct(z.Shape{
 	"KassensitzungNr": kasse.KassensitzungNrSchema().Required(),
 })
 
-// ExportHandler streams the chosen Kassensitzung's DSFinV-K ZIP. The /admin/ mount
-// already enforces the admin role.
+// ExportHandler checks no role: the /admin/ mount already enforces the admin role.
 func (h *Handler) ExportHandler() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		log := logging.FromContext(r.Context())

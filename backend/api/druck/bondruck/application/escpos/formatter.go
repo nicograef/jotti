@@ -66,9 +66,8 @@ type TSEAbschnitt struct {
 	ZeitpunktEnde   time.Time
 	Signatur        string
 	QRCodeData      string
-	// Nachsigniert: die Signatur entstand nach einem TSE-Ausfall nachträglich
-	// (Signatur-Worker). Der Beleg weist das aus, weil die TSE-Zeitpunkte
-	// dann sichtbar vom Belegdatum abweichen.
+	// Nachsigniert: Die Signatur entstand erst nach einem TSE-Ausfall. Der Beleg weist das aus, weil die
+	// TSE-Zeitpunkte sichtbar vom Belegdatum abweichen.
 	Nachsigniert bool
 }
 
@@ -406,10 +405,8 @@ var asciiErsatz = map[rune]string{
 	'\u2007': " ", '\u2009': " ", '\u202F': " ",
 }
 
-// printable reduces UTF-8 text to runes CP437 can encode, so callers count print columns
-// in runes. Accented letters lose only their accent; "?" marks a rune with no readable form.
-// Control bytes would reach the printer as ESC/POS commands: whitespace becomes a space,
-// every other C0 control and DEL is dropped.
+// printable reduces UTF-8 text to runes CP437 can encode, so callers count print columns in runes; "?" marks one
+// with no readable form. No control byte passes, as the printer would run it as an ESC/POS command.
 func printable(s string) string {
 	var out strings.Builder
 	for _, r := range norm.NFC.String(s) {
@@ -480,8 +477,7 @@ func encodeCP437(s string) string {
 	return out.String()
 }
 
-// truncate kürzt einen String auf maxLen Runen (inkl. Auslassungszeichen)
-// und schneidet dabei nie mitten in einer Rune.
+// truncate zählt maxLen in Runen, die Auslassungszeichen eingeschlossen.
 func truncate(s string, maxLen int) string {
 	runes := []rune(s)
 	if len(runes) <= maxLen {

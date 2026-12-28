@@ -5,8 +5,6 @@ import (
 	"time"
 )
 
-// Der Kalendertag ist das Wandkalenderdatum in Europe/Berlin — auch kurz nach
-// Mitternacht (Sommer- wie Winterzeit), wo UTC noch der Vortag ist.
 func TestKalendertag(t *testing.T) {
 	cases := []struct {
 		name string

@@ -30,11 +30,10 @@ func (r Repository) GetTSEKonfiguration(ctx context.Context) (tse.Konfiguration,
 	return toTSEKonfiguration(row), nil
 }
 
-// SaveEinrichtung stores the TSE configuration for every write path (setup, takeover, credentials change, clearing).
-// Only the transition from unconfigured to configured also marks the open orders from the unconfigured period
-// tse_nicht_konfiguriert and closes the keine_konfiguration Störungszeitraum, in the same transaction (docs/handbuch.md §3.13).
-// A change of TSS or client fails with tse.ErrSignaturgeraetWechselBeiAktiverKassensitzung while a Kassensitzung is active;
-// the callers check that before their long fiskaly lifecycle, the transaction checks it again at the save.
+// SaveEinrichtung marks the open orders tse_nicht_konfiguriert and closes the keine_konfiguration Störungszeitraum
+// only on the transition from unconfigured to configured, in the same transaction (docs/handbuch.md §3.13).
+// During an active Kassensitzung a change of TSS or client fails with tse.ErrSignaturgeraetWechselBeiAktiverKassensitzung;
+// the callers check that before their long fiskaly lifecycle, the transaction checks it again.
 func (r Repository) SaveEinrichtung(ctx context.Context, c tse.Konfiguration) error {
 	return db.WithTx(ctx, r.db, func(qtx *dbgen.Queries) error {
 		return saveEinrichtung(ctx, qtx, c)

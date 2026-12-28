@@ -44,12 +44,10 @@ func TestGetTischState(t *testing.T) {
 	if state.UnbezahltePositionen[0].BestellerName != "Anna" {
 		t.Errorf("expected besteller Anna, got %q", state.UnbezahltePositionen[0].BestellerName)
 	}
-	// Anna hat eigene offene Positionen an diesem Tisch.
 	if !state.UnbezahltePositionen[0].Eigene {
 		t.Errorf("expected Anna's position to count as her own, got %+v", state.UnbezahltePositionen[0])
 	}
 
-	// Eine andere Servicekraft (ohne eigene Positionen) sieht keine eigene.
 	stateAndere, err := query.GetTischState(context.Background(), 1, 99)
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)

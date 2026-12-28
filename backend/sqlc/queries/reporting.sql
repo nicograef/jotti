@@ -1,6 +1,4 @@
 -- name: GetOffeneTischeDetails :many
--- Live-Dashboard: Offene Tische der aktiven Kassensitzung mit Name und aktuellem
--- Saldo, größte offene Beträge zuerst (Tisch-Name als stabiler Tiebreaker).
 SELECT ts.tisch_id, t.name AS tisch_name, ts.saldo_cents
 FROM tisch_sessions ts
 JOIN tische t ON t.id = ts.tisch_id
@@ -9,8 +7,7 @@ WHERE ts.saldo_cents > 0
 ORDER BY ts.saldo_cents DESC, t.name;
 
 -- name: GetReportingStats :one
--- Reporting: Aggregierte Kennzahlen für eine Kassensitzung. Der Gesamtumsatz ist netto:
--- Pfandrückgaben mindern ihn, deren Stornierungen heben das auf.
+-- Der Gesamtumsatz ist netto: Pfandrückgaben mindern ihn, deren Stornierungen heben das auf.
 SELECT
     (
         COALESCE(SUM(kj_extract_zahlung_cents(type, data)), 0)::int
@@ -56,12 +53,10 @@ WHERE type IN (
 AND kassensitzung_nr = @kassensitzung_nr;
 
 -- name: GetKassiertProServicekraft :many
--- Tagesabrechnung: kassierte Zahlungen gruppiert nach Servicekraft pro Kassensitzung — die
--- Kassiert-Seite der Abrechnung pro Servicekraft (die zugeordneten Rücknahmen kommen aus den
--- Storno-Detailzeilen und werden in der Anwendungsschicht gegengerechnet).
--- Tischservice-Umsatz (Direktverkäufe haben keine Tischzuordnung und sind hier bewusst nicht enthalten).
+-- Kassiert-Seite der Abrechnung pro Servicekraft; die zugeordneten Rücknahmen rechnet die
+-- Anwendungsschicht gegen. Direktverkäufe fehlen bewusst: Sie haben keine Tischzuordnung.
 -- MAX(user_name) nimmt den lexikographisch letzten eingefrorenen Username; name ist der live aus users
--- aufgelöste Klarname (bleibt auch für soft-gelöschte Benutzer verfügbar, leer wenn der Benutzer fehlt).
+-- aufgelöste Klarname (auch für soft-gelöschte Benutzer, leer wenn der Benutzer fehlt).
 SELECT
     e.user_id,
     MAX(e.user_name)::text AS user_name,
@@ -75,12 +70,9 @@ GROUP BY e.user_id
 ORDER BY kassiert_cents DESC;
 
 -- name: GetPfandProServicekraft :many
--- Tagesabrechnung: ausgezahltes Pfand am Tisch je Servicekraft pro Kassensitzung, die
--- Pfand-Seite der Abrechnung pro Servicekraft. Es zählen nur Rückgaben mit tischId > 0;
--- Rückgaben an der Theke (tischId 0) gehören wie Direktverkäufe zu keiner Servicekraft.
--- Eine Stornierung zählt für den Akteur der Rückgabe im selben subject, nicht für den
--- Stornierenden. pfand_cents ist die Nettosumme: Rückgaben minus deren Stornierungen.
--- Der Join über subject und type nutzt idx_kassenjournal_subject_type.
+-- Pfand-Seite der Abrechnung pro Servicekraft. Rückgaben an der Theke (tischId 0) gehören wie
+-- Direktverkäufe zu keiner Servicekraft. Eine Stornierung zählt für den Akteur der Rückgabe,
+-- nicht für den Stornierenden. Der Join über subject und type nutzt idx_kassenjournal_subject_type.
 SELECT
     r.user_id,
     MAX(r.user_name)::text AS user_name,
@@ -100,27 +92,19 @@ GROUP BY r.user_id
 ORDER BY pfand_cents DESC;
 
 -- name: GetStornierungen :many
--- Reporting: Storno-Events pro Kassensitzung — kassenwirksame Warenrücknahme (stornierung-erteilt),
--- geldneutrale Korrektur (bestellung-korrigiert) und Direktverkauf-Storno (direktverkauf-storniert).
--- bar_rueckgabe markiert die kassenwirksamen Stornos (Bargeld-Rückgabe). Tisch-Stornos tragen einen
--- Tischbezug; Direktverkauf-Stornos haben keinen (quelle = 'direktverkauf', tisch_id = 0, tisch_name = '').
--- Der Betrag liegt je nach Event-Typ in gesamtStornierungCents oder gesamtCents; kommentar und fat
--- positions werden in Go aus data geparst.
+-- bar_rueckgabe markiert die kassenwirksamen Stornos. Direktverkauf-Stornos haben keinen Tischbezug
+-- (quelle = 'direktverkauf', tisch_id = 0, tisch_name = '').
 --
--- Storno-Zuordnung: Neben dem Akteur (user_id/user_name/name — wer storniert hat) liefert die Query
--- die betroffenen Servicekräfte, deren Vorgang der Storno rückgängig macht, als JSONB-Array
--- [{userId, userName, name}]. Aufgelöst wird jeweils innerhalb derselben Kassensitzung:
---   Warenrücknahme       → zahlung-kassiert mit derselben zahlungId (Kassierer, einwertig)
---   Direktverkauf-Storno → direktverkauf-getaetigt mit derselben verkaufId (Verkäufer, einwertig)
---   Korrektur            → je Positions-ID das bestellung-aufgenommen:v1, dessen Positions-Array
---                          diese ID enthält (Besteller, mehrwertig, je Person genau einmal)
+-- betroffene sind die Servicekräfte, deren Vorgang der Storno rückgängig macht, aufgelöst innerhalb
+-- derselben Kassensitzung:
+--   Warenrücknahme       → Kassierer der Zahlung mit derselben zahlungId
+--   Direktverkauf-Storno → Verkäufer mit derselben verkaufId
+--   Korrektur            → je Positions-ID der Besteller, jede Person genau einmal
 -- Findet die Auflösung nichts, fällt die Liste auf den Akteur zurück und ist damit nie leer.
 --
--- Die Auflösung läuft über CTEs statt über ein korreliertes LATERAL: Das Sitzungs-Journal wird einmal
--- gelesen und die Positions-Arrays der Bestellungen einmal expandiert, statt je Storno-Zeile erneut.
--- Dedupliziert wird nach user_id (MAX(user_name) nimmt den lexikographisch letzten eingefrorenen
--- Username, wie GetKassiertProServicekraft) — ein Rename während der Sitzung darf dieselbe Person
--- nicht zweimal listen.
+-- CTEs statt eines korrelierten LATERAL: Das Sitzungs-Journal wird einmal gelesen und die
+-- Positions-Arrays werden einmal expandiert, statt je Storno-Zeile erneut. Dedupliziert wird nach
+-- user_id, weil ein Rename während der Sitzung dieselbe Person sonst zweimal listet.
 WITH storno AS (
     SELECT e.id, e.type, e.data
     FROM kassenjournal e
@@ -192,13 +176,10 @@ AND e.kassensitzung_nr = @kassensitzung_nr
 ORDER BY e.timestamp DESC;
 
 -- name: GetUmsatzPositionszeilen :many
--- Tagesabrechnung: umsatzwirksame Brutto-Positionszeilen mit Steuersatz pro
--- Kassensitzung, unaggregiert (eine Zeile je Position). Die USt-Aufschlüsselung
--- rechnet die Anwendungsschicht auf Zeilenbasis (steuer.Aufteilen je Zeile,
--- danach Aggregation) — dieselbe Basis wie Beleg, TSE-processData und
--- DSFinV-K-Export. Kassenwirksame Warenrücknahmen (stornierung-erteilt),
--- Direktverkauf-Stornos und Pfandrückgaben zählen als negative Zeilen (Faktor -1 in
--- kj_extract_umsatz_pro_steuersatz), Stornierungen von Pfandrückgaben als positive.
+-- Unaggregiert, eine Zeile je Position: Die Anwendungsschicht teilt die USt je Zeile auf und
+-- aggregiert danach, dieselbe Basis wie Beleg, TSE-processData und DSFinV-K-Export.
+-- Rücknahmen, Direktverkauf-Stornos und Pfandrückgaben zählen negativ, Stornierungen von
+-- Pfandrückgaben positiv.
 SELECT
     s.steuersatz::Steuersatz AS steuersatz,
     s.brutto_cents::int AS brutto_cents
@@ -208,23 +189,12 @@ WHERE kj.type IN ('zahlung-kassiert:v1', 'zahlung-kassiert:v2', 'direktverkauf-g
 AND kj.kassensitzung_nr = @kassensitzung_nr;
 
 -- name: GetProduktStatistik :many
--- Tagesabrechnung/Live: Verkäufe je Produkt und Variante einer Kassensitzung,
--- aus den eingefrorenen Fat-Event-Positionen aggregiert (kein Stammdaten-Join).
--- Flache Zeilen je Variante mit zwei bewusst getrennten Zahlen — die
--- Anwendungsschicht gruppiert und sortiert sie zu Kategorie-Abschnitten. Beide
--- Zahlen ruhen auf derselben Ereignismenge/Gewichtung (Bestellbasis):
---   Ausgegebene Menge (Produktion) = Σ menge: bestellung-aufgenommen (+),
---     bestellung-korrigiert (−), direktverkauf-getaetigt (+).
---   Umsatz (Bestellwert) = Σ einzelpreisCents × menge über dieselbe Ereignismenge
---     und Gewichtung: bestellung-aufgenommen (+), bestellung-korrigiert (−),
---     direktverkauf-getaetigt (+). Es ist der Euro-Wert genau der Portionen, die
---     „Ausgegeben" zählt (Preise zum Bestellzeitpunkt).
--- bestellung-umgebucht zählt nicht (Positionen bereits bei der Bestellung erfasst).
--- Bewusst NICHT kassenbasiert: nachträgliche Zahlungen und Stornierungen
--- (zahlung-kassiert, stornierung-erteilt, direktverkauf-storniert) ändern den
--- Produkt-Umsatz nicht. Die fiskalische, kassierte Umsatzbasis liefert separat
--- GetUmsatzPositionszeilen (Steuer-Aufschlüsselung, DSFinV-K, „Kassierter Umsatz");
--- beide Größen weichen bei Stornos bewusst voneinander ab.
+-- Menge und Umsatz ruhen auf derselben Bestellbasis: bestellung-aufgenommen (+),
+-- bestellung-korrigiert (−), direktverkauf-getaetigt (+). bestellung-umgebucht zählt nicht, weil die
+-- Bestellung die Positionen schon erfasst.
+-- Bewusst nicht kassenbasiert: Zahlungen und Stornierungen (zahlung-kassiert, stornierung-erteilt,
+-- direktverkauf-storniert) ändern den Produkt-Umsatz nicht. Er weicht bei Stornos deshalb vom
+-- kassierten Umsatz aus GetUmsatzPositionszeilen ab.
 SELECT
     (position->>'kategorie')::text AS kategorie,
     (position->>'varianteId')::int AS variante_id,
@@ -256,14 +226,9 @@ AND kj.kassensitzung_nr = @kassensitzung_nr
 GROUP BY kategorie, variante_id, produkt_name, variante_name;
 
 -- name: GetKassensitzungMetadaten :one
--- Tagesabrechnung: Sitzungs-Metadaten für den formalen Berichtskopf, reine
--- Projektion über die vorhandenen Journal-Events. Eröffnungs- und
--- Abschlusszeitpunkt sind die Event-timestamps von kassensitzung-eroeffnet:v1
--- bzw. tagesabschluss-erstellt:v1; der abschließende Benutzer ist der
--- eingefrorene user_name des Tagesabschluss-Events; die Kassensturz-Differenz ist
--- die Summe der differenz-soll-ist-gebucht:v1-Events (Soll − Ist), weil jede Neuzählung
--- ihre eigene Differenz bucht. Alle Felder sind nullable, solange die zugehörigen Events
--- noch nicht existieren.
+-- Die Kassensturz-Differenz ist die Summe der differenz-soll-ist-gebucht:v1-Events (Soll − Ist),
+-- weil jede Neuzählung ihre eigene Differenz bucht. Alle Felder sind nullable, solange die
+-- zugehörigen Events fehlen.
 SELECT
     eroeffnet.eroeffnet_am,
     abschluss.abgeschlossen_am,
@@ -293,13 +258,9 @@ LEFT JOIN LATERAL (
 ) kassensturz ON true;
 
 -- name: GetEigeneUebersicht :one
--- Service-Dashboard: Eigene KPIs der eingeloggten Servicekraft pro Kassensitzung.
---
--- Die Rücknahmen folgen derselben Storno-Zuordnung wie GetStornierungen, hier aber für genau
--- einen Benutzer und ohne Umweg über die Detailzeilen: Eine Warenrücknahme zählt für diese
--- Servicekraft, wenn die über zahlungId referenzierte Zahlung von ihr kassiert wurde — egal,
--- wer storniert hat. Geldneutrale Korrekturen bleiben bewusst außen vor; sie ändern nichts an
--- dem, was abzugeben ist. Das ausgezahlte Pfand liefert GetPfandProServicekraft.
+-- Eine Warenrücknahme zählt für die Servicekraft, die die referenzierte Zahlung kassiert hat, egal
+-- wer storniert hat (wie GetStornierungen). Geldneutrale Korrekturen bleiben außen vor: Sie ändern
+-- nichts an dem, was abzugeben ist.
 SELECT
     eigene.anzahl_bestellungen,
     eigene.bestellungen_cents,

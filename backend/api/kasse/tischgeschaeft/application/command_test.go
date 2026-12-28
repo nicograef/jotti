@@ -284,8 +284,7 @@ func TestBestellungAufnehmen_InactiveTisch(t *testing.T) {
 	}
 }
 
-// Ein deaktivierte (inactive) Variante taucht im Bestell-Menü nicht auf, kann
-// aber per direktem POST referenziert werden — der Command lehnt sie ab.
+// Das Bestell-Menü zeigt eine inaktive Variante nicht, ein direkter POST kann sie aber nennen.
 func TestBestellungAufnehmen_InactiveVariante(t *testing.T) {
 	ctx := context.Background()
 	inactiveVariant := produkt.Variante{
@@ -309,8 +308,6 @@ func TestBestellungAufnehmen_InactiveVariante(t *testing.T) {
 	}
 }
 
-// duplikatTestSession liefert eine Tisch-Session mit einer Position (Menge 3),
-// unbezahlt, für die Duplikat-Ablehnungstests.
 func duplikatTestSession() kasse.TischSession {
 	pos := kasse.Position{PositionID: "pos-1", VarianteID: 1, ProduktName: "Cola", VarianteName: "0,5l", Kategorie: "getraenk", Steuersatz: "regel", EinzelpreisCents: 350, Menge: 3}
 	return kasse.TischSession{
@@ -319,8 +316,7 @@ func duplikatTestSession() kasse.TischSession {
 	}
 }
 
-// Duplikate sind per se ungültig — auch wenn die Summe der Mengen (1+1) die
-// verfügbare Menge (3) nicht übersteigt.
+// Duplikate sind auch ungültig, wenn die Summe der Mengen (1+1) die verfügbare Menge (3) einhält.
 var duplikatRefs = []kasse.PositionRef{
 	{PositionID: "pos-1", Menge: 1},
 	{PositionID: "pos-1", Menge: 1},

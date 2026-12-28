@@ -29,7 +29,6 @@ type Command struct {
 	ProduktRepo produktRepo
 }
 
-// ErsteVariante is the Variante a new Produkt starts with.
 type ErsteVariante struct {
 	Name       string
 	PreisCents int
@@ -91,8 +90,7 @@ func (c Command) UpdateProdukt(ctx context.Context, produktID int, name string, 
 	return nil
 }
 
-// VerschiebeProdukt tauscht das Produkt mit seinem Nachbarn in derselben
-// Kategorie. Am Rand der Kategorie bleibt die Reihenfolge unverändert.
+// VerschiebeProdukt tauscht nur innerhalb der Kategorie; am Rand bleibt die Reihenfolge unverändert.
 func (c Command) VerschiebeProdukt(ctx context.Context, produktID int, richtung produkt.Richtung) error {
 	log := logging.FromContext(ctx)
 
@@ -169,9 +167,8 @@ func (c Command) UpdateVariante(ctx context.Context, varianteID int, name string
 	return nil
 }
 
-// pruefePfandVerknuepfung loads the whole Admin catalogue: a few dozen Varianten per club, and
-// the rule needs the target's Produkt. Two Admins writing at once are not locked against each
-// other. istQuelle picks the linking Produkt; quelleFehlt answers when none matches.
+// pruefePfandVerknuepfung loads the whole Admin catalogue: a few dozen Varianten per club, and the rule needs
+// the target's Produkt. Two Admins writing at once are not locked against each other.
 func (c Command) pruefePfandVerknuepfung(ctx context.Context, istQuelle func(produkt.Produkt) bool, quelleFehlt error, pfandVarianteID int) error {
 	log := logging.FromContext(ctx)
 
@@ -223,8 +220,7 @@ func enthaeltVariante(p produkt.Produkt, varianteID int) bool {
 	return slices.ContainsFunc(p.Varianten, func(v produkt.Variante) bool { return v.ID == varianteID })
 }
 
-// VerschiebeVariante tauscht die Variante mit ihrem Nachbarn im selben Produkt.
-// Am Rand der Variantenliste bleibt die Reihenfolge unverändert.
+// VerschiebeVariante lässt die Reihenfolge am Rand der Variantenliste unverändert.
 func (c Command) VerschiebeVariante(ctx context.Context, varianteID int, richtung produkt.Richtung) error {
 	log := logging.FromContext(ctx)
 
@@ -341,9 +337,8 @@ func (c Command) DeleteVariante(ctx context.Context, produktID int, varianteID i
 	return nil
 }
 
-// SortiereVariantenAlphabetisch ordnet die Varianten eines Produkts einmalig
-// alphabetisch. Danach ist es eine gewöhnliche Reihenfolge, die sich mit den
-// Pfeilen weiter anpassen lässt - bewusst kein dauerhafter Sortiermodus.
+// SortiereVariantenAlphabetisch ordnet einmalig; bewusst kein dauerhafter Sortiermodus, die Pfeile
+// passen die Reihenfolge weiter an.
 func (c Command) SortiereVariantenAlphabetisch(ctx context.Context, produktID int) error {
 	log := logging.FromContext(ctx)
 

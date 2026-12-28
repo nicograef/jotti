@@ -9,9 +9,7 @@ import (
 	"github.com/nicograef/jotti/backend/repository/repotest"
 )
 
-// The gate judges via tse.DetermineSignaturstatus like the Beleg path (docs/handbuch.md §3.13):
-// offen without Störung is ausstehend and blocks; offen in an active Störungszeitraum, fehlgeschlagen
-// and orders without a configured TSE pass and are counted apart.
+// The gate judges via tse.DetermineSignaturstatus like the Beleg path (docs/handbuch.md §3.13).
 func TestCheckSignaturGate(t *testing.T) {
 	ctx := context.Background()
 	now := time.Now().UTC()
@@ -69,8 +67,6 @@ func TestCheckSignaturGate(t *testing.T) {
 	}
 }
 
-// Ein Tag vollständig ohne TSE schließt durch: nur tse_nicht_konfiguriert-Reste,
-// kein Block, in der Abschlussmeldung deutlich ausgewiesen.
 func TestKasseAbschliessen_GateTagOhneTSE(t *testing.T) {
 	ctx := context.Background()
 	now := time.Now().UTC()

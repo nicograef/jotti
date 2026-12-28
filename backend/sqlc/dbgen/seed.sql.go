@@ -17,9 +17,8 @@ const seedCountKassenjournal = `-- name: SeedCountKassenjournal :one
 SELECT COUNT(*)::int AS count FROM kassenjournal
 `
 
-// Queries für den Demo-Daten-Seeder (backend/seed). Die Insert-Queries setzen die IDs
-// explizit (Stammdaten und Kassensitzungen referenzieren sich gegenseitig), die Reset-Queries
-// ziehen die IDENTITY-Sequenzen anschließend auf den höchsten vergebenen Wert nach.
+// Die Insert-Queries setzen die IDs explizit, weil die Datensätze einander referenzieren; die
+// SeedReset-Queries ziehen die IDENTITY-Sequenzen danach auf den höchsten vergebenen Wert nach.
 func (q *Queries) SeedCountKassenjournal(ctx context.Context) (int, error) {
 	row := q.db.QueryRowContext(ctx, seedCountKassenjournal)
 	var count int
@@ -124,10 +123,7 @@ INSERT INTO tse_konfiguration (id, api_key, api_secret, tss_id, client_id, updat
 VALUES (1, '', '', '', '', NOW())
 `
 
-// SeedInsertLeereTSEKonfiguration stellt nach dem Truncate die leere
-// Singleton-Zeile der tse_konfiguration wieder her, die die Migration beim
-// Erstlauf anlegt. Ohne sie bliebe die Tabelle nach einem Reset dauerhaft leer
-// und ein Folge-Reseed liefe auf einen anderen Ausgangszustand.
+// Stellt nach dem Truncate die leere Singleton-Zeile wieder her, die sonst nur die Migration anlegt.
 func (q *Queries) SeedInsertLeereTSEKonfiguration(ctx context.Context) error {
 	_, err := q.db.ExecContext(ctx, seedInsertLeereTSEKonfiguration)
 	return err
@@ -226,8 +222,6 @@ type SeedInsertTSEStoerungParams struct {
 	Fehlertext string
 }
 
-// SeedInsertTSEStoerung schreibt einen abgeschlossenen Störungszeitraum des
-// Demo-Szenarios (aufgelöstes Ausfallfenster) ins Störungsprotokoll.
 func (q *Queries) SeedInsertTSEStoerung(ctx context.Context, arg SeedInsertTSEStoerungParams) error {
 	_, err := q.db.ExecContext(ctx, seedInsertTSEStoerung,
 		arg.Beginn,
@@ -398,13 +392,8 @@ TRUNCATE TABLE
 RESTART IDENTITY CASCADE
 `
 
-// SeedTruncateAll leert alle Daten-Tabellen (Kassenjournal, Projektionen,
-// Stammdaten, TSE-Zustand) und setzt die IDENTITY-Sequenzen zurück. Nur für
-// den Test-Reset-Endpoint (POST /test/reset-and-seed); danach schreibt der
-// Seeder den Demo-Zustand neu. CASCADE löst die Fremdschlüssel-Reihenfolge auf.
-// kassenidentitaet bleibt bewusst außen vor: sie ist die einmalig bei der
-// DB-Migration eingebrannte Install-Identität (kein Demo-Datum, insert-once)
-// und wird außerhalb der Migration nie neu geschrieben.
+// Nur für den Test-Reset-Endpoint (POST /test/reset-and-seed). kassenidentitaet bleibt bewusst
+// außen vor: Die Migration schreibt diese Install-Identität genau einmal.
 func (q *Queries) SeedTruncateAll(ctx context.Context) error {
 	_, err := q.db.ExecContext(ctx, seedTruncateAll)
 	return err

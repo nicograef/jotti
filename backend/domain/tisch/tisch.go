@@ -28,9 +28,7 @@ type Tisch struct {
 // ErrOffenerSaldo refuses deactivating or deleting a Tisch whose open saldo would become unreachable.
 var ErrOffenerSaldo = errors.New("tisch has open saldo")
 
-// TischIDSchema bounds a Tisch ID at both ends. The upper bound is the largest
-// value the int4 column holds: a request carrying more can only be wrong, and
-// the schema answers 400 instead of letting it fail inside the driver.
+// The upper bound is the int4 maximum: a larger ID answers 400 instead of failing inside the driver.
 var TischIDSchema = z.Int().
 	GTE(1, z.Message("Ungültige Tisch-ID")).
 	LTE(math.MaxInt32, z.Message("Ungültige Tisch-ID")).

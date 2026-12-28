@@ -23,7 +23,6 @@ var gvTypReihenfolge = map[string]int{
 	gvTypDifferenzSollIst:  5,
 }
 
-// gvUstSchluessel is the businesscases.csv aggregation key: one GV type per VAT key.
 type gvUstSchluessel struct {
 	gvTyp      string
 	schluessel int
@@ -99,7 +98,7 @@ func buildPayment(s Snapshot, erstellung string, belege []beleg) Table {
 		summen[b.zahlart] += b.sign() * b.bruttoCents
 	}
 
-	// Sorted for a reproducible payment.csv; with only Bar, no ranking by Zahlart is needed.
+	// Sorted for a reproducible payment.csv.
 	zahlarten := make([]string, 0, len(summen))
 	for z := range summen {
 		zahlarten = append(zahlarten, z)

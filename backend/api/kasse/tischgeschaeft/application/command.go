@@ -69,7 +69,6 @@ func (c Command) getAktivenTisch(ctx context.Context, tischID int) (tisch.Tisch,
 	return t, nil
 }
 
-// loadTischState returns subject, kassensitzungNr, tisch name and the projected TischSession.
 func (c Command) loadTischState(ctx context.Context, tischID int) (string, int, string, kasse.TischSession, error) {
 	log := logging.FromContext(ctx)
 
@@ -94,9 +93,8 @@ func (c Command) loadTischState(ctx context.Context, tischID int) (string, int, 
 	return subject, ks.ZNr, t.Name, state, nil
 }
 
-// BestellungAufnehmen is idempotent via the client's bestellungID: a stored event with that
-// bestellungId means success (same ID = same operation, payload not compared). It is searched first,
-// since a retry may name an article deactivated meanwhile, and again after an OCC conflict.
+// BestellungAufnehmen searches the idempotency key bestellungID first, since a retry may name an article deactivated
+// meanwhile, and again after an OCC conflict. A stored event means success, the payload is not compared.
 func (c Command) BestellungAufnehmen(ctx context.Context, userID int, userName string, bestellungID string, tischID int, inputs []enrichment.PositionInput, kommentar string) error {
 	log := logging.FromContext(ctx)
 
@@ -136,9 +134,8 @@ func (c Command) BestellungAufnehmen(ctx context.Context, userID int, userName s
 		return bondruckApp.CreateArbeitsbonAuftraegeFromEvent(stored, druckstationen, zusatzdrucker, bondruckApp.PfandVarianten(positionen), tischName)
 	}
 
-	// Bestellungen validieren keinen Stream-Zustand (reines Anhängen); die Version wird deshalb erst
-	// unmittelbar vor dem Schreiben bestimmt. Bumpt sie dabei die Version eines parallel
-	// validierenden Commands (Zahlung, Storno), läuft dieser korrekt in den OCC-Konflikt.
+	// Bestellungen validieren keinen Stream-Zustand, deshalb wird die Version erst unmittelbar vor dem Schreiben
+	// bestimmt. Ein parallel validierender Command (Zahlung, Storno) läuft dann korrekt in den OCC-Konflikt.
 	maxVersion, err := c.EventRepo.GetMaxVersion(ctx, subject)
 	if err != nil {
 		log.Error("Failed to load max version for bestellung", "error", err, "tisch_id", tischID)
@@ -146,8 +143,7 @@ func (c Command) BestellungAufnehmen(ctx context.Context, userID int, userName s
 	}
 	evt.Version = maxVersion + 1
 
-	// Writes the event and the Druckaufträge built from it in one transaction
-	// (transactional outbox); buildAuftraege sees the stored event with its generated ID.
+	// Transactional outbox: buildAuftraege sees the stored event with its generated ID.
 	err = c.EventRepo.WriteEventsAtomic(ctx, kassensitzungNr, []kassenjournal_repo.NeuesEvent{
 		{Event: evt, StreamType: kasse.StreamTypeTischSession, BuildAuftraege: buildAuftraege},
 	})
@@ -183,7 +179,7 @@ func (c Command) bestellungGebucht(ctx context.Context, bestellungID string) (bo
 // (100 Zeichen, bestellungUmgebuchtV1DataSchema); in Bytes gekürzt bleibt er sicher darunter.
 const maxUmbuchungKommentarBytes = 100
 
-// truncateBytes kürzt auf höchstens maxBytes und rückt bis zum Anfang der angeschnittenen UTF-8-Folge zurück, damit kein Umlaut zerfällt.
+// truncateBytes kürzt an der UTF-8-Grenze, damit kein Umlaut zerfällt.
 func truncateBytes(s string, maxBytes int) string {
 	if len(s) <= maxBytes {
 		return s
@@ -197,15 +193,13 @@ func truncateBytes(s string, maxBytes int) string {
 	return s[:cut]
 }
 
-// buildUmbuchungKommentar: Tischname (bis 100 Zeichen) plus Präfix reißt die Schemagrenze — gekürzt
-// wird der Name, das Präfix bleibt ganz.
+// buildUmbuchungKommentar kürzt den Tischnamen, das Präfix bleibt ganz.
 func buildUmbuchungKommentar(prefix string, tischName string) string {
 	return prefix + truncateBytes(tischName, maxUmbuchungKommentarBytes-len(prefix))
 }
 
-// BestellungUmbuchen is idempotent via the client's umbuchungID: the source stream is searched before
-// validating and again after a rejected write, see pruefeGebuchteUmbuchung. The BON_ID index admits
-// the Abgang's umbuchungId once across all Vorgänge, so a reused key on another table is a conflict.
+// BestellungUmbuchen searches umbuchungID before validating and again after a rejected write. The BON_ID index
+// admits the Abgang's umbuchungId once across all Vorgänge, so a reused key on another table is a conflict.
 func (c Command) BestellungUmbuchen(ctx context.Context, userID int, userName string, umbuchungID string, quellTischID int, zielTischID int, positionen []kasse.PositionRef, benutzerKommentar string) error {
 	log := logging.FromContext(ctx)
 
@@ -258,8 +252,7 @@ func (c Command) BestellungUmbuchen(ctx context.Context, userID int, userName st
 		return err
 	}
 
-	// The source uses OCC against its validated state; the target validates nothing (pure append), so
-	// its version is read right before writing. Both sides get their Signaturauftrag in the same commit.
+	// The target validates nothing (pure append), so its version is read right before writing.
 	zielMaxVersion, err := c.EventRepo.GetMaxVersion(ctx, zielSubject)
 	if err != nil {
 		log.Error("Failed to load max version for target subject", "error", err, "ziel_tisch_id", zielTischID)
@@ -318,10 +311,8 @@ func (c Command) pruefeGebuchteUmbuchung(ctx context.Context, quellSubject strin
 	return true, nil
 }
 
-// ZahlungKassieren writes the payment and, with pfand, the settled Rückgabe in one transaction. The
-// client's zahlungID makes it idempotent: a retry finds its positions paid or hits the BON_ID index,
-// and pruefeZahlungsWiederholung answers it. The rueckgabeId of a payment with Pfand is checked first,
-// see pruefeVerrechneteZahlung.
+// ZahlungKassieren writes the payment and, with pfand, the settled Rückgabe in one transaction. A retry of
+// zahlungID finds its positions paid or hits the BON_ID index, and pruefeZahlungsWiederholung answers it.
 func (c Command) ZahlungKassieren(ctx context.Context, userID int, userName string, zahlungID string, tischID int, positionen []kasse.PositionRef, kommentar string, pfand *enrichment.PfandEingabe) error {
 	log := logging.FromContext(ctx)
 
@@ -351,7 +342,6 @@ func (c Command) ZahlungKassieren(ctx context.Context, userID int, userName stri
 		log.Error("Failed to create zahlung kassiert event", "error", err, "tisch_id", tischID)
 		return err
 	}
-	// OCC against the validated projection: a stream change since reading hits UNIQUE(subject, version).
 	evt.Version = state.LastEventVersion + 1
 
 	events := []kassenjournal_repo.NeuesEvent{{Event: evt, StreamType: kasse.StreamTypeTischSession}}
@@ -376,10 +366,8 @@ func (c Command) ZahlungKassieren(ctx context.Context, userID int, userName stri
 	return nil
 }
 
-// pruefeZahlungsWiederholung answers a payment whose positions are paid or whose write was rejected.
-// A booked zahlungID answers success only if it pays the same quantities and its Rückgabe matches
-// pfand: with pfand the same Rückgabe, without pfand none. An unbooked zahlungID with pfand may
-// meet a parallel attempt of the same rueckgabeId booked since the first check; else fallback stands.
+// pruefeZahlungsWiederholung succeeds only if zahlungID paid the same quantities and its Rückgabe matches pfand.
+// With pfand, a parallel attempt may have booked the same rueckgabeId since the first check; else fallback stands.
 func (c Command) pruefeZahlungsWiederholung(ctx context.Context, subject string, zahlungID string, tischID int, positionen []kasse.PositionRef, pfand *enrichment.PfandEingabe, fallback error) error {
 	log := logging.FromContext(ctx)
 
@@ -424,7 +412,6 @@ func (c Command) pruefeZahlungsWiederholung(ctx context.Context, subject string,
 	return nil
 }
 
-// zahlungVerrechnet reports whether a Rückgabe was written with the stored Zahlung.
 func (c Command) zahlungVerrechnet(ctx context.Context, zahlung event.Event, tischID int) (bool, error) {
 	zNr, err := kasse.ParseZNrFromSubject(zahlung.Subject)
 	if err != nil {
@@ -448,8 +435,6 @@ func (c Command) mitPfandKennzeichen(ctx context.Context, positionen []kasse.Pos
 	return kasse.MitPfandKennzeichen(positionen, pfandVarianten), nil
 }
 
-// pruefeGebuchteRueckgabe answers with pruefeVerrechneteZahlung when pfand.RueckgabeID is already
-// booked, else with fallback.
 func (c Command) pruefeGebuchteRueckgabe(ctx context.Context, tischID int, positionen []kasse.PositionRef, pfand *enrichment.PfandEingabe, fallback error) error {
 	rueckgabe, found, err := c.getPfandrueckgabe(ctx, pfand.RueckgabeID)
 	if err != nil {
@@ -470,9 +455,8 @@ func (c Command) getPfandrueckgabe(ctx context.Context, rueckgabeID string) (eve
 	return rueckgabe, found, nil
 }
 
-// pruefeVerrechneteZahlung answers a payment whose rueckgabeId is already booked: success only if
-// the Rückgabe books this table and these quantities and the payment written with it pays the
-// requested positions. A Rückgabe without that payment, say a pure return, is a different Vorgang.
+// pruefeVerrechneteZahlung succeeds only if the booked Rückgabe and the payment written with it match the request.
+// A Rückgabe without that payment, say a pure return, is a different Vorgang.
 func (c Command) pruefeVerrechneteZahlung(ctx context.Context, rueckgabe event.Event, tischID int, positionen []kasse.PositionRef, pfand *enrichment.PfandEingabe) error {
 	log := logging.FromContext(ctx)
 
@@ -513,10 +497,8 @@ func (c Command) gleicheVerrechneteZahlung(ctx context.Context, rueckgabe event.
 	return kasse.GleicheZahlung(zahlung, positionen)
 }
 
-// StornierungErteilen splits by payment status: unpaid quantities become one bestellung-korrigiert,
-// paid ones one stornierung-erteilt per Zahlung (FIFO). Each event gets its own TSE transaction, all
-// are written atomically (docs/handbuch.md §3.7). The client's stornoID makes it idempotent: every
-// event ID derives from it, see pruefeGebuchteStornierung.
+// StornierungErteilen splits by payment status into Korrektur and Warenrücknahmen, written atomically
+// (docs/handbuch.md §3.7). Every event ID derives from the client's stornoID, which makes it idempotent.
 func (c Command) StornierungErteilen(ctx context.Context, userID int, userName string, stornoID uuid.UUID, tischID int, positionen []kasse.PositionRef, kommentar string) error {
 	log := logging.FromContext(ctx)
 
@@ -535,8 +517,7 @@ func (c Command) StornierungErteilen(ctx context.Context, userID int, userName s
 		return err
 	}
 
-	// false = angeforderte Positionen sind nicht stornierbar: die Menge übersteigt die noch
-	// stornierbare Menge, oder eine PositionID ist doppelt referenziert.
+	// false: Die Menge übersteigt die noch stornierbare, oder eine PositionID ist doppelt referenziert.
 	aufteilung, ok := kasse.ComputeStornoAufteilung(events, positionen)
 	if !ok {
 		log.Warn("Stornierungsinvariante verletzt: angeforderte Positionen nicht stornierbar", "tisch_id", tischID)

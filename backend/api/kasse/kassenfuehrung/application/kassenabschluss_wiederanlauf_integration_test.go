@@ -29,8 +29,6 @@ func countJournalEvents(t *testing.T, db *sql.DB, eventType string) int {
 	return count
 }
 
-// The first attempt writes the Kassensturz and fails at the Differenzbuchung. The retry skips the
-// existing Kassensturz and completes, leaving exactly one kassensturz-durchgefuehrt:v1.
 func TestKasseAbschliessen_RetryNachTeilfehler_KeinZweiterKassensturz(t *testing.T) {
 	ctx, _, db, userID := setupKassenfuehrungIntegration(t)
 
@@ -45,8 +43,7 @@ func TestKasseAbschliessen_RetryNachTeilfehler_KeinZweiterKassensturz(t *testing
 		DruckauftragRepo:    repotest.NewDruckauftragRepo(0, nil),
 	}
 
-	// Soll-Bestand ist 0 (keine Buchungen); Ist-Bestand 500 erzwingt eine
-	// Differenzbuchung — genau dort schlägt der erste Versuch fehl.
+	// Soll-Bestand 0 und Ist-Bestand 500 erzwingen eine Differenzbuchung, an der der erste Versuch scheitert.
 	if _, err := cmd.KasseAbschliessen(ctx, userID, "test", 500, 0); err == nil {
 		t.Fatal("erster Versuch: Teilfehler erwartet, bekam nil")
 	}
@@ -58,7 +55,6 @@ func TestKasseAbschliessen_RetryNachTeilfehler_KeinZweiterKassensturz(t *testing
 		t.Fatalf("nach Teilfehler: erwartet 0 tagesabschluss-Events, gespeichert: %d", count)
 	}
 
-	// Wiederanlauf: erkennt den vorhandenen Kassensturz und schließt ab.
 	if _, err := cmd.KasseAbschliessen(ctx, userID, "test", 500, 0); err != nil {
 		t.Fatalf("Wiederanlauf erwartet Erfolg, bekam: %v", err)
 	}
@@ -73,8 +69,7 @@ func TestKasseAbschliessen_RetryNachTeilfehler_KeinZweiterKassensturz(t *testing
 		t.Errorf("nach Wiederanlauf: erwartet genau 1 tagesabschluss-Event, gespeichert: %d", count)
 	}
 
-	// Die Differenz rechnet gegen den im Kassensturz dokumentierten Ist-Bestand
-	// (Soll 0 − Ist 500 = −500, Überschuss).
+	// Soll 0 − Ist 500 = −500, Überschuss.
 	var differenzCents int
 	if err := db.QueryRow(
 		"SELECT (data->>'betragCents')::int FROM kassenjournal WHERE type = $1",
@@ -161,7 +156,6 @@ func pruefeNeueZaehlung(ctx context.Context, t *testing.T, db *sql.DB, cmd Comma
 	}
 }
 
-// An Einlage of 1000 between two attempts sits in the Kassensitzung stream.
 func TestKasseAbschliessen_NeueZaehlungNachGeldbewegung(t *testing.T) {
 	ctx, _, db, userID := setupKassenfuehrungIntegration(t)
 	cmd := abbruchVorDifferenz(ctx, t, db, userID)
@@ -183,8 +177,8 @@ func signaturauftraegeErledigen(t *testing.T, db *sql.DB) {
 	}
 }
 
-// bezahlteBestellungAmTisch books and pays an order on a fresh Tisch, leaving Saldo 0. Both events
-// sit in the Tisch sub-stream, so only the Soll-Kassenbestand reveals the payment to the retry.
+// bezahlteBestellungAmTisch leaves Saldo 0. Both events sit in the Tisch sub-stream, so only the
+// Soll-Kassenbestand reveals the payment to the retry.
 func bezahlteBestellungAmTisch(ctx context.Context, t *testing.T, db *sql.DB, userID, betragCents int) {
 	t.Helper()
 
@@ -220,8 +214,7 @@ func bezahlteBestellungAmTisch(ctx context.Context, t *testing.T, db *sql.DB, us
 		t.Fatalf("bestellung-aufgenommen schreiben: %v", err)
 	}
 
-	// Die Zahlung muss die Positionen samt der beim Bestellen erzeugten PositionIDs
-	// nennen, sonst weist die Projektion sie ab.
+	// Ohne die beim Bestellen erzeugten PositionIDs weist die Projektion die Zahlung ab.
 	var bestellungData kasse.BestellungAufgenommenV1Data
 	if err := json.Unmarshal(bestellung.Data, &bestellungData); err != nil {
 		t.Fatalf("bestellung-aufgenommen lesen: %v", err)
@@ -241,7 +234,6 @@ func bezahlteBestellungAmTisch(ctx context.Context, t *testing.T, db *sql.DB, us
 	}
 }
 
-// A Tisch payment of 350 between two attempts sits in a sub-stream; only the Soll-Bestand reveals it.
 func TestKasseAbschliessen_NeueZaehlungNachTischzahlung(t *testing.T) {
 	ctx, _, db, userID := setupKassenfuehrungIntegration(t)
 	cmd := abbruchVorDifferenz(ctx, t, db, userID)
@@ -433,9 +425,8 @@ func setzeBarriere(ctx context.Context, t *testing.T, db *sql.DB) {
 	}
 }
 
-// A second Abschluss with an outdated Soll fails and lifts the barrier under the first one, and a sale of
-// 350 gets in. The first Abschluss must not write figures read before that sale: neither into the open
-// session nor behind the barrier a third Abschluss has set again.
+// The second Abschluss lifts the barrier under the first one, and a sale of 350 gets in. The first must not
+// write figures read before that sale, even behind the barrier a third Abschluss has set again.
 func TestKasseAbschliessen_VerkaufNachFremdemAbbruch(t *testing.T) {
 	for _, tc := range []struct {
 		name         string

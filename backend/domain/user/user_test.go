@@ -192,7 +192,6 @@ func TestPasswortwechsel_BeendetFruehereSitzungen(t *testing.T) {
 	}
 }
 
-// zog skips every test on a zero value unless the field schema itself is Required.
 func TestNewUser_LeereFelder(t *testing.T) {
 	for _, tc := range []struct {
 		name, username string

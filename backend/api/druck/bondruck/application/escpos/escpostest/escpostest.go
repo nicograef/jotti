@@ -17,7 +17,6 @@ import (
 
 const ruhezone = 4 // Module je Seite
 
-// Geraet is what a printer offers.
 type Geraet struct {
 	Spalten     int              // characters of font A per line
 	Punkte      int              // print width
@@ -29,12 +28,8 @@ type Geraet struct {
 // Schmal80mm is the narrowest 80 mm printer jotti supports.
 var Schmal80mm = Geraet{Spalten: 42, Punkte: 512, Codepage0: charmap.CodePage437, QRCode: true, Teilschnitt: true}
 
-// Bon is the printed result.
-//
-// Each Raster line starts with three marker columns: "F" (bold) or blank, "H" (double height) or
-// blank, blank. Up to 42 print columns follow; a double-width character takes two, itself and a
-// blank. Trailing blanks are cut, so an empty line has no characters. "[QR-Code …]" and
-// "[Schnitt]" stand for the QR symbol and the cut.
+// Bon: each Raster line starts with three marker columns ("F" bold, "H" double height, blank), then up
+// to 42 print columns; a double-width character takes two, itself and a blank. Trailing blanks are cut.
 type Bon struct {
 	Raster  string
 	QRCodes []*image.Gray
@@ -58,7 +53,6 @@ type drucker struct {
 	qrDaten             []byte
 }
 
-// Lies prints on Schmal80mm.
 func Lies(payload []byte) (Bon, error) {
 	return LiesAuf(Schmal80mm, payload)
 }

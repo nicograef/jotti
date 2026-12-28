@@ -230,7 +230,6 @@ func TestFiskalischeProjektion_UnbekannterTypIstFehler(t *testing.T) {
 	}
 }
 
-// Nicht parsebare Event-Daten sind ein Fehler (kein stilles Überspringen).
 func TestFiskalischeProjektion_KaputteDatenSindFehler(t *testing.T) {
 	evt := e.Event{Type: string(EventTypeZahlungKassiertV1), Subject: "kassensitzung-1/tisch-1", Version: 1, Data: []byte(`{invalid`)}
 	if _, _, err := FiskalischeProjektion(evt); err == nil {

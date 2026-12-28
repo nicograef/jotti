@@ -100,7 +100,6 @@ func TestDeleteProduktMitVarianten_MidFailureRollsBack(t *testing.T) {
 		t.Fatal("expected an error from the injected mid-transaction failure, got nil")
 	}
 
-	// Atomicity: nothing was partially deleted — produkt and real variante remain active.
 	if got := rawProduktStatus(t, repo, produktID); got != string(produkt.ActiveStatus) {
 		t.Errorf("expected produkt to remain active after rollback, got %q", got)
 	}
@@ -175,7 +174,6 @@ func pfandFixture(t *testing.T, repo Repository, name string, varianten ...strin
 	return produktID, ids
 }
 
-// verknuepfteVariante creates a Variante of a new Produkt that links pfandID as its Pfand.
 func verknuepfteVariante(t *testing.T, repo Repository, name string, pfandID int) int {
 	t.Helper()
 	ctx := context.Background()

@@ -56,11 +56,8 @@ func FuzzFormatKassenbeleg(f *testing.F) {
 	})
 }
 
-// Eine QR-Payload, die selbst mit den GS ( k Prefix-Bytes beginnt, darf die
-// Längenprüfung nicht fehlleiten: Der Beleg ist strukturell korrekt und muss
-// assertQRCommandLengths ohne Fehlalarm passieren.
+// GS ( k am Anfang und in der Mitte der QR-Payload darf die Längenprüfung nicht fehlleiten.
 func TestAssertQRCommandLengths_PayloadMitPrefix(t *testing.T) {
-	// Payload beginnt mit GS ( k und enthält den Prefix auch in der Mitte.
 	qr := "\x1D\x28\x6B" + "V0;kasse:1;" + "\x1D\x28\x6B" + "x"
 	data := KassenbelegData{
 		Vereinsname:        "Musterverein e.V.",
@@ -93,8 +90,7 @@ func TestAssertQRCommandLengths_PayloadMitPrefix(t *testing.T) {
 	out := FormatKassenbeleg(data)
 	assertQRCommandLengths(t, out)
 
-	// Gegenprobe: Ein manuell verstümmeltes Store-Kommando (überlange Längenangabe)
-	// muss von assertQRCommandLengths erkannt werden — sonst prüft die Probe nichts.
+	// Gegenprobe: Eine überlange Längenangabe muss auffallen, sonst prüft die Probe nichts.
 	corrupt := verstuemmeleStoreLaenge(out)
 	rec := &errorRecorder{}
 	assertQRCommandLengths(rec, corrupt)
@@ -117,9 +113,8 @@ type errorRecorder struct {
 func (r *errorRecorder) Helper()               {}
 func (r *errorRecorder) Errorf(string, ...any) { r.failed = true }
 
-// verstuemmeleStoreLaenge sucht das erste echte GS ( k Store-Kommando (cn=0x31,
-// fn=0x50) und setzt seine deklarierte Länge (pL/pH) auf einen zu großen Wert,
-// sodass die Nutzlast über das Pufferende hinausragt.
+// verstuemmeleStoreLaenge setzt die Länge (pL/pH) des ersten Store-Kommandos (cn=0x31, fn=0x50) so
+// groß, dass die Nutzlast über das Pufferende hinausragt.
 func verstuemmeleStoreLaenge(out []byte) []byte {
 	prefix := []byte{0x1D, 0x28, 0x6B}
 	corrupt := make([]byte, len(out))
@@ -145,8 +140,7 @@ func assertQRCommandLengths(t qrAsserter, out []byte) {
 			i++
 			continue
 		}
-		// cn (out[i+5]) unterscheidet ein echtes QR-Kommando von Prefix-Bytes in
-		// der Nutzlast. Nur bei cn=0x31 wird die Längenangabe interpretiert.
+		// Nur cn=0x31 (out[i+5]) unterscheidet ein QR-Kommando von Prefix-Bytes in der Nutzlast.
 		if out[i+5] != qrFunctionClass {
 			i++
 			continue
@@ -158,8 +152,7 @@ func assertQRCommandLengths(t qrAsserter, out []byte) {
 		if end > len(out) {
 			t.Errorf("GS ( k bei Offset %d deklariert %d Bytes, aber nur %d verfügbar", i, bodyLen, len(out)-(i+5))
 		}
-		// Über das komplette Kommando (inkl. Store-Nutzlast) springen, damit
-		// Prefix-Bytes innerhalb der QR-Payload nicht als Kommando fehlgelesen werden.
+		// Die Nutzlast überspringen, sonst gälten Prefix-Bytes darin als Kommando.
 		i = end
 	}
 }

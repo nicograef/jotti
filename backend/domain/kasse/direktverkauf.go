@@ -8,8 +8,7 @@ import (
 	e "github.com/nicograef/jotti/backend/domain/event"
 )
 
-// VorgangHistorieEintrag holds what Direktverkauf and Pfandrückgabe entries share.
-// OffenePositionen are the not-yet-cancelled positions — the candidates for a stornierung.
+// OffenePositionen are the not-yet-cancelled positions, the candidates for a Stornierung.
 type VorgangHistorieEintrag struct {
 	UserID               int
 	UserName             string
@@ -30,7 +29,6 @@ type VorgangStornierung struct {
 	GesamtStornierungCents int
 }
 
-// DirektverkaufHistorieEintrag is one Direktverkauf replayed from its stream.
 type DirektverkaufHistorieEintrag struct {
 	VorgangHistorieEintrag
 	VerkaufID string

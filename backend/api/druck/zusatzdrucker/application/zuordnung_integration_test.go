@@ -40,7 +40,6 @@ func anlegen(t *testing.T, cmd application.Command, name string) int {
 	return id
 }
 
-// produkteVon returns the Produkt-IDs listed under the Zusatzdrucker.
 func produkteVon(t *testing.T, uebersicht application.Uebersicht, zusatzdruckerID int) []int {
 	t.Helper()
 	for _, zd := range uebersicht.Zusatzdrucker {
@@ -56,7 +55,6 @@ func produkteVon(t *testing.T, uebersicht application.Uebersicht, zusatzdruckerI
 	return nil
 }
 
-// auswahlEintrag returns the entry of the Produkt in ProduktAuswahl and whether it is listed.
 func auswahlEintrag(uebersicht application.Uebersicht, produktID int) (druckstation.ProduktZuordnung, bool) {
 	for _, p := range uebersicht.ProduktAuswahl {
 		if p.ProduktID == produktID {

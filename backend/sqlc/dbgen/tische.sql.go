@@ -44,10 +44,8 @@ type GetAlleTischNamenRow struct {
 	Name string
 }
 
-// Historische Namensauflösung: ALLE Tische inklusive gelöschter. Der DSFinV-K-
-// Export benennt die Abrechnungskreise vergangener Kassensitzungen; ein nach
-// dem Tagesabschluss gelöschter Tisch muss dort weiterhin unter seinem Namen
-// erscheinen. GetAlleTische filtert 'deleted' bewusst weg und taugt dafür nicht.
+// Auch gelöschte Tische: Der DSFinV-K-Export benennt die Abrechnungskreise vergangener
+// Kassensitzungen, und ein danach gelöschter Tisch muss dort unter seinem Namen erscheinen.
 func (q *Queries) GetAlleTischNamen(ctx context.Context) ([]GetAlleTischNamenRow, error) {
 	rows, err := q.db.QueryContext(ctx, getAlleTischNamen)
 	if err != nil {
@@ -135,9 +133,7 @@ type GetTischSaldiAktiveSitzungRow struct {
 	SaldoCents int
 }
 
-// Liefert je Tisch mit offenem Saldo (> 0) den Betrag aus der tisch_sessions-
-// Projektion der aktiven Kassensitzung ('offen' oder 'wird_abgeschlossen'). Ohne
-// aktive Sitzung ist das Ergebnis leer. Reine Projektion; das Kassenjournal bleibt unberührt.
+// Nur Tische mit offenem Saldo; ohne aktive Kassensitzung ist das Ergebnis leer.
 func (q *Queries) GetTischSaldiAktiveSitzung(ctx context.Context) ([]GetTischSaldiAktiveSitzungRow, error) {
 	rows, err := q.db.QueryContext(ctx, getTischSaldiAktiveSitzung)
 	if err != nil {
@@ -197,9 +193,8 @@ SELECT EXISTS (
 )::bool AS hat_offenen_saldo
 `
 
-// Schutz-Guard: true, wenn der Tisch in der aktiven Kassensitzung einen offenen
-// Saldo (> 0) trägt. Er gilt auch hinter der Abschluss-Barriere: Ein dort gelöschter
-// Tisch wäre nicht mehr kassierbar und würde jeden weiteren Abschluss sperren.
+// Gilt auch hinter der Abschluss-Barriere: Ein dort gelöschter Tisch wäre nicht mehr
+// kassierbar und würde jeden weiteren Abschluss sperren.
 func (q *Queries) TischHatOffenenSaldo(ctx context.Context, tischID int) (bool, error) {
 	row := q.db.QueryRowContext(ctx, tischHatOffenenSaldo, tischID)
 	var hat_offenen_saldo bool

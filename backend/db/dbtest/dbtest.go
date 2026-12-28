@@ -1,5 +1,4 @@
-// Package dbtest öffnet die Postgres-Testdatenbank der Integrationstests aus
-// den POSTGRES_*-Umgebungsvariablen (Vorgaben: localhost:5432, admin/admin, jotti).
+// Package dbtest öffnet die Postgres-Testdatenbank der Integrationstests.
 package dbtest
 
 import (
@@ -13,9 +12,8 @@ import (
 	dbpkg "github.com/nicograef/jotti/backend/db"
 )
 
-// Open verbindet sich mit der Testdatenbank und beendet den Testprozess, wenn
-// keine Verbindung zustande kommt: ohne Datenbank ist kein Integrationstest
-// aussagekräftig.
+// Open beendet den Testprozess, wenn keine Verbindung zustande kommt:
+// ohne Datenbank ist kein Integrationstest aussagekräftig.
 func Open(ctx context.Context) *sql.DB {
 	host := envOrDefault("POSTGRES_HOST", "localhost")
 	port := envOrDefault("POSTGRES_PORT", "5432")

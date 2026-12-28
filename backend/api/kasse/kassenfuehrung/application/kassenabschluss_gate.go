@@ -7,8 +7,8 @@ import (
 	"github.com/nicograef/jotti/backend/internal/logging"
 )
 
-// SignaturenAusstehendError blockiert den Kassenabschluss: mindestens ein Signaturauftrag ist offen
-// und keine Störung erklärt den Ausfall. Die Operation wird unverändert erneut angefordert.
+// SignaturenAusstehendError: Mindestens ein Signaturauftrag ist offen, und keine Störung erklärt den
+// Ausfall. Die Operation wird unverändert erneut angefordert.
 type SignaturenAusstehendError struct {
 	Anzahl int
 }
@@ -25,8 +25,8 @@ type KassenabschlussErgebnis struct {
 	AusfallResteAnzahl int
 	// FehlgeschlagenAnzahl: endgültig abgelehnte Aufträge; sie bleiben ohne Signatur.
 	FehlgeschlagenAnzahl int
-	// OhneKonfigurationAnzahl: Vorgänge ohne Signatur mangels TSE-Konfiguration
-	// (tse_nicht_konfiguriert); werden nicht nachsigniert.
+	// OhneKonfigurationAnzahl: Vorgänge ohne Signatur mangels TSE-Konfiguration; sie werden nicht
+	// nachsigniert.
 	OhneKonfigurationAnzahl int
 }
 
@@ -37,9 +37,8 @@ type signaturGate struct {
 	ohneKonfigurationAnzahl int
 }
 
-// checkSignaturGate klassifiziert jeden offenen Signaturauftrag über dieselbe
-// Signaturstatus-Funktion wie der Beleg-Abruf — kein zweiter Zurechnungspfad. Ausstehend blockiert,
-// Ausfall lässt durch und wird in der Abschlussmeldung ausgewiesen.
+// checkSignaturGate klassifiziert über dieselbe Signaturstatus-Funktion wie der Beleg-Abruf. Ausstehend
+// blockiert, Ausfall lässt durch.
 func (c Command) checkSignaturGate(ctx context.Context, kassensitzungNr int) (signaturGate, error) {
 	log := logging.FromContext(ctx)
 

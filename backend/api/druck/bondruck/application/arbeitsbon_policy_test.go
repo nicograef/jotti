@@ -16,14 +16,12 @@ import (
 	"github.com/nicograef/jotti/backend/domain/steuer"
 )
 
-// bonZeitpunkt ist der auf jedem Bon gedruckte Zeitpunkt. Die Konstruktoren setzen
-// die Event-Zeit auf jetzt; die Tests stempeln sie fest, damit die Byte-Vergleiche
-// gegen den Formatter reproduzierbar sind.
+// bonZeitpunkt ersetzt die Event-Zeit, die die Konstruktoren auf jetzt setzen: Die Byte-Vergleiche
+// gegen den Formatter brauchen eine feste Zeit.
 var bonZeitpunkt = time.Date(2026, 3, 17, 19, 34, 0, 0, time.UTC)
 
-// position baut eine vollständig gefüllte Position. Die Event-Konstruktoren
-// validieren jedes Feld gegen das Positions-Schema, deshalb tragen die Fixtures
-// auch die Felder, die kein Arbeitsbon zeigt (VarianteID, Steuersatz, Preis).
+// position füllt auch die Felder, die kein Arbeitsbon zeigt (VarianteID, Steuersatz, Preis): Die
+// Event-Konstruktoren validieren jedes Feld.
 func position(produktName, varianteName, kategorie string, menge int) kasse.Position {
 	return kasse.Position{
 		VarianteID:       1,
@@ -36,9 +34,8 @@ func position(produktName, varianteName, kategorie string, menge int) kasse.Posi
 	}
 }
 
-// makeBestellungEvent baut ein echtes bestellung-aufgenommen:v1-Event über den
-// Domänen-Konstruktor: Der Test dekodiert damit dieselbe Event-Form, die im
-// Kassenjournal steht — samt der dort erzeugten PositionIDs.
+// makeBestellungEvent nutzt den Domänen-Konstruktor, damit der Test die Event-Form des
+// Kassenjournals dekodiert.
 func makeBestellungEvent(t *testing.T, id int, subject string, positionen []kasse.Position, kommentar string) event.Event {
 	t.Helper()
 	evt, err := kasse.NewBestellungAufgenommenEvent(subject, 3, "Maria", uuid.NewString(), positionen, kommentar)
@@ -50,8 +47,6 @@ func makeBestellungEvent(t *testing.T, id int, subject string, positionen []kass
 	return evt
 }
 
-// makeDirektverkaufEvent baut ein echtes direktverkauf-getaetigt:v2-Event über den
-// Domänen-Konstruktor, aus demselben Grund wie makeBestellungEvent.
 func makeDirektverkaufEvent(t *testing.T, id int, positionen []kasse.Position, kommentar string) event.Event {
 	t.Helper()
 	verkaufID := uuid.NewString()
@@ -233,14 +228,12 @@ func TestCreateArbeitsbonAuftraege_ProPosition_PositionskommentarNurAufSeinemEin
 	}
 }
 
-// Regression: Wenn die Tisch-ID nicht dem Tisch-Namen entspricht (z.B. Tisch-ID 18 heißt
-// "Tisch 15", weil zwischendurch andere Tische angelegt wurden), muss der übergebene
-// tischName auf dem Bon stehen — nicht die ID aus dem Subject.
+// Regression: Tisch-ID und Tisch-Name laufen auseinander, wenn zwischendurch andere Tische angelegt
+// wurden. Auf den Bon gehört der Name, nicht die ID aus dem Subject.
 func TestCreateArbeitsbonAuftraege_TischNameStattID(t *testing.T) {
 	positionen := []kasse.Position{
 		position("Pommes", "gross", "essen", 1),
 	}
-	// tisch-18 in der DB, aber der Name ist "Tisch 15"
 	evt := makeBestellungEvent(t, 42, "kassensitzung-1/tisch-18", positionen, "")
 	konfig := map[string]druckstation.Druckstation{
 		"essen": {DruckerIP: "192.168.1.51", Bonmodus: "pro_position"},
@@ -264,8 +257,6 @@ func TestCreateArbeitsbonAuftraege_TischNameStattID(t *testing.T) {
 	}
 }
 
-// Direktverkauf-Ableitungsregel: ohne konfigurierte Abholbon-Station gehen die Bons
-// an die Produktstationen je Kategorie.
 func TestCreateArbeitsbonAuftraege_DirektverkaufAnProduktstationen(t *testing.T) {
 	positionen := []kasse.Position{
 		position("Pommes", "gross", "essen", 1),
@@ -292,7 +283,6 @@ func TestCreateArbeitsbonAuftraege_DirektverkaufAnProduktstationen(t *testing.T)
 	}
 }
 
-// Ist die Abholbon-Station konfiguriert, hat sie Vorrang vor den Produktstationen.
 func TestCreateArbeitsbonAuftraege_DirektverkaufAbholbon_ProBestellung(t *testing.T) {
 	positionen := []kasse.Position{
 		position("Pommes", "gross", "essen", 2),
@@ -325,7 +315,6 @@ func TestCreateArbeitsbonAuftraege_DirektverkaufAbholbon_ProBestellung(t *testin
 	}
 }
 
-// Bonmodus pro_position der Abholbon-Station erzeugt einen Abholbon je Position.
 func TestCreateArbeitsbonAuftraege_DirektverkaufAbholbon_ProPosition(t *testing.T) {
 	positionen := []kasse.Position{
 		position("Pommes", "gross", "essen", 2),
@@ -352,8 +341,6 @@ func TestCreateArbeitsbonAuftraege_DirektverkaufAbholbon_ProPosition(t *testing.
 	}
 }
 
-// Bonmodus pro_stueck der Abholbon-Station erzeugt einen Abholbon je Einheit; jeder Bon
-// trägt eine Positions-Kopie mit Menge 1.
 func TestCreateArbeitsbonAuftraege_DirektverkaufAbholbon_ProStueck(t *testing.T) {
 	positionen := []kasse.Position{
 		position("Bier", "0,5l", "getraenk", 3),
@@ -394,8 +381,6 @@ func TestCreateArbeitsbonAuftraege_DirektverkaufAbholbon_ProStueck(t *testing.T)
 	}
 }
 
-// Pfand-Positionen erscheinen in keinem Bonmodus auf einem Abholbon; ein reiner Pfand-Verkauf
-// erzeugt keinen Auftrag.
 func TestCreateArbeitsbonAuftraege_DirektverkaufAbholbon_OhnePfand(t *testing.T) {
 	bier := position("Bier", "0,5l", "getraenk", 2)
 	pfand := position("Glaspfand", "0,5l", "getraenk", 2)
@@ -478,7 +463,6 @@ func TestCreateArbeitsbonAuftraege_DirektverkaufAbholbon_ProStueck_Positionskomm
 	}
 }
 
-// Ohne konfigurierte Druckstationen entstehen für einen Direktverkauf keine Aufträge.
 func TestCreateArbeitsbonAuftraege_DirektverkaufOhneStationen(t *testing.T) {
 	evt := makeDirektverkaufEvent(t, 23, []kasse.Position{position("Pommes", "gross", "essen", 1)}, "")
 
@@ -489,8 +473,6 @@ func TestCreateArbeitsbonAuftraege_DirektverkaufOhneStationen(t *testing.T) {
 	}
 }
 
-// Bonmodus kein_bon am Abholbon schaltet den Direktverkauf stumm, mit und ohne
-// Abholbon-IP und trotz konfigurierter Produktstationen. Tischbestellungen drucken weiter.
 func TestCreateArbeitsbonAuftraege_DirektverkaufAus(t *testing.T) {
 	positionen := []kasse.Position{
 		position("Pommes", "gross", "essen", 1),
@@ -525,7 +507,6 @@ func TestCreateArbeitsbonAuftraege_DirektverkaufAus(t *testing.T) {
 	}
 }
 
-// variante gives a fixture position its own VarianteID, the key of the Zusatzdrucker-Zuordnung.
 func variante(pos kasse.Position, varianteID int) kasse.Position {
 	pos.VarianteID = varianteID
 	return pos
@@ -560,8 +541,7 @@ func assertAuftraege(t *testing.T, auftraege []druckstation.NeuerDruckauftrag, r
 	}
 }
 
-// Ein zugeordnetes Produkt druckt am Zusatzdrucker, nicht an der Station seiner Kategorie; auch bei
-// gleicher IP bleiben es zwei Aufträge.
+// Auch bei gleicher IP bleiben es zwei Aufträge.
 func TestCreateArbeitsbonAuftraege_ZusatzdruckerVorKategorie(t *testing.T) {
 	pommes := variante(position("Pommes", "gross", "essen", 1), 1)
 	kuchen := variante(position("Kuchen", "Stueck", "essen", 2), 2)
@@ -581,7 +561,6 @@ func TestCreateArbeitsbonAuftraege_ZusatzdruckerVorKategorie(t *testing.T) {
 	})
 }
 
-// Ein Zusatzdrucker ohne IP druckt nichts, und seine Produkte fallen nicht auf die Kategorie zurück.
 func TestCreateArbeitsbonAuftraege_ZusatzdruckerOhneIPOhneRueckfall(t *testing.T) {
 	pommes := variante(position("Pommes", "gross", "essen", 1), 1)
 	kuchen := variante(position("Kuchen", "Stueck", "essen", 1), 2)
@@ -600,8 +579,6 @@ func TestCreateArbeitsbonAuftraege_ZusatzdruckerOhneIPOhneRueckfall(t *testing.T
 	})
 }
 
-// pro_bestellung ergibt je Zusatzdrucker einen Sammelbon mit genau seinen Positionen, in der
-// Reihenfolge des ersten Auftretens.
 func TestCreateArbeitsbonAuftraege_ZusatzdruckerSammelbonJeDrucker(t *testing.T) {
 	kuchen := variante(position("Kuchen", "Stueck", "essen", 1), 2)
 	kaffee := variante(position("Kaffee", "Tasse", "getraenk", 2), 3)
@@ -619,7 +596,6 @@ func TestCreateArbeitsbonAuftraege_ZusatzdruckerSammelbonJeDrucker(t *testing.T)
 	})
 }
 
-// Im Direktverkauf gelten „Kein Bon" und der Abholbon vor der Zuordnung.
 func TestCreateArbeitsbonAuftraege_DirektverkaufAbholbonIgnoriertZusatzdrucker(t *testing.T) {
 	pommes := variante(position("Pommes", "gross", "essen", 1), 1)
 	kuchen := variante(position("Kuchen", "Stueck", "essen", 1), 2)
@@ -648,7 +624,6 @@ func TestCreateArbeitsbonAuftraege_DirektverkaufAbholbonIgnoriertZusatzdrucker(t
 	})
 }
 
-// Ohne Abholbon druckt ein zugeordnetes Produkt im Direktverkauf am Zusatzdrucker.
 func TestCreateArbeitsbonAuftraege_DirektverkaufAmZusatzdrucker(t *testing.T) {
 	pommes := variante(position("Pommes", "gross", "essen", 1), 1)
 	kuchen := variante(position("Kuchen", "Stueck", "essen", 1), 2)
@@ -668,9 +643,8 @@ func TestCreateArbeitsbonAuftraege_DirektverkaufAmZusatzdrucker(t *testing.T) {
 	})
 }
 
-// Pfand-Positionen stehen auf keinem Stations- oder Zusatzdrucker-Arbeitsbon, gleich wohin ihr
-// Getränk druckt. bestellung-aufgenommen:v1 trägt kein Pfand-Kennzeichen; die Policy liest es aus
-// den Stammdaten (pfandVarianten). Eine reine Pfand-Bestellung druckt keinen leeren Bon.
+// bestellung-aufgenommen:v1 trägt kein Pfand-Kennzeichen; die Policy liest es aus den Stammdaten
+// (pfandVarianten).
 func TestCreateArbeitsbonAuftraege_PfandOhneArbeitsbon(t *testing.T) {
 	cola := variante(position("Cola", "0,3l", "getraenk", 2), 1)
 	glas := variante(position("Pfand Glas", "Glas", "getraenk", 2), 9)

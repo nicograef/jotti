@@ -63,7 +63,7 @@ const getDistinctTischSessionSubjects = `-- name: GetDistinctTischSessionSubject
 SELECT DISTINCT subject FROM kassenjournal WHERE subject LIKE '%/tisch-%' ORDER BY subject ASC
 `
 
-// Nur Tisch-Session-Subjects (enthalten "/tisch-"); Filterung in SQL für RebuildAllProjections.
+// Nur Tisch-Session-Subjects enthalten "/tisch-".
 func (q *Queries) GetDistinctTischSessionSubjects(ctx context.Context) ([]string, error) {
 	rows, err := q.db.QueryContext(ctx, getDistinctTischSessionSubjects)
 	if err != nil {
@@ -282,10 +282,8 @@ type ReadEventsByKassensitzungRow struct {
 	QrCodeData        sql.NullString
 }
 
-// Alle Events einer Kassensitzung (Kassensitzungs-, Tisch-Session-, Direktverkauf-
-// und Pfandrückgabe-Streams), nach id geordnet — Grundlage des DSFinV-K-Exports.
-// Der LEFT JOIN auf die Signaturaufträge liefert je Event den Signatur-Stand:
-// kein Auftrag = nicht signaturpflichtig (keine Projektion zur Lesezeit).
+// Grundlage des DSFinV-K-Exports, über alle Streams der Kassensitzung.
+// Kein Signaturauftrag heißt: nicht signaturpflichtig.
 func (q *Queries) ReadEventsByKassensitzung(ctx context.Context, kassensitzungNr int) ([]ReadEventsByKassensitzungRow, error) {
 	rows, err := q.db.QueryContext(ctx, readEventsByKassensitzung, kassensitzungNr)
 	if err != nil {
@@ -393,8 +391,7 @@ type ReadKassensitzungEventsRow struct {
 	Timestamp time.Time
 }
 
-// Alle Events einer Kassensitzung ohne Signatur-JOIN: der events-only-Leseweg
-// für die Tagesabschluss-Aggregation (Signaturen braucht nur der Export).
+// Ohne Signatur-JOIN, den nur der DSFinV-K-Export braucht.
 func (q *Queries) ReadKassensitzungEvents(ctx context.Context, kassensitzungNr int) ([]ReadKassensitzungEventsRow, error) {
 	rows, err := q.db.QueryContext(ctx, readKassensitzungEvents, kassensitzungNr)
 	if err != nil {

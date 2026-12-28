@@ -46,8 +46,8 @@ func ApplyEvent(state TischSession, evt e.Event) (TischSession, error) {
 		state.UnbezahltePositionen = unbezahlt
 
 	case EventTypeStornierungErteiltV1:
-		// Warenrücknahme bezahlter Positionen: der offene Betrag bleibt unverändert (sie
-		// waren bereits bezahlt), die Bar-Rückgabe mindert die vereinnahmten Zahlungen.
+		// Die Positionen waren bereits bezahlt: Der offene Betrag bleibt, die Bar-Rückgabe mindert
+		// die vereinnahmten Zahlungen.
 		data, err := e.Decode[StornierungErteiltV1Data](evt)
 		if err != nil {
 			return state, err

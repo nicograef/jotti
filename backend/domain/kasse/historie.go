@@ -81,13 +81,11 @@ func GetHistorieFromEvents(events []e.Event) ([]HistorieEintrag, error) {
 
 	enrichBestellungenMitRestmengen(history)
 
-	// Most recent first.
 	slices.Reverse(history)
 
 	return history, nil
 }
 
-// enrichBestellungenMitRestmengen fills StornierbarePositionen/UmbuchbarePositionen.
 // Position IDs are unique per introducing entry, so the cancelled/paid/moved totals of a
 // position only ever apply to its own source.
 func enrichBestellungenMitRestmengen(history []HistorieEintrag) {

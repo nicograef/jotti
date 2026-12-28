@@ -15,7 +15,6 @@ func AbgeleiteteID(schluessel uuid.UUID, index int) string {
 	return uuid.NewSHA1(schluessel, []byte(strconv.Itoa(index))).String()
 }
 
-// GebuchteZahlung finds the Zahlung with zahlungID in a Tisch stream.
 func GebuchteZahlung(events []e.Event, zahlungID string) (e.Event, bool, error) {
 	for _, evt := range events {
 		if t := EventType(evt.Type); t != EventTypeZahlungKassiertV1 && t != EventTypeZahlungKassiertV2 {
@@ -111,8 +110,6 @@ func GebuchteUmbuchung(quellEvents []e.Event, umbuchungID string) (e.Event, bool
 	return e.Event{}, false, nil
 }
 
-// GleicheUmbuchung reports whether the booked Abgang moves exactly the referenced quantities between
-// the same two tables.
 func GleicheUmbuchung(abgang e.Event, quellTischID, zielTischID int, refs []PositionRef) (bool, error) {
 	data, err := e.Decode[BestellungUmgebuchtV1Data](abgang)
 	if err != nil {
@@ -122,7 +119,6 @@ func GleicheUmbuchung(abgang e.Event, quellTischID, zielTischID int, refs []Posi
 		maps.Equal(mengenJePosition(data.Positionen), mengenJeRef(refs)), nil
 }
 
-// GebuchteDirektverkaufStornierung finds the Stornierung with stornierungID in a Verkauf stream.
 func GebuchteDirektverkaufStornierung(events []e.Event, stornierungID string) (e.Event, bool, error) {
 	for _, evt := range events {
 		if EventType(evt.Type) != EventTypeDirektverkaufStorniertV1 {
@@ -139,8 +135,6 @@ func GebuchteDirektverkaufStornierung(events []e.Event, stornierungID string) (e
 	return e.Event{}, false, nil
 }
 
-// GleicheDirektverkaufStornierung reports whether the booked Stornierung cancels exactly the
-// referenced quantities.
 func GleicheDirektverkaufStornierung(stornierung e.Event, refs []PositionRef) (bool, error) {
 	data, err := e.Decode[DirektverkaufStorniertV1Data](stornierung)
 	if err != nil {

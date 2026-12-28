@@ -40,8 +40,6 @@ var testVariant = produkt.Variante{
 	Status:     produkt.ActiveStatus,
 }
 
-// spyEventRepo records WriteEvent calls so tests can assert the exact write contract
-// (single event, stream type, version, subject).
 type spyEventRepo struct {
 	written        []writtenEvent
 	druckauftraege []druckstation.NeuerDruckauftrag
@@ -249,8 +247,7 @@ func TestDirektverkaufTaetigen_SchreibtPositionskommentar(t *testing.T) {
 	}
 }
 
-// Ein deaktivierte (inactive) Variante taucht im Verkaufs-Menü nicht auf, kann
-// aber per direktem POST referenziert werden — der Command lehnt sie ab.
+// Das Verkaufs-Menü zeigt eine inaktive Variante nicht, ein direkter POST kann sie aber nennen.
 func TestDirektverkaufTaetigen_InactiveVariante(t *testing.T) {
 	inactiveVariant := produkt.Variante{
 		ID:         2,
@@ -374,8 +371,7 @@ func TestDirektverkaufTaetigen_DrucktAmZusatzdrucker(t *testing.T) {
 	}
 }
 
-// Bonmodus pro_stueck der Abholbon-Station: die zwei Einheiten der Testposition
-// ergeben zwei Druckaufträge.
+// Die Testposition hat zwei Einheiten.
 func TestDirektverkaufTaetigen_AbholbonProStueckQueuesEinenAuftragJeEinheit(t *testing.T) {
 	spy := &spyEventRepo{}
 	command := newCommandWithDruckstationen(
@@ -399,8 +395,7 @@ func TestDirektverkaufTaetigen_AbholbonProStueckQueuesEinenAuftragJeEinheit(t *t
 	}
 }
 
-// getaetigtEvent builds a real direktverkauf-getaetigt:v2 event with a single position and returns
-// the event, its verkaufId, and the server-generated positionId for use in storno tests.
+// getaetigtEvent also returns the verkaufId and the server-generated positionId.
 func getaetigtEvent(t *testing.T, einzelpreis, menge int) (event.Event, string, string) {
 	t.Helper()
 	verkaufID := uuid.New().String()
@@ -411,8 +406,7 @@ func getaetigtEvent(t *testing.T, einzelpreis, menge int) (event.Event, string, 
 	if err != nil {
 		t.Fatalf("failed to create getaetigt event: %v", err)
 	}
-	// Ein direktverkauf-getaetigt ist immer version = 1 seines Streams; der Storno-Pfad
-	// leitet seine erwartete Version aus dem Replay ab (OCC gegen den gelesenen Zustand).
+	// Der Storno-Pfad leitet seine erwartete Version aus dem Replay ab (OCC).
 	evt.Version = 1
 
 	var data struct {
@@ -463,8 +457,7 @@ func TestDirektverkaufStornieren_UeberVerfuegbareMenge(t *testing.T) {
 }
 
 func TestDirektverkaufStornieren_DuplikatPositionRefs(t *testing.T) {
-	// Duplikate sind per se ungültig — auch wenn die Summe der Mengen (1+1) die
-	// verfügbare Menge (3) nicht übersteigt.
+	// Duplikate sind auch ungültig, wenn die Summe der Mengen (1+1) die verfügbare Menge (3) einhält.
 	for _, menge := range []int{2, 1} {
 		getaetigt, verkaufID, positionID := getaetigtEvent(t, 500, 3)
 		spy := &spyEventRepo{streamEvents: []event.Event{getaetigt}}

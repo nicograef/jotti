@@ -42,7 +42,6 @@ var direktverkaufGetaetigtV2DataSchema = z.Struct(z.Shape{
 	"Kommentar":         z.String().TestFunc(zeichen.Max(100)),
 })
 
-// IstDirektverkaufGetaetigt reports direktverkauf-getaetigt in any version.
 func IstDirektverkaufGetaetigt(eventType string) bool {
 	return eventType == string(EventTypeDirektverkaufGetaetigtV1) || eventType == string(EventTypeDirektverkaufGetaetigtV2)
 }

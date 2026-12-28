@@ -11,8 +11,6 @@ import (
 	"github.com/nicograef/jotti/backend/domain/produkt"
 )
 
-// variantenNamen liest die Variantennamen eines Produkts in der Reihenfolge, in
-// der das Repository sie ausliefert.
 func variantenNamen(t *testing.T, repo Repository, produktID int) []string {
 	t.Helper()
 	p, err := repo.GetProdukt(context.Background(), produktID)
@@ -26,8 +24,7 @@ func variantenNamen(t *testing.T, repo Repository, produktID int) []string {
 	return namen
 }
 
-// produktReihenfolge liest die persistierte Reihenfolge eines Produkts. Die
-// Spalte taucht in keiner Response auf; nur direkt gelesen belegt sie, dass ein
+// Die Spalte taucht in keiner Response auf; nur direkt gelesen belegt sie, dass ein
 // Tausch tatsächlich stattgefunden hat.
 func produktReihenfolge(t *testing.T, repo Repository, produktID int) int {
 	t.Helper()
@@ -38,9 +35,7 @@ func produktReihenfolge(t *testing.T, repo Repository, produktID int) int {
 	return wert
 }
 
-// setzeProduktReihenfolge erzwingt einen Wert direkt in der Datenbank.
-// Gleichstände entstehen in echten Instanzen durch Bestandsdaten und alte
-// Seeds, über das Repository sind sie nicht mehr herstellbar.
+// Gleichstände stammen aus Bestandsdaten; über das Repository sind sie nicht herstellbar.
 func setzeProduktReihenfolge(t *testing.T, repo Repository, produktID int, wert int) {
 	t.Helper()
 	if _, err := repo.db.Exec("UPDATE produkte SET reihenfolge = $1 WHERE id = $2", wert, produktID); err != nil {
@@ -48,8 +43,6 @@ func setzeProduktReihenfolge(t *testing.T, repo Repository, produktID int, wert 
 	}
 }
 
-// setzeVarianteReihenfolge erzwingt einen Wert direkt in der Datenbank, siehe
-// setzeProduktReihenfolge.
 func setzeVarianteReihenfolge(t *testing.T, repo Repository, varianteID int, wert int) {
 	t.Helper()
 	if _, err := repo.db.Exec("UPDATE produkt_varianten SET reihenfolge = $1 WHERE id = $2", wert, varianteID); err != nil {
@@ -57,8 +50,6 @@ func setzeVarianteReihenfolge(t *testing.T, repo Repository, varianteID int, wer
 	}
 }
 
-// produktNamen liest die Produktnamen in der Reihenfolge, in der das Repository
-// sie ausliefert.
 func produktNamen(t *testing.T, repo Repository) []string {
 	t.Helper()
 	alle, err := repo.GetAllProdukte(context.Background())
@@ -72,8 +63,6 @@ func produktNamen(t *testing.T, repo Repository) []string {
 	return namen
 }
 
-// Neue Varianten hängen sich hinten an, und ein Tausch mit dem Nachbarn
-// vertauscht genau zwei Einträge - der Rest der Liste bleibt stehen.
 func TestVerschiebeVariante_TauschtMitNachbar(t *testing.T) {
 	repo, teardown := setup(t)
 	defer teardown(t)
@@ -105,8 +94,6 @@ func TestVerschiebeVariante_TauschtMitNachbar(t *testing.T) {
 	}
 }
 
-// Am Rand der Liste gibt es keinen Nachbarn: das Verschieben ist wirkungslos,
-// aber kein Fehler.
 func TestVerschiebeVariante_AmRandWirkungslos(t *testing.T) {
 	repo, teardown := setup(t)
 	defer teardown(t)
@@ -200,7 +187,6 @@ func TestVerschiebeProdukt_TauschtBeiGleichemWert(t *testing.T) {
 	}
 }
 
-// Derselbe Gleichstand bei Varianten: auch dort tauscht das Verschieben Ränge.
 func TestVerschiebeVariante_TauschtBeiGleichemWert(t *testing.T) {
 	repo, teardown := setup(t)
 	defer teardown(t)

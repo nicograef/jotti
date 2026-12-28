@@ -1,17 +1,11 @@
--- Queries für den Demo-Daten-Seeder (backend/seed). Die Insert-Queries setzen die IDs
--- explizit (Stammdaten und Kassensitzungen referenzieren sich gegenseitig), die Reset-Queries
--- ziehen die IDENTITY-Sequenzen anschließend auf den höchsten vergebenen Wert nach.
+-- Die Insert-Queries setzen die IDs explizit, weil die Datensätze einander referenzieren; die
+-- SeedReset-Queries ziehen die IDENTITY-Sequenzen danach auf den höchsten vergebenen Wert nach.
 
 -- name: SeedCountKassenjournal :one
 SELECT COUNT(*)::int AS count FROM kassenjournal;
 
--- SeedTruncateAll leert alle Daten-Tabellen (Kassenjournal, Projektionen,
--- Stammdaten, TSE-Zustand) und setzt die IDENTITY-Sequenzen zurück. Nur für
--- den Test-Reset-Endpoint (POST /test/reset-and-seed); danach schreibt der
--- Seeder den Demo-Zustand neu. CASCADE löst die Fremdschlüssel-Reihenfolge auf.
--- kassenidentitaet bleibt bewusst außen vor: sie ist die einmalig bei der
--- DB-Migration eingebrannte Install-Identität (kein Demo-Datum, insert-once)
--- und wird außerhalb der Migration nie neu geschrieben.
+-- Nur für den Test-Reset-Endpoint (POST /test/reset-and-seed). kassenidentitaet bleibt bewusst
+-- außen vor: Die Migration schreibt diese Install-Identität genau einmal.
 -- name: SeedTruncateAll :exec
 TRUNCATE TABLE
     kassenjournal,
@@ -33,10 +27,7 @@ TRUNCATE TABLE
     tse_stoerungen
 RESTART IDENTITY CASCADE;
 
--- SeedInsertLeereTSEKonfiguration stellt nach dem Truncate die leere
--- Singleton-Zeile der tse_konfiguration wieder her, die die Migration beim
--- Erstlauf anlegt. Ohne sie bliebe die Tabelle nach einem Reset dauerhaft leer
--- und ein Folge-Reseed liefe auf einen anderen Ausgangszustand.
+-- Stellt nach dem Truncate die leere Singleton-Zeile wieder her, die sonst nur die Migration anlegt.
 -- name: SeedInsertLeereTSEKonfiguration :exec
 INSERT INTO tse_konfiguration (id, api_key, api_secret, tss_id, client_id, updated_at)
 VALUES (1, '', '', '', '', NOW());
@@ -94,8 +85,6 @@ INSERT INTO tse_signaturauftraege (event_id, tx_id, process_type, process_data, 
     transaktion_nummer, signatur_zaehler, tse_seriennummer, log_time_start, log_time_end, signatur, qr_code_data)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17);
 
--- SeedInsertTSEStoerung schreibt einen abgeschlossenen Störungszeitraum des
--- Demo-Szenarios (aufgelöstes Ausfallfenster) ins Störungsprotokoll.
 -- name: SeedInsertTSEStoerung :exec
 INSERT INTO tse_stoerungen (beginn, ende, grund_art, fehlertext)
 VALUES ($1, $2, $3, $4);

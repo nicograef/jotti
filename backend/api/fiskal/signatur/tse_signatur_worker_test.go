@@ -236,7 +236,7 @@ func TestTSESignaturWorker_ProcessOnce_UnvollstaendigeSignaturdatenSindAuftragsF
 	}
 }
 
-// The outage backoff is deterministic: 5s, doubled per series, capped at 2 minutes.
+// 5s, doubled per series, capped at 2 minutes.
 func TestTSEStoerungBackoff_DeterministischeKurve(t *testing.T) {
 	tests := []struct {
 		serie    int
@@ -289,8 +289,7 @@ func TestTSESignaturWorker_ProcessOnce_DurchlaufDeadlineBrichtAb(t *testing.T) {
 	}
 }
 
-// Heals the 409 case: a transaction already finished at fiskaly is adopted without re-signing.
-// Start and Finish would fail in this test.
+// Heals the 409 case; Start and Finish would fail in this test.
 func TestTSESignaturWorker_ProcessOnce_BereitsFinishedWirdQuittiert(t *testing.T) {
 	store := &mockTSESignaturStore{offene: []tse_repo.OffenerSignaturauftrag{{
 		ID:          3,
@@ -424,7 +423,6 @@ func TestTSESignaturWorker_ClientWiederverwendung(t *testing.T) {
 	}
 }
 
-// Without a configuration, open jobs become tse_nicht_konfiguriert and keine_konfiguration opens.
 // Covers both a missing row (db.ErrNotFound) and an empty one.
 func TestTSESignaturWorker_ProcessOnce_OhneKonfigurationMarkiertEndgueltig(t *testing.T) {
 	tests := []struct {
@@ -478,7 +476,7 @@ func TestTSESignaturWorker_ProcessOnce_OhneKonfigurationOhneAuftraegeKeineStoeru
 	}
 }
 
-// A configuration read error is transient: the worker marks nothing and returns the error.
+// A configuration read error is transient.
 func TestTSESignaturWorker_ProcessOnce_NichtLesbareKonfigurationMarkiertNichts(t *testing.T) {
 	store := &mockTSESignaturStore{offene: []tse_repo.OffenerSignaturauftrag{{ID: 1, TxID: "tx-1"}, {ID: 2, TxID: "tx-2"}, {ID: 3, TxID: "tx-3"}}}
 	worker := &tseSignaturWorker{
@@ -518,7 +516,6 @@ func signierenderFakeClient() tseClientFactory {
 	})
 }
 
-// The post-commit trigger starts a run without waiting for the one-hour tick.
 func TestTSESignaturWorker_Run_SofortTrigger(t *testing.T) {
 	store := &mockTSESignaturStore{
 		offene:      []tse_repo.OffenerSignaturauftrag{{ID: 6, TxID: "tx-6", ProcessType: "Kassenbeleg-V1", ProcessData: "Beleg^1.00"}},
@@ -546,7 +543,6 @@ func TestTSESignaturWorker_Run_SofortTrigger(t *testing.T) {
 	}
 }
 
-// panicEinmalStore panics on the first load only.
 type panicEinmalStore struct {
 	*mockTSESignaturStore
 	panicMu  sync.Mutex
@@ -564,7 +560,6 @@ func (s *panicEinmalStore) GetOffeneTSESignaturauftraege(ctx context.Context, li
 	return s.mockTSESignaturStore.GetOffeneTSESignaturauftraege(ctx, limit)
 }
 
-// A panic in one run does not stop signing; the next trigger processes the open job.
 func TestTSESignaturWorker_Run_PanicStopptSignierungNicht(t *testing.T) {
 	store := &panicEinmalStore{mockTSESignaturStore: &mockTSESignaturStore{
 		offene:      []tse_repo.OffenerSignaturauftrag{{ID: 8, TxID: "tx-8", ProcessType: "Kassenbeleg-V1", ProcessData: "Beleg^3.00"}},
@@ -593,7 +588,6 @@ func TestTSESignaturWorker_Run_PanicStopptSignierungNicht(t *testing.T) {
 	}
 }
 
-// The polling tick catches lost triggers: with no trigger at all, the tick processes the open job.
 func TestTSESignaturWorker_Run_PollingFallbackFaengtVerloreneTrigger(t *testing.T) {
 	store := &mockTSESignaturStore{
 		offene:      []tse_repo.OffenerSignaturauftrag{{ID: 7, TxID: "tx-7", ProcessType: "Kassenbeleg-V1", ProcessData: "Beleg^2.00"}},

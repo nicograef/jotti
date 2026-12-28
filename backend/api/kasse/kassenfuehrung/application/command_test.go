@@ -168,7 +168,6 @@ func TestGeldtransitBuchen(t *testing.T) {
 	}
 }
 
-// Eine Buchung in eine Sitzung im Zwischenstatus wird mit ErrKasseWirdAbgeschlossen abgelehnt.
 func TestGeldtransitBuchen_WirdAbgeschlossen(t *testing.T) {
 	ctx := context.Background()
 	imAbschluss := &kasse.Kassensitzung{ZNr: 1, Status: kasse.KassensitzungWirdAbgeschlossen, CreatedAt: time.Now().UTC()}
@@ -180,11 +179,10 @@ func TestGeldtransitBuchen_WirdAbgeschlossen(t *testing.T) {
 	}
 }
 
-// Eröffnen ohne konfigurierte TSE wird nicht gesperrt, aber im Log vermerkt.
 func TestKassensitzungEroeffnen_OhneTSE_LoggtWarnung(t *testing.T) {
 	var logbuf bytes.Buffer
 	ctx := logging.WithContext(context.Background(), logging.New(&logbuf))
-	cmd := newTestCommand(nil) // TSE-Fake ohne Konfiguration
+	cmd := newTestCommand(nil)
 
 	zNr, err := cmd.KassensitzungEroeffnen(ctx, 1, "Admin", "Vereinsfest 2026", 10000)
 	if err != nil {

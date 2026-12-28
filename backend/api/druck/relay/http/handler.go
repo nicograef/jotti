@@ -55,8 +55,7 @@ func (h *Handler) isRelayTokenValid(token string) bool {
 		return false
 	}
 
-	// Konstant-zeitlicher Vergleich (wie beim Passwortpfad): kein Timing-Seitenkanal
-	// auf den statischen Relay-Token.
+	// Konstante Laufzeit: kein Timing-Seitenkanal auf den statischen Relay-Token.
 	return subtle.ConstantTimeCompare([]byte(token), []byte(h.RelayToken)) == 1
 }
 

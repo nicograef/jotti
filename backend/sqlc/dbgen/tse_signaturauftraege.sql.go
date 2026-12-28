@@ -19,9 +19,7 @@ ORDER BY erstellt_am ASC
 LIMIT 1
 `
 
-// GetAeltesterOffenerTSESignaturauftrag liefert den Erstellungszeitpunkt des
-// ältesten offenen Auftrags — der Rückstands-Watchdog bemisst daran den
-// Signatur-Rückstand.
+// Der Rückstands-Watchdog bemisst daran den Signatur-Rückstand.
 func (q *Queries) GetAeltesterOffenerTSESignaturauftrag(ctx context.Context) (time.Time, error) {
 	row := q.db.QueryRowContext(ctx, getAeltesterOffenerTSESignaturauftrag)
 	var erstellt_am time.Time
@@ -42,11 +40,8 @@ type GetOffeneSignaturauftragStaendeFuerKassensitzungRow struct {
 	ErstelltAm time.Time
 }
 
-// GetOffeneSignaturauftragStaendeFuerKassensitzung liefert die Signatur-Stände
-// aller noch nicht erledigten Signaturaufträge einer Kassensitzung — die
-// Grundlage des Kassenabschluss-Gates. Erledigte Aufträge sind irrelevant
-// (bereits signiert); die drei nicht-erledigten Status ordnet
-// DetermineSignaturstatus in ausstehend (blockiert) bzw. Ausfall (Rest) ein.
+// Grundlage des Kassenabschluss-Gates: DetermineSignaturstatus ordnet die Stände in
+// ausstehend (blockiert) und Ausfall ein.
 func (q *Queries) GetOffeneSignaturauftragStaendeFuerKassensitzung(ctx context.Context, kassensitzungNr int) ([]GetOffeneSignaturauftragStaendeFuerKassensitzungRow, error) {
 	rows, err := q.db.QueryContext(ctx, getOffeneSignaturauftragStaendeFuerKassensitzung, kassensitzungNr)
 	if err != nil {
@@ -86,8 +81,6 @@ type GetOffeneTSESignaturauftraegeRow struct {
 	ProcessData string
 }
 
-// GetOffeneTSESignaturauftraege liefert die fälligen offenen Aufträge in
-// Einreihungs-Reihenfolge (FIFO als Soll-Eigenschaft).
 func (q *Queries) GetOffeneTSESignaturauftraege(ctx context.Context, limit int32) ([]GetOffeneTSESignaturauftraegeRow, error) {
 	rows, err := q.db.QueryContext(ctx, getOffeneTSESignaturauftraege, limit)
 	if err != nil {
@@ -144,16 +137,10 @@ type GetTSESignaturQueueZustandRow struct {
 	SignierdauerP95Sekunden  float64
 }
 
-// GetTSESignaturQueueZustand berechnet den Zustand der Signatur-Queue in einem
-// Durchlauf: offene Aufträge, das Alter des ältesten offenen Auftrags
-// (Rückstand) sowie Durchsatz (Signaturen pro Minute) und Latenz (Signierdauer
-// p95, erstellt_am -> TSE-logTime) über ein gleitendes 15-Minuten-Fenster —
-// diese Kennzahlen global. Die fehlgeschlagenen Aufträge dagegen zählen nur
-// die der aktiven Kassensitzung (Status offen oder wird_abgeschlossen), und
-// letzter_fehler trägt den Fehlertext des jüngsten davon. Ohne aktive Sitzung
-// ist beides leer — der Kassenabschluss weist die Ausfall-Reste aus und
-// quittiert damit die Warnung. On demand aus den Auftrags- und Signaturzeiten,
-// kein Metrik-Subsystem und kein In-Memory-Zustand.
+// Rückstand, Durchsatz und Latenz (p95, erstellt_am bis TSE-logTime) gelten global, die beiden
+// letzten über ein gleitendes 15-Minuten-Fenster. Fehlgeschlagene Aufträge und letzter_fehler
+// gelten nur für die aktive Kassensitzung: Der Kassenabschluss weist die Ausfall-Reste aus und
+// quittiert damit die Warnung.
 func (q *Queries) GetTSESignaturQueueZustand(ctx context.Context) (GetTSESignaturQueueZustandRow, error) {
 	row := q.db.QueryRowContext(ctx, getTSESignaturQueueZustand)
 	var i GetTSESignaturQueueZustandRow
@@ -186,8 +173,6 @@ type GetTSESignaturauftragZuEventRow struct {
 	QrCodeData        sql.NullString
 }
 
-// GetTSESignaturauftragZuEvent liefert den Signatur-Stand eines Events für den
-// Beleg-Abruf: Status plus Signaturspalten (gefüllt sobald quittiert).
 // Kein Treffer heißt: Das Event ist nicht signaturpflichtig.
 func (q *Queries) GetTSESignaturauftragZuEvent(ctx context.Context, eventID int) (GetTSESignaturauftragZuEventRow, error) {
 	row := q.db.QueryRowContext(ctx, getTSESignaturauftragZuEvent, eventID)
@@ -218,8 +203,7 @@ type InsertTSESignaturauftragParams struct {
 	ProcessData string
 }
 
-// InsertTSESignaturauftrag reiht den Signaturauftrag eines Events ein — im
-// selben Commit wie das Event (transaktionale Outbox). event_id UNIQUE sichert
+// Läuft im selben Commit wie das Event (transaktionale Outbox); event_id UNIQUE sichert
 // genau einen Auftrag je Event.
 func (q *Queries) InsertTSESignaturauftrag(ctx context.Context, arg InsertTSESignaturauftragParams) error {
 	_, err := q.db.ExecContext(ctx, insertTSESignaturauftrag,
@@ -237,13 +221,9 @@ SET status = 'tse_nicht_konfiguriert'
 WHERE status = 'offen'
 `
 
-// MarkOffeneTSESignaturauftraegeNichtKonfiguriert markiert alle offenen
-// Aufträge endgültig als tse_nicht_konfiguriert: ohne vorhandene
-// TSE-Konfiguration gibt es keine Signatur, ein Nachsignieren ist ausgeschlossen
-// (keine Fehlversuche, keine automatische Wiederaufnahme). Der Status-Guard
-// lässt bereits endgültig markierte Aufträge unberührt. Zwei Schreiber: der
-// Signatur-Worker (Dauerzustand ohne Konfiguration) und der Einrichtungs-Sweep
-// (Übergang zu konfiguriert, in derselben Transaktion wie das Speichern).
+// Endgültig: Ein Nachsignieren ist ausgeschlossen. Zwei Schreiber: der Signatur-Worker
+// (Dauerzustand ohne Konfiguration) und der Einrichtungs-Sweep (Übergang zu konfiguriert,
+// in derselben Transaktion wie das Speichern).
 func (q *Queries) MarkOffeneTSESignaturauftraegeNichtKonfiguriert(ctx context.Context) (int64, error) {
 	result, err := q.db.ExecContext(ctx, markOffeneTSESignaturauftraegeNichtKonfiguriert)
 	if err != nil {
@@ -277,9 +257,8 @@ type QuittiereTSESignaturauftragParams struct {
 	ID                int
 }
 
-// QuittiereTSESignaturauftrag schreibt die Signatur als einzelnes Update an den
-// Auftrag: Signaturspalten füllen, Status erledigt. Der Status-Guard macht die
-// Quittierung idempotent (Signaturspalten werden genau einmal beschrieben).
+// Der Status-Guard macht die Quittierung idempotent: Die Signaturspalten werden genau
+// einmal beschrieben.
 func (q *Queries) QuittiereTSESignaturauftrag(ctx context.Context, arg QuittiereTSESignaturauftragParams) error {
 	_, err := q.db.ExecContext(ctx, quittiereTSESignaturauftrag,
 		arg.TransaktionNummer,
@@ -309,11 +288,8 @@ type TSESignaturauftragFehlversuchParams struct {
 	ID            int
 }
 
-// TSESignaturauftragFehlversuch verbucht einen auftragsspezifischen
-// Fehlversuch mit Sekunden-Backoff (5 * 3^versuche: 5 s, 15 s). Beim
-// max_versuche-ten Fehlversuch wechselt der Auftrag auf fehlgeschlagen und
-// wird nicht mehr automatisch versucht — die Kurve endet bewusst unter der
-// Rückstands-Schwelle, TSE-weite Fehler zählen nie auf den Auftrag.
+// Backoff 5 * 3^versuche: 5 s, 15 s. Die Kurve endet bewusst unter der Rückstands-Schwelle;
+// TSE-weite Fehler zählen nie auf den Auftrag.
 func (q *Queries) TSESignaturauftragFehlversuch(ctx context.Context, arg TSESignaturauftragFehlversuchParams) error {
 	_, err := q.db.ExecContext(ctx, tSESignaturauftragFehlversuch, arg.LetzterFehler, arg.MaxVersuche, arg.ID)
 	return err

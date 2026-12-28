@@ -130,7 +130,6 @@ func TestRueckstandWatchdog_StoreFehlerWirdGemeldet(t *testing.T) {
 	}
 }
 
-// panicEinmalRueckstandStore panics on the first query only.
 type panicEinmalRueckstandStore struct {
 	*mockRueckstandStore
 	panicMu  sync.Mutex
@@ -148,7 +147,6 @@ func (s *panicEinmalRueckstandStore) GetAeltesterOffenerTSESignaturauftrag(ctx c
 	return s.mockRueckstandStore.GetAeltesterOffenerTSESignaturauftrag(ctx)
 }
 
-// A panic in one run does not stop the watchdog; the next tick checks again.
 func TestRueckstandWatchdog_Run_PanicStopptUeberwachungNicht(t *testing.T) {
 	alt := watchdogJetzt.Add(-tse.RueckstandSchwelle - time.Second)
 	store := &panicEinmalRueckstandStore{mockRueckstandStore: &mockRueckstandStore{aeltester: &alt, geprueft: make(chan struct{}, 1)}}

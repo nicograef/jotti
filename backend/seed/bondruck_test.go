@@ -13,8 +13,6 @@ import (
 	"github.com/nicograef/jotti/backend/repository/druckauftrag_repo"
 )
 
-// buildDruckDaten baut das volle Szenario, spielt die Fake-TSE nach und erzeugt die
-// Druckauftrags-Historie.
 func buildDruckDaten(t *testing.T) (szenario, seedDaten, map[int]*tse.Signatur, []druckauftragZeile) {
 	t.Helper()
 	s := demoSzenario()
@@ -190,7 +188,6 @@ func TestBuildDruckauftraege_ReferenzenUndPayloads(t *testing.T) {
 		}
 	}
 
-	// Die zugeordneten Produkte drucken ihre Arbeitsbons am Zusatzdrucker.
 	if len(zusatzdruckerBons) == 0 {
 		t.Error("kein Zusatzdrucker im Drehbuch")
 	}
@@ -271,9 +268,6 @@ func TestBuildDruckauftraege_ReferenzenUndPayloads(t *testing.T) {
 	}
 }
 
-// TestKassenbeleg_OhneSignaturKeinDruckauftrag prüft den Ausstehend-Fall: Zu einem Vorgang
-// ohne quittierte Signatur entsteht kein Kassenbeleg-Druckauftrag — der Beleg-Abruf hätte
-// „ausstehend" geantwortet.
 func TestKassenbeleg_OhneSignaturKeinDruckauftrag(t *testing.T) {
 	_, daten, signaturen, _ := buildDruckDaten(t)
 
@@ -298,7 +292,6 @@ func TestKassenbeleg_OhneSignaturKeinDruckauftrag(t *testing.T) {
 	}
 }
 
-// findKassenbeleg sucht den Kassenbeleg-Druckauftrag zu einem Event.
 func findKassenbeleg(auftraege []druckauftragZeile, evt e.Event) (druckauftragZeile, bool) {
 	typ, _, _ := strings.Cut(evt.Type, ":")
 	for _, a := range auftraege {

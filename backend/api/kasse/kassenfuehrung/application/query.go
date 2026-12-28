@@ -49,7 +49,6 @@ func (q Query) GetKassenbestand(ctx context.Context, kassensitzungNr int) (kasse
 	return bestand, nil
 }
 
-// GetGeldtransitListe returns the Einlagen/Entnahmen of the Kassensitzung, newest first.
 func (q Query) GetGeldtransitListe(ctx context.Context, kassensitzungNr int) ([]kasse.Geldtransit, error) {
 	log := logging.FromContext(ctx)
 

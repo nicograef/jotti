@@ -17,8 +17,7 @@ import (
 type mockService struct {
 	archiv application.Archiv
 	err    error
-	// beiErstellen runs while the archive build is simulated, so the test can inspect
-	// the ResponseWriter state at that moment.
+	// beiErstellen runs while the archive build is simulated.
 	beiErstellen func()
 	aufgerufen   bool
 }
@@ -42,9 +41,8 @@ func performRequest(t *testing.T, handler http.HandlerFunc, w http.ResponseWrite
 	handler(w, req)
 }
 
-// deadlineCapturingWriter implements the SetWriteDeadline interface that
-// http.ResponseController looks for. fristBeimSchreiben records the deadline at the
-// first write, the only one that budgets the response.
+// http.ResponseController looks for SetWriteDeadline. fristBeimSchreiben records the deadline at the first
+// write, the only one that budgets the response.
 type deadlineCapturingWriter struct {
 	*httptest.ResponseRecorder
 	frist              time.Time
@@ -134,8 +132,6 @@ func TestExportHandler_VerlaengertSchreibfristVorDemArchivbau(t *testing.T) {
 	if fristBeimArchivbau.IsZero() {
 		t.Error("expected the write deadline to be extended before Erstellen() runs")
 	}
-	// The error response also passes both deadlines; the second budgets it after the
-	// long archive build.
 	if !w.fristBeimSchreiben.After(fristBeimArchivbau) {
 		t.Errorf("expected the write deadline to be set twice before the first write, got %v during the archive build and %v at the first write", fristBeimArchivbau, w.fristBeimSchreiben)
 	}

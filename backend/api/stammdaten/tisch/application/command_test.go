@@ -240,8 +240,6 @@ func TestTischLoeschen_SaldoOffen(t *testing.T) {
 	}
 }
 
-// TestTischDeaktivieren_OhneOffeneSitzung bestätigt, dass ohne offene
-// Kassensitzung (leere Saldo-Map) kein Tisch geschützt ist.
 func TestTischDeaktivieren_OhneOffeneSitzung(t *testing.T) {
 	repo := repotest.NewTischRepo([]tisch.Tisch{{ID: 1, Name: "Tisch 1", Status: tisch.ActiveStatus, UpdatedAt: time.Now().UTC()}}, nil)
 	command := Command{TischRepo: repo}

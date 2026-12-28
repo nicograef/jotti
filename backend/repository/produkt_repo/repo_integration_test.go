@@ -118,15 +118,12 @@ func TestGetActiveProdukte(t *testing.T) {
 
 	ctx := context.Background()
 
-	// Produkt with active variante
 	produkt1ID, _ := repo.CreateProdukt(ctx, newProdukt("Produkt 1", produkt.EssenKategorie))
 	_, _ = repo.CreateVariante(ctx, produkt1ID, newVariante("Regular", 999, produkt.ActiveStatus))
 
-	// Produkt with only inactive variante
 	produkt2ID, _ := repo.CreateProdukt(ctx, newProdukt("Produkt 2", produkt.EssenKategorie))
 	_, _ = repo.CreateVariante(ctx, produkt2ID, newVariante("Regular", 999, produkt.InactiveStatus))
 
-	// Produkt with no varianten
 	_, _ = repo.CreateProdukt(ctx, newProdukt("Produkt 3", produkt.EssenKategorie))
 
 	produkte, err := repo.GetActiveProdukte(ctx)
@@ -418,7 +415,6 @@ func TestDeletedVariantenNotReturned(t *testing.T) {
 	_, _ = repo.CreateVariante(ctx, produktID, newVariante("Small", 899, produkt.ActiveStatus))
 	deletedVarianteID, _ := repo.CreateVariante(ctx, produktID, newVariante("Large", 1299, produkt.ActiveStatus))
 
-	// Simulate soft delete by updating status to 'deleted'
 	_, _ = repo.db.ExecContext(ctx, "UPDATE produkt_varianten SET status = 'deleted' WHERE id = $1", deletedVarianteID)
 
 	p, err := repo.GetProdukt(ctx, produktID)

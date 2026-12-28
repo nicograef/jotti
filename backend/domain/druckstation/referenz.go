@@ -38,7 +38,6 @@ func TestdruckReferenz(kategorie Kategorie) string {
 	return string(referenzTestdruck) + ":" + string(kategorie)
 }
 
-// ZusatzdruckerTestdruckReferenz carries the name, so ReferenzAnzeige shows "Testbon <Name>".
 func ZusatzdruckerTestdruckReferenz(name string) string {
 	return string(referenzTestdruck) + ":" + name
 }

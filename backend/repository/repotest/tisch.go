@@ -8,7 +8,6 @@ import (
 	"github.com/nicograef/jotti/backend/domain/tisch"
 )
 
-// NewTischRepo creates a new mock repository with the given tische and error.
 func NewTischRepo(tische []tisch.Tisch, err error) *TischRepo {
 	tischMap := make(map[int]tisch.Tisch)
 	for _, t := range tische {
@@ -30,8 +29,6 @@ type TischRepo struct {
 	err         error
 }
 
-// SetOffenerSaldo markiert einen Tisch mit einem offenen Saldo in der aktiven
-// Kassensitzung (Testhilfe für den tisch_saldo_offen-Pfad).
 func (m *TischRepo) SetOffenerSaldo(tischID, saldoCents int) {
 	m.offeneSaldi[tischID] = saldoCents
 }

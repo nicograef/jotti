@@ -17,9 +17,8 @@ var ErrTischNotFound = errors.New("tisch not found")
 
 var ErrDatabase = db.ErrDatabase
 
-// ErrConflict is deliberately per-context, not a shared kernel: the HTTP layer maps 409 via
-// errors.Is against this exact sentinel, and one sentinel shared across bounded contexts would
-// couple them and risk a silent 409-to-500 regression.
+// ErrConflict is deliberately per-context: the HTTP layer maps 409 via errors.Is against this exact
+// sentinel, and a shared one would couple the contexts and risk a silent 409-to-500 regression.
 var ErrConflict = errors.New("conflict")
 
 var ErrTischNotActive = errors.New("tisch not active")

@@ -105,8 +105,7 @@ func TestVerschiebeVariante_NotFound(t *testing.T) {
 	}
 }
 
-// testVarianteVon baut ein Produkt mit genau einer Variante — so, wie GetProdukt
-// es liefert: die Variantenliste des Produkts und die Variante selbst.
+// testVarianteVon liefert Produkt und Variante so, wie GetProdukt sie liefert.
 func testVarianteVon(id int) (produkt.Produkt, produkt.Variante) {
 	variante := produkt.Variante{
 		ID:         1,
@@ -142,8 +141,6 @@ func TestDeleteVariante(t *testing.T) {
 	}
 }
 
-// Eine Variante gehört genau einem Produkt. Nennt der Aufruf ein fremdes
-// Produkt, wird nichts gelöscht.
 func TestDeleteVariante_FremdeVariante(t *testing.T) {
 	eigenes, variante := testVarianteVon(1)
 	fremdes := testProdukt
@@ -187,7 +184,6 @@ func TestDeleteProdukt(t *testing.T) {
 	}
 }
 
-// Only the active Varianten change; an inactive or deleted one keeps its status.
 func TestDeactivateAlleVarianten(t *testing.T) {
 	varianten := []produkt.Variante{
 		{ID: 1, Name: "0,3 l", PreisCents: 250, Status: produkt.ActiveStatus},

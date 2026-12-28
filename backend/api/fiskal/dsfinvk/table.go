@@ -2,8 +2,7 @@ package dsfinvk
 
 import "strings"
 
-// DSFinV-K CSV format rules: semicolon separator, CRLF line end, UTF-8, double quote
-// as text delimiter.
+// DSFinV-K CSV format rules.
 const (
 	csvSeparator        = ";"
 	csvNewline          = "\r\n"
@@ -18,7 +17,6 @@ type Table struct {
 	Records [][]string
 }
 
-// serializeCSV renders the table as DSFinV-K CSV: a header row, then one row per record.
 func serializeCSV(t Table) []byte {
 	var b strings.Builder
 	writeCSVRow(&b, t.Columns)

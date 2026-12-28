@@ -25,8 +25,7 @@ import (
 
 const domainSchemaDir = "../domain"
 
-// maxInt4 is the largest value a PostgreSQL int4 column holds, and therefore the
-// largest ID any row can carry.
+// maxInt4 is the largest value a PostgreSQL int4 column holds.
 const maxInt4 = math.MaxInt32
 
 // lengthCase pins a string schema to its length bounds: shortest and longest pass, one character beyond either fails.
@@ -56,9 +55,7 @@ var lengthCases = []lengthCase{
 	{schema: "user.UsernameSchema", shortest: 3, longest: 20, filler: 'a', accepts: acceptsString(user.UsernameSchema)},
 }
 
-// valueCase pins a number schema to its two value bounds: smallest and largest
-// must be accepted, one beyond either must be rejected. An ID schema bounds at
-// maxInt4, the largest value its column holds.
+// valueCase pins a number schema to its two value bounds; an ID schema bounds at maxInt4.
 type valueCase struct {
 	schema   string
 	smallest int
@@ -139,7 +136,6 @@ func checkLengthBounds(t *testing.T, testCase lengthCase) {
 	if !testCase.accepts(fill(testCase.filler, testCase.longest)) {
 		t.Errorf("%s rejects length %d, its longest accepted one", testCase.schema, testCase.longest)
 	}
-	// Only a field with a minimum length has a low side to check.
 	if testCase.shortest > 0 && testCase.accepts(fill(testCase.filler, testCase.shortest-1)) {
 		t.Errorf("%s accepts length %d, one below its minimum %d", testCase.schema, testCase.shortest-1, testCase.shortest)
 	}

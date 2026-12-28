@@ -32,7 +32,6 @@ var belegDruckenSchema = z.Struct(z.Shape{
 	"StornierungID": z.Ptr(z.String().UUID().Required()),
 })
 
-// belegForm is the set of fields a request carries.
 type belegForm struct {
 	tisch, zahlung, verkauf, rueckgabe, stornierung bool
 }
@@ -80,8 +79,7 @@ func (h *CommandHandler) KassenbelegDruckenHandler() http.HandlerFunc {
 	}
 }
 
-// readKassenbelegCommand accepts the body forms of docs/handbuch.md §4.5.
-// On invalid input it sends the client error response and returns ok=false.
+// readKassenbelegCommand answers invalid input with the client error itself and returns ok=false.
 func readKassenbelegCommand(w http.ResponseWriter, r *http.Request) (application.KassenbelegDruckenCommand, bool) {
 	body := belegDruckenRequest{}
 	if !helper.ReadBody(w, r, &body) {
@@ -116,7 +114,6 @@ func readKassenbelegCommand(w http.ResponseWriter, r *http.Request) (application
 	}, true
 }
 
-// wert returns the pointed-to value, the zero value for an absent field.
 func wert[T any](p *T) T {
 	var zero T
 	if p == nil {

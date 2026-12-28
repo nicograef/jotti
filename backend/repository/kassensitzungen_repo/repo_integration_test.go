@@ -56,9 +56,6 @@ func insertEvent(t *testing.T, db *sql.DB, userID int, userName, eventType, subj
 	}
 }
 
-// TestGetAbgeschlosseneKassensitzungen_MitUmsatzUndAbschlusszeit verifiziert, dass
-// jeder Sitzungslisten-Eintrag den Gesamtumsatz und den Abschlusszeitpunkt aus dem
-// tagesabschluss-erstellt:v1-Event projiziert und die offene Sitzung ausblendet.
 func TestGetAbgeschlosseneKassensitzungen_MitUmsatzUndAbschlusszeit(t *testing.T) {
 	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()
@@ -70,7 +67,6 @@ func TestGetAbgeschlosseneKassensitzungen_MitUmsatzUndAbschlusszeit(t *testing.T
 
 	userID := createUser(t, db, "Nico Gräf", "nico")
 
-	// Zwei abgeschlossene Sitzungen mit Tagesabschluss-Event, eine offene ohne.
 	ksMaihock := createKassensitzung(t, db, "2026-05-01", "Maihock", "abgeschlossen")
 	insertEvent(t, db, userID, "nico", "tagesabschluss-erstellt:v1", "kassensitzung-10", 1, map[string]any{
 		"zNr": ksMaihock, "umsatzGesamtCents": 210850, "erstelltVon": userID,
@@ -107,7 +103,6 @@ func TestGetAbgeschlosseneKassensitzungen_MitUmsatzUndAbschlusszeit(t *testing.T
 	}
 }
 
-// GetAktiveKassensitzung liefert nil, wenn nur eine abgeschlossene Sitzung existiert.
 func TestGetAktiveKassensitzung_NurAbgeschlossene(t *testing.T) {
 	db := dbtest.Open(t.Context())
 	defer func() { _ = db.Close() }()

@@ -46,8 +46,7 @@ func (w *deadlineCapturingWriter) merkeErstenSchreibvorgang() {
 }
 
 // Without the extended deadline the response carrying the one-time PUK and PIN dies after 10 s.
-// Runs through LoggingMiddleware, which wraps every route in production, and expects a reset before
-// the write.
+// LoggingMiddleware wraps every route in production.
 func TestTSESetupHandler_VerlaengertSchreibfristVorErstemSchreibvorgang(t *testing.T) {
 	faelle := []struct {
 		route   string
@@ -61,8 +60,7 @@ func TestTSESetupHandler_VerlaengertSchreibfristVorErstemSchreibvorgang(t *testi
 	for _, fall := range faelle {
 		t.Run(fall.route, func(t *testing.T) {
 			w := newDeadlineCapturingWriter()
-			// The lifecycle records the deadline during fiskaly and lets time pass, so a later
-			// reset lies after it.
+			// Time passes in the lifecycle, so a later reset lies after the recorded deadline.
 			var fristImLebenszyklus time.Time
 			command := &CommandHandler{Command: &mockTSESetupCommand{waehrendLebenszyklus: func() {
 				fristImLebenszyklus = w.frist

@@ -41,8 +41,6 @@ func serveBelegDrucken(command application.Command, body string) *httptest.Respo
 	return rec
 }
 
-// Each body form prints the Beleg of exactly its stored Vorgang; a combination outside the forms
-// is a validation error that prints nothing.
 func TestKassenbelegDruckenHandler_Formen(t *testing.T) {
 	const (
 		zahlungID     = "11111111-1111-1111-1111-111111111111"
@@ -115,8 +113,6 @@ func TestKassenbelegDruckenHandler_Formen(t *testing.T) {
 	}
 }
 
-// Bei ausstehender TSE-Signatur antwortet der Endpunkt mit Status "ausstehend"
-// (HTTP 200) — die UI fasst über denselben Endpunkt nach.
 func TestKassenbelegDruckenHandler_Ausstehend(t *testing.T) {
 	journal := repotest.NewKassenjournalRepo(nil, nil)
 	zahlungID := repotest.AddZahlung(t, journal, 1, tischID) // Event-ID 1

@@ -70,9 +70,8 @@ func TestCorrelationIDMiddleware_UsesExisting(t *testing.T) {
 	}
 }
 
-// Der reale 500-Fall: Ein Panic im Handler muss trotzdem einen
-// X-Correlation-ID-Antwortheader tragen, damit der Verein die Fehler-Referenz
-// im Toast melden kann und der Betreiber sie im Server-Log wiederfindet.
+// Ohne den X-Correlation-ID-Header kann der Verein die Fehler-Referenz im Toast nicht melden und der
+// Betreiber sie nicht im Server-Log finden.
 func TestCorrelationIDMiddleware_PanicResponseHatCorrelationIDHeader(t *testing.T) {
 	handler := http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
 		panic("boom")
@@ -130,9 +129,7 @@ func TestRateLimitMiddleware_BlocksExceedingLimit(t *testing.T) {
 	}
 }
 
-// Die Limit-Antwort muss dem kanonischen JSON-Fehlerformat der API folgen
-// (`{"code":"rate_limited"}`), nicht Plain Text — sonst kann der Backend-Client
-// den Code nicht parsen und meldet dem Helfer fälschlich einen Serverfehler.
+// Plain Text könnte der Backend-Client nicht parsen und meldete dem Helfer fälschlich einen Serverfehler.
 func TestRateLimitMiddleware_AntwortFolgtJSONFehlerformat(t *testing.T) {
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -161,8 +158,7 @@ func TestRateLimitMiddleware_AntwortFolgtJSONFehlerformat(t *testing.T) {
 	}
 }
 
-// Der Limiter-Key darf sich nicht über Client-kontrollierte X-Forwarded-For-Einträge
-// variieren lassen: Nur der LETZTE Eintrag (vom eigenen Reverse-Proxy angehängt) zählt.
+// Nur der letzte X-Forwarded-For-Eintrag zählt: Ihn hängt der eigene Reverse-Proxy an.
 func TestRateLimitMiddleware_XForwardedForSpoofingUmgehtLimitNicht(t *testing.T) {
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -170,8 +166,6 @@ func TestRateLimitMiddleware_XForwardedForSpoofingUmgehtLimitNicht(t *testing.T)
 
 	middleware := RateLimitMiddleware(1)(handler)
 
-	// Der Angreifer variiert vorangestellte Einträge, die echte IP (letzter Eintrag,
-	// vom Proxy gesetzt) bleibt gleich → alle Requests treffen denselben Limiter.
 	blocked := false
 	for i := range 10 {
 		req := httptest.NewRequest(http.MethodPost, "/test", nil)
@@ -195,8 +189,7 @@ func TestClientIP(t *testing.T) {
 		xff        string
 		want       string
 	}{
-		// Ohne Proxy zählt RemoteAddr — aber OHNE den ephemeren Port, sonst
-		// bekäme jede Verbindung desselben Clients einen frischen Limiter-Key.
+		// Mit ephemerem Port bekäme jede Verbindung einen frischen Limiter-Key.
 		{"ohne Header: RemoteAddr ohne Port", "192.0.2.1:1234", "", "192.0.2.1"},
 		{"ohne Header: anderer Port derselben IP", "192.0.2.1:56789", "", "192.0.2.1"},
 		{"ohne Header: IPv6 RemoteAddr ohne Port", "[2001:db8::1]:1234", "", "2001:db8::1"},
@@ -217,9 +210,7 @@ func TestClientIP(t *testing.T) {
 	}
 }
 
-// Ohne vertrauenswürdigen Proxy (kein X-Forwarded-For) müssen zwei Requests
-// desselben Clients mit WECHSELNDEM ephemerem Port denselben Limiter treffen —
-// sonst greift das Limit nie und die Limiter-Map wächst je Verbindung.
+// Sonst griffe das Limit ohne Proxy nie, und die Limiter-Map wüchse je Verbindung.
 func TestRateLimitMiddleware_GleicheIPWechselndePortsTeilenLimiter(t *testing.T) {
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -266,8 +257,7 @@ func TestJwtMiddleware_ValidToken(t *testing.T) {
 	}
 }
 
-// Fehlende Tokens sind ein Authentifizierungsfehler: 401, damit das Frontend
-// den Auto-Logout auslöst.
+// Nur 401 löst den Auto-Logout des Frontends aus.
 func TestJwtMiddleware_NoToken(t *testing.T) {
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -284,8 +274,6 @@ func TestJwtMiddleware_NoToken(t *testing.T) {
 	}
 }
 
-// Ungültige Tokens (falsches Secret, abgelaufen) sind ein
-// Authentifizierungsfehler: 401, damit das Frontend den Auto-Logout auslöst.
 func TestJwtMiddleware_InvalidToken(t *testing.T) {
 	cases := []struct {
 		name  string
@@ -322,8 +310,7 @@ func TestJwtMiddleware_InvalidToken(t *testing.T) {
 	}
 }
 
-// expiredToken signiert ein bereits abgelaufenes jotti-Token mit dem gegebenen
-// Secret (GenerateJWTTokenForUser erzeugt nur gültige Tokens).
+// expiredToken signiert selbst, weil GenerateJWTTokenForUser nur gültige Tokens erzeugt.
 func expiredToken(t *testing.T, secret string) string {
 	t.Helper()
 	claims := gojwt.MapClaims{
@@ -371,9 +358,7 @@ func TestJwtMiddleware_InvalidBearerFormat(t *testing.T) {
 	}
 }
 
-// Die Autorisierung prüft die Rolle aus der Datenbank, nicht aus dem
-// Token-Claim: Ein Rollenwechsel wirkt beim nächsten Request, nicht erst
-// nach Token-Ablauf.
+// Die Rolle kommt aus der Datenbank, nicht aus dem Token-Claim.
 func TestJwtMiddleware_RollenwechselWirktSofort(t *testing.T) {
 	secret := "test-secret"
 
@@ -411,8 +396,7 @@ func TestJwtMiddleware_RollenwechselWirktSofort(t *testing.T) {
 	}
 }
 
-// Der Name im Context stammt aus dem geladenen Datensatz: Eine Umbenennung
-// wirkt im Kassenjournal sofort, nicht erst nach Tokenablauf.
+// Eine Umbenennung wirkt im Kassenjournal sofort, nicht erst nach Tokenablauf.
 func TestJwtMiddleware_SetsStoredUserNameInContext(t *testing.T) {
 	secret := "test-secret"
 	token, err := jwt.GenerateJWTTokenForUser(1, "admin", secret)
@@ -445,8 +429,7 @@ func TestJwtMiddleware_SetsStoredUserNameInContext(t *testing.T) {
 	}
 }
 
-// Deaktivierte oder gelöschte Benutzer verlieren den Zugriff sofort (401),
-// nicht erst beim Ablauf ihres Tokens.
+// Der Zugriff endet sofort, nicht erst beim Ablauf des Tokens.
 func TestJwtMiddleware_UserStatusCheck(t *testing.T) {
 	secret := "test-secret"
 	token, err := jwt.GenerateJWTTokenForUser(1, "admin", secret)
@@ -526,9 +509,8 @@ func TestJwtMiddleware_PasswortwechselBeendetSitzungen(t *testing.T) {
 	}
 }
 
-// controllerFaehigerWriter kann, was der echte net/http-ResponseWriter kann und
-// httptest.ResponseRecorder nicht: Schreib- und Lesefristen setzen. Flush bringt
-// der eingebettete Recorder selbst mit (er setzt Flushed).
+// controllerFaehigerWriter kann wie der echte net/http-ResponseWriter Schreib- und Lesefristen setzen;
+// httptest.ResponseRecorder kann nur Flush.
 type controllerFaehigerWriter struct {
 	*httptest.ResponseRecorder
 	schreibfrist time.Time
@@ -587,9 +569,7 @@ func TestMiddlewareKette_ReichtResponseControllerFaehigkeitenDurch(t *testing.T)
 	}
 }
 
-// Ein Panic in einem Handler ergibt eine 500-Antwort im bestehenden
-// Fehler-Response-Format; der Prozess lebt weiter und bedient den nächsten
-// Request regulär.
+// Der Prozess lebt weiter und bedient den nächsten Request.
 func TestRecoveryMiddleware_PanicErgibt500UndNaechsterRequestFunktioniert(t *testing.T) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/panic", func(http.ResponseWriter, *http.Request) {

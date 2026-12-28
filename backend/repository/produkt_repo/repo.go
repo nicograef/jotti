@@ -130,9 +130,7 @@ func (r Repository) VerschiebeProdukt(ctx context.Context, produktID int, hoch b
 	})
 }
 
-// VerschiebeVariante tauscht die Reihenfolge einer Variante mit der ihres
-// unmittelbaren Nachbarn im selben Produkt. Verhalten wie VerschiebeProdukt,
-// dichte Neunummerierung eingeschlossen.
+// VerschiebeVariante verhält sich wie VerschiebeProdukt, innerhalb desselben Produkts.
 func (r Repository) VerschiebeVariante(ctx context.Context, varianteID int, hoch bool) error {
 	return db.WithTx(ctx, r.db, func(qtx *dbgen.Queries) error {
 		vorher, err := qtx.GetVarianteReihenfolge(ctx, varianteID)
@@ -166,9 +164,7 @@ func (r Repository) VerschiebeVariante(ctx context.Context, varianteID int, hoch
 	})
 }
 
-// produktNachbar liefert id und reihenfolge des angrenzenden Produkts. Das
-// Ausbleiben eines Nachbarn ist ein regulärer Randfall (gefunden = false), kein
-// Fehler.
+// Ein fehlender Nachbar ist ein regulärer Randfall (gefunden = false), kein Fehler.
 func produktNachbar(ctx context.Context, qtx *dbgen.Queries, aktuell dbgen.GetProduktReihenfolgeRow, hoch bool) (int, int, bool, error) {
 	if hoch {
 		nachbar, err := qtx.GetProduktVorgaenger(ctx, dbgen.GetProduktVorgaengerParams{

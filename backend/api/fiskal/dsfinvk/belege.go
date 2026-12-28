@@ -66,7 +66,6 @@ func (b *beleg) ustAufteilung() []ustBetrag {
 	return ustBetraege(b.positionen)
 }
 
-// positionGvTyp is the GV_TYP of line i.
 func (b *beleg) positionGvTyp(i int) string {
 	if i < len(b.pfand) && b.pfand[i] {
 		return gvTypPfand
@@ -74,7 +73,6 @@ func (b *beleg) positionGvTyp(i int) string {
 	return b.gvTyp
 }
 
-// gvUstBetrag is one GV type's VAT split within a Beleg.
 type gvUstBetrag struct {
 	gvTyp    string
 	betraege []ustBetrag
@@ -339,9 +337,8 @@ func (a *belegAbleitung) korrektur(ev event.Event) (beleg, error) {
 	}, nil
 }
 
-// umbuchung is a cash-neutral AVBestellung. Source and target share the UmbuchungID:
-// the Abgang carries it as BON_ID, the Zugang references it. The Abgang negates MENGE
-// (DSFinV-K 3.0 Tz. 4.2.8), matching the signed TSE processData of the fiscal projection.
+// umbuchung is a cash-neutral AVBestellung: the Abgang carries the UmbuchungID as BON_ID, the Zugang
+// references it. The Abgang negates MENGE (DSFinV-K 3.0 Tz. 4.2.8), like the signed TSE processData.
 func (a *belegAbleitung) umbuchung(ev event.Event) (beleg, error) {
 	data, err := event.Decode[kasse.BestellungUmgebuchtV1Data](ev)
 	if err != nil {
@@ -515,9 +512,8 @@ func geldbewegung(bonID string, gvTyp string, betragCents int, barabfluss bool, 
 	}
 }
 
-// ursprungsbons returns the BON_IDs of the orders the cancelled lines came from,
-// deduplicated in order of first appearance. A Korrektur across several order
-// rounds references several, one references.csv row each.
+// ursprungsbons returns the BON_IDs of the orders the cancelled lines came from. A Korrektur across
+// several order rounds references several, one references.csv row each.
 func ursprungsbons(positionen []kasse.PositionEventData, herkunft map[string]string) []string {
 	var bons []string
 	gesehen := map[string]bool{}

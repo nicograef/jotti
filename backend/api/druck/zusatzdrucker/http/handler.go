@@ -149,7 +149,6 @@ func (h *CommandHandler) UpdateZusatzdruckerHandler() http.HandlerFunc {
 	}
 }
 
-// idRequest is the body of every endpoint that addresses one Zusatzdrucker.
 type idRequest struct {
 	ID int `json:"id"`
 }

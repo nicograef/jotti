@@ -32,14 +32,12 @@ type Position struct {
 	Kommentar string
 }
 
-// Bezeichnung is the canonical position name (product + variant, single space, trimmed) —
-// the single place in the backend that composes these two fields. No brackets, no dedup.
+// Bezeichnung is the single place in the backend that composes these two fields.
 func (p Position) Bezeichnung() string {
 	return strings.TrimSpace(p.ProduktName + " " + p.VarianteName)
 }
 
-// PositionEventData is the event-store form of Position. The json keys are frozen —
-// immutable events.
+// PositionEventData is the event-store form of Position. The json keys are frozen: stored events are immutable.
 type PositionEventData struct {
 	PositionID       string `json:"positionId"`
 	VarianteID       int    `json:"varianteId"`
@@ -84,7 +82,6 @@ func toKommentiertePositionenEventData(positionen []Position) []KommentiertePosi
 	return out
 }
 
-// PositionenMitKommentar maps the positions of bestellung-aufgenommen:v1 including their Kommentar.
 func PositionenMitKommentar(positionen []KommentiertePositionEventData) []Position {
 	out := make([]Position, len(positionen))
 	for i, p := range positionen {
@@ -122,7 +119,6 @@ func toKommentiertePositionenV2EventData(positionen []Position) []KommentiertePo
 	return out
 }
 
-// PositionenV2MitKommentar maps the positions of direktverkauf-getaetigt:v2 including their Kommentar.
 func PositionenV2MitKommentar(positionen []KommentiertePositionV2EventData) []Position {
 	out := make([]Position, len(positionen))
 	for i, p := range positionen {
@@ -160,7 +156,6 @@ func VarianteIDs(positionen []Position) []int {
 	return ids
 }
 
-// MitPfandKennzeichen sets Pfand on each position whose variant belongs to a Pfand-Produkt.
 func MitPfandKennzeichen(positionen []Position, pfandVarianten map[int]bool) []Position {
 	out := slices.Clone(positionen)
 	for i := range out {
@@ -198,7 +193,6 @@ func PositionenFromEventData(positionen []PositionEventData) []Position {
 	return out
 }
 
-// SteuermatrixPositionen feeds steuer.Steuermatrix: the gross amount and rate of each position.
 func SteuermatrixPositionen(positionen []Position) []steuer.SteuermatrixPosition {
 	out := make([]steuer.SteuermatrixPosition, len(positionen))
 	for i, p := range positionen {
@@ -210,8 +204,6 @@ func SteuermatrixPositionen(positionen []Position) []steuer.SteuermatrixPosition
 	return out
 }
 
-// PositionFromEventData is the single source of truth for this mapping; the Besteller
-// fields stay zero (the event form carries no besteller).
 func PositionFromEventData(p PositionEventData) Position {
 	return Position{
 		PositionID:       p.PositionID,
@@ -233,10 +225,9 @@ var PositionEingabeSchema = z.Int().
 	LTE(999, z.Message("Menge zu hoch")).
 	Required(z.Message("Menge muss mindestens 1 betragen"))
 
-// Frozen bounds of a stored position. positionSchema validates stored events on every read, so
-// these bounds may only ever widen: tightening the master-data rules (produkt.NameSchema,
-// produkt.PreisCentsSchema) must not make an existing event unreadable. New positions stay strict
-// anyway: a request carries only IDs and Menge, name and price come from validated master data.
+// Frozen bounds of a stored position. positionSchema validates stored events on every read, so these
+// bounds may only widen, whatever produkt.NameSchema and produkt.PreisCentsSchema demand. New positions
+// stay strict: a request carries only IDs and Menge, name and price come from validated master data.
 const (
 	positionNameMaxZeichen     = 255
 	positionEinzelpreisMaxCent = 99_999_999
@@ -259,8 +250,7 @@ var positionSchema = z.Struct(z.Shape{
 
 var kommentiertePositionSchema = positionSchema.Extend(z.Shape{"Kommentar": PositionsKommentarSchema})
 
-// PositionRef is the lightweight request-side reference, enriched to a fat Position in the
-// command layer before it is stored in an event.
+// PositionRef is the request-side reference, enriched to a full Position before it is stored.
 type PositionRef struct {
 	PositionID string
 	Menge      int

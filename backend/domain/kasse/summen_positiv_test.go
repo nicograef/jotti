@@ -11,7 +11,6 @@ import (
 // value, only Required() rejects 0. Six fields go through the event constructors taking the sum; the
 // other three, summed from positions, through their event schema.
 
-// ohnePositionsKommentar lifts base-form positions into the commented form with an empty Kommentar.
 func ohnePositionsKommentar(positionen []PositionEventData) []KommentiertePositionEventData {
 	out := make([]KommentiertePositionEventData, len(positionen))
 	for i, p := range positionen {

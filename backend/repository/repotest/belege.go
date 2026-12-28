@@ -19,7 +19,6 @@ func cola(menge int) kasse.Position {
 	return kasse.Position{VarianteID: 1, ProduktName: "Cola", VarianteName: "0,5l", Kategorie: string(produkt.GetraenkKategorie), Steuersatz: string(steuer.RegelSteuersatz), EinzelpreisCents: 350, Menge: menge}
 }
 
-// mustEvent wraps an event constructor's results and fails the test on its error.
 func mustEvent(t testing.TB) func(event.Event, error) event.Event {
 	return func(evt event.Event, err error) event.Event {
 		t.Helper()

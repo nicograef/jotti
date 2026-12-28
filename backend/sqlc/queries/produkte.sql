@@ -41,9 +41,8 @@ WHERE p.status != 'deleted'
 ORDER BY p.kategorie, p.reihenfolge, p.id;
 
 -- name: GetAktiveProdukte :many
--- Bestelliste für den Service: nur aktive Produkte mit mindestens einer aktiven Variante.
--- Der INNER JOIN blendet aktive Produkte ohne aktive (bepreiste) Variante bewusst aus,
--- da sie nicht bestellbar sind. Die Admin-Sicht (GetAlleProdukte) zeigt sie via LEFT JOIN.
+-- Der INNER JOIN blendet aktive Produkte ohne aktive Variante aus, da sie nicht bestellbar sind.
+-- Die Admin-Sicht (GetAlleProdukte) zeigt sie via LEFT JOIN.
 WITH varianten_json AS (
     SELECT produkt_id, json_agg(eintrag ORDER BY reihenfolge, id) AS varianten
     FROM produkt_varianten_json
@@ -66,17 +65,15 @@ WHERE p.status = 'active'
 ORDER BY p.kategorie, p.reihenfolge, p.id;
 
 -- name: CreateProdukt :one
--- Neue Produkte landen ans Ende ihrer Kategorie. Die Reihenfolge wird in der
--- Datenbank berechnet, damit zwischen Lesen und Schreiben keine Lücke entsteht.
+-- Die Datenbank berechnet die Reihenfolge, damit zwischen Lesen und Schreiben keine Lücke entsteht.
 INSERT INTO produkte (name, kategorie, steuersatz, pfand, status, created_at, updated_at, reihenfolge)
 VALUES ($1, $2, $3, $7, $4, $5, $6,
     COALESCE((SELECT MAX(reihenfolge) + 1 FROM produkte WHERE kategorie = $2), 1))
 RETURNING id;
 
 -- name: UpdateProdukt :execresult
--- Wechselt das Produkt die Kategorie, hängt es sich ans Ende der neuen an:
--- die alte Reihenfolge gilt dort nicht und träfe womöglich auf den Wert
--- einer bestehenden Zeile. Bleibt die Kategorie, bleibt auch die Position.
+-- Ein Produkt, das die Kategorie wechselt, hängt sich ans Ende der neuen an: Seine alte
+-- Reihenfolge träfe dort womöglich auf den Wert einer bestehenden Zeile.
 UPDATE produkte p SET
     name = $1,
     kategorie = $2,
@@ -94,8 +91,6 @@ WHERE p.id = $6;
 SELECT id, kategorie, reihenfolge FROM produkte WHERE id = $1 AND status != 'deleted';
 
 -- name: GetProduktVorgaenger :one
--- Das in der Sortierung (reihenfolge, id) unmittelbar davor liegende Produkt
--- derselben Kategorie. Kein Treffer bedeutet: das Produkt steht bereits oben.
 SELECT id, reihenfolge FROM produkte
 WHERE kategorie = sqlc.arg(kategorie)
   AND status != 'deleted'
@@ -114,11 +109,8 @@ ORDER BY reihenfolge ASC, id ASC
 LIMIT 1;
 
 -- name: NormalisiereProduktReihenfolge :exec
--- Vergibt die Reihenfolge aller Produkte einer Kategorie dicht neu (1..N) in
--- der bestehenden Sortierung. Das läuft vor jedem Tausch, weil zwei Zeilen mit
--- demselben Wert sonst denselben Wert zurückgeschrieben bekämen und das
--- Verschieben wirkungslos bliebe. updated_at bleibt unberührt: die
--- Normalisierung verändert die sichtbare Reihenfolge nicht.
+-- Läuft vor jedem Tausch: Zwei Zeilen mit demselben Wert machten das Verschieben sonst wirkungslos.
+-- updated_at bleibt unberührt, weil sich die sichtbare Reihenfolge nicht ändert.
 UPDATE produkte p
 SET reihenfolge = neu.rang
 FROM (
@@ -136,7 +128,6 @@ SELECT id, name, preis_cents, status, pfand_variante_id, created_at, updated_at
 FROM produkt_varianten WHERE id = $1 AND status != 'deleted';
 
 -- name: CreateVariante :one
--- Neue Varianten landen ans Ende ihres Produkts (siehe CreateProdukt).
 INSERT INTO produkt_varianten (produkt_id, name, preis_cents, status, created_at, updated_at, pfand_variante_id, reihenfolge)
 VALUES ($1, $2, $3, $4, $5, $6, $7,
     COALESCE((SELECT MAX(reihenfolge) + 1 FROM produkt_varianten WHERE produkt_id = $1), 1))
@@ -155,8 +146,6 @@ WHERE pfand_variante_id = sqlc.arg(pfand_variante_id)::int;
 SELECT id, produkt_id, reihenfolge FROM produkt_varianten WHERE id = $1 AND status != 'deleted';
 
 -- name: GetVarianteVorgaenger :one
--- Die in der Sortierung (reihenfolge, id) unmittelbar davor liegende Variante
--- desselben Produkts. Kein Treffer bedeutet: die Variante steht bereits oben.
 SELECT id, reihenfolge FROM produkt_varianten
 WHERE produkt_id = sqlc.arg(produkt_id)
   AND status != 'deleted'
@@ -175,8 +164,7 @@ ORDER BY reihenfolge ASC, id ASC
 LIMIT 1;
 
 -- name: NormalisiereVarianteReihenfolge :exec
--- Dichte Neunummerierung der Varianten eines Produkts, siehe
--- NormalisiereProduktReihenfolge.
+-- Siehe NormalisiereProduktReihenfolge.
 UPDATE produkt_varianten v
 SET reihenfolge = neu.rang
 FROM (
@@ -190,12 +178,8 @@ WHERE v.id = neu.id;
 UPDATE produkt_varianten SET reihenfolge = sqlc.arg(reihenfolge), updated_at = sqlc.arg(updated_at) WHERE id = sqlc.arg(id);
 
 -- name: SortiereVariantenAlphabetisch :exec
--- Vergibt die Reihenfolge der Varianten eines Produkts neu, alphabetisch nach
--- Namen. COLLATE "de-DE-x-icu" hält die Sortierung deterministisch deutsch,
--- unabhängig von der Locale des Clusters: Umlaute und Akzente reihen sich bei
--- ihrem Grundbuchstaben ein, statt (etwa unter der C-Locale) hinter allen
--- anderen Buchstaben zu landen. Gelöschte Varianten bleiben unberührt; ihre
--- alten Werte stören nicht, weil sie überall herausgefiltert werden.
+-- COLLATE "de-DE-x-icu" sortiert deutsch, unabhängig von der Locale des Clusters: Unter der
+-- C-Locale landeten Umlaute und Akzente hinter allen anderen Buchstaben.
 UPDATE produkt_varianten v
 SET reihenfolge = neu.rang, updated_at = sqlc.arg(updated_at)
 FROM (

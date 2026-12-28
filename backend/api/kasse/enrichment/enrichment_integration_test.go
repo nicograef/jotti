@@ -17,9 +17,8 @@ import (
 	"github.com/nicograef/jotti/backend/repository/produkt_repo"
 )
 
-// katalog legt zwei Produkte mit je einer Variante an: „Pommes" (essen,
-// ermaessigt) und „Cola" (getraenk, regel). Die Steuersätze unterscheiden sich,
-// damit eine falsch angenommene Paarung sichtbar den Steuersatz verschöbe.
+// katalog legt zwei Produkte mit verschiedenen Steuersätzen an, damit eine falsch angenommene Paarung
+// den Steuersatz sichtbar verschöbe.
 func katalog(t *testing.T) (repo produkt_repo.Repository, pommesID, pommesVarianteID, colaID, colaVarianteID int) {
 	t.Helper()
 
@@ -83,9 +82,8 @@ func clean(t *testing.T, db *sql.DB) {
 	}
 }
 
-// Eine fremde Variante darf keine Position erzeugen: Sonst erbte die Position
-// Kategorie und Steuersatz des mitgesendeten Produkts, den Preis aber von der
-// Variante eines anderen Produkts.
+// Sonst erbte die Position Kategorie und Steuersatz des mitgesendeten Produkts, den Preis aber von der
+// Variante eines anderen.
 func TestEnrichPositionen_FremdeVarianteWirdAbgelehnt(t *testing.T) {
 	repo, _, pommesVarianteID, colaID, _ := katalog(t)
 

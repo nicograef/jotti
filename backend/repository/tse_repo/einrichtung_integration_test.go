@@ -149,13 +149,11 @@ func TestSaveEinrichtung_DurchgehendKonfiguriertSweeptNicht(t *testing.T) {
 	defer teardown(t)
 	ctx := context.Background()
 
-	// TSE already configured.
 	if err := repo.SaveEinrichtung(ctx, gueltigeKonfiguration(t, "tss-alt")); err != nil {
 		t.Fatalf("initial konfiguration: %v", err)
 	}
 	offenID := umgebung.insertOffenerAuftrag(t, "tx-laufend")
 
-	// Saving again (e.g. a takeover on a configured TSE) must not touch the running order.
 	if err := repo.SaveEinrichtung(ctx, gueltigeKonfiguration(t, "tss-neu")); err != nil {
 		t.Fatalf("SaveEinrichtung: %v", err)
 	}

@@ -17,8 +17,7 @@ const (
 	KategorieAbholbon    Kategorie = "abholbon"
 )
 
-// AlleKategorien ist die einzige Quelle der Wertemenge; die OneOf-Validierung in
-// api/druck/station/http/handler.go liest von hier.
+// AlleKategorien ist die einzige Quelle der Wertemenge, auch für die Validierung der API.
 func AlleKategorien() []string {
 	return []string{
 		string(KategorieEssen),
@@ -99,8 +98,7 @@ const (
 	BonmodusKeinBon Bonmodus = "kein_bon"
 )
 
-// AlleBonmodi ist die Backend-Quelle der Wertemenge; die OneOf-Validierung in
-// api/druck/station/http/handler.go liest von hier.
+// AlleBonmodi ist die einzige Backend-Quelle der Wertemenge, auch für die Validierung der API.
 func AlleBonmodi() []string {
 	return []string{
 		string(BonmodusProPosition),
@@ -166,21 +164,17 @@ type NeuerDruckauftrag struct {
 	Referenz string
 }
 
-// OffenerDruckauftrag is a print job the relay still has to deliver.
 type OffenerDruckauftrag struct {
 	ID      int
 	ZielIP  string
 	Payload string
 }
 
-// Fehlversuch meldet einen fehlgeschlagenen Zustellversuch eines Druckauftrags.
 type Fehlversuch struct {
 	ID     int
 	Fehler string
 }
 
-// FehlgeschlagenerDruckauftrag ist ein nach der maximalen Zahl von Zustellversuchen
-// aufgegebener Druckauftrag, wie ihn die Druckstationen-Seite zur Verwaltung anzeigt.
 type FehlgeschlagenerDruckauftrag struct {
 	ID            int
 	BonArt        BonArt

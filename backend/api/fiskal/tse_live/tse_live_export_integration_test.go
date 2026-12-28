@@ -183,7 +183,6 @@ func vergleicheMitTAR(t *testing.T, u *liveTestUmgebung, credentials tse.Credent
 	}
 }
 
-// vorgaengeAusZIP reads the signed rows of transactions_tse.csv, keyed by transaction number.
 func vorgaengeAusZIP(t *testing.T, archiv []byte) map[int64]signierterVorgang {
 	t.Helper()
 	vorgaenge := map[int64]signierterVorgang{}
@@ -200,7 +199,6 @@ func vorgaengeAusZIP(t *testing.T, archiv []byte) map[int64]signierterVorgang {
 	return vorgaenge
 }
 
-// csvZeilen returns the rows of one table of the archive as column-to-value maps.
 func csvZeilen(t *testing.T, archiv []byte, name string) []map[string]string {
 	t.Helper()
 	zr, err := zip.NewReader(bytes.NewReader(archiv), int64(len(archiv)))
@@ -232,7 +230,6 @@ func csvZeilen(t *testing.T, archiv []byte, name string) []map[string]string {
 	return zeilen
 }
 
-// vorgaengeAusTAR reads the FinishTransaction log messages, keyed by transaction number.
 func vorgaengeAusTAR(t *testing.T, inhalt []byte) map[int64]signierterVorgang {
 	t.Helper()
 	vorgaenge := map[int64]signierterVorgang{}

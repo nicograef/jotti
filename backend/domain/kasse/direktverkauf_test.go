@@ -7,7 +7,6 @@ import (
 	e "github.com/nicograef/jotti/backend/domain/event"
 )
 
-// verkaufPositionen extracts the fat positions (incl. server-generated PositionIDs) from a getaetigt event.
 func verkaufPositionen(t *testing.T, evt e.Event) []Position {
 	t.Helper()
 	data := DirektverkaufGetaetigtV1Data{}

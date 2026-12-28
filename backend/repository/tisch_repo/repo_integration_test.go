@@ -252,7 +252,6 @@ func TestGetTischSaldiAktiveSitzungDB(t *testing.T) {
 		t.Fatalf("Failed to create tisch: %v", err)
 	}
 
-	// Nur der erste Tisch bekommt eine Bestellung → offener Saldo aus der Projektion.
 	writeBestellung(t, kjRepo, userID, zNr, tischMitSaldo, 1250)
 
 	saldi, err := repo.GetTischSaldiAktiveSitzung(ctx)

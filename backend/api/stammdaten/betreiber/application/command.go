@@ -17,8 +17,7 @@ type betreiberCommandRepo interface {
 
 type Command struct {
 	BetreiberRepo betreiberCommandRepo
-	// now ist die Uhr des Meldedatums: nil steht für time.Now (Produktivpfad),
-	// Tests setzen sie.
+	// now ist die Uhr des Meldedatums; nil steht für time.Now.
 	now func() time.Time
 }
 
@@ -33,9 +32,8 @@ func (c Command) UpdateBetreiber(ctx context.Context, b betreiber.Betreiber) err
 	return nil
 }
 
-// SetzeElsterMeldung markiert die ELSTER-Kassenmeldung als erledigt (serverseitig
-// auf das aktuelle Datum, § 146a Abs. 4 AO). Das Datum ist der Berliner
-// Kalendertag: die Container laufen in UTC und lägen abends einen Tag zurück.
+// SetzeElsterMeldung setzt das Meldedatum (§ 146a Abs. 4 AO) auf den Berliner Kalendertag: Die Container
+// laufen in UTC und lägen kurz nach Mitternacht einen Tag zurück.
 func (c Command) SetzeElsterMeldung(ctx context.Context) error {
 	log := logging.FromContext(ctx)
 
@@ -53,8 +51,7 @@ func (c Command) SetzeElsterMeldung(ctx context.Context) error {
 	return nil
 }
 
-// NimmElsterMeldungZurueck setzt die ELSTER-Kassenmeldung auf NULL zurück, damit
-// ein Fehlklick korrigierbar bleibt.
+// NimmElsterMeldungZurueck macht einen Fehlklick korrigierbar.
 func (c Command) NimmElsterMeldungZurueck(ctx context.Context) error {
 	log := logging.FromContext(ctx)
 

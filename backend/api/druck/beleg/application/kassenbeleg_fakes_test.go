@@ -43,12 +43,11 @@ func tseMitAuftraegen(staende map[int]tse.SignaturauftragStand) *repotest.TSERep
 	return repo
 }
 
-// belegZahlungFixture liefert einen Event-Mock mit einer kassierten Zahlung
-// (Event-ID 1) und deren zahlungId — Fixture der Signaturstatus-Belegtests.
+// belegZahlungFixture liefert einen Event-Mock mit einer Zahlung (Event-ID 1) und deren zahlungId.
 func belegZahlungFixture(t *testing.T) (*repotest.KassenjournalRepo, string) {
 	t.Helper()
 	eventMock := repotest.NewKassenjournalRepo(nil, nil)
-	return eventMock, repotest.AddZahlung(t, eventMock, testKassensitzungNr, testActiveTisch.ID) // Event-ID 1
+	return eventMock, repotest.AddZahlung(t, eventMock, testKassensitzungNr, testActiveTisch.ID)
 }
 
 func belegTestCommand(eventMock *repotest.KassenjournalRepo, tseRepo *repotest.TSERepo, auftragMock *repotest.DruckauftragRepo) Command {

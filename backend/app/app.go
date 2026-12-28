@@ -40,9 +40,7 @@ func NewApp(cfg config.Config, db *sql.DB, version string) *App {
 	}
 }
 
-// SetupRoutes registriert alle bereichsgebundenen Routen aus der Routentabelle
-// (Areas) — der einzigen Registrierungsquelle. /health ist der einzige Sonderfall
-// außerhalb der Tabelle (GET-probebar, kein Präfix).
+// SetupRoutes nimmt jede Route aus Areas; nur /health steht außerhalb (GET-probebar, kein Präfix).
 func SetupRoutes(cfg config.Config, db *sql.DB, version string) http.Handler {
 	r := http.NewServeMux()
 

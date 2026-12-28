@@ -109,17 +109,13 @@ func (r Repository) ReportDruckergebnis(ctx context.Context, gedruckteIDs []int,
 				MaxVersuche:   MaxDruckversuche,
 			})
 			if errors.Is(err, sql.ErrNoRows) {
-				// Auftrag ist nicht (mehr) offen (z. B. bereits gedruckt oder doppelt
-				// gemeldet): idempotenter No-Op, konsistent mit dem Status-Guard von
-				// MarkDruckauftragGedruckt.
+				// Nicht (mehr) offen, etwa bereits gedruckt oder doppelt gemeldet: idempotenter No-Op.
 				continue
 			}
 			if err != nil {
 				return db.Error(err)
 			}
-			// Solange der Auftrag offen bleibt, die Backoff-Fälligkeit für den
-			// nächsten Versuch setzen. Beim MaxDruckversuche-ten druckstation.Fehlversuch ist er
-			// bereits fehlgeschlagen und wird nicht mehr ausgeliefert — kein Backoff.
+			// Der MaxDruckversuche-te Fehlversuch macht den Auftrag fehlgeschlagen und braucht kein Backoff.
 			if row.Status == "offen" {
 				wartezeit := backoffDauer(row.Versuche)
 				if err := qtx.SetDruckauftragFaelligkeit(ctx, dbgen.SetDruckauftragFaelligkeitParams{
@@ -135,8 +131,6 @@ func (r Repository) ReportDruckergebnis(ctx context.Context, gedruckteIDs []int,
 	})
 }
 
-// GetFehlgeschlageneDruckauftraege liefert alle nach MaxDruckversuche
-// aufgegebenen Aufträge (Status fehlgeschlagen), älteste zuerst.
 func (r Repository) GetFehlgeschlageneDruckauftraege(ctx context.Context) ([]druckstation.FehlgeschlagenerDruckauftrag, error) {
 	rows, err := r.q.GetFehlgeschlageneDruckauftraege(ctx)
 	if err != nil {
@@ -159,23 +153,17 @@ func (r Repository) GetFehlgeschlageneDruckauftraege(ctx context.Context) ([]dru
 	return result, nil
 }
 
-// RetryDruckauftrag reiht einen fehlgeschlagenen Auftrag wieder ein
-// (fehlgeschlagen -> offen, versuche zurück auf 0). Der Status-Guard wirkt nur
-// auf fehlgeschlagene Aufträge; andere Status bleiben unberührt.
+// RetryDruckauftrag wirkt nur auf fehlgeschlagene Aufträge; andere Status bleiben unberührt.
 func (r Repository) RetryDruckauftrag(ctx context.Context, id int) error {
 	return db.Error(r.q.RetryDruckauftrag(ctx, id))
 }
 
-// DiscardDruckauftrag markiert einen fehlgeschlagenen Auftrag als verworfen
-// (fehlgeschlagen -> verworfen). Der Eintrag bleibt in der Datenbank erhalten;
-// der Status-Guard wirkt nur auf fehlgeschlagene Aufträge.
+// DiscardDruckauftrag löscht nicht: Der Eintrag bleibt als verworfen erhalten.
+// Es wirkt nur auf fehlgeschlagene Aufträge.
 func (r Repository) DiscardDruckauftrag(ctx context.Context, id int) error {
 	return db.Error(r.q.DiscardDruckauftrag(ctx, id))
 }
 
-// DiscardAlleFehlgeschlagenen verwirft alle fehlgeschlagenen Aufträge
-// (fehlgeschlagen -> verworfen) und liefert die Anzahl. Der Status-Guard wirkt
-// nur auf fehlgeschlagene Aufträge; andere Status bleiben unberührt.
 func (r Repository) DiscardAlleFehlgeschlagenen(ctx context.Context) (int64, error) {
 	n, err := r.q.DiscardAlleFehlgeschlagenenDruckauftraege(ctx)
 	if err != nil {

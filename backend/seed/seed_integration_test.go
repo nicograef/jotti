@@ -20,8 +20,6 @@ import (
 	"github.com/nicograef/jotti/backend/sqlc/dbgen"
 )
 
-// snapshotTischSessions liefert eine deterministische Textrepräsentation der gesamten
-// tisch_sessions-Projektion (nach Subject sortiert), um sie vor/nach einem Rebuild zu vergleichen.
 func snapshotTischSessions(t *testing.T, db *sql.DB) string {
 	t.Helper()
 	rows, err := db.Query(`SELECT subject, tisch_id, kassensitzung_nr, saldo_cents,
@@ -59,7 +57,6 @@ func TestSeedRun_ErstlaufUndGuard(t *testing.T) {
 
 	ctx := context.Background()
 
-	// --- Erstlauf: erfolgreiches Seeding ---
 	if err := Run(ctx, db); err != nil {
 		t.Fatalf("Erstlauf Run: %v", err)
 	}
@@ -73,7 +70,6 @@ func TestSeedRun_ErstlaufUndGuard(t *testing.T) {
 		t.Error("Benutzer maria: password_hash nicht korrekt gesetzt")
 	}
 
-	// Betreiber sichtbar.
 	var vereinsname string
 	if err := db.QueryRow("SELECT vereinsname FROM betreiber WHERE id = 1").Scan(&vereinsname); err != nil {
 		t.Fatalf("Betreiber abfragen: %v", err)
@@ -82,7 +78,6 @@ func TestSeedRun_ErstlaufUndGuard(t *testing.T) {
 		t.Errorf("Betreiber vereinsname = %q, erwartet %q", vereinsname, "TSV Musterstadt e.V.")
 	}
 
-	// Drei Kassensitzungen: Freitag und Samstag abgeschlossen, Sonntag offen.
 	for znr, erwartet := range map[int]string{1: "abgeschlossen", 2: "abgeschlossen", 3: "offen"} {
 		var status string
 		if err := db.QueryRow("SELECT status FROM kassensitzungen WHERE z_nr = $1", znr).Scan(&status); err != nil {
@@ -125,7 +120,6 @@ func TestSeedRun_ErstlaufUndGuard(t *testing.T) {
 		t.Errorf("Zusatzdrucker = %q, erwartet %q", zusatzdrucker.String, "Cocktailbar 192.168.8.56 pro_bestellung 19")
 	}
 
-	// Kassenjournal enthält Events.
 	var eventCount int
 	if err := db.QueryRow("SELECT COUNT(*) FROM kassenjournal").Scan(&eventCount); err != nil {
 		t.Fatalf("Kassenjournal zählen: %v", err)
@@ -175,7 +169,6 @@ func TestSeedRun_ErstlaufUndGuard(t *testing.T) {
 		t.Errorf("%d nicht-fiskalische Events tragen einen Signaturauftrag", nichtFiskalischMitAuftrag)
 	}
 
-	// Die Signaturaufträge des Szenarios decken die Status offen, erledigt und fehlgeschlagen ab.
 	for status, mindestens := range map[string]int{"offen": 1, "erledigt": 2, "fehlgeschlagen": 1} {
 		var anzahl int
 		if err := db.QueryRow("SELECT COUNT(*) FROM tse_signaturauftraege WHERE status = $1", status).Scan(&anzahl); err != nil {
@@ -186,8 +179,6 @@ func TestSeedRun_ErstlaufUndGuard(t *testing.T) {
 		}
 	}
 
-	// Erledigte Aufträge und gefüllte Signaturspalten bedingen einander; erledigte tragen
-	// QR-Daten im V0-Format (Belegansicht und -druck).
 	var erledigtOhneSignatur int
 	if err := db.QueryRow(`SELECT COUNT(*) FROM tse_signaturauftraege
 		WHERE status = 'erledigt' AND (signatur IS NULL OR transaktion_nummer IS NULL
@@ -222,7 +213,6 @@ func TestSeedRun_ErstlaufUndGuard(t *testing.T) {
 		t.Errorf("%d aktive Störungszeiträume, erwartet 0", aktiveStoerungen)
 	}
 
-	// Druckstationen: alle fünf Stationen sind mit einer Drucker-IP konfiguriert.
 	var stationen, ohneDrucker int
 	if err := db.QueryRow("SELECT COUNT(*), COUNT(*) FILTER (WHERE drucker_ip = '') FROM druckstationen").Scan(&stationen, &ohneDrucker); err != nil {
 		t.Fatalf("Druckstationen abfragen: %v", err)
@@ -231,7 +221,6 @@ func TestSeedRun_ErstlaufUndGuard(t *testing.T) {
 		t.Errorf("%d Druckstationen, davon %d ohne Drucker-IP — erwartet 5 konfigurierte", stationen, ohneDrucker)
 	}
 
-	// Druckaufträge existieren in allen vier Status; genau einer ist verworfen.
 	for status, mindestens := range map[string]int{"offen": 1, "gedruckt": 1, "fehlgeschlagen": 2, "verworfen": 1} {
 		var anzahl int
 		if err := db.QueryRow("SELECT COUNT(*) FROM druckauftraege WHERE status = $1", status).Scan(&anzahl); err != nil {
@@ -245,8 +234,6 @@ func TestSeedRun_ErstlaufUndGuard(t *testing.T) {
 		}
 	}
 
-	// Beide Bon-Arten sind vorhanden; fehlgeschlagene Aufträge tragen Fehlertext und
-	// ausgeschöpfte Versuche.
 	for _, bonArt := range []string{"arbeitsbon", "kassenbeleg"} {
 		var anzahl int
 		if err := db.QueryRow("SELECT COUNT(*) FROM druckauftraege WHERE bon_art = $1", bonArt).Scan(&anzahl); err != nil {
@@ -274,7 +261,6 @@ func TestSeedRun_ErstlaufUndGuard(t *testing.T) {
 		t.Errorf("TSE-Konfiguration nicht leer: %q", tseKonfiguration)
 	}
 
-	// --- Idempotenz: ein erneuter Projektions-Rebuild ändert nichts ---
 	// Der Seeder baut die Projektion bereits selbst auf; ein zweiter Rebuild aus denselben
 	// Events muss byte-identische tisch_sessions-Zeilen liefern.
 	vorRebuild := snapshotTischSessions(t, db)
@@ -286,7 +272,6 @@ func TestSeedRun_ErstlaufUndGuard(t *testing.T) {
 		t.Errorf("erneuter RebuildAllProjections hat Projektionen verändert:\nvorher:\n%s\nnachher:\n%s", vorRebuild, nachRebuild)
 	}
 
-	// --- Abgeschlossene Tage: Z-Bon und Kassensturz stimmen mit den Reporting-Queries überein ---
 	q := dbgen.New(db)
 	for _, znr := range []int{1, 2} {
 		var abschlussRaw, sturzRaw []byte
@@ -337,7 +322,6 @@ func TestSeedRun_ErstlaufUndGuard(t *testing.T) {
 		}
 	}
 
-	// --- Zweiter Lauf: Guard greift, ohne etwas zu schreiben ---
 	if err := Run(ctx, db); !errors.Is(err, ErrDatenbankNichtLeer) {
 		t.Errorf("zweiter Run: got %v, want ErrDatenbankNichtLeer", err)
 	}
@@ -360,7 +344,6 @@ func TestResetAndSeed_LeertUndSeedetNeu(t *testing.T) {
 
 	ctx := context.Background()
 
-	// Erstlauf über den regulären Run (Guard greift auf leerer DB nicht).
 	if err := Run(ctx, db); err != nil {
 		t.Fatalf("Erstlauf Run: %v", err)
 	}
@@ -379,7 +362,6 @@ func TestResetAndSeed_LeertUndSeedetNeu(t *testing.T) {
 		t.Fatalf("erster ResetAndSeed: %v", err)
 	}
 
-	// Kein Duplikat: die Event-Zahl entspricht wieder genau dem Seed-Zustand.
 	var eventsNachReset int
 	if err := db.QueryRow("SELECT COUNT(*) FROM kassenjournal").Scan(&eventsNachReset); err != nil {
 		t.Fatalf("Kassenjournal nach Reset zählen: %v", err)
@@ -398,7 +380,6 @@ func TestResetAndSeed_LeertUndSeedetNeu(t *testing.T) {
 		t.Errorf("kassenidentitaet nach ResetAndSeed: %d Zeile(n), erwartet genau 1", kassenidentitaetCount)
 	}
 
-	// Benutzer ebenfalls nicht dupliziert (Reset räumt vorher auf).
 	var mariaCount int
 	if err := db.QueryRow("SELECT COUNT(*) FROM users WHERE username = $1", "maria").Scan(&mariaCount); err != nil {
 		t.Fatalf("Benutzer maria zählen: %v", err)
@@ -407,7 +388,6 @@ func TestResetAndSeed_LeertUndSeedetNeu(t *testing.T) {
 		t.Errorf("Benutzer maria kommt %d-mal vor, erwartet genau 1", mariaCount)
 	}
 
-	// Wiederholbar: ein zweiter Reset läuft ebenfalls ohne Guard-Fehler durch.
 	if err := ResetAndSeed(ctx, db); err != nil {
 		t.Fatalf("zweiter ResetAndSeed: %v", err)
 	}
@@ -419,7 +399,6 @@ func TestResetAndSeed_LeertUndSeedetNeu(t *testing.T) {
 		t.Errorf("zweiter ResetAndSeed inkonsistent: %d Events, erwartet %d", eventsNachZweitem, eventsNachRun)
 	}
 
-	// kassenidentitaet bleibt auch nach wiederholten Resets bei genau einer Zeile.
 	var kassenidentitaetCountZweitem int
 	if err := db.QueryRow("SELECT COUNT(*) FROM kassenidentitaet").Scan(&kassenidentitaetCountZweitem); err != nil {
 		t.Fatalf("kassenidentitaet nach zweitem Reset zählen: %v", err)

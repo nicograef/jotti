@@ -92,9 +92,8 @@ func TSEAbschnittAusSignatur(signatur *tse.Signatur) *escpos.TSEAbschnitt {
 	}
 }
 
-// BelegStatus ist die Beleg-Abruf-Antwort: eingereiht (Druckauftrag angelegt)
-// oder ausstehend (TSE-Signatur liegt noch nicht vor, kein Druckauftrag — die
-// UI ruft denselben Endpunkt erneut auf).
+// BelegStatus ist die Beleg-Abruf-Antwort. Bei ausstehend fehlt die TSE-Signatur und es
+// entsteht kein Druckauftrag; die UI ruft denselben Endpunkt erneut auf.
 type BelegStatus string
 
 const (
@@ -102,9 +101,8 @@ const (
 	BelegStatusAusstehend BelegStatus = "ausstehend"
 )
 
-// tseAbschnittFuerBeleg löst den TSE-Abschnitt über tse.DetermineSignaturstatus
-// auf — die einzige Implementierung des Ausfallbegriffs. Kein Signaturauftrag
-// heisst: nicht signaturpflichtig, Beleg ohne TSE-Abschnitt und ohne Vermerk.
+// tseAbschnittFuerBeleg überlässt den Ausfallbegriff allein tse.DetermineSignaturstatus. Ohne
+// Signaturauftrag ist der Vorgang nicht signaturpflichtig: kein TSE-Abschnitt, kein Vermerk.
 func (c Command) tseAbschnittFuerBeleg(ctx context.Context, eventID int) (abschnitt *escpos.TSEAbschnitt, vermerk escpos.TSEBelegvermerk, ausstehend bool, err error) {
 	stand, err := c.TSERepo.GetSignaturauftragZuEvent(ctx, eventID)
 	if errors.Is(err, db.ErrNotFound) {

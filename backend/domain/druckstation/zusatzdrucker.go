@@ -53,7 +53,6 @@ func (zd Zusatzdrucker) Validate() error {
 	return nil
 }
 
-// NewZusatzdrucker trims the name and assigns no ID; the persistence layer sets it.
 func NewZusatzdrucker(name, druckerIP string, bonmodus Bonmodus) (Zusatzdrucker, error) {
 	if issue := ZusatzdruckerNameSchema.Validate(&name); issue != nil {
 		return Zusatzdrucker{}, fmt.Errorf("invalid name")

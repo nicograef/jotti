@@ -197,7 +197,6 @@ func TestKassenbelegDrucken_DirektverkaufStorno_DruckbarAlsStornobeleg(t *testin
 	eventMock.AddEvent(verkaufEvent) // Event-ID 1
 	eventMock.AddEvent(stornoEvent)  // Event-ID 2
 
-	// Die Signatur des Storno-Vorgangs liegt am quittierten Auftrag.
 	tseRepo := tseMitAuftraegen(map[int]tse.SignaturauftragStand{
 		2: {Status: tse.StatusErledigt, ErstelltAm: time.Date(2026, 6, 10, 19, 20, 0, 0, time.UTC), Signatur: &tse.Signatur{
 			TransaktionNummer: 4003,

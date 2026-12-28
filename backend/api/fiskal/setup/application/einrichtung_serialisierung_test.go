@@ -35,8 +35,7 @@ type laufendeEinrichtung struct {
 }
 
 // The release also runs in t.Cleanup and waits for the run, so a t.Fatalf never leaves the
-// package-wide lock held or lets the run's own release unlock a later test. The lock reset,
-// registered first, runs last as a safety net.
+// package-wide lock held or lets the run's own release unlock a later test.
 func starteBlockierteEinrichtung(t *testing.T) *laufendeEinrichtung {
 	t.Helper()
 	t.Cleanup(func() { einrichtungLaeuft.Store(false) })
@@ -64,8 +63,7 @@ func starteBlockierteEinrichtung(t *testing.T) *laufendeEinrichtung {
 
 	fertig := make(chan error, 1)
 	go func() {
-		// beendet closes only after RichteTSEEin and its deferred release have returned; the
-		// cleanup waits for it.
+		// Closes only after RichteTSEEin and its deferred release have returned.
 		defer close(beendet)
 		_, err := erster.RichteTSEEin(context.Background(), zugangsdaten(), tse.UmgebungTest, false)
 		fertig <- err
@@ -75,9 +73,8 @@ func starteBlockierteEinrichtung(t *testing.T) *laufendeEinrichtung {
 	return &laufendeEinrichtung{repo: repo, client: blockiert, fertig: fertig, freigeben: freigeben}
 }
 
-// A retry while an aborted lifecycle still runs must be refused before contacting fiskaly.
-// Otherwise a second, paid TSS would be created and the saved configuration would not match the
-// shown PUK/PIN.
+// A second run would create a second, paid TSS, and the saved configuration would not match the shown
+// PUK/PIN.
 func TestEinrichtung_ZweiterAufrufWaehrendLaufendemErstenAbgelehnt(t *testing.T) {
 	lauf := starteBlockierteEinrichtung(t)
 
@@ -114,8 +111,7 @@ func TestEinrichtung_ZweiterAufrufWaehrendLaufendemErstenAbgelehnt(t *testing.T)
 	}
 }
 
-// The manual credentials path must take the same lock, or the later writer wins
-// and the instance signs against a TSS it was not set up with.
+// Without the lock the later writer wins and the instance signs against a TSS it was not set up with.
 func TestUpdateTSEKonfiguration_WaehrendLaufenderEinrichtungAbgelehnt(t *testing.T) {
 	lauf := starteBlockierteEinrichtung(t)
 
@@ -141,7 +137,6 @@ func TestUpdateTSEKonfiguration_WaehrendLaufenderEinrichtungAbgelehnt(t *testing
 		t.Errorf("expected the setup to save its own configuration, got %+v", lauf.repo.gespeichert)
 	}
 
-	// After the run the lock is free again.
 	if err := manuell.UpdateTSEKonfiguration(context.Background(), konfiguration); err != nil {
 		t.Fatalf("expected the manual save after the setup to succeed, got %v", err)
 	}

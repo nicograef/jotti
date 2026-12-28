@@ -44,10 +44,8 @@ type Command struct {
 	DruckstationRepo    druckstationRepo
 }
 
-// DirektverkaufTaetigen writes the sale into its own stream, without projection; with pfand the settled
-// Rückgabe (tischId 0) goes into its own stream in the same transaction. verkaufID is the client's
-// idempotency key, see pruefeGebuchtenVerkauf. It is searched first, since a retry may name an article
-// deactivated meanwhile, and again after an OCC conflict.
+// DirektverkaufTaetigen books a settled Rückgabe (tischId 0) in the same transaction. The idempotency key verkaufID
+// is searched first, since a retry may name an article deactivated meanwhile, and again after an OCC conflict.
 func (c Command) DirektverkaufTaetigen(ctx context.Context, userID int, userName string, verkaufID string, inputs []enrichment.PositionInput, kommentar string, pfand *enrichment.PfandEingabe) error {
 	log := logging.FromContext(ctx)
 
@@ -115,10 +113,8 @@ func (c Command) DirektverkaufTaetigen(ctx context.Context, userID int, userName
 	return nil
 }
 
-// DirektverkaufStornieren appends an immutable cancellation event to the verkauf's own stream. The
-// returned cash reduces the Soll-Kassenbestand directly — no separate Auszahlung, because a
-// Direktverkauf has no open Saldo. stornierungID is the client's idempotency key, see
-// pruefeGebuchteStornierung.
+// DirektverkaufStornieren books no separate Auszahlung: a Direktverkauf has no open Saldo, so the
+// returned cash reduces the Soll-Kassenbestand directly. stornierungID is the client's idempotency key.
 func (c Command) DirektverkaufStornieren(ctx context.Context, userID int, userName string, stornierungID string, verkaufID string, positionen []kasse.PositionRef, kommentar string) error {
 	log := logging.FromContext(ctx)
 

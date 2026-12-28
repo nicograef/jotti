@@ -71,9 +71,8 @@ type GetAlleZusatzdruckerRow struct {
 	Bonmodus  string
 }
 
-// Zusatzdrucker und ihre Produkt-Zuordnung (Migration 19). Die Zuordnung je
-// Variante (GetZusatzdruckerJeVariante) steht handgeschrieben im Repository:
-// Ein int[]-Parameter bräuchte in sqlcs database/sql-Code lib/pq.
+// GetZusatzdruckerJeVariante steht handgeschrieben im Repository: Ein int[]-Parameter
+// bräuchte in sqlcs database/sql-Code lib/pq.
 func (q *Queries) GetAlleZusatzdrucker(ctx context.Context) ([]GetAlleZusatzdruckerRow, error) {
 	rows, err := q.db.QueryContext(ctx, getAlleZusatzdrucker)
 	if err != nil {

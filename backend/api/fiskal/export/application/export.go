@@ -64,7 +64,6 @@ type Archiv struct {
 	Inhalt    []byte
 }
 
-// Erstellen builds the DSFinV-K archive for Kassensitzung nr.
 func (e Export) Erstellen(ctx context.Context, nr int) (Archiv, error) {
 	log := logging.FromContext(ctx)
 

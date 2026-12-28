@@ -176,7 +176,6 @@ func (w *tseSignaturWorker) ensureLock(ctx context.Context) bool {
 	return w.lockHeld
 }
 
-// releaseLock frees the session-scoped advisory lock by closing its connection.
 func (w *tseSignaturWorker) releaseLock() {
 	if w.lockConn != nil {
 		w.lockConn.Close() //nolint:errcheck,gosec // Shutdown
@@ -186,7 +185,6 @@ func (w *tseSignaturWorker) releaseLock() {
 }
 
 func (w *tseSignaturWorker) processOnce(ctx context.Context) error {
-	// Outage backoff; the first run after it expires is the half-open probe.
 	if w.now().Before(w.stoerungNaechsterVersuch) {
 		return nil
 	}
@@ -270,7 +268,6 @@ func (w *tseSignaturWorker) markiereNichtKonfiguriert(ctx context.Context) error
 	return nil
 }
 
-// beginneStoerung opens the Störungszeitraum, a no-op while one is active.
 func (w *tseSignaturWorker) beginneStoerung(ctx context.Context, cause error) {
 	w.stoerungSerie++
 	w.stoerungNaechsterVersuch = w.now().Add(tseStoerungBackoff(w.stoerungSerie))

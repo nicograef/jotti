@@ -17,8 +17,7 @@ import (
 
 const AdminUsername = "admin"
 
-// MarkerPrefix ist das feste ASCII-Literal am Anfang der maschinen-greifbaren
-// Log-Zeile. scripts/lib.sh greift exakt diesen String — er darf sich nicht ändern.
+// scripts/lib.sh greift exakt diesen String aus dem Log; er darf sich nicht ändern.
 const MarkerPrefix = "ADMIN-EINMALPASSWORT"
 
 type Action string
@@ -29,8 +28,8 @@ const (
 	ActionSkip   Action = "skip"
 )
 
-// Result trägt die Bootstrap-Entscheidung. OnetimePassword ist der Klartext-Code
-// (leer bei ActionSkip) und geht nur in den Log-Strom, nie über das Netz.
+// OnetimePassword ist Klartext, leer bei ActionSkip. Er geht nur in den Log-Strom oder an
+// config.OnInitialAdmin, nie über das Netz.
 type Result struct {
 	Action          Action
 	OnetimePassword string

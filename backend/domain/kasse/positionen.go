@@ -6,7 +6,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// summeCents is the gross total EinzelpreisCents × Menge.
 func summeCents(positionen []Position) int {
 	summe := 0
 	for _, pos := range positionen {

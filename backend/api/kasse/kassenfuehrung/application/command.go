@@ -132,9 +132,8 @@ func (c Command) KassensitzungEroeffnen(ctx context.Context, userID int, userNam
 
 	datum := zeit.Kalendertag(time.Now())
 
-	// Entität und Eröffnungs-Event entstehen atomar in einer Transaktion; der Signaturauftrag (bei
-	// Anfangsbestand > 0) im selben Commit über die fiskalische Projektion. Buchen blockiert nie
-	// auf die TSE.
+	// Der Signaturauftrag (bei Anfangsbestand > 0) entsteht im selben Commit über die fiskalische
+	// Projektion; Buchen blockiert nie auf die TSE.
 	zNr, err := c.KassenjournalRepo.EroeffneKassensitzung(ctx, datum, bezeichnung, func(zNr int) (event.Event, error) {
 		evt, err := kasse.NewKassensitzungEroeffnetEvent(kasse.KassensitzungSubject(zNr), userID, userName, datum.Format("2006-01-02"), bezeichnung, betragCents)
 		if err != nil {
@@ -184,8 +183,8 @@ func (c Command) pruefeBetreiber(ctx context.Context) error {
 	return nil
 }
 
-// ohneTSEKonfiguration: ohne konfigurierte TSE wird nicht gesperrt (jotti funktioniert vollständig
-// ohne); der unsignierte Betrieb soll nur im Log stehen. Best effort: ein Lesefehler unterdrückt die Warnung.
+// ohneTSEKonfiguration sperrt nicht (jotti funktioniert ohne TSE); der unsignierte Betrieb soll nur im
+// Log stehen. Ein Lesefehler unterdrückt die Warnung.
 func (c Command) ohneTSEKonfiguration(ctx context.Context) bool {
 	conf, err := c.TSERepo.GetTSEKonfiguration(ctx)
 	if err != nil {
@@ -198,9 +197,8 @@ func (c Command) ohneTSEKonfiguration(ctx context.Context) bool {
 	return !conf.IstKonfiguriert()
 }
 
-// geldtransitID is the client's idempotency key: on a UniqueViolation a stored event with that
-// geldtransitId means idempotent success (same ID = same operation, payload not compared), none
-// means a real OCC conflict (409).
+// geldtransitID is the client's idempotency key: a UniqueViolation means success if an event with that
+// geldtransitId is stored (payload not compared), else a real OCC conflict (409).
 func (c Command) GeldtransitBuchen(ctx context.Context, userID int, userName string, geldtransitID string, richtung string, betragCents int, kommentar string) error {
 	log := logging.FromContext(ctx)
 
@@ -242,14 +240,11 @@ func (c Command) GeldtransitBuchen(ctx context.Context, userID int, userName str
 	return nil
 }
 
-// KasseAbschliessen writes Kassensturz, Differenzbuchung (only if nonzero) and Tagesabschluss without
-// an enclosing transaction: a retry resumes at a Kassensturz that still holds or counts anew
-// (docs/handbuch.md §3.10). angezeigterSollCents is the Soll-Bestand the user confirmed the count against.
-// reporting_repo/summen_abschluss_integration_test.go pins kasse.ComputeAbschlussSummen to the SQL reporting sums.
+// KasseAbschliessen writes its events without an enclosing transaction: a retry resumes at a Kassensturz that still
+// holds or counts anew (docs/handbuch.md §3.10). angezeigterSollCents is the Soll-Bestand the user counted against.
 func (c Command) KasseAbschliessen(ctx context.Context, userID int, userName string, istBestandCents, angezeigterSollCents int) (ergebnis KassenabschlussErgebnis, err error) {
 	log := logging.FromContext(ctx)
 
-	// Aktive Sitzung akzeptiert 'offen' und 'wird_abgeschlossen' (Wiederanlauf im Zwischenstatus).
 	ks, err := c.KassensitzungenRepo.GetAktiveKassensitzung(ctx)
 	if err != nil {
 		log.Error("Failed to load Kassensitzung for Kassenabschluss", "error", err)
@@ -259,15 +254,13 @@ func (c Command) KasseAbschliessen(ctx context.Context, userID int, userName str
 		return KassenabschlussErgebnis{}, ErrKasseNichtGeoeffnet
 	}
 
-	// Signatur-Gate vor der Barriere: prüft sofort, wartet nie. Ein ausstehender
-	// Auftrag blockiert; nichts wurde bis hier verändert, kein Reset nötig.
+	// Vor der Barriere: Ein ausstehender Auftrag blockiert, ohne dass ein Reset nötig wird.
 	ergebnis, err = c.pruefeSignaturenVorAbschluss(ctx, ks.ZNr)
 	if err != nil {
 		return KassenabschlussErgebnis{}, err
 	}
 
-	// Barriere setzen: Der UPDATE wartet auf laufende Buchungen (FOR SHARE); danach lehnt der
-	// Status-Guard jedes weitere Buchungs-Event ab. Idempotent für den Wiederholungs-Aufruf.
+	// Der UPDATE wartet auf laufende Buchungen (FOR SHARE); danach lehnt der Status-Guard jede weitere ab.
 	// Vom Request gelöst: Bei einem Verbindungsabbruch bliebe sonst offen, ob der Status schon steht.
 	barriereCtx, cancelBarriere := context.WithTimeout(context.WithoutCancel(ctx), barriereTimeout)
 	defer cancelBarriere()
@@ -280,10 +273,8 @@ func (c Command) KasseAbschliessen(ctx context.Context, userID int, userName str
 		return KassenabschlussErgebnis{}, ErrKasseNichtGeoeffnet
 	}
 
-	// Fehler nach dem Statuswechsel setzen die Sitzung best effort zurück auf 'offen'. Ausnahme:
-	// ErrConflict bedeutet einen konkurrierenden zweiten Abschluss — dann darf diese Instanz die
-	// Barriere nicht unter dem gewinnenden Abschluss wegräumen. Der Reset löst sich vom Request:
-	// Reißt die Verbindung ab, ist dessen Kontext schon beendet.
+	// ErrConflict bedeutet einen konkurrierenden zweiten Abschluss; dessen Barriere darf diese Instanz nicht
+	// wegräumen. Vom Request gelöst: Reißt die Verbindung ab, ist dessen Kontext schon beendet.
 	defer func() {
 		if err != nil && !errors.Is(err, ErrConflict) {
 			resetCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), barriereTimeout)
@@ -401,7 +392,6 @@ func (c Command) ermittleAbschlussBestand(ctx context.Context, zNr int, istBesta
 	return bestand, nil
 }
 
-// pruefeTischSalden enforces the Tisch-Saldo-Sperre: every tisch session must have saldo_cents = 0.
 func (c Command) pruefeTischSalden(ctx context.Context, zNr int) error {
 	log := logging.FromContext(ctx)
 
@@ -419,8 +409,8 @@ func (c Command) pruefeTischSalden(ctx context.Context, zNr int) error {
 	return nil
 }
 
-// schreibeTagesabschluss: Kassensturz- und Differenz-Events sind bereits committed (kein
-// In-Memory-Anhängen nötig; die Differenzbuchung ist summen-neutral).
+// schreibeTagesabschluss liest die bereits committeten Kassensturz- und Differenz-Events mit; die
+// Differenzbuchung ist summen-neutral.
 func (c Command) schreibeTagesabschluss(ctx context.Context, ks *kasse.Kassensitzung, userID int, userName string, anker *abschlussAnker) error {
 	log := logging.FromContext(ctx)
 
@@ -479,7 +469,6 @@ func (s *protokollierterSturz) giltFuer(b abschlussBestand) bool {
 		b.istCents == s.IstBestandCents
 }
 
-// letzterKassensturz returns nil for a stream without a Kassensturz.
 func (c Command) letzterKassensturz(ctx context.Context, subject string) (*protokollierterSturz, error) {
 	log := logging.FromContext(ctx)
 

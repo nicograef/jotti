@@ -28,7 +28,6 @@ func (m *DruckauftragRepo) EnqueueDruckauftraege(_ context.Context, auftraege []
 	return nil
 }
 
-// DiscardAlleFehlgeschlagenen moves every failed order to verworfen and returns their number.
 func (m *DruckauftragRepo) DiscardAlleFehlgeschlagenen(_ context.Context) (int64, error) {
 	m.versuche++
 	if m.err != nil {
@@ -39,12 +38,10 @@ func (m *DruckauftragRepo) DiscardAlleFehlgeschlagenen(_ context.Context) (int64
 	return verworfen, nil
 }
 
-// Eingereiht returns the orders enqueued so far.
 func (m *DruckauftragRepo) Eingereiht() []druckstation.NeuerDruckauftrag {
 	return slices.Clone(m.eingereiht)
 }
 
-// Fehlgeschlagen returns the failed orders not yet discarded.
 func (m *DruckauftragRepo) Fehlgeschlagen() int64 { return m.fehlgeschlagen }
 
 // DiscardVersuche counts the DiscardAlleFehlgeschlagenen calls, failed ones included.

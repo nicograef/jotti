@@ -44,7 +44,6 @@ func TestKassenbelegDrucken_MitSignaturAmAuftrag_ContainsTSEBlock(t *testing.T) 
 	eventMock := repotest.NewKassenjournalRepo(nil, nil)
 	eventMock.AddEvent(zahlungEvent) // Event-ID 1
 
-	// Die Signatur liegt am quittierten Auftrag — die einzige Signaturquelle.
 	tseRepo := tseMitAuftraegen(map[int]tse.SignaturauftragStand{
 		1: {Status: tse.StatusErledigt, ErstelltAm: time.Date(2026, 6, 10, 18, 0, 0, 0, time.UTC), Signatur: &tse.Signatur{
 			TransaktionNummer: 3001,
@@ -109,14 +108,11 @@ func TestKassenbelegDrucken_MitSignaturAmAuftrag_ContainsTSEBlock(t *testing.T) 
 		}
 	}
 
-	// Prompte Signatur: kein Nachsigniert-Vermerk (Kriterium: verspätet).
 	if strings.Contains(got, "Nachsigniert") {
 		t.Errorf("expected no Nachsigniert-Vermerk on promptly signed beleg, got:\n%q", got)
 	}
 }
 
-// Before the Signaturauftrag is acknowledged no Druckauftrag is created (ausstehend); afterwards
-// the same call prints the Beleg with the TSE section from the Auftrag's signature columns.
 func TestKassenbelegDrucken_AusstehendDannEingereiht(t *testing.T) {
 	ctx := context.Background()
 	subject := kasse.TischSessionSubject(testKassensitzungNr, testActiveTisch.ID)
@@ -145,7 +141,6 @@ func TestKassenbelegDrucken_AusstehendDannEingereiht(t *testing.T) {
 	eventMock := repotest.NewKassenjournalRepo(nil, nil)
 	eventMock.AddEvent(zahlungEvent) // Event-ID 1
 
-	// Auftrag existiert, aber der Worker hat noch nicht quittiert.
 	tseRepo := tseMitAuftraegen(map[int]tse.SignaturauftragStand{
 		1: {Status: tse.StatusOffen, ErstelltAm: time.Now().UTC()},
 	})
@@ -171,7 +166,6 @@ func TestKassenbelegDrucken_AusstehendDannEingereiht(t *testing.T) {
 		t.Errorf("expected no druckauftrag while signature is pending, got %d", len(auftragMock.Eingereiht()))
 	}
 
-	// Der Worker quittiert — der nächste Abruf liefert den Beleg mit Signatur.
 	tseRepo.SetAuftragZuEvent(1, tse.SignaturauftragStand{Status: tse.StatusErledigt, ErstelltAm: time.Date(2026, 6, 10, 18, 10, 0, 0, time.UTC), Signatur: &tse.Signatur{
 		TransaktionNummer: 3002,
 		SignaturZaehler:   78,
@@ -207,14 +201,11 @@ func TestKassenbelegDrucken_AusstehendDannEingereiht(t *testing.T) {
 	}
 }
 
-// Verspätete Signatur (später als rund eine Minute nach Auftragserstellung):
-// Der Beleg trägt das Nachsigniert-Kennzeichen — auch beim Nachdruck, der über
-// denselben Weg läuft.
+// Verspätet heißt: später als rund eine Minute nach Auftragserstellung.
 func TestKassenbelegDrucken_VerspaeteteSignatur_TraegtNachsigniertVermerk(t *testing.T) {
 	ctx := context.Background()
 	eventMock, zahlungID := belegZahlungFixture(t)
 
-	// Auftrag um 18:00:00 erstellt, Signatur erst gegen 18:07 quittiert.
 	tseRepo := tseMitAuftraegen(map[int]tse.SignaturauftragStand{
 		1: {Status: tse.StatusErledigt, ErstelltAm: time.Date(2026, 6, 10, 18, 0, 0, 0, time.UTC), Signatur: &tse.Signatur{
 			TransaktionNummer: 3005,
@@ -255,8 +246,6 @@ func TestKassenbelegDrucken_VerspaeteteSignatur_TraegtNachsigniertVermerk(t *tes
 	}
 }
 
-// Endstatus des Auftrags (hier: fehlgeschlagen) ist dokumentierter Ausfall:
-// Der Beleg entsteht ohne TSE-Daten, weist den Ausfall aber aus.
 func TestKassenbelegDrucken_AusfallEndstatus_BelegMitAusfallvermerk(t *testing.T) {
 	ctx := context.Background()
 	eventMock, zahlungID := belegZahlungFixture(t)
@@ -297,9 +286,7 @@ func TestKassenbelegDrucken_AusfallEndstatus_BelegMitAusfallvermerk(t *testing.T
 	}
 }
 
-// Ein offener Auftrag während eines aktiven Störungszeitraums ist Ausfall
-// (nicht ausstehend): Der Beleg entsteht sofort und weist den Ausfall aus —
-// auch in der Aufholphase, solange der Rückstands-Zeitraum aktiv ist.
+// Auch in der Aufholphase ist ein offener Auftrag Ausfall, solange der Störungszeitraum aktiv ist.
 func TestKassenbelegDrucken_OffenBeiAktiverStoerung_BelegMitAusfallvermerk(t *testing.T) {
 	ctx := context.Background()
 	eventMock, zahlungID := belegZahlungFixture(t)

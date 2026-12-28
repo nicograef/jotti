@@ -18,9 +18,8 @@ const (
 	SonstigesKategorie Kategorie = "sonstiges"
 )
 
-// Richtung ist die Verschieberichtung in der Anzeigereihenfolge. Die Reihenfolge
-// selbst bleibt reine Persistenz: kein Feld am Aggregat, keine Response liefert
-// sie — das Backend gibt die fertig sortierte Liste aus.
+// Richtung ist die Verschieberichtung in der Anzeigereihenfolge. Die Reihenfolge selbst ist
+// reine Persistenz: kein Feld am Aggregat, keine Response liefert sie.
 type Richtung string
 
 const (
@@ -42,9 +41,7 @@ type Produkt struct {
 	UpdatedAt  time.Time
 }
 
-// IDSchema is bounded at both ends. The upper bound is the largest value the
-// int4 column holds: a request carrying more can only be wrong, and the schema
-// answers 400 instead of letting it fail inside the driver.
+// The upper bound is the int4 maximum: a larger ID answers 400 instead of failing inside the driver.
 var IDSchema = z.Int().
 	GTE(1, z.Message("Ungültige Produkt-ID")).
 	LTE(math.MaxInt32, z.Message("Ungültige Produkt-ID")).
@@ -65,7 +62,6 @@ var RichtungSchema = z.StringLike[Richtung]().OneOf(
 
 var SteuersatzSchema = steuer.SteuersatzSchema
 
-// NewProdukt assigns no ID; the persistence layer sets it.
 func NewProdukt(name string, kategorie Kategorie, steuersatz steuer.Steuersatz, pfand bool) (Produkt, error) {
 	if issue := NameSchema.Validate(&name); issue != nil {
 		return Produkt{}, fmt.Errorf("invalid name")

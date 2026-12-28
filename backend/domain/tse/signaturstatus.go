@@ -14,8 +14,7 @@ const (
 type Signaturstatus string
 
 const (
-	SignaturstatusVorhanden Signaturstatus = "vorhanden"
-	// SignaturstatusNachsigniert: signed later than NachsigniertSchwelle after the job was created.
+	SignaturstatusVorhanden    Signaturstatus = "vorhanden"
 	SignaturstatusNachsigniert Signaturstatus = "nachsigniert"
 	SignaturstatusAusfall      Signaturstatus = "ausfall"
 	SignaturstatusAusstehend   Signaturstatus = "ausstehend"

@@ -44,8 +44,7 @@ type Kassenbestand struct {
 	EntnahmenCents      int
 }
 
-// Geldtransit ist eine gebuchte Bargeldbewegung (Einlage/Entnahme) aus den
-// geldtransit-gebucht:v1-Events. GebuchtVon ist der eingefrorene Anzeigename.
+// GebuchtVon ist der eingefrorene Username.
 type Geldtransit struct {
 	Zeitpunkt   time.Time
 	Richtung    string

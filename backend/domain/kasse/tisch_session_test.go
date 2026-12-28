@@ -135,7 +135,6 @@ func TestApplyEvent_UmbuchungMovesPositionsBetweenTische(t *testing.T) {
 		t.Fatalf("expected no error, got %v", err)
 	}
 
-	// Eine von zwei Positionen auf den Zieltisch umbuchen.
 	umbuchPositionen := positionenAusBestellung(t, orderEvent, 1)
 	quellEvent, zielEvent, err := NewBestellungUmgebuchtEvents(zNr, uuid.NewString(), quellTischID, zielTischID, 1, "TestUser", umbuchPositionen, 500, "Umbuchung auf Tisch Ziel", "Umbuchung von Tisch Quelle", "")
 	if err != nil {
@@ -144,7 +143,6 @@ func TestApplyEvent_UmbuchungMovesPositionsBetweenTische(t *testing.T) {
 	quellEvent.ID, quellEvent.Version = 2, 2
 	zielEvent.ID, zielEvent.Version = 3, 1
 
-	// Abgang auf dem Quelltisch: Saldo sinkt, eine Position bleibt.
 	quellState, err = ApplyEvent(quellState, quellEvent)
 	if err != nil {
 		t.Fatalf("expected no error applying abgang, got %v", err)
@@ -156,7 +154,6 @@ func TestApplyEvent_UmbuchungMovesPositionsBetweenTische(t *testing.T) {
 		t.Fatalf("expected 1 unbezahlte position with menge 1, got %+v", quellState.UnbezahltePositionen)
 	}
 
-	// Zugang auf dem leeren Zieltisch: wie eine frische Bestellung.
 	zielState, err := ApplyEvent(TischSession{Subject: zielSubject}, zielEvent)
 	if err != nil {
 		t.Fatalf("expected no error applying zugang, got %v", err)
@@ -198,7 +195,6 @@ func TestApplyEvent_MultipleEventsSequentially(t *testing.T) {
 		t.Fatalf("failed to build bestellung: %v", err)
 	}
 
-	// Pay for 1 beer (500)
 	beerPayPos := []Position{bestellung.Positionen[0]}
 	beerPayPos[0].Menge = 1
 	paymentEvent := mustCreateZahlungEvent(t, testSubject, 1, beerPayPos, 500)
@@ -390,7 +386,6 @@ func TestApplyEvent_WarenruecknahmeAfterPayment(t *testing.T) {
 		t.Fatalf("expected no error, got %v", err)
 	}
 
-	// Pay for all 2 beers
 	payPositions := positionenAusBestellung(t, orderEvent, 2)
 	payEvent := mustCreateZahlungEvent(t, testSubject, 1, payPositions, 1000)
 	payEvent.ID = 2
@@ -404,7 +399,6 @@ func TestApplyEvent_WarenruecknahmeAfterPayment(t *testing.T) {
 		t.Errorf("expected SaldoCents 0, got %d", state.SaldoCents)
 	}
 
-	// Warenrücknahme von 1 Bier nach der Zahlung — der offene Betrag bleibt 0.
 	cancelPositions := positionenAusBestellung(t, orderEvent, 1)
 	cancelEvent := mustCreateStornierungEvent(t, testSubject, 1, testZahlungID, cancelPositions, 500)
 	cancelEvent.ID = 3
@@ -417,11 +411,9 @@ func TestApplyEvent_WarenruecknahmeAfterPayment(t *testing.T) {
 	if state.SaldoCents != 0 {
 		t.Errorf("expected SaldoCents 0 (offener Betrag nie negativ), got %d", state.SaldoCents)
 	}
-	// Die Bar-Rückgabe mindert die vereinnahmten Zahlungen.
 	if state.GesamtZahlungenCents != 500 {
 		t.Errorf("expected GesamtZahlungenCents 500, got %d", state.GesamtZahlungenCents)
 	}
-	// Unbezahlt was already empty (paid), stays empty
 	if len(state.UnbezahltePositionen) != 0 {
 		t.Errorf("expected 0 unbezahlte positionen, got %d", len(state.UnbezahltePositionen))
 	}
@@ -440,7 +432,6 @@ func assertSaldoAbgeleitet(t *testing.T, state TischSession, nachEvent string) {
 	}
 }
 
-// Die Saldo-Ableitung muss nach jedem Event-Typ gelten.
 func TestApplyEvent_SaldoAbgeleitetNachJedemEventtyp(t *testing.T) {
 	const zNr = 1
 	const quellTischID = 42
@@ -448,7 +439,6 @@ func TestApplyEvent_SaldoAbgeleitetNachJedemEventtyp(t *testing.T) {
 	quellSubject := TischSessionSubject(zNr, quellTischID)
 	zielSubject := TischSessionSubject(zNr, zielTischID)
 
-	// bestellung-aufgenommen: zwei Produkte, Saldo steigt.
 	products := []Position{
 		testPosition(1, "Beer", "Pils 0.5l", "getraenk", 500, 3),
 		testPosition(2, "Wurst", "Bratwurst", "essen", 400, 2),
@@ -467,7 +457,6 @@ func TestApplyEvent_SaldoAbgeleitetNachJedemEventtyp(t *testing.T) {
 		t.Fatalf("build bestellung: %v", err)
 	}
 
-	// zahlung-kassiert: ein Bier bezahlen, Saldo sinkt, Positionen schrumpfen.
 	beerPay := []Position{bestellung.Positionen[0]}
 	beerPay[0].Menge = 1
 	payEvent := mustCreateZahlungEvent(t, quellSubject, 1, beerPay, 500)
@@ -478,7 +467,6 @@ func TestApplyEvent_SaldoAbgeleitetNachJedemEventtyp(t *testing.T) {
 	}
 	assertSaldoAbgeleitet(t, state, "zahlung-kassiert")
 
-	// bestellung-korrigiert: eine unbezahlte Wurst geldneutral korrigieren.
 	wurstKorr := []Position{bestellung.Positionen[1]}
 	wurstKorr[0].Menge = 1
 	korrEvent := mustCreateKorrekturEvent(t, quellSubject, 1, wurstKorr, 400)
@@ -489,7 +477,6 @@ func TestApplyEvent_SaldoAbgeleitetNachJedemEventtyp(t *testing.T) {
 	}
 	assertSaldoAbgeleitet(t, state, "bestellung-korrigiert")
 
-	// stornierung-erteilt: Warenrücknahme der bezahlten Position; Unbezahlt bleibt gleich.
 	stornoPos := []Position{bestellung.Positionen[0]}
 	stornoPos[0].Menge = 1
 	stornoEvent := mustCreateStornierungEvent(t, quellSubject, 1, testZahlungID, stornoPos, 500)
@@ -500,7 +487,6 @@ func TestApplyEvent_SaldoAbgeleitetNachJedemEventtyp(t *testing.T) {
 	}
 	assertSaldoAbgeleitet(t, state, "stornierung-erteilt")
 
-	// bestellung-umgebucht (Abgang): eine Bierposition verlässt den Quelltisch.
 	umbuchPositionen := positionenAusBestellung(t, orderEvent, 1)
 	umbuchPositionen = []Position{umbuchPositionen[0]}
 	quellEvent, zielEvent, err := NewBestellungUmgebuchtEvents(zNr, uuid.NewString(), quellTischID, zielTischID, 1, "TestUser", umbuchPositionen, 500, "auf Ziel", "von Quelle", "")
@@ -515,7 +501,6 @@ func TestApplyEvent_SaldoAbgeleitetNachJedemEventtyp(t *testing.T) {
 	}
 	assertSaldoAbgeleitet(t, state, "bestellung-umgebucht (Abgang)")
 
-	// bestellung-umgebucht (Zugang): auf dem leeren Zieltisch wie eine Bestellung.
 	zielState, err := ApplyEvent(TischSession{Subject: zielSubject}, zielEvent)
 	if err != nil {
 		t.Fatalf("umbuchung zugang: %v", err)

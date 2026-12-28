@@ -11,8 +11,7 @@ import (
 	"github.com/nicograef/jotti/backend/repository/repotest"
 )
 
-// testUserHash ist der Argon2id-Hash zu "testpassword"; Testbenutzer mit diesem
-// Hash durchlaufen echte erfolgreiche und fehlgeschlagene Logins.
+// testUserHash ist der Argon2id-Hash zu "testpassword".
 const testUserHash = "$argon2id$v=19$m=64,t=2,p=4$QzFPUlMxVUd2Wm51a09BNA$WC7jqeO84JjhcPYJKIN6Ep71DLRc0wog7vjIwYq+EEk"
 
 func TestGenerateJWTToken_NotFound(t *testing.T) {
@@ -77,14 +76,13 @@ func TestGenerateJWTToken_ThrottledAfterRepeatedFailures(t *testing.T) {
 	repo := repotest.NewUserRepo([]user.User{{ID: 1, Username: "testuser", Status: user.ActiveStatus, PasswordHash: testUserHash}}, nil)
 	command := Command{UserRepo: repo, JWTSecret: "test-secret", Throttle: throttle.NewLoginThrottle()}
 
-	// Die Standardschwelle ist 5: fünf Fehlversuche liefern noch invalid_password ...
+	// Die Standardschwelle ist 5.
 	for i := range 5 {
 		if _, err := command.GenerateJWTToken(context.Background(), "testuser", "wrongpassword"); !errors.Is(err, ErrInvalidPassword) {
 			t.Fatalf("Versuch %d: expected ErrInvalidPassword, got %v", i+1, err)
 		}
 	}
 
-	// ... der nächste Versuch ist gedrosselt (nicht mehr invalid_password).
 	if _, err := command.GenerateJWTToken(context.Background(), "testuser", "wrongpassword"); !errors.Is(err, ErrLoginThrottled) {
 		t.Errorf("expected ErrLoginThrottled after threshold, got %v", err)
 	}
@@ -98,7 +96,6 @@ func TestGenerateJWTToken_SuccessResetsThrottle(t *testing.T) {
 		_, _ = command.GenerateJWTToken(context.Background(), "testuser", "wrongpassword")
 	}
 
-	// Erfolgreicher Login setzt den Zähler zurück.
 	if _, err := command.GenerateJWTToken(context.Background(), "testuser", "testpassword"); err != nil {
 		t.Fatalf("expected successful login, got %v", err)
 	}
@@ -125,13 +122,11 @@ func TestGenerateJWTToken_ThrottleIsPerAccount(t *testing.T) {
 		t.Errorf("expected 'opfer' to be throttled, got %v", err)
 	}
 
-	// Ein anderes Konto darf nie betroffen sein.
 	if _, err := command.GenerateJWTToken(context.Background(), "unbeteiligt", "testpassword"); err != nil {
 		t.Errorf("expected 'unbeteiligt' login to succeed, got %v", err)
 	}
 }
 
-// falschesEinmalpasswort liefert ein wohlgeformtes Einmalpasswort, das sicher nicht das richtige ist.
 func falschesEinmalpasswort(richtig string) string {
 	if richtig == "000000" {
 		return "111111"
@@ -139,8 +134,6 @@ func falschesEinmalpasswort(richtig string) string {
 	return "000000"
 }
 
-// SetNewPassword bildet jeden Fehler von Repo und Domäne auf genau einen Sentinel ab;
-// der HTTP-Handler mappt diese Sentinels auf die Fehlercodes der API.
 func TestSetNewPassword_Fehlerabbildung(t *testing.T) {
 	tests := []struct {
 		name          string

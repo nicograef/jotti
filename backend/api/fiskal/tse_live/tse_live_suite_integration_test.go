@@ -2,7 +2,6 @@
 
 // Package tse_live signs every signature-bound business event through the real services and signing worker
 // against a fiskaly TEST TSS; any non-TEST environment aborts the run.
-// Run with `make test-tse-live`.
 package tse_live
 
 import (
@@ -51,7 +50,7 @@ type liveTestUmgebung struct {
 	tischID2   int
 	produktID  int
 	varianteID int
-	// pfandProduktID and pfandVarianteID are the Pfand product the Pfandrückgabe takes back.
+	// The Pfand product the Pfandrückgabe takes back.
 	pfandProduktID  int
 	pfandVarianteID int
 }
@@ -83,8 +82,7 @@ func fiskalyBaseURL() string {
 	return baseURL
 }
 
-// pruefeTestUmgebungOderAbbruch aborts unless the credentials point at the TEST environment:
-// the suite must never sign against a LIVE TSS.
+// The suite must never sign against a LIVE TSS.
 func pruefeTestUmgebungOderAbbruch(t *testing.T, credentials tse.Credentials) {
 	t.Helper()
 	client, err := tse_repo.NewFiskalyTSEClient(fiskalyBaseURL(), credentials, nil)
@@ -349,9 +347,8 @@ func restBezahlen(t *testing.T, u *liveTestUmgebung, ksNr, tischID int) {
 	}
 }
 
-// TestTSELiveSuite_GeschaeftsvorfaelleUndStammdaten signs each signature-bound business event live and checks
-// its signature data and processType mapping, then the completeness of the persisted TSS master data and the
-// DSFinV-K export of the closed Kassensitzung.
+// Each signature-bound business event is signed live and checked for signature data and processType mapping,
+// then the TSS master data for completeness and the DSFinV-K export of the closed Kassensitzung.
 func TestTSELiveSuite_GeschaeftsvorfaelleUndStammdaten(t *testing.T) {
 	credentials := credentialsOderSkip(t)
 	pruefeTestUmgebungOderAbbruch(t, credentials)
@@ -503,10 +500,8 @@ func TestTSELiveSuite_GeschaeftsvorfaelleUndStammdaten(t *testing.T) {
 		t.Fatalf("KasseAbschliessen: %v", err)
 	}
 
-	// Cash difference → Kassenbeleg-V1 (Eigenbeleg).
 	signiereUndPruefe("Kassendifferenz", string(kasse.EventTypeDifferenzSollIstGebuchtV1), ksSubject, tse.ProcessTypeKassenbelegV1)
 
-	// Tagesabschluss (Z-Bon) → SonstigerVorgang.
 	signiereUndPruefe("Tagesabschluss", string(kasse.EventTypeTagesabschlussErstelltV1), ksSubject, tse.ProcessTypeSonstigerVorgang)
 
 	pruefeStammdatenVollstaendigkeit(t, u, credentials)

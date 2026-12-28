@@ -146,8 +146,7 @@ func (b *stornoBestand) apply(evt e.Event) bool {
 	return true
 }
 
-// teileAuf allocates refs: per position the unpaid quantity first, the rest FIFO across the
-// payments. It consumes the Bestand and returns false on a repeated, unknown or excess position.
+// teileAuf consumes the Bestand and returns false on a repeated, unknown or excess position.
 func (b *stornoBestand) teileAuf(refs []PositionRef) (StornoAufteilung, bool) {
 	var aufteilung StornoAufteilung
 	seen := make(map[string]bool, len(refs))

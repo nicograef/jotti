@@ -9,10 +9,8 @@ import (
 	"github.com/nicograef/jotti/backend/domain/kasse"
 )
 
-// positionenMitKommentarEventData spiegelt die benötigten Felder von
-// bestellung-aufgenommen:v1 und direktverkauf-getaetigt in ihrer Event-Form, samt
-// Positionskommentar und Pfand-Kennzeichen; Events ohne pfand-Schlüssel lesen sich als false.
-// Keine Schema-Validierung nötig, da die Daten beim Event-Write validiert wurden.
+// positionenMitKommentarEventData spiegelt bestellung-aufgenommen:v1 und direktverkauf-getaetigt;
+// ohne pfand-Schlüssel liest sich pfand als false. Validiert wurden die Daten beim Event-Write.
 type positionenMitKommentarEventData struct {
 	Positionen []kasse.KommentiertePositionV2EventData `json:"positionen"`
 	Kommentar  string                                  `json:"kommentar"`
@@ -23,12 +21,8 @@ type arbeitsbonDaten struct {
 	Kommentar  string
 }
 
-// CreateArbeitsbonAuftraegeFromEvent routes the event's positions to their Druckziel: the
-// Zusatzdrucker of the Produkt (keyed by VarianteID) before the Druckstation of the Kategorie.
-// A target without a printer IP creates no job; an assigned Zusatzdrucker never falls back to the
-// Kategorie. Pfand positions print on no Arbeitsbon: a position counts as Pfand when its variant is in
-// pfandVarianten (the Stammdaten, as bestellung-aufgenommen:v1 carries no flag) or its event flag is set.
-// Routing rule: docs/handbuch.md §4.5.
+// CreateArbeitsbonAuftraegeFromEvent routes the positions by docs/handbuch.md §4.5; zusatzdrucker is keyed by VarianteID.
+// pfandVarianten comes from the Stammdaten, because bestellung-aufgenommen:v1 carries no Pfand flag.
 func CreateArbeitsbonAuftraegeFromEvent(
 	evt event.Event,
 	druckstationen map[string]druckstation.Druckstation,
@@ -117,7 +111,7 @@ func createAbholbonAuftraege(
 
 	case druckstation.BonmodusProPosition:
 		fallthrough
-	default: // Rückfall für unbekannte Werte
+	default:
 		auftraege := make([]druckstation.NeuerDruckauftrag, 0, len(positionen))
 		for _, pos := range positionen {
 			auftraege = append(auftraege, abholbon([]kasse.Position{pos}))

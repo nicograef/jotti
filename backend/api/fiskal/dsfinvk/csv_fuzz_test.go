@@ -9,7 +9,6 @@ import (
 // DSFinV-K file: no panic, header-width rows, lossless round trip. It uses its own parser
 // because encoding/csv normalises CR/LF inside quoted fields.
 func FuzzSerializeCSV(f *testing.F) {
-	// Seeds: the real case from table_test.go plus special-character edges.
 	f.Add("plain", "5.00", "ok")
 	f.Add("semi;colon", "1.50", `inner"quote`)
 	f.Add("line\nbreak", "0.00", "ende")

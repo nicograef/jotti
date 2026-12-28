@@ -42,7 +42,6 @@ func TestBuildArchiveContents(t *testing.T) {
 		t.Errorf("archive files = %v\nwant %v", got, want)
 	}
 
-	// The archive's index.xml is byte-identical to the official template.
 	for _, f := range reader.File {
 		if f.Name != "index.xml" {
 			continue

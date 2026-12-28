@@ -19,9 +19,8 @@ func (c Command) pruefeGebuchtenVerkauf(ctx context.Context, verkaufID string, i
 	return c.pruefeUnverrechnetenVerkauf(ctx, verkaufID)
 }
 
-// pruefeVerrechnetenVerkauf searches the settled Direktverkauf: success only if the
-// Rückgabe and the Verkauf written with it both match the request. A Verkauf without this Rückgabe,
-// or a Rückgabe without this Verkauf, is a different Vorgang under a reused ID.
+// pruefeVerrechnetenVerkauf succeeds only if the Rückgabe and the Verkauf written with it both match. One
+// without the other is a different Vorgang under a reused ID.
 func (c Command) pruefeVerrechnetenVerkauf(ctx context.Context, verkaufID string, inputs []enrichment.PositionInput, pfand *enrichment.PfandEingabe) (bool, error) {
 	log := logging.FromContext(ctx)
 
@@ -64,8 +63,8 @@ func gleicheVerrechnung(rueckgabe event.Event, pfandMengen map[int]int, verkauf 
 	return kasse.GleicherVerkauf(verkauf, verkaufMengen)
 }
 
-// pruefeUnverrechnetenVerkauf searches the Direktverkauf without Pfand: success only if the
-// stored Verkauf was booked without a Rückgabe too, else it collected only the net price under this ID.
+// pruefeUnverrechnetenVerkauf succeeds only if the stored Verkauf was booked without a Rückgabe too,
+// else it collected only the net price under this ID.
 func (c Command) pruefeUnverrechnetenVerkauf(ctx context.Context, verkaufID string) (bool, error) {
 	log := logging.FromContext(ctx)
 
@@ -89,7 +88,6 @@ func (c Command) pruefeUnverrechnetenVerkauf(ctx context.Context, verkaufID stri
 	return true, nil
 }
 
-// verkaufVerrechnet reports whether a Rückgabe was written with the stored Verkauf.
 func (c Command) verkaufVerrechnet(ctx context.Context, verkauf event.Event) (bool, error) {
 	zNr, err := kasse.ParseZNrFromSubject(verkauf.Subject)
 	if err != nil {

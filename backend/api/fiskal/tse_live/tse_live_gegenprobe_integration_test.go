@@ -402,7 +402,6 @@ func TestAbweichungen(t *testing.T) {
 	}
 }
 
-// betrag renders cents as the decimal number the API expects.
 func betrag(cents int) json.Number {
 	vorzeichen := ""
 	if cents < 0 {

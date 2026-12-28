@@ -40,8 +40,7 @@ func (h *CommandHandler) UpdateBetreiberHandler() http.HandlerFunc {
 
 		b, err := betreiber.NewBetreiber(body.Vereinsname, body.Strasse, body.Plz, body.Ort, body.Steuernummer, body.UstID)
 		if err != nil {
-			// Defensiv: updateBetreiberSchema prüft dieselben Feld-Schemas wie der
-			// Konstruktor. Lehnt er doch ab, liegt es an der Eingabe — deshalb 400.
+			// Defensiv: updateBetreiberSchema prüft dieselben Feld-Schemas wie der Konstruktor.
 			helper.SendClientError(w, "validation_error", nil)
 			return
 		}

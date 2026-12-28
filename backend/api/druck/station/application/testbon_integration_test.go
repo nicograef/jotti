@@ -17,9 +17,7 @@ import (
 	"github.com/nicograef/jotti/backend/repository/druckstation_repo"
 )
 
-// setup gibt ein Command mit echten Repos, das offene sql.DB (für direkte
-// Assertions gegen druckauftraege) und ein Teardown zurück. Die Druckstationen
-// werden auf den Default (leere IP) zurückgesetzt und die Outbox geleert.
+// setup setzt die Druckstationen auf den Default (leere IP) zurück und leert die Outbox.
 func setup(t *testing.T) (application.Command, *sql.DB, func()) {
 	t.Helper()
 	db := dbtest.Open(t.Context())

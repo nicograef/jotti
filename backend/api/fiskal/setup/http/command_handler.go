@@ -17,10 +17,8 @@ import (
 // The handlers reset it after the lifecycle, so the one-time PUK and admin PIN still reach the client.
 const tseSetupWriteTimeout = 2 * time.Minute
 
-// tseSetupLebenszyklusTimeout only keeps a hung fiskaly connection from holding the detached
-// lifecycle open; it is no response budget. It must exceed the worst case of about 13.5 min: ten
-// calls of four 10 s attempts and one, PersonalisiereTSS, of four 60 s attempts, each call plus three
-// retry delays of at most 5 s.
+// tseSetupLebenszyklusTimeout ends a hung lifecycle; it must exceed the worst case of about 13.5 min: ten calls of
+// four 10 s attempts and one, PersonalisiereTSS, of four 60 s attempts, each plus three retry delays of at most 5 s.
 const tseSetupLebenszyklusTimeout = 15 * time.Minute
 
 // lebenszyklusKontext detaches the lifecycle from client cancellation but keeps the context values;
@@ -49,7 +47,6 @@ var setupFehlerKopf = []helper.ErrorCode{
 	{Err: application.ErrTSEKonfigurationKassensitzungOffen, Code: "tse_konfiguration_kassensitzung_offen"},
 }
 
-// setupFehlerSchluss closes them: any other failure of the fiskaly lifecycle.
 var setupFehlerSchluss = []helper.ErrorCode{
 	{Err: application.ErrTSEEinrichtung, Code: "tse_einrichtung_fehlgeschlagen"},
 	{Err: application.ErrTSEVerbindungFehlgeschlagen, Code: "tse_einrichtung_fehlgeschlagen"},
@@ -174,8 +171,6 @@ func (h *CommandHandler) UpdateTSEKonfigurationHandler() http.HandlerFunc {
 	}
 }
 
-// RichteTSEEinHandler runs the lifecycle under lebenszyklusKontext, whether or not the client still
-// listens.
 func (h *CommandHandler) RichteTSEEinHandler() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		helper.ExtendWriteDeadline(w, r, tseSetupWriteTimeout)
@@ -196,7 +191,6 @@ func (h *CommandHandler) RichteTSEEinHandler() http.HandlerFunc {
 		)
 
 		// The deadline set on entry is absolute and may have expired during a long lifecycle.
-		// Resetting it here covers both the error and the success branch.
 		helper.ExtendWriteDeadline(w, r, tseSetupWriteTimeout)
 
 		if err != nil {
@@ -234,7 +228,6 @@ func (h *CommandHandler) UebernimmTSEHandler() http.HandlerFunc {
 			body.Puk,
 		)
 
-		// Reset the absolute write deadline, as in RichteTSEEinHandler.
 		helper.ExtendWriteDeadline(w, r, tseSetupWriteTimeout)
 
 		if err != nil {

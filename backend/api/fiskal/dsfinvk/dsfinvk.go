@@ -16,7 +16,6 @@ import (
 // version (docs/compliance.md §6.1).
 const Version = "2.4"
 
-// Snapshot is the master data the export needs besides the events.
 type Snapshot struct {
 	// KasseSeriennummer feeds Z_KASSE_ID and KASSE_SERIENNR (the Kasse UUID).
 	KasseSeriennummer string
@@ -60,8 +59,7 @@ const (
 	stornoJa   = "1"
 )
 
-// formatAmount renders cents with a decimal comma and two decimals, e.g. -150 -> "-1,50".
-// The official index.xml sets DecimalSymbol ","; two decimals are the DSFinV-K norm
+// formatAmount uses the DecimalSymbol "," of the official index.xml; two decimals are the DSFinV-K norm
 // (up to five allowed).
 func formatAmount(cents int) string {
 	sign := ""
@@ -72,7 +70,6 @@ func formatAmount(cents int) string {
 	return fmt.Sprintf("%s%d,%02d", sign, cents/100, cents%100)
 }
 
-// formatQuantity renders a quantity with three decimals (MENGE).
 func formatQuantity(menge int) string {
 	return fmt.Sprintf("%d,000", menge)
 }

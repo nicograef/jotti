@@ -104,8 +104,7 @@ func RateLimitMiddleware(requestsPerSecond int) func(http.Handler) http.Handler 
 	var mu sync.Mutex
 	limiters := make(map[string]*limiterEntry)
 
-	// A panic here must not tear down the process; the loop continues at the next
-	// interval.
+	// A panic here must not tear down the process.
 	cleanup := func() {
 		defer func() {
 			if r := recover(); r != nil {

@@ -24,8 +24,7 @@ const (
 	indexFilename = "index.xml"
 )
 
-// BuildArchive zips a Kassensitzung's CSVs with the embedded index.xml and DTD.
-// signaturen is the per-event state from the Signaturauftrag table, the only signature source.
+// BuildArchive takes signaturen from the Signaturauftrag table, the only signature source.
 func BuildArchive(snapshot Snapshot, events []event.Event, signaturen map[int]tse.EventSignatur) ([]byte, error) {
 	tables, err := Map(snapshot, events, signaturen)
 	if err != nil {

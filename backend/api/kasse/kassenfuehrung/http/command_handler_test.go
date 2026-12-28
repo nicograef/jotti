@@ -60,9 +60,8 @@ func requestWithUser(body string) *http.Request {
 
 const geldtransitID = `"geldtransitId":"6f9619ff-8b86-d011-b42d-00cf4fc964ff"`
 
-// Each row pins one decision of a handler: a boundary the schema accepts or
-// rejects, or a domain error and the status and wire code it maps to. An accepted
-// row must also write to the Kassenjournal.
+// Each row pins a schema boundary or a domain error with its status and wire code. An accepted row must
+// also write to the Kassenjournal.
 func TestCommandHandler_Entscheidungen(t *testing.T) {
 	eroeffnen := (*CommandHandler).KassensitzungEroeffnenHandler
 	geldtransit := (*CommandHandler).GeldtransitBuchenHandler

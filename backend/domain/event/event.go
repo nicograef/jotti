@@ -10,7 +10,6 @@ import (
 	z "github.com/Oudwins/zog"
 )
 
-// Validation errors of New.
 var (
 	ErrInvalidUserID = errors.New("user ID must be a positive integer")
 	ErrEmptyUserName = errors.New("user name must be a non-empty string")
@@ -28,7 +27,6 @@ type Event struct {
 	Time time.Time
 	// The entity the event belongs to, e.g. kassensitzung-1/tisch-42
 	Subject string
-	// The version of the event for optimistic concurrency control.
 	Version int
 	Data    json.RawMessage
 }

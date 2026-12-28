@@ -110,8 +110,6 @@ func TestBuildBestellungProcessData_CSVFormat(t *testing.T) {
 	}
 }
 
-// Rücknahmen (geldneutrale Korrektur, Umbuchungs-Abgang) tragen negative Mengen (DSFinV-K
-// Tz. 4.2.3) — sonst wäre die Rücknahme TSE-seitig nicht von einer Neubestellung trennbar.
 func TestBuildBestellungProcessData_NegativeMengen(t *testing.T) {
 	positionen := []Position{
 		{ProduktName: "Bier", VarianteName: "0,5l", EinzelpreisCents: 450, Menge: 2},
@@ -129,7 +127,6 @@ func TestBuildBestellungProcessData_NegativeMengen(t *testing.T) {
 	}
 }
 
-// Nicht-positive Mengen sind ein Aufrufer-Fehler und werden hart gemeldet.
 func TestBuildBestellungProcessData_LehntNichtPositiveMengenAb(t *testing.T) {
 	positionen := []Position{
 		{ProduktName: "Bier", EinzelpreisCents: 450, Menge: 0},

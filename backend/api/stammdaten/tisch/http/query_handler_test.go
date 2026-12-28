@@ -29,8 +29,7 @@ func TestGetAllTischeHandler_Success(t *testing.T) {
 		t.Errorf("expected status 200, got %d", rec.Code)
 	}
 
-	// saldoCents muss pro Tisch im JSON serialisiert werden — fängt eine
-	// Regression, die das Feld beim DTO-Mapping wieder verliert.
+	// Fängt eine Regression, die das Feld beim DTO-Mapping wieder verliert.
 	var body struct {
 		Tische []struct {
 			ID         int `json:"id"`

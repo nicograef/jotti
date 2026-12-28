@@ -89,8 +89,7 @@ func verkaufStorniert(t *testing.T, command application.Command, journal *repote
 	}
 }
 
-// Each row is a request the handler must refuse: a body the schema rejects, or a domain error and
-// the status and wire code it maps to, raised by the state it arranges or vorher books.
+// Each row is a body the schema rejects or a domain error with its status and wire code.
 func TestCommandHandler_Abweisungen(t *testing.T) {
 	taetigen := (*CommandHandler).DirektverkaufTaetigenHandler
 	stornieren := (*CommandHandler).DirektverkaufStornierenHandler

@@ -19,7 +19,6 @@ type AbrechnungServicekraft struct {
 }
 
 // PfandServicekraft ist das am Tisch ausgezahlte Pfand einer Servicekraft, netto nach Stornierungen.
-// Eingabe der Abrechnung pro Servicekraft; erscheint nie direkt in einer Response.
 type PfandServicekraft struct {
 	UserID     int
 	UserName   string // eingefrorener Username
@@ -50,9 +49,8 @@ type ServicekraftRef struct {
 	Name     string
 }
 
-// QuelleTisch und QuelleDirektverkauf sind die einzigen erlaubten Werte für
-// StornierungDetail.Quelle und müssen mit dem CASE-Ausdruck in GetStornierungen
-// (backend/sqlc/queries/reporting.sql) übereinstimmen.
+// Die einzigen Werte für StornierungDetail.Quelle; sie müssen mit dem CASE-Ausdruck in
+// GetStornierungen (backend/sqlc/queries/reporting.sql) übereinstimmen.
 const (
 	QuelleTisch         = "tisch"
 	QuelleDirektverkauf = "direktverkauf"
@@ -74,9 +72,6 @@ type StornierungDetail struct {
 	Positionen  []StornierungPosition
 }
 
-// ProduktStatistikZeile ist eine flache Ausgabezeile der GetProduktStatistik-Query
-// (je Variante ausgegebene Menge und Umsatz einer Kassensitzung). Eingabe von
-// gruppiereProduktStatistik; erscheint nie direkt in einer Response.
 type ProduktStatistikZeile struct {
 	Kategorie        string
 	ProduktName      string
@@ -119,13 +114,10 @@ type Summary struct {
 
 type Breakdowns struct {
 	AbrechnungProServicekraft []AbrechnungServicekraft
-	// PfandProServicekraft speist AbrechnungProServicekraft und erscheint nie direkt in einer Response.
-	PfandProServicekraft []PfandServicekraft
+	PfandProServicekraft      []PfandServicekraft
 }
 
-// Metadaten sind die Sitzungs-Kopfdaten des Tagesberichts, rein aus den
-// Journal-Events projiziert. Alle Felder sind optional, solange die zugehörigen
-// Events fehlen (z. B. offene Sitzung).
+// Alle Felder sind optional, solange die zugehörigen Events fehlen (z. B. offene Sitzung).
 type Metadaten struct {
 	EroeffnetAm               *time.Time
 	AbgeschlossenAm           *time.Time
@@ -140,14 +132,10 @@ type ReportingData struct {
 	Breakdowns          Breakdowns
 	UmsatzProSteuersatz []UmsatzSteuersatz
 	Stornierungen       []StornierungDetail
-	// ProduktStatistik ist fertig gruppiert und sortiert, von der Anwendungsschicht
-	// aus den ProduktStatistikZeile-Werten gebaut.
-	ProduktStatistik []ProduktStatistik
+	ProduktStatistik    []ProduktStatistik
 }
 
-// AbgeschlosseneSitzung ist ein Eintrag der Kassenberichte-Sitzungsliste, aus dem
-// tagesabschluss-erstellt:v1-Event. AbgeschlossenAm ist optional, falls das Event
-// ausnahmsweise fehlt.
+// AbgeschlossenAm ist optional, falls das tagesabschluss-erstellt:v1-Event ausnahmsweise fehlt.
 type AbgeschlosseneSitzung struct {
 	ZNr               int
 	Datum             time.Time
@@ -170,8 +158,6 @@ type LiveReportingData struct {
 	OffeneSaldiCents int
 	Summary          Summary
 	Breakdowns       Breakdowns
-	// Servicekraefte führt die Abrechnung (Breakdowns.AbrechnungProServicekraft)
-	// mit der offenen eigenen Arbeit aus den Tisch-Sessions zusammen (per user_id).
 	Servicekraefte   []ServicekraftLive
 	Stornierungen    []StornierungDetail
 	ProduktStatistik []ProduktStatistik

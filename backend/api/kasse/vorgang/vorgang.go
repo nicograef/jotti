@@ -18,7 +18,6 @@ type Position struct {
 	Menge            int    `json:"menge"`
 }
 
-// KommentiertePosition is a booked position with its Positionskommentar, "" when it has none.
 type KommentiertePosition struct {
 	Position
 	Kommentar string `json:"kommentar"`
