@@ -103,10 +103,10 @@ Der Durchgang nimmt keine Funktion hinzu. Was ein Verein bemerken würde, wird e
 
 ### Acceptance criteria
 
-- [ ] Alle Bereiche, Scans und Integrationstests sind grün: `make verify`
-- [ ] Die Abläufe sind unverändert: `make test-e2e`
-- [ ] Keine bestehende Migration hat sich geändert: `test -z "$(git diff --name-status v0.19.0 -- database/migrations | grep '\.sql$' | grep -v '^A')"`
-- [ ] Der Event-Vertrag hat keine Zeile verloren: `test -z "$(git diff v0.19.0 -- backend/domain/kasse/event_json_contract_test.go | grep '^-[^-]')"`
+- [x] Alle Bereiche, Scans und Integrationstests sind grün: `make verify`
+- [x] Die Abläufe sind unverändert: `make test-e2e`
+- [x] Keine bestehende Migration hat sich geändert: `test -z "$(git diff --name-status v0.19.0 -- database/migrations | grep '\.sql$' | grep -v '^A')"`
+- [x] Der Event-Vertrag hat keine Zeile verloren: `test -z "$(git diff v0.19.0 -- backend/domain/kasse/event_json_contract_test.go | grep '^-[^-]')"`
 - [x] Domänenverzeichnisse im Frontend sind deutsch: `! git ls-files frontend/src | grep -E '/(table|tables|product|products)/'`
 
 ## Phase 3: v1.0.0
